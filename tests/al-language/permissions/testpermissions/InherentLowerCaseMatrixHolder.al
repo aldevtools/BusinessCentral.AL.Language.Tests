@@ -5,7 +5,9 @@
 // Probe (al-runner issue 8066), matrix part A: which object holds the lower-case letter and which object makes the access. A cell id reads a.holder.accessor.operation; "same" means the holder makes the access itself.
 //   G = the object has a Permissions property on the tables, N = it does not. Each cell seeds the rows, assigns one set, runs one
 //   access inside asserterror that ends with the own error 'ok:<result>', and observes the access the error text names and its code.
-// Expected values: observed on BC 28.5 (standalone app); the corpus CI is the first run on 27.5 and 29.0.
+// Expected values: observed on BC 28.5 and, for the #if BC29PLUS lines, on BC 29.0 (standalone apps).
+// 29: the access of a table extension (it declares no Permissions property) is no longer covered by the Permissions property of
+//   the table it extends. Each cell with such an extension as the accessing object has its own line under #if BC29PLUS.
 // BC versions: 27, 28, 29
 
 codeunit 93087 "LT IM Matrix Holder"
@@ -34,7 +36,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.CUN.RPG.Insert', 'CUN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.CUN.XPG.Insert', 'CUN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.CUN.TBG.Insert', 'CUN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.CUN.TEG.Insert', 'CUN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.CUN.TEG.Insert', 'CUN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -54,7 +60,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.CUN.RPG.Get', 'CUN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.CUN.XPG.Get', 'CUN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.CUN.TBG.Get', 'CUN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.CUN.TEG.Get', 'CUN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.CUN.TEG.Get', 'CUN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -115,7 +125,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.TBN.RPG.Insert', 'TBN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TBN.XPG.Insert', 'TBN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TBN.TBG.Insert', 'TBN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.TBN.TEG.Insert', 'TBN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.TBN.TEG.Insert', 'TBN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -136,7 +150,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.TBN.RPG.Get', 'TBN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TBN.XPG.Get', 'TBN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TBN.TBG.Get', 'TBN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.TBN.TEG.Get', 'TBN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.TBN.TEG.Get', 'TBN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -199,7 +217,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.PGN.RPG.Insert', 'PGN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PGN.XPG.Insert', 'PGN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PGN.TBG.Insert', 'PGN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.PGN.TEG.Insert', 'PGN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.PGN.TEG.Insert', 'PGN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -220,7 +242,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.PGN.RPG.Get', 'PGN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PGN.XPG.Get', 'PGN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PGN.TBG.Get', 'PGN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.PGN.TEG.Get', 'PGN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.PGN.TEG.Get', 'PGN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -283,7 +309,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.RPN.RPG.Insert', 'RPN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.RPN.XPG.Insert', 'RPN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.RPN.TBG.Insert', 'RPN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.RPN.TEG.Insert', 'RPN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.RPN.TEG.Insert', 'RPN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -304,7 +334,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.RPN.RPG.Get', 'RPN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.RPN.XPG.Get', 'RPN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.RPN.TBG.Get', 'RPN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.RPN.TEG.Get', 'RPN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.RPN.TEG.Get', 'RPN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -367,7 +401,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.XPN.RPG.Insert', 'XPN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.XPN.XPG.Insert', 'XPN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.XPN.TBG.Insert', 'XPN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.XPN.TEG.Insert', 'XPN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.XPN.TEG.Insert', 'XPN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -388,7 +426,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.XPN.RPG.Get', 'XPN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.XPN.XPG.Get', 'XPN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.XPN.TBG.Get', 'XPN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.XPN.TEG.Get', 'XPN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.XPN.TEG.Get', 'XPN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -451,7 +493,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.QYN.RPG.Insert', 'QYN.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.QYN.XPG.Insert', 'QYN.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.QYN.TBG.Insert', 'QYN.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.QYN.TEG.Insert', 'QYN.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.QYN.TEG.Insert', 'QYN.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -472,7 +518,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.QYN.RPG.Get', 'QYN.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.QYN.XPG.Get', 'QYN.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.QYN.TBG.Get', 'QYN.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.QYN.TEG.Get', 'QYN.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.QYN.TEG.Get', 'QYN.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -526,7 +576,11 @@ codeunit 93087 "LT IM Matrix Holder"
         WasStarted: Boolean;
     begin
         WasStarted := Initialize();
+#if BC29PLUS
+        Run('a.TEG.same.Insert', 'HoldP.S_Insert', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.TEG.same.Insert', 'HoldP.S_Insert', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Run('a.TEG.CUN.Insert', 'HoldP.C_Insert_CUN', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('a.TEN.same.Insert', 'Hold.S_Insert', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('a.TEN.CUG.Insert', 'Hold.C_Insert_CUG', 'LT IM None', 'ok:', 'Dialog');
@@ -535,7 +589,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.TEN.RPG.Insert', 'Hold.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TEN.XPG.Insert', 'Hold.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TEN.TBG.Insert', 'Hold.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.TEN.TEG.Insert', 'Hold.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.TEN.TEG.Insert', 'Hold.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -547,7 +605,11 @@ codeunit 93087 "LT IM Matrix Holder"
         WasStarted: Boolean;
     begin
         WasStarted := Initialize();
+#if BC29PLUS
+        Run('a.TEG.same.Get', 'HoldP.S_Get', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.TEG.same.Get', 'HoldP.S_Get', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Run('a.TEG.CUN.Get', 'HoldP.C_Get_CUN', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('a.TEN.same.Get', 'Hold.S_Get', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('a.TEN.CUG.Get', 'Hold.C_Get_CUG', 'LT IM None', 'ok:', 'Dialog');
@@ -556,7 +618,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.TEN.RPG.Get', 'Hold.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TEN.XPG.Get', 'Hold.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.TEN.TBG.Get', 'Hold.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.TEN.TEG.Get', 'Hold.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.TEN.TEG.Get', 'Hold.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -619,7 +685,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.PEN.RPG.Insert', 'HoldPage.C_Insert_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PEN.XPG.Insert', 'HoldPage.C_Insert_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PEN.TBG.Insert', 'HoldPage.C_Insert_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.PEN.TEG.Insert', 'HoldPage.C_Insert_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('a.PEN.TEG.Insert', 'HoldPage.C_Insert_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -640,7 +710,11 @@ codeunit 93087 "LT IM Matrix Holder"
         Run('a.PEN.RPG.Get', 'HoldPage.C_Get_RPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PEN.XPG.Get', 'HoldPage.C_Get_XPG', 'LT IM None', 'ok:', 'Dialog');
         Run('a.PEN.TBG.Get', 'HoldPage.C_Get_TBG', 'LT IM None', 'ok:', 'Dialog');
+#if BC29PLUS
+        Run('a.PEN.TEG.Get', 'HoldPage.C_Get_TEG', 'LT IM None', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('a.PEN.TEG.Get', 'HoldPage.C_Get_TEG', 'LT IM None', 'ok:', 'Dialog');
+#endif
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;

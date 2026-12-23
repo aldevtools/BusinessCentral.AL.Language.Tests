@@ -10,6 +10,8 @@
 //   Every cell then calls Next() once more. Log: r OnAfterGetRecord, c OnAfterGetCurrRecord, n+/n- OnNewRecord (BelowxRec true/false);
 //   each is <Rec row>x<xRec row>, and a..b is a run of consecutive rows.
 // Result: measured on a local BC 28.5; see the expected strings.
+// Versions: 27.5 and 29.0 reload more rows than 28.5 (more OnAfterGetRecord runs) after GoToKey, Last or Previous behind rows that
+//   were deleted or changed; those cells carry both strings. Of each major only that one minor was measured.
 // BC versions: 27, 28, 29 by CI
 table 87000 "LT MV Line"
 {
@@ -313,7 +315,11 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_21_last_delcur_last()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'last', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 c0x0;c0x0;r20x0;r20x20;c20x21|then=1 @0 c0x0|');
+#else
+        Cell(21, 'last', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @1 c0x0;c0x0;r1..20x0..19;r1x20;r1x1;c1x21|then=1 @2 r2x1;r2x2;c2x1|');
+#endif
     end;
 
     [Test]
@@ -343,31 +349,51 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_21_last_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'last', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @19 r21x21;c21x21;r19x21;r19x19;c19x20|then=1 @21 r21x19;r21x21;c21x19|');
+#else
+        Cell(21, 'last', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @21 r21x21;c21x21;r21x21;r19x21;r18..1x19..2;r21x1;r21x21;c21x20|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
     procedure L_21_last_delcur_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'last', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 r20x21;r20x20;c20x21|then=1 @20 r20x20;c20x20;r20x20;c20x21|');
+#else
+        Cell(21, 'last', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 r20x21;r20x20;c20x21|then=1 @20 r20x20;c20x20;r20..19x20;r18..1x19..2;r20x1;r20x20;c20x21|');
+#endif
     end;
 
     [Test]
     procedure L_19_last_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(19, 'last', 'delprev', 'prev', 'open=r1..19x0..18;r1x19;r1x1;c1x0|state=@19|move=1 @17 r19x19;c19x19;r17x19;r17x17;c17x18|then=1 @19 r19x17;r19x19;c19x17|');
+#else
+        Cell(19, 'last', 'delprev', 'prev', 'open=r1..19x0..18;r1x19;r1x1;c1x0|state=@19|move=1 @19 r19x19;c19x19;r19x19;r17x19;r16..1x17..2;r19x1;r19x19;c19x18|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
     procedure L_19_last_delcur_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(19, 'last', 'delcur', 'prev', 'open=r1..19x0..18;r1x19;r1x1;c1x0|state=@19|move=1 @18 r18x19;r18x18;c18x19|then=1 @18 r18x18;c18x18;r18x18;c18x19|');
+#else
+        Cell(19, 'last', 'delcur', 'prev', 'open=r1..19x0..18;r1x19;r1x1;c1x0|state=@19|move=1 @18 r18x19;r18x18;c18x19|then=1 @18 r18x18;c18x18;r18..17x18;r16..1x17..2;r18x1;r18x18;c18x19|');
+#endif
     end;
 
     [Test]
     procedure L_21_open_del5_gkn()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'open', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@1|move=1 @21 r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20..21x19..20;r20x21;r20x20;c20x19;r21x20;r21x21;c21x20|then=1 @0 c0x0|');
+#else
+        Cell(21, 'open', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@1|move=1 @21 r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;r6x4;r7..21x6..20;r4x21;r3..1x4..2;r4x1;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20x19;r20x20;c20x19;r21x20;r21x21;c21x20|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
@@ -427,13 +453,21 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_41_w20_del5_gkn()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w20', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @41 r1x20;r1x1;c1x20;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20x19;r20x20;c20x19;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40..41x39..40;r40x41;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#else
+        Cell(41, 'w20', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @41 r1x20;r1x1;c1x20;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;r6x4;r7..24x6..23;r4x24;r3..1x4..2;r4x1;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20x19;r20x20;c20x19;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24..41x23..40;r24x41;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40x39;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
     procedure L_41_w20_delprev_gkn()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w20', 'delprev', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @41 r1x20;r1x1;c1x20;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r5x4;r5x5;c5x4;r6x5;r6x6;c6x5;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r18x18;c18x18;r18x18;c18x19;r20x18;r20x20;c20x18;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40..41x39..40;r40x41;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#else
+        Cell(41, 'w20', 'delprev', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @41 r1x20;r1x1;c1x20;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r5x4;r5x5;c5x4;r6x5;r6x6;c6x5;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r18x18;c18x18;r18x18;r20x18;r21..38x20..37;r18x38;r17..1x18..2;r18x1;r18x18;c18x19;r20x18;r20x20;c20x18;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38..41x37..40;r38x41;r38x38;c38x37;r39x38;r39x39;c39x38;r40x39;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
@@ -451,7 +485,11 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_20_w20_delcur_last()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(20, 'w20', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @19 c0x0;r19x0;r19x19;c19x20|then=1 @0 c0x0|');
+#else
+        Cell(20, 'w20', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @1 c0x0;r1..19x0..18;r1x19;r1x1;c1x20|then=1 @2 r2x1;r2x2;c2x1|');
+#endif
     end;
 
     [Test]
@@ -487,25 +525,41 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_21_w20_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'w20', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @18 r20x20;c20x20;r18x20;r18x18;c18x19|then=1 @20 r20x18;r20x20;c20x18|');
+#else
+        Cell(21, 'w20', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @20 r20x20;c20x20;r20..21x20;r20x21;r18x20;r17..1x18..2;r20x1;r20x20;c20x19|then=1 @21 r21x20;r21x21;c21x20|');
+#endif
     end;
 
     [Test]
     procedure L_21_w20_delcur_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'w20', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @19 r19x20;r19x19;c19x20|then=1 @19 r19x19;c19x19;r19x19;c19x20|');
+#else
+        Cell(21, 'w20', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@20|move=1 @19 r19x20;r19x19;c19x20|then=1 @19 r19x19;c19x19;r19x19;r21x19;r19x21;r18..1x19..2;r19x1;r19x19;c19x20|');
+#endif
     end;
 
     [Test]
     procedure L_41_w21_del5_gkn()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w21', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @41 r1x21;r1x1;c1x21;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20x19;r20x20;c20x19;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40..41x39..40;r40x41;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#else
+        Cell(41, 'w21', 'del5', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @41 r1x21;r1x1;c1x21;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r4x4;c4x4;r4x4;r6x4;r7..24x6..23;r4x24;r3..1x4..2;r4x1;r4x4;c4x5;r6x4;r6x6;c6x4;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r20x19;r20x20;c20x19;r21x20;r21x21;c21x20;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24..41x23..40;r24x41;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40x39;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
     procedure L_41_w21_delprev_gkn()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w21', 'delprev', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @41 r1x21;r1x1;c1x21;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r5x4;r5x5;c5x4;r6x5;r6x6;c6x5;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r19x19;c19x19;r19x19;c19x20;r21x19;r21x21;c21x19;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39x38;r39x39;c39x38;r40..41x39..40;r40x41;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#else
+        Cell(41, 'w21', 'delprev', 'gkn', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @41 r1x21;r1x1;c1x21;r2x1;r2x2;c2x1;r3x2;r3x3;c3x2;r4x3;r4x4;c4x3;r5x4;r5x5;c5x4;r6x5;r6x6;c6x5;r7x6;r7x7;c7x6;r8x7;r8x8;c8x7;r9x8;r9x9;c9x8;r10x9;r10x10;c10x9;r11x10;r11x11;c11x10;r12x11;r12x12;c12x11;r13x12;r13x13;c13x12;r14x13;r14x14;c14x13;r15x14;r15x15;c15x14;r16x15;r16x16;c16x15;r17x16;r17x17;c17x16;r18x17;r18x18;c18x17;r19x18;r19x19;c19x18;r19x19;c19x19;r19x19;r21x19;r22..39x21..38;r19x39;r18..1x19..2;r19x1;r19x19;c19x20;r21x19;r21x21;c21x19;r22x21;r22x22;c22x21;r23x22;r23x23;c23x22;r24x23;r24x24;c24x23;r25x24;r25x25;c25x24;r26x25;r26x26;c26x25;r27x26;r27x27;c27x26;r28x27;r28x28;c28x27;r29x28;r29x29;c29x28;r30x29;r30x30;c30x29;r31x30;r31x31;c31x30;r32x31;r32x32;c32x31;r33x32;r33x33;c33x32;r34x33;r34x34;c34x33;r35x34;r35x35;c35x34;r36x35;r36x36;c36x35;r37x36;r37x37;c37x36;r38x37;r38x38;c38x37;r39..41x38..40;r39x41;r39x39;c39x38;r40x39;r40x40;c40x39;r41x40;r41x41;c41x40|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
@@ -523,7 +577,11 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_21_w21_delcur_last()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'w21', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 c0x0;r20x0;r20x20;c20x21|then=1 @0 c0x0|');
+#else
+        Cell(21, 'w21', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @1 c0x0;r1..20x0..19;r1x20;r1x1;c1x21|then=1 @2 r2x1;r2x2;c2x1|');
+#endif
     end;
 
     [Test]
@@ -553,19 +611,31 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_21_w21_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'w21', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @19 r21x21;c21x21;r19x21;r19x19;c19x20|then=1 @21 r21x19;r21x21;c21x19|');
+#else
+        Cell(21, 'w21', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @21 r21x21;c21x21;r21x21;r19x21;r18..1x19..2;r21x1;r21x21;c21x20|then=1 @0 c0x0|');
+#endif
     end;
 
     [Test]
     procedure L_21_w21_delcur_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(21, 'w21', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 r20x21;r20x20;c20x21|then=1 @20 r20x20;c20x20;r20x20;c20x21|');
+#else
+        Cell(21, 'w21', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @20 r20x21;r20x20;c20x21|then=1 @20 r20x20;c20x20;r20..19x20;r18..1x19..2;r20x1;r20x20;c20x21|');
+#endif
     end;
 
     [Test]
     procedure L_40_w40_delcur_last()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(40, 'w40', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @39 c0x0;r39x0;r39x39;c39x40|then=1 @0 c0x0|');
+#else
+        Cell(40, 'w40', 'delcur', 'last', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @1 c0x0;r1..20x0..19;r1x20;r20x1;r21..39x20..38;r1x39;r1x1;c1x40|then=1 @2 r2x1;r2x2;c2x1|');
+#endif
     end;
 
     [Test]
@@ -601,13 +671,21 @@ codeunit 87001 "MV L"
     [Test]
     procedure L_41_w40_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w40', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @38 r40x40;c40x40;r38x40;r38x38;c38x39|then=1 @40 r40x38;r40x40;c40x38|');
+#else
+        Cell(41, 'w40', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @40 r40x40;c40x40;r40..41x40;r40x41;r38x40;r37..19x38..20;r40x19;r19x40;r18..1x19..2;r40x1;r40x40;c40x39|then=1 @41 r41x40;r41x41;c41x40|');
+#endif
     end;
 
     [Test]
     procedure L_41_w40_delcur_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(41, 'w40', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @39 r39x40;r39x39;c39x40|then=1 @39 r39x39;c39x39;r39x39;c39x40|');
+#else
+        Cell(41, 'w40', 'delcur', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@40|move=1 @39 r39x40;r39x39;c39x40|then=1 @39 r39x39;c39x39;r39x39;r41x39;r39x41;r38..19x39..20;r39x19;r19x39;r18..1x19..2;r39x1;r39x39;c39x40|');
+#endif
     end;
 
     [Test]
@@ -1005,7 +1083,11 @@ codeunit 87003 "MV P"
     [Test]
     procedure P_60_w21_delprev_prev()
     begin
+#if BC28PLUS and not BC29PLUS
         Cell(60, 'w21', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @19 r21x21;c21x21;r19x21;r19x19;c19x20|then=1 @21 r21x19;r21x21;c21x19|');
+#else
+        Cell(60, 'w21', 'delprev', 'prev', 'open=r1..20x0..19;r1x20;r1x1;c1x0|state=@21|move=1 @21 r21x21;c21x21;r21..22x21;r23..40x22..39;r21x40;r19x21;r18..1x19..2;r21x1;r21x21;c21x20|then=1 @22 r22x21;r22x22;c22x21|');
+#endif
     end;
 
     [Test]

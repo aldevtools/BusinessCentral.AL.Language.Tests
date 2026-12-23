@@ -8,7 +8,9 @@
 //   where G is an object with a Permissions property on the tables and N one without; TH and PH extend a table or page that has
 //   the property. Each cell seeds the rows, assigns one set, runs one operation inside asserterror that ends with the own error
 //   'ok:<result>' and observes the part of the error text that names the access, and the error code.
-// Expected values: observed on BC 28.5 (standalone app); the corpus CI is the first run on 27.5 and 29.0.
+// Expected values: observed on BC 28.5 and, for the #if BC29PLUS lines, on BC 29.0 (standalone apps).
+// 29: the access of a table extension (it declares no Permissions property) is no longer covered by the Permissions property of
+//   the table it extends. Each cell with such an extension as the accessing object has its own line under #if BC29PLUS.
 // BC versions: 27, 28, 29
 
 codeunit 79298 "LT IR Lower Letter Shapes"
@@ -69,7 +71,7 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Observer.Verify();
     end;
 
-    // Claim: page and report procedures behave like codeunits; a table or page extension has no Permissions property of its own and uses that of the object it extends.
+    // Claim: page and report procedures behave like codeunits; a table or page extension has no Permissions property of its own and uses that of the object it extends; on 29 this no longer holds for the table extension.
     [Test]
     procedure LowerLetterWrite_PageReportAndExtensions()
     var
@@ -88,15 +90,23 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Run('w.TE.N.Delete.Rec.d', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Run('w.PE.N.Insert.Rec.i', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('w.PE.N.Delete.Rec.d', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#if BC29PLUS
+        Run('w.TH.G.Insert.Rec.i', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('w.TH.G.Insert.Rec.i', 'ok:', 'Dialog');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Delete.Rec.d', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#else
         Run('w.TH.G.Delete.Rec.d', 'ok:', 'Dialog');
+#endif
         Run('w.PH.G.Insert.Rec.i', 'ok:', 'Dialog');
         Run('w.PH.G.Delete.Rec.d', 'ok:', 'Dialog');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
 
-    // Claim: control: with no attribute the write is denied; the text says Indirect when the writing object has the Permissions property (Rename names Modify, DeleteAll names Delete) and no Indirect word without it; CalcFields and CalcSums say IndirectRead with and without it.
+    // Claim: control: with no attribute the write is denied; the text says Indirect when the writing object has the Permissions property (Rename names Modify, DeleteAll names Delete) and no Indirect word without it, and on 29 also none for the table extension; CalcFields and CalcSums say IndirectRead with and without it.
     [Test]
     procedure NoAttribute_DeniedIndirectWithPermissions()
     var
@@ -109,12 +119,36 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Run('w.CU.G.Modify.Ref.', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
         Run('w.CU.G.Delete.Rec.', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Run('w.CU.G.Delete.Ref.', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#if BC29PLUS
+        Run('w.TH.G.Insert.Rec.', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('w.TH.G.Insert.Rec.', 'TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Insert.Ref.', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#else
         Run('w.TH.G.Insert.Ref.', 'TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Modify.Rec.', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+#else
         Run('w.TH.G.Modify.Rec.', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Modify.Ref.', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+#else
         Run('w.TH.G.Modify.Ref.', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Delete.Rec.', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#else
         Run('w.TH.G.Delete.Rec.', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#endif
+#if BC29PLUS
+        Run('w.TH.G.Delete.Ref.', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#else
         Run('w.TH.G.Delete.Ref.', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+#endif
         Run('w.CU.G.CalcFields.Rec.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('w.CU.G.CalcFields.Ref.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('w.CU.G.CalcSums.Rec.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
@@ -204,7 +238,7 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Observer.Verify();
     end;
 
-    // Claim: with no InherentPermissions anywhere, every read method of code whose Permissions property names the table is denied as IndirectRead; a FindFirst on an empty table raises the empty-table error instead.
+    // Claim: with no InherentPermissions anywhere, every read method of code whose Permissions property names the table is denied as IndirectRead (on 29, from the table extension, as Read); a FindFirst on an empty table raises the empty-table error instead.
     [Test]
     procedure NoAttribute_ReadByObjectWithPermissions_IndirectRead()
     var
@@ -237,10 +271,26 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Run('r.RP.G.Get.Ref.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('r.RP.G.FindSet.Rec.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('r.RP.G.FindSet.Ref.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#if BC29PLUS
+        Run('r.TH.G.Get.Rec.cur', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('r.TH.G.Get.Rec.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#endif
+#if BC29PLUS
+        Run('r.TH.G.Get.Ref.cur', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('r.TH.G.Get.Ref.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#endif
+#if BC29PLUS
+        Run('r.TH.G.FindSet.Rec.cur', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('r.TH.G.FindSet.Rec.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#endif
+#if BC29PLUS
+        Run('r.TH.G.FindSet.Ref.cur', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#else
         Run('r.TH.G.FindSet.Ref.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+#endif
         Run('r.PH.G.Get.Rec.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('r.PH.G.Get.Ref.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('r.PH.G.FindSet.Rec.cur', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
@@ -282,7 +332,7 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Observer.Verify();
     end;
 
-    // Claim: after ChangeCompany the denial names the company, as IndirectRead with the Permissions property and as Read without it.
+    // Claim: after ChangeCompany the denial names the company, as IndirectRead with the Permissions property and as Read without it (on 29 also Read from the table extension).
     [Test]
     procedure NoAttribute_ReadInAnotherCompany_NamesTheCompany()
     var
@@ -327,7 +377,11 @@ codeunit 79298 "LT IR Lower Letter Shapes"
         Run('r.CU.N.FindFirstNoRow.Ref.oth', 'The LT Y19 Row table is empty.', 'DB:TableIsEmpty');
         Run('r.PG.G.Get.Rec.oth', 'TableData 91900 LT Y19 Row: IndirectRead for company <OTHER>', 'DB:ClientReadDenied');
         Run('r.RP.G.Get.Rec.oth', 'TableData 91900 LT Y19 Row: IndirectRead for company <OTHER>', 'DB:ClientReadDenied');
+#if BC29PLUS
+        Run('r.TH.G.Get.Rec.oth', 'TableData 91900 LT Y19 Row: Read for company <OTHER>', 'DB:ClientReadDenied');
+#else
         Run('r.TH.G.Get.Rec.oth', 'TableData 91900 LT Y19 Row: IndirectRead for company <OTHER>', 'DB:ClientReadDenied');
+#endif
         Run('r.PH.G.Get.Rec.oth', 'TableData 91900 LT Y19 Row: IndirectRead for company <OTHER>', 'DB:ClientReadDenied');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
