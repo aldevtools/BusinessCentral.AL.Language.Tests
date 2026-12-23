@@ -14,9 +14,9 @@
 // Fact: On each of the four pages, New, Name, then one SetValue into another control than Value, the readings and OK:
 //   Shown, which has an OnValidate of its own, on the SC and the CA page; Note, which has no code, and Remark, which
 //   carries the literals, on the SC page.
-// Result: Business Central saves the row with the typed value in every test: Shown as typed with Status 'Seen' and Value
-//   blank; Note and Remark as the checks give them. The same on BC 27.5, 28.5 and 29.0.
-// Not measured: typing into another control (Mark, Status, Checked, Kind); two such calls, or one of them beside a
+// Result: Business Central saves the row in every test: Shown as typed with Status 'Seen' and Value blank; Note as typed.
+//   After typing into Remark, the Remark control shows 'R'. The same on BC 27.5, 28.5 and 29.0.
+// Not measured: the saved Remark; typing into another control (Mark, Status, Checked, Kind); two such calls, or one of them beside a
 //   SetValue into Value; Note or Remark on the CA pages; the five relation cells of each section; pages without Shown's
 //   own OnValidate.
 // BC versions: 27.5+
