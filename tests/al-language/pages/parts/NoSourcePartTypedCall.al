@@ -7,8 +7,8 @@
 //   Cells <Host><Placement>_Typed_<call>: hosts Card, ListPlus, Document; the part in the Content area or in FactBoxes;
 //   after OpenEdit and Note.SetValue, the first call is a part field's Value(), the part's Visible(), or none (control).
 //   Observed: the answer, the host's OnModifyRecord log and the stored row after the SetValue, after the call and after Close.
-// Result: on BC 27.5, 28.5 and 29.0 (CI), the same values on all three: no first call saves the typed edit, in the content
-//   area or in FactBoxes, on a Card, a ListPlus and a Document host. Value() reads the part's text and Visible() answers Yes
+// Result: on BC 27.5, 28.5 and 29.0 (CI), the same values on all three: neither measured first call saves the typed edit, in the content
+//   area or in FactBoxes, on a Card, a ListPlus and a Document host, for a first call of Value() or Visible(). Value() reads the part's text and Visible() answers Yes
 //   with no error, OnModifyRecord does not run at the call and the stored row keeps its value; Close() runs OnModifyRecord
 //   once and stores the typed text. The control without a call gives the same log and rows.
 // Not measured: OpenNew, other first calls (Editable(), First(), New()), a failing save, a typed page variable, host and part
