@@ -1225,7 +1225,7 @@ codeunit 82850 "LT LPN Tests"
     begin
         Initialize();
         EmptyLines();
-        InsertLine('R1', 10000, 'D11');
+        InsertOneLine();
         Note('openedit', TryLines(P, 'openedit', '', Result), Result);
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
@@ -2122,6 +2122,17 @@ codeunit 82850 "LT LPN Tests"
             'close':
                 P.Close();
         end;
+    end;
+
+    // InsertLine would insert the data caption table's row again.
+    local procedure InsertOneLine()
+    var
+        Line: Record "LT LPN Line";
+    begin
+        Line."Doc No." := 'R1';
+        Line."Line No." := 10000;
+        Line.Description := 'D11';
+        Line.Insert();
     end;
 
     local procedure EmptyLines()
