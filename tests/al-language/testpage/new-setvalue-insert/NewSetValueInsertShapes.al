@@ -16,6 +16,10 @@
 //   - what came before New(): an edit of the stored row in the control typed after New(), or in another control; a second New();
 //   - after the first SetValue: a SetValue of another field; the part's first Visible() (linked part, FactBox part); a read of
 //     a part field (linked part, FactBox part), on OpenNew + New() and OpenEdit on a stored host + New() (*_PartValue);
+//   - between that SetValue and the read, on the linked part: a host AssertEquals, Caption, filter read,
+//     ValidationErrorCount, Activate, a second SetValue of Name, a SetValue of Code2 or an assignment to Code2.Value
+//     (*_{AssertEquals,...}_PartValue), and the read after OpenEdit on an empty table; their values are predictions until
+//     this head's run;
 //   - the page: OnNewRecord, OnInsertRecord and OnModifyRecord declared (they log); DelayedInsert = true;
 //   - controls: the same steps without New() (OpenNew, SetValue, Close), and a List and a Worksheet page (a repeater, no part).
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
@@ -2901,6 +2905,891 @@ codeunit 62928 "NSI Tests"
         Observer.Expect('read_rows', '2|///0|H1/Stored//0');
         Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
         Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_AssertEquals_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host AssertEquals stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.AssertEquals('N1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_Caption_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Caption stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('caption', Answer(P.Caption() <> ''));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('caption', 'true');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_GetFilter_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('filter', '<' + P.Filter.GetFilter("No.") + '>');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('filter', '<>');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_ErrorCount_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host ValidationErrorCount stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('errors', Format(P.ValidationErrorCount()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('errors', '0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_Activate_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Activate of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Activate();
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_NameAgain_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a second SetValue of Name stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.SetValue('N2');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N2//0;]');
+        Observer.Expect('read_rows', '1|/N2//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N2//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_Code2Typed_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_Code2Value_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an assignment to Code2.Value stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Value := 'C1';
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_Empty_New_PartValue()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenEdit on an empty table + New() and SetValue of Name: a read of a part field saves the edit; Close saves nothing.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_AssertEquals_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host AssertEquals stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.AssertEquals('N1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_Caption_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Caption stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('caption', Answer(P.Caption() <> ''));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('caption', 'true');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_GetFilter_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('filter', '<' + P.Filter.GetFilter("No.") + '>');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('filter', '<>');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_ErrorCount_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host ValidationErrorCount stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('errors', Format(P.ValidationErrorCount()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('errors', '0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_Activate_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Activate of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Activate();
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_NameAgain_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a second SetValue of Name stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.SetValue('N2');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N2//0;]');
+        Observer.Expect('read_rows', '1|/N2//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N2//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_Code2Typed_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_Code2Value_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an assignment to Code2.Value stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Value := 'C1';
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_Empty_New_PartValue()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenEdit on an empty table + New() and SetValue of Name: a read of a part field saves the edit; Close saves nothing.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_AssertEquals_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host AssertEquals stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.AssertEquals('N1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_Caption_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Caption stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('caption', Answer(P.Caption() <> ''));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('caption', 'true');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_GetFilter_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('filter', '<' + P.Filter.GetFilter("No.") + '>');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('filter', '<>');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_ErrorCount_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host ValidationErrorCount stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('errors', Format(P.ValidationErrorCount()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('errors', '0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_Activate_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Activate of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Activate();
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_NameAgain_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a second SetValue of Name stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Name.SetValue('N2');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N2//0;]');
+        Observer.Expect('read_rows', '1|/N2//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N2//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_Code2Typed_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of Code2 stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_Code2Value_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an assignment to Code2.Value stores nothing; the read of a part field then saves the edit.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.Value := 'C1';
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('read_rows', '1|/N1/C1/0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_Empty_New_PartValue()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenEdit on an empty table + New() and SetValue of Name: a read of a part field saves the edit; Close saves nothing.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
         Observer.Verify();
     end;
 }
