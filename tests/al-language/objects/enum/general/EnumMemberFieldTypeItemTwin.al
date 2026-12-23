@@ -5,7 +5,11 @@
 // Facts: this namespace declares its own enum "Item Type" (Service at ordinal 5). `Field::Service` on Item.Type still names the
 //   field enum (ordinal 1) in a page extension (bare field with a global variable of the twin enum, bare, Rec, xRec, local and
 //   global record), a page (global record, xRec), a report extension, a report trigger, an xmlport, a table (bare, Rec, xRec), a
-//   codeunit with TableNo, a `with` record, an array element, `this.` and a call result.
+//   codeunit with TableNo, a `with` record, an array element, `this.` and a call result. Also a query trigger (local and global
+//   record), a report request page (Rec, bare field, local, global and dataitem record), a report extension request page
+//   (local and dataitem record; it cannot read Rec, AL0161), an xmlport request page (OnInit; a test cannot open it), a table
+//   trigger (xRec, global record), a value and a var parameter, a global record of a codeunit and of a report. The field into a
+//   variable of the twin enum does not compile (AL0122) in a codeunit, query trigger and request page.
 // BC versions: 27+
 
 namespace ALLanguage.Coverage.EmfItemTwin;
@@ -235,6 +239,260 @@ codeunit 52390 "LT EMF I Twin Receivers"
     end;
 }
 
+query 52392 "LT EMF I Twin Query"
+{
+    elements
+    {
+        dataitem(ItemRow; Item)
+        {
+            column(No; "No.") { }
+        }
+    }
+
+    var
+        GlobalItem: Record Item;
+        LocalOrdinal: Integer;
+        GlobalOrdinal: Integer;
+
+    trigger OnBeforeOpen()
+    var
+        Item: Record Item;
+    begin
+        Item.Type := Item.Type::Service;
+        LocalOrdinal := Item.Type.AsInteger();
+        GlobalItem.Type := GlobalItem.Type::Service;
+        GlobalOrdinal := GlobalItem.Type.AsInteger();
+    end;
+
+    procedure Ordinals(): Text
+    begin
+        exit(Format(LocalOrdinal) + '|' + Format(GlobalOrdinal));
+    end;
+}
+
+report 52393 "LT EMF I Twin Request"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Item; Item)
+        {
+        }
+    }
+
+    requestpage
+    {
+        SourceTable = Item;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Cells)
+                {
+                    field(RecCell; RecOrdinals) { ApplicationArea = All; }
+                    field(LocalCell; LocalOrdinals) { ApplicationArea = All; }
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        var
+            LocalItem: Record Item;
+        begin
+            Rec.Type := Rec.Type::Service;
+            RecOrdinals := Format(Rec.Type.AsInteger());
+            LocalItem.Type := LocalItem.Type::Service;
+            LocalOrdinals := Format(LocalItem.Type.AsInteger());
+            GlobalItem.Type := GlobalItem.Type::Service;
+            LocalOrdinals += '|' + Format(GlobalItem.Type.AsInteger());
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        GlobalItem.Type := GlobalItem.Type::Service;
+        PreReportOrdinal := GlobalItem.Type.AsInteger();
+    end;
+
+    var
+        GlobalItem: Record Item;
+        RecOrdinals: Text;
+        LocalOrdinals: Text;
+        PreReportOrdinal: Integer;
+
+    procedure GlobalInTrigger(): Integer
+    begin
+        exit(PreReportOrdinal);
+    end;
+}
+
+reportextension 52394 "LT EMF I Twin Request Ext" extends "LT EMF I Twin Request"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(ExtCell; ExtOrdinals) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnOpenPage()
+        var
+            LocalItem: Record Item;
+        begin
+            LocalItem.Type := LocalItem.Type::Service;
+            ExtOrdinals := Format(LocalItem.Type.AsInteger());
+        end;
+    }
+
+    var
+        ExtOrdinals: Text;
+}
+
+report 52398 "LT EMF I Twin Request Bare"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Item; Item)
+        {
+        }
+    }
+
+    requestpage
+    {
+        SourceTable = Item;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Cells)
+                {
+                    field(BareCell; BareOrdinals) { ApplicationArea = All; }
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Type := Type::Service;
+            BareOrdinals := Format(Rec.Type.AsInteger());
+            Item.Type := Item.Type::Service;
+            BareOrdinals += '|' + Format(Item.Type.AsInteger());
+        end;
+    }
+
+    var
+        BareOrdinals: Text;
+}
+
+reportextension 52399 "LT EMF I Twin Request Bare Ext" extends "LT EMF I Twin Request Bare"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(ExtDataItemCell; ExtDataItemOrdinals) { ApplicationArea = All; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Item.Type := Item.Type::Service;
+            ExtDataItemOrdinals := Format(Item.Type.AsInteger());
+        end;
+    }
+
+    var
+        ExtDataItemOrdinals: Text;
+}
+
+xmlport 52395 "LT EMF I Twin Request XmlPort"
+{
+    Direction = Export;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Item; Item)
+            {
+                fieldelement(No; Item."No.") { }
+            }
+        }
+    }
+
+    requestpage
+    {
+        trigger OnInit()
+        var
+            LocalItem: Record Item;
+        begin
+            LocalItem.Type := LocalItem.Type::Service;
+            Item.Type := Item.Type::Service;
+            Error('%1|%2', LocalItem.Type.AsInteger(), Item.Type.AsInteger());
+        end;
+    }
+}
+
+table 52396 "LT EMF I Twin Trigger"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Kind; Enum Microsoft.Inventory.Item."Item Type") { }
+        field(3; XRecOrdinal; Integer) { }
+        field(4; GlobalOrdinal; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { }
+    }
+
+    var
+        GlobalItem: Record Item;
+
+    trigger OnInsert()
+    begin
+        xRec.Kind := xRec.Kind::Service;
+        XRecOrdinal := xRec.Kind.AsInteger();
+        GlobalItem.Type := GlobalItem.Type::Service;
+        GlobalOrdinal := GlobalItem.Type.AsInteger();
+    end;
+}
+
+codeunit 52397 "LT EMF I Twin Parameters"
+{
+    var
+        GlobalItem: Record Item;
+
+    procedure ByValue(Item: Record Item): Integer
+    begin
+        Item.Type := Item.Type::Service;
+        exit(Item.Type.AsInteger());
+    end;
+
+    procedure ByReference(var Item: Record Item): Integer
+    begin
+        Item.Type := Item.Type::Service;
+        exit(Item.Type.AsInteger());
+    end;
+
+    procedure PlainGlobal(): Integer
+    begin
+        GlobalItem.Type := GlobalItem.Type::Service;
+        exit(GlobalItem.Type.AsInteger());
+    end;
+}
+
 codeunit 52391 "LT EMF I Twin Tests"
 {
     Subtype = Test;
@@ -330,6 +588,96 @@ codeunit 52391 "LT EMF I Twin Tests"
         Observer.Expect('array_element', '1');
         Observer.Expect('this_global', '1');
         Observer.Expect('call_result', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QueryTrigger()
+    var
+        Q: Query "LT EMF I Twin Query";
+    begin
+        Q.Open();
+        Q.Close();
+        Observer.Observe('query_local_and_global_record', Q.Ordinals());
+        Observer.Expect('query_local_and_global_record', '1|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TwinRequestHandler')]
+    procedure ReportRequestPages()
+    var
+        Rep: Report "LT EMF I Twin Request";
+    begin
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        Observer.Observe('report_global_record', Format(Rep.GlobalInTrigger()));
+        Observer.Expect('requestpage_rec', '1');
+        Observer.Expect('requestpage_local_and_global', '1|1');
+        Observer.Expect('reportextension_requestpage_local', '1');
+        Observer.Expect('report_global_record', '1');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure TwinRequestHandler(var RequestPage: TestRequestPage "LT EMF I Twin Request")
+    begin
+        Observer.Observe('requestpage_rec', RequestPage.RecCell.Value());
+        Observer.Observe('requestpage_local_and_global', RequestPage.LocalCell.Value());
+        Observer.Observe('reportextension_requestpage_local', RequestPage.ExtCell.Value());
+        RequestPage.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('TwinBareRequestHandler')]
+    procedure ReportRequestPagesBareAndDataItem()
+    var
+        Rep: Report "LT EMF I Twin Request Bare";
+    begin
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        Observer.Expect('requestpage_bare_and_dataitem', '1|1');
+        Observer.Expect('reportextension_requestpage_dataitem', '1');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure TwinBareRequestHandler(var RequestPage: TestRequestPage "LT EMF I Twin Request Bare")
+    begin
+        Observer.Observe('requestpage_bare_and_dataitem', RequestPage.BareCell.Value());
+        Observer.Observe('reportextension_requestpage_dataitem', RequestPage.ExtDataItemCell.Value());
+        RequestPage.OK().Invoke();
+    end;
+
+    [Test]
+    procedure XmlPortRequestPage()
+    var
+        Xml: XmlPort "LT EMF I Twin Request XmlPort";
+    begin
+        asserterror Xml.Run();
+        Observer.Observe('xmlport_requestpage_local_and_tableelement', GetLastErrorText());
+        Observer.Expect('xmlport_requestpage_local_and_tableelement', '1|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableTriggerAndParameters()
+    var
+        Row: Record "LT EMF I Twin Trigger";
+        Item: Record Item;
+        P: Codeunit "LT EMF I Twin Parameters";
+    begin
+        Row.Insert(true);
+        Observer.Observe('table_trigger_xrec', Format(Row.XRecOrdinal));
+        Observer.Observe('table_trigger_global_record', Format(Row.GlobalOrdinal));
+        Observer.Observe('value_parameter', Format(P.ByValue(Item)));
+        Observer.Observe('var_parameter', Format(P.ByReference(Item)));
+        Observer.Observe('codeunit_global_record', Format(P.PlainGlobal()));
+        Observer.Expect('table_trigger_xrec', '1');
+        Observer.Expect('table_trigger_global_record', '1');
+        Observer.Expect('value_parameter', '1');
+        Observer.Expect('var_parameter', '1');
+        Observer.Expect('codeunit_global_record', '1');
         Observer.Verify();
     end;
 }
