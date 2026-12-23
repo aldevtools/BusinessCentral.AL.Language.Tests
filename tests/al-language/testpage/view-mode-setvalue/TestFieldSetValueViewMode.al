@@ -4111,7 +4111,7 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_InitClosedCard_OpenEdit_Key_Other_KeepsValue()
-    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Closed Card";
@@ -4130,13 +4130,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitClosedCard_OpenView_Key_Other_KeepsValue()
-    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Closed Card";
@@ -4155,13 +4155,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitOpenCard_OpenEdit_Key_Other_KeepsValue()
-    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Open Card";
@@ -4180,13 +4180,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitOpenCard_OpenView_Key_Other_KeepsValue()
-    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Open Card";
@@ -4205,13 +4205,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_OnOpenOpenCard_OpenEdit_Key_Other_KeepsValue()
-    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Open Open Card";
@@ -4230,13 +4230,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_OnOpenOpenCard_OpenView_Key_Other_KeepsValue()
-    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Open Open Card";
@@ -4255,7 +4255,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
