@@ -76,9 +76,9 @@ codeunit 79270 "LT ISC Cells"
     var
         Ref: Record "LT ISC Ref";
     begin
+        // A checked insert. It raises nothing: the install subscribers call this, and install code must not fail.
         Ref.Code := Cell;
-        if not Ref.Insert() then
-            Error('reference row %1 exists', Cell);
+        if Ref.Insert() then;
     end;
 
     procedure PlainInsert(Prefix: Text)
@@ -88,7 +88,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'PLAININSERT', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert().
         Sleep(1500);
         Reference(Cell);
     end;
@@ -100,7 +100,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'INSERTFALSE', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert(false);
+        Row.Insert(false); // Unguarded on purpose: the measured form is a plain Insert(false).
         Sleep(1500);
         Reference(Cell);
     end;
@@ -112,7 +112,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'INSERTTRUE', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert(true);
+        Row.Insert(true); // Unguarded on purpose: the measured form is a plain Insert(true).
         Sleep(1500);
         Reference(Cell);
     end;
@@ -125,7 +125,7 @@ codeunit 79270 "LT ISC Cells"
         Cell := CopyStr(Prefix + 'INSERTWITHSYSTEMID', 1, MaxStrLen(Cell));
         Row.Code := Cell;
         Row.SystemId := CreateGuid();
-        Row.Insert(true, true);
+        Row.Insert(true, true); // Unguarded on purpose: the measured form is a plain Insert with a given SystemId.
         Sleep(1500);
         Reference(Cell);
     end;
@@ -164,7 +164,7 @@ codeunit 79270 "LT ISC Cells"
         Cell := CopyStr(Prefix + 'RECORDREFINSERT', 1, MaxStrLen(Cell));
         Target.Open(Database::"LT ISC Row");
         Target.Field(1).Value := Cell;
-        Target.Insert();
+        Target.Insert(); // Unguarded on purpose: the measured form is a plain RecordRef.Insert().
         Sleep(1500);
         Reference(Cell);
     end;
@@ -193,7 +193,7 @@ codeunit 79270 "LT ISC Cells"
         for I := 1 to 3 do begin
             Clear(Row);
             Row.Code := CopyStr(Cell + Format(I), 1, MaxStrLen(Row.Code));
-            Row.Insert();
+            Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() in a loop.
             Sleep(1500);
         end;
         Reference(Cell);
@@ -206,7 +206,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'THENMODIFY', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert(), then a plain Modify().
         Sleep(1500);
         Row.Qty := 1;
         Row.Modify();
@@ -233,7 +233,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'THENCOMMIT', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() before Commit().
         Sleep(1500);
         Commit();
         Sleep(1500);
@@ -248,7 +248,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'THENGET', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() before Get().
         Sleep(1500);
         Other.Get(Cell);
         Sleep(1500);
@@ -263,7 +263,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'THENFINDSET', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() before FindSet().
         Sleep(1500);
         Other.SetRange("Code", Cell);
         if Other.FindSet() then;
@@ -279,7 +279,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'THENOTHERTABLEWRITE', 1, MaxStrLen(Cell));
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() before another table's write.
         Sleep(1500);
         Trig.Code := CopyStr(Cell + '-X', 1, MaxStrLen(Trig.Code));
         if Trig.Insert(false) then;
@@ -295,7 +295,7 @@ codeunit 79270 "LT ISC Cells"
     begin
         Cell := CopyStr(Prefix + 'SUBSCRIBERPLAINTRIGGER', 1, MaxStrLen(Cell));
         Trig.Code := Cell;
-        Trig.Insert();
+        Trig.Insert(); // Unguarded on purpose: the measured form is a plain Insert() that runs a subscriber.
         Sleep(1500);
         Reference(Cell);
     end;
@@ -320,7 +320,7 @@ codeunit 79271 "LT ISC Insert And End"
 
     trigger OnRun()
     begin
-        Rec.Insert();
+        Rec.Insert(); // Unguarded on purpose: the measured form is a plain Insert() before the codeunit ends.
         Sleep(1500);
     end;
 }
@@ -333,7 +333,7 @@ codeunit 79272 "LT ISC Subs"
         Row: Record "LT ISC Row";
     begin
         Row.Code := Rec.Code;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose: the measured form is a plain Insert() inside a subscriber.
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
@@ -379,7 +379,7 @@ codeunit 79272 "LT ISC Subs"
 
         // Last statement of the per-company install code: the per-database install code makes the reference row.
         Row.Code := 'I-TWOPARTS';
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose (a plain Insert() is measured); the Done.Get above stops a second run.
         Sleep(1500);
     end;
 
@@ -419,7 +419,7 @@ codeunit 79272 "LT ISC Subs"
         if Row.Get(Cell) then
             exit;
         Row.Code := Cell;
-        Row.Insert();
+        Row.Insert(); // Unguarded on purpose (a plain Insert() is measured); the Row.Get above stops a second insert.
         Sleep(1500);
         Cells.Reference(Cell);
     end;

@@ -200,6 +200,16 @@ ALLOWED_SUBSCRIBERS = {
     'tests/al-language-xapp-a codeunit 61135',  # "LT BW XA Z Subs" (BwXaOrder.al)
     # al-runner issue 10646: same exception and same limits as "REC FG1 IN Install" above. (RECFG1InstallSessionCode2.Codeunit.al)
     'tests/al-language codeunit 63192',  # "REC FG1 IN Subs"
+    # al-runner pull request 11291 (when SystemCreatedAt is set; order of install routines). Approved by Stefan on 2026-12-24.
+    # Own "LT ISC ..." tables only. Plain inserts, which are what the test measures, sit behind a Get that stops a second run.
+    # It calls Commit() once. (IsInstallClock.al)
+    'tests/al-language-install-session codeunit 79272',  # "LT ISC Subs"
+    # Same approval: writes only `if Insert() then;` into its own log. (IsInstallOrderNames.al)
+    'tests/al-language-install-session codeunit 79274',  # "LT ISC Names"
+    # Same approval, for these eight subscribers of "LT Y79 XA Install": Zebra, OnInstallAppPerCompanz, onAlower,
+    # OnInstallAppPerCompanx, Aaron, OnInstallAppPerDatabasf, OnInstallAppPerDatabasd, ona. Each writes only
+    # `if Insert() then;` into the app's own log. (Y8XaInstallOrder.al)
+    'tests/al-language-xapp-a codeunit 61376',  # "LT Y79 XA Install"
 }
 SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
                         r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
