@@ -3,6 +3,7 @@
 // Fixtures used: Assert (60021); own objects: tables 52611..52613, codeunits 52610 and 52612, pages 52610, 52611 and 52614..52625
 // local object: the pages' own triggers, field OnValidate, actions, filters and page properties are under test
 // Objects of "BLPR Tests" (BlankRowRouteTests.al) and "BLPR Log Tests" (BlankRowRouteLogTests.al).
+// singleinstance-shared-on-purpose: both test codeunits drive the same pages; only "BLPR Log Tests" reads "BLPR Log" and it resets it in Initialize.
 table 52611 "BLPR Row"
 {
     DataClassification = SystemMetadata;
