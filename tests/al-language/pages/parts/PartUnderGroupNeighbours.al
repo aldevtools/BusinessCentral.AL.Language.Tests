@@ -35,8 +35,19 @@
 //   page variable Yes; on the Card without a source table they read Yes; a CardPart that shows no row reads its record
 //   fields and the field with its own Editable = true No.
 // Not measured: a group with an Editable or Enabled expression (corpus pages/parts/PartUnderGroupState.al measures it on
-//   the Card after OpenEdit); RunModal and a Document or List host; a part control with an Editable expression; a part
-//   page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
+//   the Card after OpenEdit); RunModal, a List host, and a Document host with a group around the part; a part control with an
+//   Editable expression that is false; a part page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
+// Round 2 (al-runner issue 10745, the shapes the rounds above keep fixed): a part linked by const(..), a part with a
+//   SubPageView and a CardPart that shows no row under a group with Editable = false or Enabled = false ("LT PGX Link
+//   Card", next to the same links outside a group); a const-linked and an Editable-expression part under a group with Editable =
+//   false on a host without a source table ("LT PGX Link NoSrc"); and a Card, a Document and a ListPlus without a source table that
+//   say Editable = false (the "EdF" pages), next to the same pages without it (the "Ctl" pages). Each by OpenEdit and
+//   OpenView, the same nine letters per part.
+//   Result (BC 27.5, 28.5 and 29.0 the same): a group with Editable = false makes every field of those parts read No,
+//   whatever the link, also the page variable, and on the host without a source table. A group with Enabled = false makes
+//   Enabled() of their fields and TestPart.Enabled() read No. A page without a source table that says Editable = false
+//   makes every field of its parts read No, the page variable too, on the Card, the Document and the ListPlus, by
+//   OpenEdit and OpenView; without the property the record fields and the page variable read Yes.
 // BC versions: 27, 28, 29
 
 table 80474 "LT PGX Line"
@@ -475,6 +486,351 @@ pageextension 80474 "LT PGX Card Ext Parts" extends "LT PGX Card Ext"
                 {
                     ApplicationArea = All;
                     SubPageLink = Head = field("No.");
+                }
+            }
+        }
+    }
+}
+
+page 80495 "LT PGX Link Card"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX Link Card';
+    PageType = Card;
+    SourceTable = "LT PGX Head";
+
+    layout
+    {
+        area(Content)
+        {
+            group(Plain)
+            {
+                Caption = 'Plain';
+                part(Const0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = const('H1');
+                }
+                part(View0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+                part(CardNone0; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = where(Quantity = const(99));
+                }
+                part(CardView0; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+            }
+            group(OffGrp)
+            {
+                Editable = false;
+                part(OffConst; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = const('H1');
+                }
+                part(OffView; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+                part(OffCardView; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+                part(OffCardNone; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = where(Quantity = const(99));
+                }
+            }
+            group(EnGrp)
+            {
+                Enabled = false;
+                part(EnConst; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = const('H1');
+                }
+                part(EnView; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+                part(EnCardView; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                }
+                part(EnEdTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    Editable = true;
+                }
+            }
+            group(OffEnGrp)
+            {
+                Editable = false;
+                part(OffEnTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    Enabled = true;
+                }
+            }
+        }
+    }
+}
+
+page 80496 "LT PGX Link NoSrc"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX Link NoSrc';
+    PageType = Card;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Plain)
+            {
+                Caption = 'Plain';
+                part(Const0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = const('H1');
+                }
+                part(Expr0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = Flag;
+                }
+            }
+            group(OffGrp)
+            {
+                Editable = false;
+                part(OffConst; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = const('H1');
+                }
+                part(OffExpr; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = Flag;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Flag := true;
+    end;
+
+    var
+        Flag: Boolean;
+}
+
+page 80497 "LT PGX EdF Card"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX EdF Card';
+    PageType = Card;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
+                }
+            }
+        }
+    }
+}
+
+page 80500 "LT PGX Ctl Card"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX Ctl Card';
+    PageType = Card;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
+                }
+            }
+        }
+    }
+}
+
+page 80498 "LT PGX EdF Doc"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX EdF Doc';
+    PageType = Document;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
+                }
+            }
+        }
+    }
+}
+
+page 80501 "LT PGX Ctl Doc"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX Ctl Doc';
+    PageType = Document;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
+                }
+            }
+        }
+    }
+}
+
+page 80499 "LT PGX EdF Plus"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX EdF Plus';
+    PageType = ListPlus;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
+                }
+            }
+        }
+    }
+}
+
+page 80502 "LT PGX Ctl Plus"
+{
+    ApplicationArea = All;
+    Caption = 'LT PGX Ctl Plus';
+    PageType = ListPlus;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Grp)
+            {
+                Caption = 'Grp';
+                part(Lines; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                }
+                part(CardP; "LT PGX Line Card")
+                {
+                    ApplicationArea = All;
+                }
+                part(LinesTrue; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    Editable = true;
                 }
             }
         }
@@ -1131,4 +1487,1032 @@ codeunit 80480 "LT PGX Group Tests"
         Observer.Verify();
     end;
 
+
+    [Test]
+    procedure Lnk_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or field (some with a SubPageView), host with a source table, after OpenEdit.
+    var
+        TP: TestPage "LT PGX Link Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenLnk(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadLnk(TP, Observer);
+        Observer.Expect('Const0', 'YYNYYYYYY');
+        Observer.Expect('View0', 'YYNYYYYYY');
+        Observer.Expect('CardNone0', 'NYNYNYYYY');
+        Observer.Expect('CardView0', 'YYNYYYYYY');
+        Observer.Expect('OffConst', 'NYNNNYYYY');
+        Observer.Expect('OffView', 'NYNNNYYYY');
+        Observer.Expect('OffCardView', 'NYNNNYYYY');
+        Observer.Expect('OffCardNone', 'NYNNNYYYY');
+        Observer.Expect('EnConst', 'YNNYYNYYN');
+        Observer.Expect('EnView', 'YNNYYNYYN');
+        Observer.Expect('EnCardView', 'YNNYYNYYN');
+        Observer.Expect('EnEdTrue', 'YNNYYNYYN');
+        Observer.Expect('OffEnTrue', 'NYNNNYYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Lnk_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or field (some with a SubPageView), host with a source table, after OpenView.
+    var
+        TP: TestPage "LT PGX Link Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenLnk(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadLnk(TP, Observer);
+        Observer.Expect('Const0', 'NYNYNYYNY');
+        Observer.Expect('View0', 'NYNYNYYNY');
+        Observer.Expect('CardNone0', 'NYNYNYYNY');
+        Observer.Expect('CardView0', 'NYNYNYYNY');
+        Observer.Expect('OffConst', 'NYNNNYYNY');
+        Observer.Expect('OffView', 'NYNNNYYNY');
+        Observer.Expect('OffCardView', 'NYNNNYYNY');
+        Observer.Expect('OffCardNone', 'NYNNNYYNY');
+        Observer.Expect('EnConst', 'NNNYNNYNN');
+        Observer.Expect('EnView', 'NNNYNNYNN');
+        Observer.Expect('EnCardView', 'NNNYNNYNN');
+        Observer.Expect('EnEdTrue', 'NNNYNNYNN');
+        Observer.Expect('OffEnTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LnkNS_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields under host groups on a host without a source table, after OpenEdit.
+    var
+        TP: TestPage "LT PGX Link NoSrc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenLnkNS(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadLnkNS(TP, Observer);
+        Observer.Expect('Const0', 'YYNYYYYYY');
+        Observer.Expect('Expr0', 'YYNYYYYYY');
+        Observer.Expect('OffConst', 'NYNNNYYYY');
+        Observer.Expect('OffExpr', 'NYNNNYYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LnkNS_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields under host groups on a host without a source table, after OpenView.
+    var
+        TP: TestPage "LT PGX Link NoSrc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenLnkNS(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadLnkNS(TP, Observer);
+        Observer.Expect('Const0', 'YYNYYYYNY');
+        Observer.Expect('Expr0', 'YYNYYYYNY');
+        Observer.Expect('OffConst', 'NYNNNYYNY');
+        Observer.Expect('OffExpr', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFC_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenEdit.
+    var
+        TP: TestPage "LT PGX EdF Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFC(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadEdFC(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFC_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenView.
+    var
+        TP: TestPage "LT PGX EdF Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFC(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadEdFC(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFD_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table that says Editable = false, after OpenEdit.
+    var
+        TP: TestPage "LT PGX EdF Doc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFD(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadEdFD(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFD_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table that says Editable = false, after OpenView.
+    var
+        TP: TestPage "LT PGX EdF Doc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFD(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadEdFD(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFP_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table that says Editable = false, after OpenEdit.
+    var
+        TP: TestPage "LT PGX EdF Plus";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFP(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadEdFP(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EdFP_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table that says Editable = false, after OpenView.
+    var
+        TP: TestPage "LT PGX EdF Plus";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenEdFP(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadEdFP(TP, Observer);
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlC_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table (control), after OpenEdit.
+    var
+        TP: TestPage "LT PGX Ctl Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlC(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadCtlC(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlC_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table (control), after OpenView.
+    var
+        TP: TestPage "LT PGX Ctl Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlC(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadCtlC(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlD_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table (control), after OpenEdit.
+    var
+        TP: TestPage "LT PGX Ctl Doc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlD(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadCtlD(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlD_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table (control), after OpenView.
+    var
+        TP: TestPage "LT PGX Ctl Doc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlD(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadCtlD(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlP_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table (control), after OpenEdit.
+    var
+        TP: TestPage "LT PGX Ctl Plus";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlP(TP, 'OpenEdit') then
+            Observer.ObserveError('open-err');
+        ReadCtlP(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CtlP_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table (control), after OpenView.
+    var
+        TP: TestPage "LT PGX Ctl Plus";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        if not TryOpenCtlP(TP, 'OpenView') then
+            Observer.ObserveError('open-err');
+        ReadCtlP(TP, Observer);
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryLnkConst0(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.Const0.Quantity.Editable()) +
+            L(TP.Const0.Quantity.Enabled()) +
+            L(TP.Const0."No.".Editable()) +
+            L(TP.Const0.NoteField.Editable()) +
+            L(TP.Const0.QtyTrue.Editable()) +
+            L(TP.Const0.QtyEnTrue.Enabled()) +
+            L(TP.Const0.Mark.Enabled()) +
+            L(TP.Const0.Editable()) +
+            L(TP.Const0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkView0(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.View0.Quantity.Editable()) +
+            L(TP.View0.Quantity.Enabled()) +
+            L(TP.View0."No.".Editable()) +
+            L(TP.View0.NoteField.Editable()) +
+            L(TP.View0.QtyTrue.Editable()) +
+            L(TP.View0.QtyEnTrue.Enabled()) +
+            L(TP.View0.Mark.Enabled()) +
+            L(TP.View0.Editable()) +
+            L(TP.View0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkCardNone0(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.CardNone0.Quantity.Editable()) +
+            L(TP.CardNone0.Quantity.Enabled()) +
+            L(TP.CardNone0."No.".Editable()) +
+            L(TP.CardNone0.NoteField.Editable()) +
+            L(TP.CardNone0.QtyTrue.Editable()) +
+            L(TP.CardNone0.QtyEnTrue.Enabled()) +
+            L(TP.CardNone0.Mark.Enabled()) +
+            L(TP.CardNone0.Editable()) +
+            L(TP.CardNone0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkCardView0(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.CardView0.Quantity.Editable()) +
+            L(TP.CardView0.Quantity.Enabled()) +
+            L(TP.CardView0."No.".Editable()) +
+            L(TP.CardView0.NoteField.Editable()) +
+            L(TP.CardView0.QtyTrue.Editable()) +
+            L(TP.CardView0.QtyEnTrue.Enabled()) +
+            L(TP.CardView0.Mark.Enabled()) +
+            L(TP.CardView0.Editable()) +
+            L(TP.CardView0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkOffConst(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.OffConst.Quantity.Editable()) +
+            L(TP.OffConst.Quantity.Enabled()) +
+            L(TP.OffConst."No.".Editable()) +
+            L(TP.OffConst.NoteField.Editable()) +
+            L(TP.OffConst.QtyTrue.Editable()) +
+            L(TP.OffConst.QtyEnTrue.Enabled()) +
+            L(TP.OffConst.Mark.Enabled()) +
+            L(TP.OffConst.Editable()) +
+            L(TP.OffConst.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkOffView(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.OffView.Quantity.Editable()) +
+            L(TP.OffView.Quantity.Enabled()) +
+            L(TP.OffView."No.".Editable()) +
+            L(TP.OffView.NoteField.Editable()) +
+            L(TP.OffView.QtyTrue.Editable()) +
+            L(TP.OffView.QtyEnTrue.Enabled()) +
+            L(TP.OffView.Mark.Enabled()) +
+            L(TP.OffView.Editable()) +
+            L(TP.OffView.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkOffCardView(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.OffCardView.Quantity.Editable()) +
+            L(TP.OffCardView.Quantity.Enabled()) +
+            L(TP.OffCardView."No.".Editable()) +
+            L(TP.OffCardView.NoteField.Editable()) +
+            L(TP.OffCardView.QtyTrue.Editable()) +
+            L(TP.OffCardView.QtyEnTrue.Enabled()) +
+            L(TP.OffCardView.Mark.Enabled()) +
+            L(TP.OffCardView.Editable()) +
+            L(TP.OffCardView.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkOffCardNone(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.OffCardNone.Quantity.Editable()) +
+            L(TP.OffCardNone.Quantity.Enabled()) +
+            L(TP.OffCardNone."No.".Editable()) +
+            L(TP.OffCardNone.NoteField.Editable()) +
+            L(TP.OffCardNone.QtyTrue.Editable()) +
+            L(TP.OffCardNone.QtyEnTrue.Enabled()) +
+            L(TP.OffCardNone.Mark.Enabled()) +
+            L(TP.OffCardNone.Editable()) +
+            L(TP.OffCardNone.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkEnConst(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.EnConst.Quantity.Editable()) +
+            L(TP.EnConst.Quantity.Enabled()) +
+            L(TP.EnConst."No.".Editable()) +
+            L(TP.EnConst.NoteField.Editable()) +
+            L(TP.EnConst.QtyTrue.Editable()) +
+            L(TP.EnConst.QtyEnTrue.Enabled()) +
+            L(TP.EnConst.Mark.Enabled()) +
+            L(TP.EnConst.Editable()) +
+            L(TP.EnConst.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkEnView(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.EnView.Quantity.Editable()) +
+            L(TP.EnView.Quantity.Enabled()) +
+            L(TP.EnView."No.".Editable()) +
+            L(TP.EnView.NoteField.Editable()) +
+            L(TP.EnView.QtyTrue.Editable()) +
+            L(TP.EnView.QtyEnTrue.Enabled()) +
+            L(TP.EnView.Mark.Enabled()) +
+            L(TP.EnView.Editable()) +
+            L(TP.EnView.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkEnCardView(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.EnCardView.Quantity.Editable()) +
+            L(TP.EnCardView.Quantity.Enabled()) +
+            L(TP.EnCardView."No.".Editable()) +
+            L(TP.EnCardView.NoteField.Editable()) +
+            L(TP.EnCardView.QtyTrue.Editable()) +
+            L(TP.EnCardView.QtyEnTrue.Enabled()) +
+            L(TP.EnCardView.Mark.Enabled()) +
+            L(TP.EnCardView.Editable()) +
+            L(TP.EnCardView.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkEnEdTrue(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.EnEdTrue.Quantity.Editable()) +
+            L(TP.EnEdTrue.Quantity.Enabled()) +
+            L(TP.EnEdTrue."No.".Editable()) +
+            L(TP.EnEdTrue.NoteField.Editable()) +
+            L(TP.EnEdTrue.QtyTrue.Editable()) +
+            L(TP.EnEdTrue.QtyEnTrue.Enabled()) +
+            L(TP.EnEdTrue.Mark.Enabled()) +
+            L(TP.EnEdTrue.Editable()) +
+            L(TP.EnEdTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkOffEnTrue(var TP: TestPage "LT PGX Link Card")
+    begin
+        Row := L(TP.OffEnTrue.Quantity.Editable()) +
+            L(TP.OffEnTrue.Quantity.Enabled()) +
+            L(TP.OffEnTrue."No.".Editable()) +
+            L(TP.OffEnTrue.NoteField.Editable()) +
+            L(TP.OffEnTrue.QtyTrue.Editable()) +
+            L(TP.OffEnTrue.QtyEnTrue.Enabled()) +
+            L(TP.OffEnTrue.Mark.Enabled()) +
+            L(TP.OffEnTrue.Editable()) +
+            L(TP.OffEnTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenLnk(var TP: TestPage "LT PGX Link Card"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadLnk(var TP: TestPage "LT PGX Link Card"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryLnkConst0(TP) then
+            Observer.Observe('Const0', Row)
+        else
+            Observer.ObserveError('Const0-err');
+        if TryLnkView0(TP) then
+            Observer.Observe('View0', Row)
+        else
+            Observer.ObserveError('View0-err');
+        if TryLnkCardNone0(TP) then
+            Observer.Observe('CardNone0', Row)
+        else
+            Observer.ObserveError('CardNone0-err');
+        if TryLnkCardView0(TP) then
+            Observer.Observe('CardView0', Row)
+        else
+            Observer.ObserveError('CardView0-err');
+        if TryLnkOffConst(TP) then
+            Observer.Observe('OffConst', Row)
+        else
+            Observer.ObserveError('OffConst-err');
+        if TryLnkOffView(TP) then
+            Observer.Observe('OffView', Row)
+        else
+            Observer.ObserveError('OffView-err');
+        if TryLnkOffCardView(TP) then
+            Observer.Observe('OffCardView', Row)
+        else
+            Observer.ObserveError('OffCardView-err');
+        if TryLnkOffCardNone(TP) then
+            Observer.Observe('OffCardNone', Row)
+        else
+            Observer.ObserveError('OffCardNone-err');
+        if TryLnkEnConst(TP) then
+            Observer.Observe('EnConst', Row)
+        else
+            Observer.ObserveError('EnConst-err');
+        if TryLnkEnView(TP) then
+            Observer.Observe('EnView', Row)
+        else
+            Observer.ObserveError('EnView-err');
+        if TryLnkEnCardView(TP) then
+            Observer.Observe('EnCardView', Row)
+        else
+            Observer.ObserveError('EnCardView-err');
+        if TryLnkEnEdTrue(TP) then
+            Observer.Observe('EnEdTrue', Row)
+        else
+            Observer.ObserveError('EnEdTrue-err');
+        if TryLnkOffEnTrue(TP) then
+            Observer.Observe('OffEnTrue', Row)
+        else
+            Observer.ObserveError('OffEnTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryLnkNSConst0(var TP: TestPage "LT PGX Link NoSrc")
+    begin
+        Row := L(TP.Const0.Quantity.Editable()) +
+            L(TP.Const0.Quantity.Enabled()) +
+            L(TP.Const0."No.".Editable()) +
+            L(TP.Const0.NoteField.Editable()) +
+            L(TP.Const0.QtyTrue.Editable()) +
+            L(TP.Const0.QtyEnTrue.Enabled()) +
+            L(TP.Const0.Mark.Enabled()) +
+            L(TP.Const0.Editable()) +
+            L(TP.Const0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkNSExpr0(var TP: TestPage "LT PGX Link NoSrc")
+    begin
+        Row := L(TP.Expr0.Quantity.Editable()) +
+            L(TP.Expr0.Quantity.Enabled()) +
+            L(TP.Expr0."No.".Editable()) +
+            L(TP.Expr0.NoteField.Editable()) +
+            L(TP.Expr0.QtyTrue.Editable()) +
+            L(TP.Expr0.QtyEnTrue.Enabled()) +
+            L(TP.Expr0.Mark.Enabled()) +
+            L(TP.Expr0.Editable()) +
+            L(TP.Expr0.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkNSOffConst(var TP: TestPage "LT PGX Link NoSrc")
+    begin
+        Row := L(TP.OffConst.Quantity.Editable()) +
+            L(TP.OffConst.Quantity.Enabled()) +
+            L(TP.OffConst."No.".Editable()) +
+            L(TP.OffConst.NoteField.Editable()) +
+            L(TP.OffConst.QtyTrue.Editable()) +
+            L(TP.OffConst.QtyEnTrue.Enabled()) +
+            L(TP.OffConst.Mark.Enabled()) +
+            L(TP.OffConst.Editable()) +
+            L(TP.OffConst.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryLnkNSOffExpr(var TP: TestPage "LT PGX Link NoSrc")
+    begin
+        Row := L(TP.OffExpr.Quantity.Editable()) +
+            L(TP.OffExpr.Quantity.Enabled()) +
+            L(TP.OffExpr."No.".Editable()) +
+            L(TP.OffExpr.NoteField.Editable()) +
+            L(TP.OffExpr.QtyTrue.Editable()) +
+            L(TP.OffExpr.QtyEnTrue.Enabled()) +
+            L(TP.OffExpr.Mark.Enabled()) +
+            L(TP.OffExpr.Editable()) +
+            L(TP.OffExpr.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenLnkNS(var TP: TestPage "LT PGX Link NoSrc"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadLnkNS(var TP: TestPage "LT PGX Link NoSrc"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryLnkNSConst0(TP) then
+            Observer.Observe('Const0', Row)
+        else
+            Observer.ObserveError('Const0-err');
+        if TryLnkNSExpr0(TP) then
+            Observer.Observe('Expr0', Row)
+        else
+            Observer.ObserveError('Expr0-err');
+        if TryLnkNSOffConst(TP) then
+            Observer.Observe('OffConst', Row)
+        else
+            Observer.ObserveError('OffConst-err');
+        if TryLnkNSOffExpr(TP) then
+            Observer.Observe('OffExpr', Row)
+        else
+            Observer.ObserveError('OffExpr-err');
+    end;
+
+    [TryFunction]
+    local procedure TryEdFCLines(var TP: TestPage "LT PGX EdF Card")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFCCardP(var TP: TestPage "LT PGX EdF Card")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFCLinesTrue(var TP: TestPage "LT PGX EdF Card")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEdFC(var TP: TestPage "LT PGX EdF Card"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadEdFC(var TP: TestPage "LT PGX EdF Card"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryEdFCLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryEdFCCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryEdFCLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryEdFDLines(var TP: TestPage "LT PGX EdF Doc")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFDCardP(var TP: TestPage "LT PGX EdF Doc")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFDLinesTrue(var TP: TestPage "LT PGX EdF Doc")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEdFD(var TP: TestPage "LT PGX EdF Doc"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadEdFD(var TP: TestPage "LT PGX EdF Doc"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryEdFDLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryEdFDCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryEdFDLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryEdFPLines(var TP: TestPage "LT PGX EdF Plus")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFPCardP(var TP: TestPage "LT PGX EdF Plus")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryEdFPLinesTrue(var TP: TestPage "LT PGX EdF Plus")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEdFP(var TP: TestPage "LT PGX EdF Plus"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadEdFP(var TP: TestPage "LT PGX EdF Plus"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryEdFPLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryEdFPCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryEdFPLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryCtlCLines(var TP: TestPage "LT PGX Ctl Card")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlCCardP(var TP: TestPage "LT PGX Ctl Card")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlCLinesTrue(var TP: TestPage "LT PGX Ctl Card")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCtlC(var TP: TestPage "LT PGX Ctl Card"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadCtlC(var TP: TestPage "LT PGX Ctl Card"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryCtlCLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryCtlCCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryCtlCLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryCtlDLines(var TP: TestPage "LT PGX Ctl Doc")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlDCardP(var TP: TestPage "LT PGX Ctl Doc")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlDLinesTrue(var TP: TestPage "LT PGX Ctl Doc")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCtlD(var TP: TestPage "LT PGX Ctl Doc"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadCtlD(var TP: TestPage "LT PGX Ctl Doc"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryCtlDLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryCtlDCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryCtlDLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
+
+    [TryFunction]
+    local procedure TryCtlPLines(var TP: TestPage "LT PGX Ctl Plus")
+    begin
+        Row := L(TP.Lines.Quantity.Editable()) +
+            L(TP.Lines.Quantity.Enabled()) +
+            L(TP.Lines."No.".Editable()) +
+            L(TP.Lines.NoteField.Editable()) +
+            L(TP.Lines.QtyTrue.Editable()) +
+            L(TP.Lines.QtyEnTrue.Enabled()) +
+            L(TP.Lines.Mark.Enabled()) +
+            L(TP.Lines.Editable()) +
+            L(TP.Lines.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlPCardP(var TP: TestPage "LT PGX Ctl Plus")
+    begin
+        Row := L(TP.CardP.Quantity.Editable()) +
+            L(TP.CardP.Quantity.Enabled()) +
+            L(TP.CardP."No.".Editable()) +
+            L(TP.CardP.NoteField.Editable()) +
+            L(TP.CardP.QtyTrue.Editable()) +
+            L(TP.CardP.QtyEnTrue.Enabled()) +
+            L(TP.CardP.Mark.Enabled()) +
+            L(TP.CardP.Editable()) +
+            L(TP.CardP.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryCtlPLinesTrue(var TP: TestPage "LT PGX Ctl Plus")
+    begin
+        Row := L(TP.LinesTrue.Quantity.Editable()) +
+            L(TP.LinesTrue.Quantity.Enabled()) +
+            L(TP.LinesTrue."No.".Editable()) +
+            L(TP.LinesTrue.NoteField.Editable()) +
+            L(TP.LinesTrue.QtyTrue.Editable()) +
+            L(TP.LinesTrue.QtyEnTrue.Enabled()) +
+            L(TP.LinesTrue.Mark.Enabled()) +
+            L(TP.LinesTrue.Editable()) +
+            L(TP.LinesTrue.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCtlP(var TP: TestPage "LT PGX Ctl Plus"; Route: Text)
+    begin
+        if Route = 'OpenEdit' then
+            TP.OpenEdit()
+        else
+            TP.OpenView();
+    end;
+
+    local procedure ReadCtlP(var TP: TestPage "LT PGX Ctl Plus"; var Observer: Codeunit "Probe Observer")
+    begin
+        if TryCtlPLines(TP) then
+            Observer.Observe('Lines', Row)
+        else
+            Observer.ObserveError('Lines-err');
+        if TryCtlPCardP(TP) then
+            Observer.Observe('CardP', Row)
+        else
+            Observer.ObserveError('CardP-err');
+        if TryCtlPLinesTrue(TP) then
+            Observer.Observe('LinesTrue', Row)
+        else
+            Observer.ObserveError('LinesTrue-err');
+    end;
 }

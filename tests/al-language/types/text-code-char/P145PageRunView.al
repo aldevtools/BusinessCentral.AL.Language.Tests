@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT P145 Row (74920), LT P145 Log Mgt (74922), LT P145 List A (74923), LT P145 List B (74924)
+// Fixtures used: Probe Observer (codeunit 69160); LT F3 Ord (74920), LT P145 Log Mgt (74922), LT P145 List A (74923), LT P145 List B (74924)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Page.Run(Page, Rec) on pages with SourceTableView: the filters of the page's Rec per filter group (0 to 3) seen from OnOpenPage, current key, direction and view, and the rows (order) a TestPage handler reads, with no record, an empty record and records that carry filters in several groups, keys and a view
 // Writer SF (al-runtime-rs assumption page-run-record-view-order-applies): SF_ tests on List B and List C (page 89065, P145PageFixtures.al).
@@ -16,7 +16,7 @@ codeunit 74925 "LT P145 Page Run View"
 
     local procedure Seed()
     var
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
         Data: List of [Text];
         Item: Text;
         Parts: List of [Text];
@@ -46,7 +46,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -62,7 +62,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -78,7 +78,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -95,7 +95,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -112,7 +112,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -129,7 +129,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -147,7 +147,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -164,7 +164,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -183,7 +183,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Seed();
         Log.Clear();
@@ -235,7 +235,7 @@ codeunit 74925 "LT P145 Page Run View"
     // and Count reads 4 of the 6 rows. This seed notes what it finds and inserts or modifies; the pages read the same global filter (g1).
     local procedure SfSeed(var Observer: Codeunit "Probe Observer")
     var
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
         Data: List of [Text];
         Item: Text;
         Parts: List of [Text];
@@ -274,7 +274,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         SfSeed(Observer);
         Log.Clear();
@@ -293,7 +293,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         SfSeed(Observer);
         Log.Clear();
@@ -312,7 +312,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.SetCurrentKey(Grp, Qty);
         Row.Ascending(true);
@@ -333,7 +333,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.SetCurrentKey(Grp, Qty);
         Row.Ascending(false);
@@ -354,7 +354,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.SetCurrentKey(Qty);
         Row.Ascending(true);
@@ -375,7 +375,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.SetRange(Grp, 'A');
         SfSeed(Observer);
@@ -395,7 +395,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         SfSeed(Observer);
         Log.Clear();
@@ -414,7 +414,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.SetCurrentKey(Qty);
         Row.Ascending(false);
@@ -435,7 +435,7 @@ codeunit 74925 "LT P145 Page Run View"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT P145 Log Mgt";
-        Row: Record "LT P145 Row";
+        Row: Record "LT F3 Ord";
     begin
         Row.Ascending(false);
         SfSeed(Observer);

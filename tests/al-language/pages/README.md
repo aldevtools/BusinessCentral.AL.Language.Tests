@@ -23,10 +23,12 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `dialog-close-refused/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
 - `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (2 AL files).
-- `expression-refresh/`: refreshing Visible and other expressions after a change (1 AL file).
+- `expression-refresh/`: refreshing Visible and other expressions after a change (4 AL files).
 - `extensions/`: extension objects of this object type (85 AL files).
+- `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
 - `filterpagebuilder/`: FilterPageBuilder (2 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
+- `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on (2 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
 - `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `link-quoted-member/`: page links that name a member in quotes (1 AL file).

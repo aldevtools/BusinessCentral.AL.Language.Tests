@@ -41,25 +41,8 @@ table 76860 "PG EPT Head"
     }
 }
 
-table 76861 "PG EPT Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Table ID"; Integer) { DataClassification = SystemMetadata; }
-        field(2; "No."; Code[20]) { DataClassification = SystemMetadata; }
-        field(3; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(4; Kind; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Table ID", "No.", "Line No.") { Clustered = true; }
-    }
-}
-
 // The setup of the reporter's host: Licensed decides CurrPage.Editable in OnOpenPage, Enabled = false sends the notification.
+
 table 76862 "PG EPT Setup"
 {
     DataClassification = SystemMetadata;
@@ -102,7 +85,7 @@ table 76862 "PG EPT Setup"
 page 76863 "PG EPT Part"
 {
     PageType = ListPart;
-    SourceTable = "PG EPT Line";
+    SourceTable = "PG EPL Line";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -149,7 +132,7 @@ page 76863 "PG EPT Part"
 page 76864 "PG EPT Part Doc"
 {
     PageType = ListPart;
-    SourceTable = "PG EPT Line";
+    SourceTable = "PG EPL Line";
     DeleteAllowed = true;
     DelayedInsert = true;
     InsertAllowed = false;
@@ -534,7 +517,7 @@ codeunit 76872 "PG EPT Tests"
     local procedure Initialize(Licensed: Boolean; Enabled: Boolean)
     var
         Head: Record "PG EPT Head";
-        Line: Record "PG EPT Line";
+        Line: Record "PG EPL Line";
         Setup: Record "PG EPT Setup";
     begin
         Head.DeleteAll();

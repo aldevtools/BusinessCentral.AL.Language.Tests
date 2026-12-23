@@ -1548,27 +1548,10 @@ page 89811 "LT TD Refill NoCur"
 
 // ---- Writer Y34 objects (al-runner issue 6550): a collapsed tree Worksheet over a temporary source that a filter field refills.
 
-table 92560 "LT Y34 Tree Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Indent; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 92561 "LT Y34 Refill Tree"
 {
     PageType = Worksheet;
-    SourceTable = "LT Y34 Tree Row";
+    SourceTable = "LT Y28 Tree Row";
     SourceTableTemporary = true;
     InsertAllowed = false;
     ModifyAllowed = false;

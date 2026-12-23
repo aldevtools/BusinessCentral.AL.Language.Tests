@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-triggers
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table, log and helper of CjFix.al; own reports 84647-84649 and 84659 (84648 and 84649 with a generated Word layout), test codeunit 84650
+// Fixtures used: Probe Observer (codeunit 69160); table, log and helper of CjFix.al; own reports 84647-84649 and 84659 (84648 and 84649 with a generated Word layout), test codeunit 84650; SH Trace (codeunit 53001)
 // Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced.
 // Facts (corpus issue 667): DataItemTableView = where(Date field = const(0D)) compiles, but the run fails before OnPreReport with an Evaluate error on the date '''' (item 149); a procedure Foo() defined on both the report and the
 //   data item table: which one an unqualified call in a data item trigger, a report trigger and a column source expression runs (item 150); a table extension field used
@@ -47,7 +47,7 @@ report 84647 "LT CJ Scope Rep"
     end;
 
     var
-        Log: Codeunit "LT CJ Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 84659 "LT CJ Zero Date View Rep"
@@ -76,7 +76,7 @@ report 84659 "LT CJ Zero Date View Rep"
     end;
 
     var
-        Log: Codeunit "LT CJ Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 84648 "LT CJ Temp Caller Rep"
@@ -114,7 +114,7 @@ report 84648 "LT CJ Temp Caller Rep"
     }
 
     var
-        Log: Codeunit "LT CJ Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 84649 "LT CJ Temp Shared Rep"
@@ -158,7 +158,7 @@ report 84649 "LT CJ Temp Shared Rep"
     end;
 
     var
-        Log: Codeunit "LT CJ Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 84650 "LT CJ Dataset Tests"
@@ -168,7 +168,7 @@ codeunit 84650 "LT CJ Dataset Tests"
 
     var
         Helper: Codeunit "LT CJ Helper";
-        Log: Codeunit "LT CJ Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     begin
@@ -194,6 +194,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         OutS: OutStream;
         Xml: Text;
     begin
+        Log.Reset();
         // Item 149: the report compiles; the Xml dataset run is observed.
         Seed();
         TempBlob.CreateOutStream(OutS);
@@ -219,6 +220,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         OutS: OutStream;
         Xml: Text;
     begin
+        Log.Reset();
         // Items 150 and 153.
         Seed();
         TempBlob.CreateOutStream(OutS);
@@ -249,6 +251,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        Log.Reset();
         Seed();
         FillTemp(Temp);
         Rpt.SetTableView(Temp);
@@ -271,6 +274,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        Log.Reset();
         Seed();
         FillTemp(Temp);
         RecRef.GetTable(Temp);
@@ -295,6 +299,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        Log.Reset();
         Seed();
         FillTemp(Temp);
         Rpt.SetRows(Temp);
@@ -328,6 +333,7 @@ codeunit 84650 "LT CJ Dataset Tests"
         Shared: Report "LT CJ Temp Shared Rep";
         Caller: Report "LT CJ Temp Caller Rep";
     begin
+        Log.Reset();
         Seed();
         FillTemp(Temp);
         Shared.SetRows(Temp);

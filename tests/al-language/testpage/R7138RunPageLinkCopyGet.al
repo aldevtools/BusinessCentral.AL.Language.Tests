@@ -16,21 +16,6 @@
 //   the current row and also a row outside the link (O1).
 // BC versions: 27, 28, 29
 
-table 95980 "TP R7138 Project"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
-
 table 95981 "TP R7138 Order"
 {
     DataClassification = SystemMetadata;
@@ -51,7 +36,7 @@ table 95981 "TP R7138 Order"
 page 95982 "TP R7138 Project Card"
 {
     PageType = Card;
-    SourceTable = "TP R7138 Project";
+    SourceTable = "LT Y72 Find Buf";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -162,7 +147,7 @@ codeunit 95984 "TP R7138 Probe"
 
     local procedure Initialize()
     var
-        Project: Record "TP R7138 Project";
+        Project: Record "LT Y72 Find Buf";
         "Order": Record "TP R7138 Order";
         Log: Codeunit "SH Trace";
     begin
@@ -192,7 +177,7 @@ codeunit 95984 "TP R7138 Probe"
 
     local procedure Run(var Observer: Codeunit "Probe Observer")
     var
-        Project: Record "TP R7138 Project";
+        Project: Record "LT Y72 Find Buf";
         Card: TestPage "TP R7138 Project Card";
         Log: Codeunit "SH Trace";
     begin
