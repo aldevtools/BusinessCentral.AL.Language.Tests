@@ -3471,7 +3471,7 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_Card_NewRow_Key_Other_TakesValue()
-    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenNew, raises nothing and the control shows the new value.
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenNew, raises nothing, the control shows the new value, and Close saves the row under it.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3487,13 +3487,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + KeyRows();
-        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/;closed=H/name,K/,' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_NewCall_Key_Other_TakesValue()
-    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenEdit and New(), raises nothing and the control shows the new value.
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenEdit and New(), raises nothing, the control shows the new value, and Close saves the row under it.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3510,7 +3510,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + KeyRows();
-        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/;closed=H/name,K/,' then
             Error('%1', Seen);
     end;
 
@@ -3535,7 +3535,7 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_Card_NewRow_Key_TooLong_RaisesAtClose()
-    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenNew, raises nothing and Close raises.
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenNew, raises nothing, Close raises and no row is saved.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3551,13 +3551,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + KeyRows();
-        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK;closed=H/name,' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_NewCall_Key_TooLong_RaisesAtClose()
-    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenEdit and New(), raises nothing and Close raises.
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenEdit and New(), raises nothing, Close raises and no row is saved.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3574,7 +3574,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + KeyRows();
-        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK;closed=H/name,' then
             Error('%1', Seen);
     end;
 
