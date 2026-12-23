@@ -5,7 +5,7 @@
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
 // Probe (al-runner issue 10726): Editable() of a part's controls when the page that shows the part is read-only. Probe
-//   pages/array-element-fields/ArrayElementCellEditable.al measured one shape: a Card without a source table that says
+//   objects/page/properties/editable/ArrayElementCellEditable.al measured one shape: a Card without a source table that says
 //   Editable = false, with a ListPart, by OpenEdit and OpenView; the part's page-variable control reads No there, while a
 //   Card host that the test opens with OpenView leaves it Yes. This file measures the neighbourhood of that shape, one fact at
 //   a time and in pairs, next to controls that flip nothing:

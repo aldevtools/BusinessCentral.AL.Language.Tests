@@ -29,7 +29,7 @@
 //   the object id                        N, N-a, Na, N1, N_a, N.a                 55742,55744,55743,55738,55740,55739
 //   the name of the extension            Na, N.a, N_a, N, N1, N-a                 55743,55739,55740,55742,55738,55744
 //   the field number                     N1, N.a, N_a, N, Na, N-a                 55738,55739,55740,55742,55743,55744
-// Parts: the files a.al, a/X.al, a-b/X.al and a1/X.al, shown without .al:
+// Parts: the files a.al, datatypes/recordref/fieldindex/FieldIndexFolders/parts/a/X.al, datatypes/recordref/fieldindex/FieldIndexFolders/parts/a-b/X.al and datatypes/recordref/fieldindex/FieldIndexFolders/parts/a1/X.al, shown without .al:
 //   the path as one string               a-b/X, a, a/X, a1/X                    55747,55745,55748,55746
 //   one string with \ between folders    a-b/X, a, a1/X, a/X                    55747,55745,55746,55748
 //   part by part                         a/X, a-b/X, a, a1/X                    55748,55747,55745,55746

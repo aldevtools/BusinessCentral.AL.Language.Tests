@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own table 75440, pages 75441-75444, test codeunits 75445-75446
 // Probe: corpus issue "application areas at test start under the two BC test runners", 2026-11-20.
 //
-// BC runs tests in two ways (see pages/UiHandlerModes.al): through Test Runner 130450, as this
+// BC runs tests in two ways (see datatypes/page/data-type/UiHandlerModes.al): through Test Runner 130450, as this
 // corpus's CI does on BC 27, and through the dev endpoint's test runner (VS Code "Run tests",
 // al runtests). The session's application areas at the start of a test differ: empty under
 // Test Runner 130450 (permissions/testpermissions/BaTpEnv.al), the company setup's list under the
@@ -24,7 +24,7 @@
 // date, carry-over between tests) are in the non-[Test] procedure DevEndpointTestRunner_MeasuredValues.
 // Measured on Windows BC 27.5 and 28.5 containers through the dev endpoint's runner.
 // Not measured: an ApplicationArea on a page group (does not compile, AL0124, see
-// pages/application-area/W2AppAreas.al).
+// objects/page/properties/applicationarea/W2AppAreas.al).
 // BC versions: 27, 28, 29
 
 table 75440 "LT SLA Row"

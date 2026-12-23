@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-format-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160)
-// Probe: month names of the standard formats 4 and 7 under GlobalLanguage for languages that format-evaluate/AxLanguageFormats.al
+// Probe: month names of the standard formats 4 and 7 under GlobalLanguage for languages that datatypes/system/format/AxLanguageFormats.al
 //   (1033, 1031, 1036, 3082) and EvalLanguageBoolean.al (December only, 1030, 1043, 2067) do not cover.
 // Facts: Format(DMY2Date(5, m, 2026), 0, 4) and Format(DMY2Date(5, m, 2026), 0, 7) for every month 1 to 12, and both formats for
 //   15 March 2026, with GlobalLanguage set to 2067, 1043, 1030, 2060, 1044, 1053, 1035, 2055, 3079 and 4108; whether setting the

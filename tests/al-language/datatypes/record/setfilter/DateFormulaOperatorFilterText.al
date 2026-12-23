@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 95577 and test codeunit 95578
 // Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced
 //   (al-runner issue 6998: a filter text `'<=' + Format(Date)` refused as the date formula `=11/04/26`). The same text on a Date field is pinned
-//   by record/filters/P130DateFilters.al:86; this file covers the places where the text meets a DateFormula.
+//   by datatypes/record/data-type/P130DateFilters.al:86; this file covers the places where the text meets a DateFormula.
 // Facts: SetFilter on a DateFormula field with an operator and a formatted date, a formatted date alone, and operators before a formula
 //   (error text and code, or the filter and the rows it selects); Evaluate of `<=` plus a formatted date into a DateFormula (with and without
 //   a return value); CalcDate of that text.

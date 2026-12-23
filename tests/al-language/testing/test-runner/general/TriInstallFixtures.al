@@ -6,7 +6,7 @@
 //   "LT TRI Trace". The tests read those rows in the test session.
 // local object: the cells run at install time, so the facts are written by install code and read later by a test.
 // Install code must never fail (check-install-triggers.py lists "LT TRI Install"). `if Codeunit.Run` cannot guard a cell in install code:
-//   it raises 'An error occurred and the transaction is stopped.' even after a Commit() (metadata/CmInstallLeads.al pins the same text).
+//   it raises 'An error occurred and the transaction is stopped.' even after a Commit() (app-lifecycle/install/general/CmInstallLeads.al pins the same text).
 //   So the cells C5, C6, C6B and C7 run inside a TryFunction and write nothing there (C6 and C6B raise; C5 and C7 do not raise, and
 //   C5W and C7W repeat them unguarded with writes); the other cells run unguarded, as the reporter's install code does, and do not
 //   raise on BC 27.5, 28.5 and 29.0 (TriInstallTests.al lists the facts). Every write is `if Insert() then;` into a

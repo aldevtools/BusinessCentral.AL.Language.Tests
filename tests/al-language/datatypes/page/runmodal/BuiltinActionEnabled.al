@@ -6,7 +6,7 @@
 //   ModalPageHandler, for a List, a Card and a Worksheet run modally: Page.RunModal(Id, Rec) and Page.RunModal(Id) (no LookupMode set),
 //   and a Page variable's RunModal with and without LookupMode(true). Then the handler invokes OK and the test records the returned Action.
 //   A built-in action that the page does not have is recorded as the error text and code of Enabled().
-//   Already pinned: testpage/LookupModeEditablePageTypes.al (Editable() in lookup mode), pages/run-modal/ModalFirstFromLaterRow.al
+//   Already pinned: datatypes/page/editable/LookupModeEditablePageTypes.al (Editable() in lookup mode), pages/run-modal/ModalFirstFromLaterRow.al
 //   (the Action of Page.RunModal(Id, Rec) after OK). Not pinned: Enabled() and Visible() of a built-in action.
 // local object: the page types are what the test checks
 // BC versions: 27, 28, 29

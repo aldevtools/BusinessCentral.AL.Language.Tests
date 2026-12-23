@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); test codeunit 90320 (ids 90320-90337 are writer UF)
 // Probe (outside issue 6160): `MyKey := UseNewKeys ? KeyId : LegacyKeyLbl;` with a Guid true branch and a Label false branch (Locked Label holding a GUID text), and the
 //   other mixes of Guid with Label, Text, Code and a text literal: which branch is converted, the Text/Code result, Format and the null Guid. The Code[N]/Label and Text/Label
-//   matrix is in types/TestTernaryContracts.al (writer QW) and types/lt-qx-ternary-sized.
+//   matrix is in language/types/TestTernaryContracts.al (writer QW) and types/lt-qx-ternary-sized.
 // BC versions: 27-29
 
 codeunit 90320 "LT UF Tern Guid Label"

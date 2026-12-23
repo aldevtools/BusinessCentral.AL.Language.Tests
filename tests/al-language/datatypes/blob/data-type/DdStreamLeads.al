@@ -521,7 +521,7 @@ codeunit 85841 "LT DD Stream Leads"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        // missing padding, a bad character and an inner space are pinned in types/PVBase64.al FromBase64_Invalid_Text
+        // missing padding, a bad character and an inner space are pinned in datatypes/text/data-type/PVBase64.al FromBase64_Invalid_Text
         Observer.Observe('crlf inside', Decode('YWJj' + Crlf() + 'ZA=='));
         Observer.Observe('crlf at end', Decode('YWJjZA==' + Crlf()));
         Observer.Observe('crlf every 4', Decode('YW' + Crlf() + 'Jj' + Crlf() + 'ZA' + Crlf() + '=='));

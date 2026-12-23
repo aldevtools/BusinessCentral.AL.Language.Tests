@@ -8,9 +8,9 @@
 //   TransferFields), the place (test code, the table's OnInsert and OnModify triggers), a blank value, and a temporary record.
 //   Each observation is a kind, never a clock value: 'assigned' (the value the test assigned), 'same as before' (the value the stored row held
 //   before the write), 'clock' or 'user' (a stamp BC made), 'blank', or 'other <value>'.
-// Next to: record/TestSystemFieldStampsContracts.al and record/PnASystemFields.al (when BC stamps the fields; no test assigns one),
-//   record/TestXRecStampFields.al (what xRec holds for the audit fields in the table triggers; no assignment),
-//   record/TestBCSystemFieldContracts.al (the By fields hold the user id).
+// Next to: datatypes/record/data-type/TestSystemFieldStampsContracts.al and datatypes/record/data-type/PnASystemFields.al (when BC stamps the fields; no test assigns one),
+//   datatypes/record/insert/TestXRecStampFields.al (what xRec holds for the audit fields in the table triggers; no assignment),
+//   objects/table/system-fields/TestBCSystemFieldContracts.al (the By fields hold the user id).
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
 

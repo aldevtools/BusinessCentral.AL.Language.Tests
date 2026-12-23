@@ -8,7 +8,7 @@
 // commits its own setup, starts the session with the scenario key in its record, waits up to 30 seconds for it to end and reads what is
 // left. Harness, version handling and the BC28PLUS guards as in BgSessionRollback.al: StartSession inside a test needs TestIsolation =
 // Disabled; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed, which every cell asserts
-// (RQ_D03's #else branch, codeunits/run-onrun/RqIsolationModes.al).
+// (RQ_D03's #else branch, testing/requiredtestisolation/RqIsolationModes.al).
 //
 // Cells (the key names the scenario; every row key starts with it):
 //   M01-M02 Modify of 2 and 5 committed rows. D01-D02 Delete of 2 and 5 committed rows.
@@ -4564,7 +4564,7 @@ codeunit 67913 "SES BgMx Tests"
     end;
 
 
-    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
+    // RQ_D03 (testing/requiredtestisolation/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
     local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'Yes');

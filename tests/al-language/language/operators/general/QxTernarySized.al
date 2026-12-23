@@ -5,7 +5,7 @@
 //   Description := Description = '' ? GLAcc.Name : Description;): a conditional expression whose branches are Text or Code of different
 //   lengths, assigned to a shorter Text or Code variable or field, with a value that fits and one that is longer than the target. Which
 //   branch is converted, and whether a long value is an error (which text) or cut. The ternary matrix of corpus issue 685 is in
-//   types/TestTernaryContracts.al (writer QW); this file covers only the sized Text/Code target.
+//   language/types/TestTernaryContracts.al (writer QW); this file covers only the sized Text/Code target.
 // BC versions: 27-29
 
 table 87572 "LT QX Tern Sized Row"

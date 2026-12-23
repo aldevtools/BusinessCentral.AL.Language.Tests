@@ -8,8 +8,8 @@
 //   shown, the row Previous() goes to, the rows OnAfterGetRecord read (as runs), the returned Action and the record the caller gets.
 //   7421: TestPage.OpenView of a tree (ShowAsTree, a temporary source that OnOpenPage fills, as page "Manual Setup" does) with 15 and 60 rows:
 //   whether it opens, the row shown, how many rows First / Next walk through, the last of them, and the rows read at the open.
-//   Already pinned: testpage/ListRowsWindow.al (GoToKey to the last row of 41, 60 and 61 rows), pages/list-key-navigation/SgListKeyObjects.al
-//   (Last over 30 rows), testpage/Y72TreeDefaultState.al (a tree of 6 rows), testpage/TwBlockEdge.al (GoToRecord in a lookup of 45 rows).
+//   Already pinned: datatypes/testpage/gotokey/ListRowsWindow.al (GoToKey to the last row of 41, 60 and 61 rows), pages/list-key-navigation/SgListKeyObjects.al
+//   (Last over 30 rows), testpage/Y72TreeDefaultState.al (a tree of 6 rows), datatypes/testpage/gotokey/TwBlockEdge.al (GoToRecord in a lookup of 45 rows).
 //   Log: the Id of every OnAfterGetRecord, written as runs (1..20 means the rows 1 to 20 in this order), with the number of reads in front.
 // BC versions: 27, 28, 29
 

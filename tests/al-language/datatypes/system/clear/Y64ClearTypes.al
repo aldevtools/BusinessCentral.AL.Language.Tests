@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects 93301-93306
 // Probe (writer Y64, al-runner issue 6656 asks for Clear of a Dialog; the owner rule asks for Clear of every value type): what a variable of each
 //   type holds after Clear, when it held a value before. Already pinned: Integer, Text, Boolean, Decimal, Guid, Date, Record, List, Dictionary,
-//   TextBuilder (types/TestClearContracts.al), a codeunit variable (misc/lt-probes-needed-2/PnBRecordMisc.al:583), Dialog
+//   TextBuilder (datatypes/system/clear/TestClearContracts.al), a codeunit variable (misc/lt-probes-needed-2/PnBRecordMisc.al:583), Dialog
 //   (pages/lt-page-runtime/P82Dialog.al Y64_*), array rows (types/lt-clear-array-row), Http types (network/lt-uf-http-clear), Xml
 //   (xml/lt-ul-clear-ref). Clear of a Label or a TextConst, a literal or an expression is AL0130 (must-not-compile 2628); Clear() and
 //   Clear(a, b) are AL0126 (2629).

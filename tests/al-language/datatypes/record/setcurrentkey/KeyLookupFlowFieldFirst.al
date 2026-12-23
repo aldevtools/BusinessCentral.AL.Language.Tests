@@ -12,7 +12,7 @@
 //   FindSet without filters, with a range on the Enum field and a date range (the reported shape), with Ascending(false), FindFirst and
 //   FindLast, Next(-1) from the last row, the same on a temporary copy, and whether the loop record holds the FlowField value without
 //   CalcFields. The seed makes three orders differ: by the looked-up value, by the stored key fields alone, and by the primary key.
-// Existing pins: record/flowfields/FfmOperations.al FlowFieldSort_* pins SetCurrentKey(FlowField) and SetCurrentKey(FlowField, Rank) for
+// Existing pins: datatypes/record/data-type/FfmOperations.al FlowFieldSort_* pins SetCurrentKey(FlowField) and SetCurrentKey(FlowField, Rank) for
 //   Text and Decimal lookups that are not in a declared key; keys-sorting/PwFlowFieldKeyRule.al and SetCurrentKeyFlowFieldOrder.al pin
 //   count, sum and exist FlowFields.
 // BC versions: 27, 28, 29 by CI

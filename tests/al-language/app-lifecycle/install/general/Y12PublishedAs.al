@@ -4,7 +4,7 @@
 // Probe (al-runner issue 6438, writer Y12): column 16 "Published As" of "NAV App Installed App" (2000000153) for this app, a corpus
 // dependency app ("AL Internals Test Fixture") and Microsoft apps, and filters on it. The value follows how the app was published: the
 // corpus CI and the SaaS sandbox both publish the corpus apps through the dev endpoint. A separate codeunit from
-// record/TestNavAppInstalledAppSysTable.al because that file needs the Assert fixture, which the SaaS sandbox cannot compile (it depends on
+// datatypes/record/data-type/TestNavAppInstalledAppSysTable.al because that file needs the Assert fixture, which the SaaS sandbox cannot compile (it depends on
 // a test library the sandbox lacks). Object id 91553.
 
 codeunit 91553 "LT Y12 Published As"

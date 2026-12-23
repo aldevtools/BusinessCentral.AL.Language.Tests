@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 79830 and 79831, pages 79830 to 79834, codeunit 79835
 // local object: the hosts' groups around their part controls and the properties of those groups are what the tests measure.
-// Probe (out of slice of al-runner issue 10709, seen in corpus pages/parts/PartEditableMatrix.al GrpEdOff_Action and
+// Probe (out of slice of al-runner issue 10709, seen in corpus objects/page/properties/editable/PartEditableMatrix.al GrpEdOff_Action and
 //   GrpEnOff_Action): what a group's Editable and Enabled on the host say about the part controls inside it: TestField.Editable()
 //   and Enabled() of a field of the part, TestAction.Enabled() of an action of the part, TestPart.Editable() and Enabled().
 //   Hosts: a Card with a source table and ListParts linked by SubPageLink = Head = field("No."), a Card without a source

@@ -4,7 +4,7 @@
 // local object: the host's page type, source table and part link are what the tests measure.
 // Probe (al-runner, found while measuring issue 10709 in corpus PR 2143, not yet merged): on a Card without a source table
 //   opened with OpenView, a field of a ListPart with no Editable on its part control read Editable() Yes on BC (PR 2143,
-//   PartEditableExprSources.al Plain_OpenView). testpage/TestPageControlEditableRoutes.al Part_HostOpenView measured No on a
+//   PartEditableExprSources.al Plain_OpenView). datatypes/testfield/editable/TestPageControlEditableRoutes.al Part_HostOpenView measured No on a
 //   Card with a source table and a linked part, read after Lines.First() on a part page of its own. This file measures the hosts
 //   between the two, each opened with OpenView: no source table, a source table with an unlinked part, a source table with a
 //   linked part, a Document, a CardPart. The read position is its own variable: the Sourceless and SrcLinked hosts are read
@@ -190,7 +190,7 @@ page 67381 "LT POV Card Src"
         Note: Text[100];
 }
 
-// A Card with a source table and a linked part (the host shape of testpage/TestPageControlEditableRoutes.al Part_HostOpenView;
+// A Card with a source table and a linked part (the host shape of datatypes/testfield/editable/TestPageControlEditableRoutes.al Part_HostOpenView;
 // its part page and read position differ, see the header).
 page 67382 "LT POV Card Linked"
 {

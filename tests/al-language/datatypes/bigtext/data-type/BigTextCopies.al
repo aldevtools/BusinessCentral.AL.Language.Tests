@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/bigtext/bigtext-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own codeunits 90868 (holder and event publisher), 90869 (manual subscriber), 90870 (tests)
-// Probe: written for al-runtime-rs assumption bigtext-value-copy (writer Y2). text/TestBigText.al pins assignment, by-value and var procedure
+// Probe: written for al-runtime-rs assumption bigtext-value-copy (writer Y2). datatypes/bigtext/data-type/TestBigText.al pins assignment, by-value and var procedure
 //        parameters and Clear of a copy. This file reads a BigText given to an event subscriber (by value and by var) that calls AddText, and a
 //        BigText returned by a procedure that the caller then grows.
 // Facts (BC 29 SaaS sandbox; the corpus CI legs check the other majors): a subscriber of an event with a BigText parameter by value grows its own

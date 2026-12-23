@@ -4,7 +4,7 @@
 // Probe (writer UP, al-runner issue 6211): `this.` in front of a table field inside a table procedure: assignment (this.ETag := x), a method called
 // on a Text field (this."Set Codes".Split('|')), Validate and TestField through this., reads, compound assignment, values stored after Modify; and
 // `this.` on a global variable and a procedure of a codeunit. Already pinned elsewhere: this.Field assignment/read and this.Var in a table
-// (misc/lt-probes-needed-6/PnF18ThisInTable.al), this in report/page/xmlport/query (types/PRThisMember.al); this file adds the method-call, Validate,
+// (misc/lt-probes-needed-6/PnF18ThisInTable.al), this in report/page/xmlport/query (language/variables/this/PRThisMember.al); this file adds the method-call, Validate,
 // TestField, Modify and codeunit forms.
 // BC versions: 27-29
 

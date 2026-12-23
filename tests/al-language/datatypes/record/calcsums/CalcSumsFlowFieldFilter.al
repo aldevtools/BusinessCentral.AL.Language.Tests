@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects below
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: CalcSums on a record whose filter is on a FlowField: SetFilter(FlowField, '<>0'), SetRange(FlowField, 0), SetRange to a value, a range, combined with a stored-field filter (assumption calcsums-flowfield-filter); record/TestRecordFlowField.al:141-160 pins stored-field filters only.
+// Facts: CalcSums on a record whose filter is on a FlowField: SetFilter(FlowField, '<>0'), SetRange(FlowField, 0), SetRange to a value, a range, combined with a stored-field filter (assumption calcsums-flowfield-filter); datatypes/record/data-type/TestRecordFlowField.al:141-160 pins stored-field filters only.
 // BC versions: 29 (27 and 28 by CI)
 
 table 70392 "LT CSFF Row"

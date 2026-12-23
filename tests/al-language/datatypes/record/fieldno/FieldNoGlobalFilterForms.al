@@ -13,7 +13,7 @@
 //   Every cell also reads GetFilter in group 1 on the fresh variable and on the setter, so the held filter is shown to exist.
 // Facts: in every cell FieldNo(Id) is 1 and FieldNo(Qty) is 2 on the fresh variable and on the setter, and in group 1
 //   GetFilter on both returns the filter the setter set (for example '3..5', '>=3'); group 0 stays empty.
-// local object: a filter in group 1 stays on the table for the session (record/filters/FieldNoGlobalFilter.al,
+// local object: a filter in group 1 stays on the table for the session (datatypes/record/fieldno/FieldNoGlobalFilter.al,
 //   FilterGroupOtherVariable.al), so each test has its own table.
 // BC versions: 27, 28, 29 (all eleven tests passed on local 27.5, 28.5 and 29.1 containers; the corpus CI measures 27.5, 28.5 and 29.0)
 table 97937 "REC FNF Row 5"

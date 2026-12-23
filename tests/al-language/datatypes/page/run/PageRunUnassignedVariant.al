@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-run-integer-record-fieldref-method
 // Scope: in-scope. Page.Run and Page.RunModal with a Variant that holds no value (and one that holds an Integer) as the record, with page id 0 and with the id of a card page (no PageHandler: the run with a handler raised an uninitialized-variable error of the test host and was not measured).
-// Fixtures used: Probe Observer (codeunit 69160); own table 77811 (FC Dots Row, from record/filters/FilterDotsOnlyTypes.al); own objects 77814-77815 (Page Run Unassigned Variant, FC Dots Card)
+// Fixtures used: Probe Observer (codeunit 69160); own table 77811 (FC Dots Row, from datatypes/record/setfilter/FilterDotsOnlyTypes.al); own objects 77814-77815 (Page Run Unassigned Variant, FC Dots Card)
 // Probe: from al-runner issue 8213, part 3 (Page.Run with an unassigned Variant). Observed on
 //   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.
 // Facts: Page.Run and Page.RunModal with a Variant that holds no value raise the error NotInitialized, with page id 0 and with the id of a card page, and a Variant that holds an Integer raises Conversion; error texts as asserted.

@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); LT P163 VH Log (73234, SingleInstance, used by LT P163 Validate Ext only)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Known pin for one extension: record/TestTriggerDispatchOrder.al:TriggerOrder_Validate_FieldPipeline_IsStable
+// Known pin for one extension: datatypes/record/data-type/TestTriggerDispatchOrder.al:TriggerOrder_Validate_FieldPipeline_IsStable
 
 codeunit 73234 "LT P163 VH Log"
 {

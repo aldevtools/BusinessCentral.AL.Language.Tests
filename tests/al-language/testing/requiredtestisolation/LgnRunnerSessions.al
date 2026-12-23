@@ -7,7 +7,7 @@
 //   codeunit share one session? SessionId() at company open, at login, in OnRun and in the test; the Session and Active Session
 //   rows a 130450 codeunit sees; IsSessionActive of the hub session and of the session an earlier 130450 codeunit used; the
 //   LOGIN rows the 130450 sessions wrote with SessionId().
-// Harness (see codeunits/run-onrun/RqIsolationModes.al): on BC 28+ legs a codeunit without handlers and with TestPermissions =
+// Harness (see testing/requiredtestisolation/RqIsolationModes.al): on BC 28+ legs a codeunit without handlers and with TestPermissions =
 //   Disabled runs through the TestRunnerHub with its RequiredTestIsolation; every other codeunit runs afterwards under 130450
 //   through the websocket test runner. BC 27 legs run every codeunit under 130450; the observing tests are compiled only on
 //   BC 28+, so BC 27 is not measured.

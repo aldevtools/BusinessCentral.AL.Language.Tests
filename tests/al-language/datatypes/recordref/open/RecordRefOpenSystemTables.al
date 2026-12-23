@@ -4,7 +4,7 @@
 // Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced.
 // Facts: RecordRef.Open on system tables in a Cloud-target app: 2000000999 (no such table), 2000000004 (Permission Set), 2000000058 (AllObjWithCaption)
 //   and the matching Database:: constants; whether it opens, the Number and Name, or the error text and code. Already pinned in
-//   recordref/TestRecordRefOpenCompilationTarget.al: 2000000071 refused, 2000000026, 2000000187 and 2000000188 open.
+//   datatypes/recordref/open/TestRecordRefOpenCompilationTarget.al: 2000000071 refused, 2000000026, 2000000187 and 2000000188 open.
 // BC versions: 27, 28, 29
 codeunit 71891 "LT RecordRef Open System"
 {

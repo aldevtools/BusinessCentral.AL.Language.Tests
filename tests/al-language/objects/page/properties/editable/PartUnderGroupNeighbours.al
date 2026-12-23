@@ -4,7 +4,7 @@
 //   test codeunit 80480
 // local object: the host's groups around its part controls, their properties, the part controls' own properties, the
 //   part page's fields and type, the host's page type and route, the rows and a page extension are what the tests measure.
-// Probe (al-runner issue 10745, the item from 10734): corpus pages/parts/PartUnderGroupState.al measured that a group of
+// Probe (al-runner issue 10745, the item from 10734): corpus objects/page/properties/editable/PartUnderGroupState.al measured that a group of
 //   the host with Editable = false makes Editable() of every field of a part inside it read No, and Enabled = false the
 //   same for Enabled(), on three hosts opened with OpenEdit, and that every part field reads No under OpenView on a Card
 //   with a source table. This file varies the facts that file keeps fixed, one at a time:
@@ -34,7 +34,7 @@
 //   OpenView on the Card with a source table its record fields and the field with its own Editable = true read No and the
 //   page variable Yes; on the Card without a source table they read Yes; a CardPart that shows no row reads its record
 //   fields and the field with its own Editable = true No.
-// Not measured: a group with an Editable or Enabled expression (corpus pages/parts/PartUnderGroupState.al measures it on
+// Not measured: a group with an Editable or Enabled expression (corpus objects/page/properties/editable/PartUnderGroupState.al measures it on
 //   the Card after OpenEdit); RunModal, a List host, and a Document host with a group around the part; a part control with an
 //   Editable expression that is false; a part page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
 // Round 2 (al-runner issue 10745, the shapes the rounds above keep fixed): a part linked by const(..), a part with a

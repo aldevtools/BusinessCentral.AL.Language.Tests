@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-permissions
 // Scope: in-scope (OnPrem app: Published Application is Scope = OnPrem)
-// Fixtures used: Probe Observer (69160); SFF Mock Switch (76741, tests/al-language/permissions/SysFlowFilterMock.al) over Permissions Mock;
+// Fixtures used: Probe Observer (69160); SFF Mock Switch (76741, tests/al-language/testing/testpermissions/SysFlowFilterMock.al) over Permissions Mock;
 //   the permission sets "SFF PA READ" (tabledata "Published Application" = R only) and "SFF NO PA" (nothing on it) declared below.
 // Probe: al-runner issue 8038, shape 1 (Guided Experience Impl. GetExtensionLogo): filters on the system table "Published Application"
 //   (2000000206) read directly, where "Tenant Visible" is itself a FlowField over the internal table "NAV App Extra". Forms: SetRange(ID)

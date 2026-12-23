@@ -10,7 +10,7 @@
 //   - an empty body written from a Text.
 //   Each case reads the destination afterwards (IsEmpty and Unwrap) and the error code and text when the call raises.
 // Already pinned elsewhere, not repeated: the result-used form on a written or new content with IsEmpty only
-//   (tests/al-language/xml/xml/P97ContentSecret.al).
+//   (tests/al-language/datatypes/httprequestmessage/content/P97ContentSecret.al).
 // Measured: observe form on a local BC 28.5 service tier, turned into assertions; the corpus CI checks 27.5, 28.5 and 29.0.
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
 

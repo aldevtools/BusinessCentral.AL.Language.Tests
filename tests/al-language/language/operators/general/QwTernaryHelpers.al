@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own interface "LT QW Tern Compute", codeunits 87504 and 87505, table 87506, page 87507, test codeunit 87508;
 // table 87500 of tests/al-language/report/lt-qw-ternary-columns/QwTernaryColumns.al
-// Probe (corpus issue 685 sections 3 and 4): helper objects for the ternary tests of tests/al-language/types/TestTernaryContracts.al (interface and
+// Probe (corpus issue 685 sections 3 and 4): helper objects for the ternary tests of tests/al-language/language/types/TestTernaryContracts.al (interface and
 // codeunit values as branches, Validate with a ternary), and a card page with ternary control expressions (test codeunit 87508). A ternary in a
 // Visible or Editable property does not compile (AL0322, tests/must-not-compile/cases/2070).
 // BC versions: 27.5+

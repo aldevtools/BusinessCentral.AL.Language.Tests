@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope. Assigning a Text (plain, empty, non-ASCII, through a Variant) and an Integer to a Blob field through FieldRef.Value, on a record that is not inserted and on an inserted one, and what the Blob then holds.
-// Fixtures used: Probe Observer (codeunit 69160); own table 77811 (FC Dots Row, from record/filters/FilterDotsOnlyTypes.al); own codeunit 77813 (FieldRef Text Into Blob)
+// Fixtures used: Probe Observer (codeunit 69160); own table 77811 (FC Dots Row, from datatypes/record/setfilter/FilterDotsOnlyTypes.al); own codeunit 77813 (FieldRef Text Into Blob)
 // Probe: from al-runner issue 8213, part 2 (Text into a Blob through a FieldRef). Observed on
 //   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.
 // Facts: assigning Text through FieldRef.Value to a Blob field raises an error on every major; the text of the error differs: BC 27 'Invalid Conversion. Source: NavVariant, Destination: NavBLOB.', BC 28 and later 'The value ... can't be evaluated into type BLOB.' (guarded with #if BC28PLUS).

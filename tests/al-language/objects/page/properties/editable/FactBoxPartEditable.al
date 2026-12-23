@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own tables 80330 and 80331, pages 80330 to 80333, test codeunit 80334
 // local object: the area the part control is declared in (Content or FactBoxes), the part page type, the part control's
 //   Editable, the host's page type, its rows and the route that opens it are what the tests measure.
-// Probe (found by corpus pages/parts/CardPartNoRowNeighbours.al, al-runner issue 10745): a CardPart with a source table
+// Probe (found by corpus objects/page/properties/editable/CardPartNoRowNeighbours.al, al-runner issue 10745): a CardPart with a source table
 //   declared in the FactBoxes area of a Card read Editable() No for every field, a page variable too, and TestPart.Editable()
 //   No, after OpenEdit and Page.Run, with a row or not. This file isolates that from the no-row matrix: one CardPart page
 //   in the Content area (Main, the control) and in the FactBoxes area (FbCard), a ListPart there (FbList), and the CardPart

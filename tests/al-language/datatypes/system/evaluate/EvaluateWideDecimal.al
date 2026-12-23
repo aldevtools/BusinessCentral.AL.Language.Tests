@@ -4,7 +4,7 @@
 // Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced.
 // Facts: Evaluate of integer-only and fractional decimals with 13 to 17 digits into a Decimal (plain and with format number 9) and into a
 //   BigInteger. Each observation is the Boolean result and Format(Value, 0, 9) of the target. Already pinned: 12 digits accepted
-//   (json/JsonValueSetters.al) and 20 digits rejected (misc/lt-system-functions/EvalLastError.al).
+//   (datatypes/jsonvalue/data-type/JsonValueSetters.al) and 20 digits rejected (misc/lt-system-functions/EvalLastError.al).
 // BC versions: 27, 28, 29
 codeunit 71889 "LT Evaluate Wide Decimal"
 {

@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73747
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a Time plus and minus a Decimal variable that holds a whole number (1000, 0, negative, a day, from a division, beyond Integer), the undefined time with a Decimal, a fractional Decimal.
-//   Time with Integer and with a fractional Decimal is pinned already by types/PUTimeArithmetic.al; DateTime with a whole Decimal by record/lt-record-conversion-assumptions/DateDecimalWhole.al.
+//   Time with Integer and with a fractional Decimal is pinned already by language/operators/arithmetic/PUTimeArithmetic.al; DateTime with a whole Decimal by record/lt-record-conversion-assumptions/DateDecimalWhole.al.
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 73747 "LT TimeDec Whole"

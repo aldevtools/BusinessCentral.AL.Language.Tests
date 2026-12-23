@@ -5,8 +5,8 @@
 // local object: table 73787 is TableType = Temporary and page 73788 has SourceTableTemporary, the properties under test.
 // Probe (follow-up of corpus pull request 1670, BlobInsertUnloadedTemp.al T1_GetBySystemIdNull; AL Runner issue 9563, and the
 //   review of corpus pull request 1675): which row GetBySystemId of the null Guid reads on a temporary record whose rows were
-//   inserted with a plain Insert() (so each keeps a null SystemId, record/PnASystemFields.al:50,
-//   record/TestSystemFieldStampsContracts.al:115). The rows are T0 (Id 1, Name 'C'), T1 (Id 2, 'B') and T2 (Id 3, 'A'): the
+//   inserted with a plain Insert() (so each keeps a null SystemId, datatypes/record/data-type/PnASystemFields.al:50,
+//   datatypes/record/data-type/TestSystemFieldStampsContracts.al:115). The rows are T0 (Id 1, Name 'C'), T1 (Id 2, 'B') and T2 (Id 3, 'A'): the
 //   primary key orders them T0 < T1 < T2, the key ByName T2 < T1 < T0. The multi-row cells insert T1, T0, T2, so the first row in
 //   key order is neither the first nor the last inserted. The cells record only the lookup: found and the row read ('found: <Id>
 //   <Name>'), or the error text and code; the Boolean form records Yes and the row, or 'not found'.

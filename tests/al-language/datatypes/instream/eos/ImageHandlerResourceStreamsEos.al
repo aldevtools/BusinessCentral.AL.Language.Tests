@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-eos-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); System Application "Temp Blob"; Base Application "Image Handler Management" (5080); packaged resources under session/res;
-//   the report "RXD Decl Word" (80040, reports/html-email-body/RxdDeclFixtures.al); helper codeunit 70927; test codeunits 70928 - 70932
+//   the report "RXD Decl Word" (80040, datatypes/report/saveas/RxdDeclFixtures.al); helper codeunit 70927; test codeunits 70928 - 70932
 // Probe (al-runner issue 10350, follow-up uses of ImageHandlerResourceStreams.al): what an InStream from NavApp.GetResource (greeting.txt, y18/high-bytes.bin,
 //   trl/Y17LayR1.docx) or from Report.RdlcLayout / Report.WordLayout gives after ONE whole CopyStream into a Temp Blob, with the "Image Handler Management"
 //   GetImageSize (the ImageHandler constructor) on it first (tag ...C) and without it (tag ...P). Per scenario: S1 copy, EOS, EOS, Position, EOS;

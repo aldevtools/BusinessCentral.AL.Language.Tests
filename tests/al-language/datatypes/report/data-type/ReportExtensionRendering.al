@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160), LT P175 Meta Helper (71578), layout files ./FixtureLayout.rdlc and ./ProbeSaveAsDatasetLayout.rdl of the app root
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a report extension with a rendering section (two RDLC layouts) on a base report that declares one layout and DefaultRenderingLayout:
-// the Report Layout List rows of the base report (the extension's layouts are listed: pinned for BC 27.5 in record/TestEventSubscriptionColumnsReportLayoutListContracts.al),
+// the Report Layout List rows of the base report (the extension's layouts are listed: pinned for BC 27.5 in platform/system-tables/TestEventSubscriptionColumnsReportLayoutListContracts.al),
 // which layout Report Metadata DefaultLayoutName / Report.DefaultLayout names as the default, and a base report without an own rendering section extended by one.
 // Report.SaveAsXml is OnPrem scope, so what SaveAsXml shows of the extension's layouts is not testable here (not testable in the Cloud app).
 // BC versions: 29 (27 and 28 by CI)

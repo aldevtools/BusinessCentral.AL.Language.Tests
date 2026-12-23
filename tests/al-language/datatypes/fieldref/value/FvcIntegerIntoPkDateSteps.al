@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 81840 "LT FKS Second Row" and 81841 "LT FKS Keys Row"; test codeunit 81840.
-//   Table 81840 is also used by the tests Order_DateSecond and Write_ of recordref/FieldIndexKeyOrder.al
+//   Table 81840 is also used by the tests Order_DateSecond and Write_ of datatypes/recordref/fieldindex/FieldIndexKeyOrder.al
 // local object: the place of the Date among the fields and the keys of the tables are what the cells need.
 // Probe (AL Runner issue 9264, the third review of AL Runner pull request 10784): do the steps before the write matter, when a typed Integer is written
 //   through a FieldRef into a Date field of the primary key? Corpus pull requests 2220, 2259, 2273 and 2276 vary the record state, the route to the field,
@@ -13,7 +13,7 @@
 //     IdBeforeInit_DateKey (idinit2): RR.CurrentKeyIndex(2), RR.Field(1).Value := 9, then RR.Init(); FR := RR.Field(2)
 //     IdBeforeInit_OtherKey (idinit3): RR.CurrentKeyIndex(3), RR.Field(1).Value := 9, then RR.Init(); FR := RR.Field(2)
 //   RR.FieldIndex. Table "LT FKS Second Row", where the Date is the second field:
-//     FieldIndexOfDate (fixdate): FR := RR.FieldIndex(I) on a fresh RR.Open, I the index whose Number is 2, the Date; recordref/FieldIndexKeyOrder.al has the order
+//     FieldIndexOfDate (fixdate): FR := RR.FieldIndex(I) on a fresh RR.Open, I the index whose Number is 2, the Date; datatypes/recordref/fieldindex/FieldIndexKeyOrder.al has the order
 //     FieldIndexOfOther (fixother): Other := RR.FieldIndex(5) on a fresh RR.Open, then FR := RR.Field(2)
 //   When the FieldRef is taken, beside the read. The filter is RR.Field(3).SetRange(2):
 //     RefAfterSetRange (refrange): FR := RR.Field(2) after the filter and before RR.FindFirst()

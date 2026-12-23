@@ -10,7 +10,7 @@
 //   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
 //   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
 // Also pinned, for some cells: testpage/notifications-and-control-values/CaTestPageTests.al (codeunit 84110) and
-//   pages/parts/NewHostNoSourcePartCalls.al.
+//   datatypes/testpage/data-type/NewHostNoSourcePartCalls.al.
 // BC versions: 27-29
 
 codeunit 84390 "LT ASC Field Tests"

@@ -17,8 +17,8 @@
 //   Readings as in BlobInsertUnloaded.al: own = the record's own Blobs (HasValue and the text a stream reads), before and stored =
 //   the row read again with Get, HasValue before and the Blobs after CalcFields; R1 adds len (Blob.Length) and calc_* and
 //   calc_len (after CalcFields on the record itself).
-//   A temporary row inserted with Insert() keeps a null SystemId (already pinned by record/PnASystemFields.al:50 and
-//   record/TestSystemFieldStampsContracts.al:115); TS shows it for these rows, so T1_GetBySystemIdNull and
+//   A temporary row inserted with Insert() keeps a null SystemId (already pinned by datatypes/record/data-type/PnASystemFields.al:50 and
+//   datatypes/record/data-type/TestSystemFieldStampsContracts.al:115); TS shows it for these rows, so T1_GetBySystemIdNull and
 //   T12_GetBySystemIdNull read T0, the first row.
 //   Review cells of corpus pull request 1670 (the tests after O8_GetBySystemId): the T1 form read with FindLast, Find('-'),
 //   Find('=') and Find('+'); a temporary row copied from the database row SRC, inserted and found with GetBySystemId of SRC's

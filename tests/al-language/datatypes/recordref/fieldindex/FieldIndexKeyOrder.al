@@ -6,7 +6,7 @@
 //   tableextensions 59266, 59273 to 59275, 59286 to 59291 and 59297 to 59301, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
-//   the key fields first (session-system/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (metadata/platform-tables/CustomReportLayoutColumns.al).
+//   the key fields first (datatypes/system/data-type/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (datatypes/recordref/data-type/CustomReportLayoutColumns.al).
 //   FieldIndexTwo of corpus pull request 2321 wrote an Integer through FieldIndex(2) of "LT FKS Second Row" and the write did not fail.
 // Cells Order_<cell>, <key> in brackets. Each reads FieldCount (<key>_count) and the Number of FieldIndex(1) to FieldIndex(FieldCount), joined by commas (<key>_order):
 //     KeyLast (keylast): the key field is the last one; a field of a table extension

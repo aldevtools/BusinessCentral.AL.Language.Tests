@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own tables 80371 and 80372, pages 80371 to 80380, test codeunit 80381
 // local object: the part page's type and properties, its triggers, its source table and the bindings of its fields, the
 //   link, the area and the host's page type and route are what the tests measure.
-// Probe (al-runner issue 10745, the item from 10737): corpus pages/parts/CardPartNoRowEditable.al measured that the
+// Probe (al-runner issue 10745, the item from 10737): corpus objects/page/properties/editable/CardPartNoRowEditable.al measured that the
 //   fields of a CardPart that shows no row read Editable() No (a ListPart's Yes), on a Card with a source table and a
 //   linked part and on a Card without a source table over an empty table. This file varies the facts that file keeps
 //   fixed, one at a time from its Card:
@@ -28,8 +28,8 @@
 //   TestPart.Editable() No, whether it shows a row or not; on the host opened with OpenNew or OpenView its page variable
 //   reads Yes.
 // Not measured: a CardPart's own Editable = false or ModifyAllowed = false; a part control with its own Editable or Enabled
-//   (corpus pages/parts/PartEditableFlips.al measures the CardPart on no row behind those); a host without a source table
-//   (corpus pages/parts/CardPartNoRowEditable.al NoSrc_Empty); reads after the host moves to another row (CardLnk_Moves
+//   (corpus objects/page/properties/editable/PartEditableFlips.al measures the CardPart on no row behind those); a host without a source table
+//   (corpus objects/page/properties/editable/CardPartNoRowEditable.al NoSrc_Empty); reads after the host moves to another row (CardLnk_Moves
 //   there); Enabled() of a field other than Quantity; RunModal.
 // BC versions: 27, 28, 29
 

@@ -6,7 +6,7 @@
 //   of actionrefs into another promoted category, and of a promoted category group) and several controls in one move
 //   (movefirst/moveafter with a list of controls): the page opens, every moved action runs its own trigger when a test page
 //   invokes it by name, moved controls read and write their fields, and the Sequence that "Page Control Field" reports for
-//   each control. One control move is in record/QzPageExtMoves.al.
+//   each control. One control move is in platform/system-tables/QzPageExtMoves.al.
 // BC versions: 27, 28, 29
 
 table 92105 "LT Y20 Move Row"

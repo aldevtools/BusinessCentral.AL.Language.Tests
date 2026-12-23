@@ -7,8 +7,8 @@
 //   SessionId(), the state of a SingleInstance codeunit (what the test set before, what the task sets, whether a second task sees the first task's state),
 //   a manual event subscriber the test bound with BindSubscription, an automatic subscriber, and what OnPageBackgroundTaskCompleted and
 //   OnPageBackgroundTaskError receive when the task needs a manual binding the child session does not have.
-// Pinned elsewhere, not repeated: the rows of the test (committed and uncommitted) the worker reads (testpage/TestPageBgTaskTx_Tests.al), the refused
-//   writes of the worker (testpage/TestPageBgTask_Tests.al), the order of several tasks, task ids and ErrorCode (W2BackgroundTasks.al).
+// Pinned elsewhere, not repeated: the rows of the test (committed and uncommitted) the worker reads (datatypes/testpage/runpagebackgroundtask/TestPageBgTaskTx_Tests.al), the refused
+//   writes of the worker (datatypes/page/enqueuebackgroundtask/TestPageBgTask_Tests.al), the order of several tasks, task ids and ErrorCode (W2BackgroundTasks.al).
 // Measured on 27.5, 28.5 and 29.0 (same on all three): the task runs in another session; the SingleInstance state of the test is not there (the task
 //   saw an empty state, and the state the task sets is not visible to the test); every task starts with a fresh SingleInstance codeunit (the counter was 1 in
 //   each of three tasks); the manual binding of the test does not apply in the task; an automatic subscriber does answer; the Completed and Error

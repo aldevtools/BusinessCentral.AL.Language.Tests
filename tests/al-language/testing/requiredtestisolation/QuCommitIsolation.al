@@ -16,7 +16,7 @@
 // Function and Disabled isolation on the Linux legs.
 //
 // One pair of test codeunits per isolation: A (writes, then reads in a later test) and B (the next codeunit id, reads what A
-// left). Codeunits run in ascending id order, the order record/TestIsolationRollbackScope.al and
+// left). Codeunits run in ascending id order, the order datatypes/record/data-type/TestIsolationRollbackScope.al and
 // codeunit/TestEventManualBindingCrossCodeunit.al rely on. Each isolation has its own key prefix: C (Codeunit), F (Function),
 // D (Disabled), N (no property). Every A test that writes without observing never fails, so a failure elsewhere cannot change
 // what the readers see.

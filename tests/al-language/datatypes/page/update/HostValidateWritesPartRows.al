@@ -4,8 +4,8 @@
 // Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001); own objects 96220 to 96229 (LT PVW *)
 // Probe: al-runner issue 11038, found by Microsoft's "ERM Fixed Asset Card" test. Pinned nearby, not this shape: the same write followed by the
 //   host's own CurrPage.Update (lt-th-part-update-cursor/WfHostUpdatePartRow.al, issue 7194); a card action that writes the part's rows without
-//   CurrPage.Update (expression-refresh/Y17ExprRefresh.al, RF_CardAction_CallsPartProcedure); a FactBox fed from the host's OnAfterGetCurrRecord,
-//   which stays on the old value without CurrPage.Update (currpage/TestPageUpdate.al).
+//   CurrPage.Update (datatypes/testpart/data-type/Y17ExprRefresh.al, RF_CardAction_CallsPartProcedure); a FactBox fed from the host's OnAfterGetCurrRecord,
+//   which stays on the old value without CurrPage.Update (datatypes/page/update/TestPageUpdate.al).
 // Rows: heads H1 (OLD1) and H2 (OLD2). Lines H1/B (OLD1, 1), H1/E (NEW2, 5), H2/B (OLD2, 2), H2/D (OLD2, 3). Each cell opens the card, filters it
 //   to H2, reads the part (except P2), resets the trace, sets one host field, and then observes:
 //   part: Book/Group Code/Qty of the part's row at the first read after the edit; rows: every row of the part from First() on;

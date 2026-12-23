@@ -4,7 +4,7 @@
 // Scope: in-scope, but ONLY for a Target = OnPrem app (GetLastErrorObject has scope OnPrem; must-not-compile case 0110), AL compiler 18.0 or newer
 // local object: what a page background task's worker reads of GetLastErrorObject is what is under test
 // Fixtures used: Assert (60021); table 97390 "LEW Host" and page 97392 "LEW Hosts" of the AL Language Coverage Tests app
-//   (pages/background-tasks/BgTaskWorkerLastError.al); codeunits 99408 (worker) and 99409 (tests)
+//   (tests/al-language-support/datatypes/system/data-type/BgTaskWorkerLastError.al); codeunits 99408 (worker) and 99409 (tests)
 // Probe (al-runner issue 8697, next to BgTaskWorkerLastError.al): the worker runs in a session of its own and starts with no
 //   last error. GetLastErrorObject in a session where no error has happened is not pinned in the test session
 //   (dotnet-interop/GetLastErrorObjectKinds.al:2), but a worker is a new session.

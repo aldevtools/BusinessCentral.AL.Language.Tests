@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setrange-method
 // Scope: in-scope
-// Fixtures used: Probe Observer 69160, own tables 75011 and 75012, LT RH Time Key Row 88000 (record/filters/P130DateFilters.al)
+// Fixtures used: Probe Observer 69160, own tables 75011 and 75012, LT RH Time Key Row 88000 (datatypes/record/data-type/P130DateFilters.al)
 // Probe: measured on a local BC 28.5 service tier; other BC versions are checked by the corpus CI matrix.
 // Facts: a Time of 23:59:59.999 in a database table rounds past the day in SQL. A row that holds it reads back 00:00:00, yet filters,
 //   counts, deletes and sorts as a time after every time of the day; a Modify that leaves the field as read keeps it; a FlowField and

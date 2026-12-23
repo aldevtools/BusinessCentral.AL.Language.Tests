@@ -9,7 +9,7 @@
 //   - after another variable took the filter back;
 //   - a temporary record of the table, and a record handed by var to a procedure;
 //   - neighbors in the same state, measured only: TableName, TableCaption, FieldCaption, FieldName.
-// local object: a filter in group 1 stays on the table for the session (types/text-code-char/P145PageRunView.al, record/filters/
+// local object: a filter in group 1 stays on the table for the session (datatypes/page/run/P145PageRunView.al, record/filters/
 //   FilterGroupOtherVariable.al), so each test has its own table.
 // BC versions: 27, 28, 29 (all five tests passed on local 27, 28 and 29 containers; the corpus CI measures them again)
 

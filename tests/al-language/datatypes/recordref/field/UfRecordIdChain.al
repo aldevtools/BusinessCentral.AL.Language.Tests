@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); self-contained enum 90332, table 90333, test codeunit 90334
 // Probe (outside issue 6162): call chains that start at the RecordId method of a record and go through GetRecord() (a RecordRef) and Field() (a FieldRef):
 //   `Rec.RecordId().GetRecord().Field(Rec.FieldNo(Opt)).Value()`, with `.Value`, `.Name()`, `.Number()`, `.Caption()`, Format of it, in an assignment to a Variant, Text and Integer,
-//   and the `Rec.RecordId.GetRecord()` form without parentheses. RecordId.GetRecord on its own (primary key loaded, nothing else) is in recordref/TestRecordIdGetRecordContracts.al.
+//   and the `Rec.RecordId.GetRecord()` form without parentheses. RecordId.GetRecord on its own (primary key loaded, nothing else) is in datatypes/recordid/getrecord/TestRecordIdGetRecordContracts.al.
 // BC versions: 27-29
 
 enum 90332 "LT UF Chain Kind"

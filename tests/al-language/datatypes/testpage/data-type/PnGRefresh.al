@@ -1143,7 +1143,7 @@ codeunit 70177 "LT PnG Refresh"
     // ---- al-runner issue 7288 (2026-11-08): a list of thirty rows (more than the twenty rows of the client's first window) with
     // OnAfterGetRecord and OnAfterGetCurrRecord and without OnFindRecord or OnNextRecord, walked with Next to a row inside or beyond the
     // first window; an action then puts another stored row into Rec with Rec.Get and does not call CurrPage.Update.
-    // Fixtures: testpage/PnGBwFixtures.al (page LT BW List over ALT Shape 15). Log: G = OnAfterGetRecord, C = OnAfterGetCurrRecord
+    // Fixtures: datatypes/testpage/data-type/PnGBwFixtures.al (page LT BW List over ALT Shape 15). Log: G = OnAfterGetRecord, C = OnAfterGetCurrRecord
     // (with xRec), A = the end of the action (with xRec).
     // Observed by corpus CI on BC 29.0 (batch run 42454103250); the same values pass on 27.5, 28.5 and 29.0 (batch runs 42456505404,
     // 42456521814, 42456537405).

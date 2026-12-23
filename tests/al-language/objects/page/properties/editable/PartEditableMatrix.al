@@ -28,7 +28,7 @@
 //   Each read writes one row per phase: per part control its name and one letter per value (Y or N): <Quantity Editable()>
 //   <Quantity Enabled()><"No." Editable()><"No." Enabled()><Mark Enabled()><TestPart Editable()>. "No." says Editable = false
 //   itself; Mark is an action of the part page without properties.
-//   Corpus PR 2143 (pages/parts/PartEditableExprSources.al) measures some of these cells one flip at a time from the
+//   Corpus PR 2143 (objects/page/properties/editable/PartEditableExprSources.al) measures some of these cells one flip at a time from the
 //   reporter's layout (CardLnkLP with the Validate, Action and OnOpen setters, CardNoSrcLP_View); the answers agree.
 // Result (BC 27.5, 28.5 and 29.0 the same): the part control's Editable, evaluated at the read, decides Editable() of a
 //   field of the part: false reads No, true leaves the field's own answer. Its Enabled decides Enabled() the same way.

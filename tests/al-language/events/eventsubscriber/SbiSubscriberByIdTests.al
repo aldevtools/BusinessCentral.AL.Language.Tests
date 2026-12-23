@@ -10,7 +10,7 @@
 //   Compile cells: the bare id compiles with AL 16, 17 and 18 (this file); Codeunit::<id>, Database::<id> and Page::<id> are syntax errors, and a
 //   bare id that names no object is AL0185 (must-not-compile cases 3216 to 3221).
 //   Method names in one subscriber codeunit start with a letter that orders them (the corpus pins the alphabetical order of the subscriber methods
-//   of one codeunit: events/ProbeEventSubscriberOrder.al).
+//   of one codeunit: datatypes/session/data-type/ProbeEventSubscriberOrder.al).
 // Probe: written against a local BC service tier; every literal asserted below is what BC produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27 - 29
 

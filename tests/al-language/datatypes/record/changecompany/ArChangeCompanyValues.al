@@ -4,7 +4,7 @@
 // Probe: corpus issue 643 item 4 (the field values part); every literal asserted below is what the BC service tier produced on the corpus CI matrix.
 // Facts: what ChangeCompany does to the field values a Record holds, and what Find('=') and Insert do with them in the other company.
 // Already pinned: filters, current key and marks across ChangeCompany, and Copy / SetTable between records of two companies
-// (record/TestChangeCompanyFiltersCopyDeleteContracts.al, codeunit 68391).
+// (datatypes/record/changecompany/TestChangeCompanyFiltersCopyDeleteContracts.al, codeunit 68391).
 // Creating a company takes about a minute on the Linux tier: one codeunit, one test.
 // BC versions: 27, 28, 29
 

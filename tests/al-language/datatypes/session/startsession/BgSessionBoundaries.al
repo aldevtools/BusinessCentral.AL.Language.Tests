@@ -21,12 +21,12 @@
 //      shows that the Modify wrote the row, in the row itself.
 // Control of S05-S07 (every row absent, so the rows alone cannot tell a rolled-back session from one that never wrote): the worker
 //   takes a NumberSequence number just before its final Error; the starter takes the next one after the session. A number taken in a
-//   rolled-back transaction stays taken (session-system/TestNumberSequenceRuntimeContracts.al:56-71, asserterror in the test session);
+//   rolled-back transaction stays taken (datatypes/numbersequence/data-type/TestNumberSequenceRuntimeContracts.al:56-71, asserterror in the test session);
 //   for a background session the first CI of pull request 2405 read 2 on BC 28.5 and 29.0, measured before this follow-up, which the
 //   line now asserts. The NumberSequence call is not a table write, so the measured transaction shape stays as it was.
 // Harness and version handling copied from BgSessionRollback.al: StartSession inside a test needs TestIsolation = Disabled. On BC 28 and
 // later the session starts and ends; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed,
-// pinned by RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
+// pinned by RQ_D03's #else branch (testing/requiredtestisolation/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
 // later the harness lines are asserted as in BgSessionRollback.al:292 and the rows as BC 28.5 and 29.0 gave them, the same on both
 // (measured before this follow-up, cited in pull request 2405): the writes up to the session's last Commit stay and the writes after it
 // are rolled back, whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs
@@ -285,7 +285,7 @@ codeunit 69633 "TxB Ses Worker"
     end;
 
     // The control of S05-S07: a NumberSequence number taken just before the final Error. A number taken in a transaction that is
-    // rolled back stays taken (session-system/TestNumberSequenceRuntimeContracts.al:56-71).
+    // rolled back stays taken (datatypes/numbersequence/data-type/TestNumberSequenceRuntimeContracts.al:56-71).
     local procedure TakeControl(Scenario: Code[30])
     var
         Taken: BigInteger;
@@ -831,7 +831,7 @@ codeunit 69634 "TxB Session Tests"
         Session.StartSession(SessionId, Codeunit::"TxB Ses Worker", CompanyName(), Row);
     end;
 
-    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:292, BC 28+: the session starts and ends within the wait.
+    // RQ_D03 (testing/requiredtestisolation/RqIsolationModes.al), as BgSessionRollback.al:292, BC 28+: the session starts and ends within the wait.
     local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'Yes');
@@ -841,7 +841,7 @@ codeunit 69634 "TxB Session Tests"
         Observer.Expect('session_ended', 'Yes');
     end;
 
-    // RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:302: BC 27 under 130450 refuses StartSession.
+    // RQ_D03's #else branch (testing/requiredtestisolation/RqIsolationModes.al), as BgSessionRollback.al:302: BC 27 under 130450 refuses StartSession.
     local procedure ExpectRefused(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'No');

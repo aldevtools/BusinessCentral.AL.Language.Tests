@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160) and the reader "LT LA Reader" (75901) of the corpus app
-//   (tests/al-language/events/platform-triggers/LmLoginAskCacheTests.al); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al.
+//   (tests/al-language/events/eventsubscriber/LmLoginAskCacheTests.al); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al.
 // Probe (al-runner 9028, partner login caches): the cells of LmLoginAskCacheTests.al when the test app has an install codeunit
 //   that writes the table the first partner login subscriber writes ("LT LA XA T1", row 7 through the reader, `if Insert() then;`
 //   into a DataPerCompany = false table, from OnInstallAppPerCompany).

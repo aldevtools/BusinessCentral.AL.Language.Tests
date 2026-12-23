@@ -5,7 +5,7 @@
 // Settles GitHub issue 216 item 3 (NP Retail blockers): Record.AreFieldsLoaded on a record that was filled by assignment or Init and never fetched,
 // after Insert, after SetLoadFields followed by Find, FindFirst, FindSet and Get, after a plain copy of a fetched record, and on a temporary record
 // (assigned, inserted, fetched with and without SetLoadFields). A fresh record that was never touched and the field list after Get are pinned in
-// record/lt-record-read/RcAMisc.al and record/TestRecordPartialLoad.al.
+// record/lt-record-read/RcAMisc.al and datatypes/record/data-type/TestRecordPartialLoad.al.
 // BC versions: 27, 28, 29
 
 table 74147 "LT AFL Row"

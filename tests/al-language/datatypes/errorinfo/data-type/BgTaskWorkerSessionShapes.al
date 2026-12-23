@@ -11,7 +11,7 @@
 //   - a test session that collects errors ([ErrorBehavior(ErrorBehavior::Collect)]) runs a task whose worker raises a
 //     collectible TestField (Rec.TestField(Field, Value, ErrorInfo)): the task fails, and the test session reads the
 //     TestField error (:98);
-//   - a PageHandler of Page.Run (pages/close-errors/CemPageHandlerTests.al, card by object id) runs a page background task
+//   - a PageHandler of Page.Run (datatypes/testpage/data-type/CemPageHandlerTests.al, card by object id) runs a page background task
 //     whose worker catches an error of its own, then handles the card as the pinned cell does: the close ends as in that
 //     cell, for OK with no error (:191, CardStaticRun_HandlerOk_NoError), a handler that returns with an OnQueryClosePage
 //     error (:198, _HandlerReturns_QueryCloseError) and a handler error (:205, _HandlerError_NoError).

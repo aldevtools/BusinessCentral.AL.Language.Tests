@@ -7,7 +7,7 @@
 //   test codeunits run by the service tier's TestRunnerHub, under RequiredTestIsolation = Disabled and Codeunit. Questions: is the
 //   login raised again for the next codeunit, do its rows stay, does a later codeunit's login see what a Disabled codeunit
 //   committed, does a delete of the login's rows by a Disabled codeunit stay, and is User Login updated again.
-// Harness (see codeunits/run-onrun/RqIsolationModes.al): no handlers and TestPermissions = Disabled, so BC 28+ legs run these
+// Harness (see testing/requiredtestisolation/RqIsolationModes.al): no handlers and TestPermissions = Disabled, so BC 28+ legs run these
 //   codeunits through the TestRunnerHub with their RequiredTestIsolation, in ascending id order. BC 27 legs run every codeunit
 //   under "Test Runner - Isol. Codeunit" (130450); the observing tests and codeunits exist only on BC 28+ (#if BC28PLUS).
 // Fixture: this file's login subscriber writes one row per OnAfterLogin and per OnRegisterAssistedSetup in a Web session (table

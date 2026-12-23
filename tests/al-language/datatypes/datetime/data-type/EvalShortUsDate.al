@@ -10,8 +10,8 @@
 // Settings: date texts are read with the session's regional settings and DateTime texts in the session's time zone. The test
 //   `Settings_OfTheSession` records them (the format of a known date and DateTime, GlobalLanguage, WindowsLanguage); every other
 //   cell holds only under these settings.
-// Existing pins: format-evaluate/P86Eval.al (DateTime from a date with a time; Date from 01/15/2024 and 1/15/24),
-//   types/TestFormatEvaluateTextContracts.al (two-digit year window into Date).
+// Existing pins: datatypes/system/format/P86Eval.al (DateTime from a date with a time; Date from 01/15/2024 and 1/15/24),
+//   datatypes/system/data-type/TestFormatEvaluateTextContracts.al (two-digit year window into Date).
 // Facts: see the Expect lines; the values were observed on BC and converted, never typed by hand.
 // BC versions: 27.5, 28.5, 29.0
 

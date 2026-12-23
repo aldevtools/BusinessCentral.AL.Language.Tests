@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); report 69083 "Probe RL Report" (record/TestEventSubscriptionColumnsReportLayoutListContracts.al: layouts Rdlc and Word, and
+// Fixtures used: Probe Observer (69160); report 69083 "Probe RL Report" (platform/system-tables/TestEventSubscriptionColumnsReportLayoutListContracts.al: layouts Rdlc and Word, and
 //   ExtWord from reportextension 69084); own reports 90368 and 90369, codeunit 90370
 // Probe: outside issue 6191 (a ForNAV layout selection reads column 14 of the platform table "Report Layout List" (2000000234) of a built-in layout while the app
 //   installs). Every field of the row is read through a RecordRef (number, name, type, value; a Guid, a date/time and a Media/Blob value is shown as blank / set /

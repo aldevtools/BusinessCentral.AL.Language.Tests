@@ -4,7 +4,7 @@
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: the columns of the Base Application table Custom Report Layout (9650) through RecordRef/FieldRef: number, name, type, length and field class of each column, and
 //   (rows are not read: they depend on the database). Extension Logo: the symbols of BC 27 hold no table of that name (Extension Logo Part is a page), so there is nothing to read.
-//   Report Metadata and Windows Language are pinned in metadata/lt-report-metadata-columns and record/TestWindowsLanguageTable.al.
+//   Report Metadata and Windows Language are pinned in metadata/lt-report-metadata-columns and datatypes/record/data-type/TestWindowsLanguageTable.al.
 // BC versions: all (CI)
 
 codeunit 74799 "LT CRL Columns"

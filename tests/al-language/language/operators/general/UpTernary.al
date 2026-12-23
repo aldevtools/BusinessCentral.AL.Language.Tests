@@ -4,9 +4,9 @@
 // Probe (writer UP, al-runner issues 6213 and 6215):
 //   1. a conditional expression with a Text[250] true branch and an unbounded Text false branch (StrSubstNo result, Text variable), the value
 //      read into an unbounded Text return value: the false value that fits is returned unchanged, at 250 characters it still fits, at 251
-//      the conversion raises. Pinned before for Text[10] true / 12-char Text false: types/TestTernaryContracts.al (PYC_Ternary_MoreBranchPairs).
+//      the conversion raises. Pinned before for Text[10] true / 12-char Text false: language/types/TestTernaryContracts.al (PYC_Ternary_MoreBranchPairs).
 //   2. an interface true branch with a codeunit false branch (the reverse, a codeunit true branch with an interface false branch, does not compile: must-not-compile case 2291): which implementation is called. Pinned before: interface/interface
-//      and codeunit/codeunit pairs (types/TestTernaryContracts.al, ObjectForms).
+//      and codeunit/codeunit pairs (language/types/TestTernaryContracts.al, ObjectForms).
 // BC versions: 27-29
 
 interface "LT UP Preview"

@@ -1,4 +1,4 @@
-// Fixture of collections/RefSemantics.al (writer RW, al-runner issue 5810): the reporter's codeunit, which loops foreach over a List
+// Fixture of datatypes/list/data-type/RefSemantics.al (writer RW, al-runner issue 5810): the reporter's codeunit, which loops foreach over a List
 // parameter and passes the same list by value to a local procedure that reads it with Count and Get; plus a variant that adds to the list
 // through that by-value parameter inside the loop. Not a test codeunit. Object id 88793.
 codeunit 88793 "LT RW List Load Check"

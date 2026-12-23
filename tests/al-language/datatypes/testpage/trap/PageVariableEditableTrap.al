@@ -3,8 +3,8 @@
 // Fixtures used: Probe Observer (69160); own table 80321, pages 80321 and 80322, test codeunit 80323
 // local object: the route that opens the page (TestPage.Trap and Page.Run, or a PageHandler), Editable(false) on the Page
 //   variable before Run, and the page's source table are what the tests measure.
-// Probe (found by corpus pages/parts/PartFieldOpenViewNeighbours.al Card_PageRun_EditableFalse, al-runner issue 10745):
-//   corpus pages/run-modal/TestPageVariableEditableContracts.al measured that Editable(false) on a Page variable before Run
+// Probe (found by corpus datatypes/testpage/openview/PartFieldOpenViewNeighbours.al Card_PageRun_EditableFalse, al-runner issue 10745):
+//   corpus datatypes/page/editable/TestPageVariableEditableContracts.al measured that Editable(false) on a Page variable before Run
 //   opens a page whose TestPage reads Editable() No for the page and its fields, through a PageHandler, on a List. This file
 //   measures the same through TestPage.Trap: a Card with a source table (Src_*) and one without (NoSrc_*), with
 //   Editable(false) before Run and without it (the control), and the Card with a source table through a PageHandler (the

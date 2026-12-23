@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-permissions
 // Scope: in-scope (OnPrem app: these tables are Scope = OnPrem)
 // Fixtures used: Probe Observer (69160); SFP Mock Switch (76740, tests/al-language/permissions/SysFlowPermMock.al) over Permissions
-//   Mock; "MD SysTblVal Row" (75490) and "MD SysTblVal Narrow" (75491) of tests/al-language/metadata/platform-tables/SystemTableValuesNarrowSet.al; own objects
+//   Mock; "MD SysTblVal Row" (75490) and "MD SysTblVal Narrow" (75491) of tests/al-language/testing/testpermissions/SystemTableValuesNarrowSet.al; own objects
 //   98004-98005.
 // Probe (al-runner issue 7854, a follow-up of SystemTableReadsNarrowSet.al (corpus pull request 1762)): the values a read of a system table returns under a
 //   narrow permission set, for the tables whose read goes through without a grant. For each table the test reads it twice, under
