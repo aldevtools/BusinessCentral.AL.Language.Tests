@@ -1,15 +1,133 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 97050 and codeunit 68834 (log) of OpenFirstRowCopyAndMoves.al; own pages
+// Fixtures used: Probe Observer (69160); table 97050 of OpenFirstRowCopyAndMoves.al; own log codeunit 68516 (its 68834, code unchanged), pages
 //   68503 - 68514 and test codeunit 68515 (writer OFCO)
 // local object: the pages' own OnOpenPage, OnAfterGetRecord, OnFindRecord and OnNextRecord and a part procedure the host calls
-//   are under test; the log must be the SingleInstance codeunit of the sibling file
+//   are under test; the log is a SingleInstance codeunit, which only one test codeunit may use
 // Probe: al-runner issue 11293 (PR 11331, review round 1): the host moves of OpenFirstRowCopyAndMoves.al on a first open.
 // Facts: each cell has a host and a part page of its own that nothing opened before, and opens the host once. The host's
 //   OnAfterGetRecord calls a procedure of `Lines` that logs P:<No.>=<found> of Rec.Get(<No.>) (R1, R2 or R3), over rows R1, R2,
 //   R3 or, in mode FourRows, R1 to R4. A cell observes 'open' (the log of that open) and 'current' (the row the part shows).
 // Result: not measured yet; the expected values are those of the second open (OpenFirstRowCopyAndMoves.al).
 // BC versions: 27, 28, 29
+
+codeunit 68516 "LT OFCO Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Flag: Text;
+        Mode: Option FirstRow,CopyNoShare,CopyNoShareSecond,FourRows;
+
+    procedure SetMode(NewMode: Option FirstRow,CopyNoShare,CopyNoShareSecond,FourRows)
+    begin
+        Mode := NewMode;
+    end;
+
+    procedure Clear()
+    begin
+        Entries := '';
+        Flag := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Dump(): Text
+    begin
+        exit(Entries);
+    end;
+
+    procedure SetFlag(NewFlag: Text)
+    begin
+        Flag := NewFlag;
+    end;
+
+    procedure GetFlag(): Text
+    begin
+        exit(Flag);
+    end;
+
+    // The temporary List and the part: their own rows, then the record is positioned by the mode.
+    procedure Fill(var Row: Record "LT FB Row")
+    var
+        Buffer: Record "LT FB Row" temporary;
+    begin
+        InsertRows(Row);
+        case Mode of
+            Mode::FourRows:
+                begin
+                    Insert(Row, 'R4', 'delta');
+                    Row.FindFirst();
+                end;
+            Mode::CopyNoShare, Mode::CopyNoShareSecond:
+                begin
+                    InsertRows(Buffer);
+                    PositionBuffer(Buffer);
+                    Row.Copy(Buffer, false);
+                end;
+            else
+                Row.FindFirst();
+        end;
+    end;
+
+    // The List over the normal table: the test inserted the rows.
+    procedure Position(var Row: Record "LT FB Row")
+    var
+        Buffer: Record "LT FB Row";
+    begin
+        case Mode of
+            Mode::CopyNoShare, Mode::CopyNoShareSecond:
+                begin
+                    PositionBuffer(Buffer);
+                    Row.Copy(Buffer, false);
+                end;
+            else
+                Row.FindFirst();
+        end;
+    end;
+
+    local procedure PositionBuffer(var Buffer: Record "LT FB Row")
+    begin
+        if Mode = Mode::CopyNoShareSecond then
+            Buffer.Get('R2')
+        else
+            Buffer.FindFirst();
+    end;
+
+    procedure InsertRows(var Row: Record "LT FB Row")
+    begin
+        Insert(Row, 'R1', 'alpha');
+        Insert(Row, 'R2', 'bravo');
+        Insert(Row, 'R3', 'charlie');
+    end;
+
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
+    begin
+        Row.Init();
+        Row."No." := No;
+        Row.Name := RowName;
+        Row.Insert();
+    end;
+
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
+    begin
+        Found := Row.Find(Which);
+        if Flag = '' then
+            Add('F:' + Which + '=' + Format(Found))
+        else
+            Add('F:' + Which + '=' + Format(Found) + '@' + Flag);
+    end;
+
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
+    begin
+        Moved := Row.Next(Steps);
+        Add('N:' + Format(Steps) + '=' + Format(Moved));
+    end;
+}
 
 page 68503 "LT OFCO Part First Three"
 {
@@ -33,35 +151,35 @@ page 68503 "LT OFCO Part First Three"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToFirst()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R1=' + Format(Rec.Get('R1')));
     end;
@@ -119,35 +237,35 @@ page 68505 "LT OFCO Part Second Three"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToSecond()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R2=' + Format(Rec.Get('R2')));
     end;
@@ -205,35 +323,35 @@ page 68507 "LT OFCO Part Third Three"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToThird()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R3=' + Format(Rec.Get('R3')));
     end;
@@ -291,35 +409,35 @@ page 68509 "LT OFCO Part First Four"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToFirst()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R1=' + Format(Rec.Get('R1')));
     end;
@@ -377,35 +495,35 @@ page 68511 "LT OFCO Part Second Four"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToSecond()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R2=' + Format(Rec.Get('R2')));
     end;
@@ -463,35 +581,35 @@ page 68513 "LT OFCO Part Third Four"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Fill(Rec);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Find(Rec, Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         exit(Log.Next(Rec, Steps));
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     procedure MoveToThird()
     var
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
     begin
         Log.Add('P:R3=' + Format(Rec.Get('R3')));
     end;
@@ -534,7 +652,7 @@ codeunit 68515 "LT OFCO Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT OFC Log";
+        Log: Codeunit "LT OFCO Log";
         Mode: Option FirstRow,CopyNoShare,CopyNoShareSecond,FourRows;
 
     local procedure Initialize()
