@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
+// local object: the page shape is under test (page properties, header controls, a page extension), over a table with that shape.
 // Probe: CurrPage.Update(false) from a header control's OnValidate on a list page shaped like the Base Application price lists (al-runner issue 6924).
 // Object ids 64304 to 64338 (tables 64304, 64306, 64308, tableextension 64305, codeunits 64307 and 64334 to 64338, pages 64314 to 64318, pageextensions 64324 to 64327).
 // BC versions: 27, 28, 29
@@ -13,6 +14,7 @@
 //   ''|W..' on Ending Date, after the base procedure), KStart (only the Starting Date filter), KEnd (only the Ending Date filter), KGroup0 (both in filter
 //   group 0), KBefore (both in group 2, before the base procedure), KPrice (group 2, Unit Price = 10). Scenarios: the first row of the item leaves, the last
 //   row leaves, the row stays, no row stays, the one row stays, the control is set back to false, no filter control set before.
+//   Under KStart the first row, one row of item I2 and the first row of the table stay; under KEnd the last row of item I1 stays and item I2 keeps its other row.
 //   Each test asserts the trigger log (C = OnAfterGetCurrRecord, A = the OnValidate with the filters that stand), the row the page stands on after each
 //   step, First(), the rows and Next() twice. Rows (Tag item type start end price): W0 I0 all -30 -20 5; X0 I1 customer -20 none 5; R1 I1 all -10 -5 5; R2 I1 all -3 none 10;
 //   R3 I1 all -1 +5 10; R4 I1 all +5 none 5; Q1 I2 all -10 -5 5; Q2 I2 all +3 none 5; T1 I3 all -2 none 10 (dates as days from the work date).

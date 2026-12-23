@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
+// local object: the page shape is under test (page properties, header controls, a page extension), over a table with that shape.
 // Probe: CurrPage.Update(false) from a header control's OnValidate on a list page shaped like the Base Application price lists (al-runner issue 6924).
 // Object ids 64304 to 64338 (tables 64304, 64306, 64308, tableextension 64305, codeunits 64307 and 64334 to 64338, pages 64314 to 64318, pageextensions 64324 to 64327).
 // BC versions: 27, 28, 29
@@ -13,6 +14,7 @@
 //   ''|W..' on Ending Date, after the base procedure), KStart (only the Starting Date filter), KEnd (only the Ending Date filter), KGroup0 (both in filter
 //   group 0), KBefore (both in group 2, before the base procedure), KPrice (group 2, Unit Price = 10). Scenarios: the first row of the item leaves, the last
 //   row leaves, the row stays, no row stays, the one row stays, the control is set back to false, no filter control set before.
+//   Under KStart the first row, one row of item I2 and the first row of the table stay; under KEnd the last row of item I1 stays and item I2 keeps its other row.
 //   Each test asserts the trigger log (C = OnAfterGetCurrRecord, A = the OnValidate with the filters that stand), the row the page stands on after each
 //   step, First(), the rows and Next() twice. Rows (Tag item type start end price): W0 I0 all -30 -20 5; X0 I1 customer -20 none 5; R1 I1 all -10 -5 5; R2 I1 all -3 none 10;
 //   R3 I1 all -1 +5 10; R4 I1 all +5 none 5; Q1 I2 all -10 -5 5; Q2 I2 all +3 none 5; T1 I3 all -2 none 10 (dates as days from the work date).
@@ -168,9 +170,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, the page stands on the first row of item I1, which leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, the page stands on the first row of item I1, which stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KStart_View_First()
+    procedure SQ_A_KStart_View_FirstStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(true, 1, 'first'));
@@ -198,9 +200,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, item I2: no row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, item I2: one of its rows stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KStart_View_Empty()
+    procedure SQ_A_KStart_View_ItemTwoStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(true, 1, 'empty'));
@@ -228,7 +230,7 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, no filter control set before: the first row of the table leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenView, no filter control set before: the first row of the table stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
     procedure SQ_A_KStart_View_Nofilt()
     begin
@@ -238,9 +240,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, the page stands on the first row of item I1, which leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, the page stands on the first row of item I1, which stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KStart_Edit_First()
+    procedure SQ_A_KStart_Edit_FirstStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(false, 1, 'first'));
@@ -268,9 +270,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, item I2: no row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, item I2: one of its rows stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KStart_Edit_Empty()
+    procedure SQ_A_KStart_Edit_ItemTwoStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(false, 1, 'empty'));
@@ -298,7 +300,7 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, no filter control set before: the first row of the table leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Starting Date '..W' (a primary key field) after the base procedure, TestPage opened with OpenEdit, no filter control set before: the first row of the table stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
     procedure SQ_A_KStart_Edit_Nofilt()
     begin
@@ -318,9 +320,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenView, the page stands on the last row of item I1, which leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenView, the page stands on the last row of item I1, which stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KEnd_View_Last()
+    procedure SQ_A_KEnd_View_LastStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(true, 2, 'last'));
@@ -338,9 +340,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenView, item I2: no row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenView, item I2: the row the page stands on leaves and its other row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KEnd_View_Empty()
+    procedure SQ_A_KEnd_View_ItemTwoOtherStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(true, 2, 'empty'));
@@ -388,9 +390,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenEdit, the page stands on the last row of item I1, which leaves: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenEdit, the page stands on the last row of item I1, which stays under this filter: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KEnd_Edit_Last()
+    procedure SQ_A_KEnd_Edit_LastStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(false, 2, 'last'));
@@ -408,9 +410,9 @@ codeunit 64334 "LT SQ Prices A Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenEdit, item I2: no row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
+    // CLAIM: variant A, filter group 2, only Ending Date ''|W..' (not a key field) after the base procedure, TestPage opened with OpenEdit, item I2: the row the page stands on leaves and its other row stays: the logs, the rows the page stands on, First(), the rows and Next() are as the Expect line states.
     [Test]
-    procedure SQ_A_KEnd_Edit_Empty()
+    procedure SQ_A_KEnd_Edit_ItemTwoOtherStays()
     begin
         Observer.Discard();
         Observer.Observe('cell', CellA(false, 2, 'empty'));
