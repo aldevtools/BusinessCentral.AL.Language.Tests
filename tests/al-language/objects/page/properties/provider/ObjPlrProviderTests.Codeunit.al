@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-provider-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65256
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65257, 65258, 65259 and 65277
 // A Provider part that loaded no row: rows stored behind it, writes on the linked part, stored blank values, host page types.
 // BC versions: 27, 28, 29
 codeunit 65257 "OBJ PLR Provider Tests"
@@ -545,6 +545,145 @@ codeunit 65257 "OBJ PLR Provider Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure CardHost_CardPartProvider_GoToKey_NoLine()
+    // CLAIM: a Card host moving to a header without lines: the trigger trace and values of a read-only CardPart Provider in FactBoxes and its linked part.
+    var
+        P: TestPage "OBJ PLR CardFBCPRO";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenEdit(); Lg.Reset(); P.GoToKey('H2'); S := 'move=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump();
+        Observer.Observe('R_CardFBCPRO_GoTo', S);
+        Observer.Expect('R_CardFBCPRO_GoTo', 'move=host-row(H1) | host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DocumentHost_CardPartProvider_GoToKey_NoLine()
+    // CLAIM: a Document host moving to a header without lines: the trigger trace and values of a read-only CardPart Provider in FactBoxes and its linked part.
+    var
+        P: TestPage "OBJ PLR DocFBCPRO";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenEdit(); Lg.Reset(); P.GoToKey('H2'); S := 'move=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump();
+        Observer.Observe('R_DocFBCPRO_GoTo', S);
+        Observer.Expect('R_DocFBCPRO_GoTo', 'move=host-row(H1) | host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlusHost_CardPartProvider_GoToKey_NoLine()
+    // CLAIM: a ListPlus host moving to a header without lines: the trigger trace and values of a read-only CardPart Provider in FactBoxes and its linked part.
+    var
+        P: TestPage "OBJ PLR LPFBCPRO";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenEdit(); Lg.Reset(); P.GoToKey('H2'); S := 'move=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump();
+        Observer.Observe('R_LPFBCPRO_GoTo', S);
+        Observer.Expect('R_LPFBCPRO_GoTo', 'move=host-row(H1) | host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_CardFBCPRO')]
+    procedure CardHost_Run_CardPartProvider_NoLine()
+    // CLAIM: Page.Run of a Card page handed to a handler on a header without lines, the Provider a read-only CardPart in FactBoxes.
+    var
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); H.Get('H2'); Page.Run(Page::"OBJ PLR CardFBCPRO", H); S := Lg.Obs();
+        Observer.Observe('R_CardFBCPRO_Run', S);
+        Observer.Expect('R_CardFBCPRO_Run', 'open=host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_CardFBCPRO')]
+    procedure CardHost_RunModal_CardPartProvider_NoLine()
+    // CLAIM: Page.RunModal of a Card page handed to a handler on a header without lines, the Provider a read-only CardPart in FactBoxes.
+    var
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); H.Get('H2'); Page.RunModal(Page::"OBJ PLR CardFBCPRO", H); S := Lg.Obs();
+        Observer.Observe('R_CardFBCPRO_RunModal', S);
+        Observer.Expect('R_CardFBCPRO_RunModal', 'open=host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PH_DocFBCPRO')]
+    procedure DocumentHost_Run_CardPartProvider_NoLine()
+    // CLAIM: Page.Run of a Document page handed to a handler on a header without lines, the Provider a read-only CardPart in FactBoxes.
+    var
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); H.Get('H2'); Page.Run(Page::"OBJ PLR DocFBCPRO", H); S := Lg.Obs();
+        Observer.Observe('R_DocFBCPRO_Run', S);
+        Observer.Expect('R_DocFBCPRO_Run', 'open=host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MH_LPFBCPRO')]
+    procedure ListPlusHost_RunModal_CardPartProvider_NoLine()
+    // CLAIM: Page.RunModal of a ListPlus page handed to a handler on a header without lines, the Provider a read-only CardPart in FactBoxes.
+    var
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); H.Get('H2'); Page.RunModal(Page::"OBJ PLR LPFBCPRO", H); S := Lg.Obs();
+        Observer.Observe('R_LPFBCPRO_RunModal', S);
+        Observer.Expect('R_LPFBCPRO_RunModal', 'open=host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EditableFactBoxProvider_NoLine_ReadsEmpty()
+    // CLAIM: an editable repeater Provider in FactBoxes over a header without lines, opened for edit: what its numeric field and the linked part read.
+    var
+        P: TestPage "OBJ PLR CardFBRWRW";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(false, false, false); P.OpenEdit(); P.GoToKey('H2'); Lg.Reset(); S := 'line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' log=' + Lg.Dump();
+        Observer.Observe('R_CardFBRWRW_Empty', S);
+        Observer.Expect('R_CardFBRWRW_Empty', 'line= det= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ContentProviderOnNewLine_LinkedPart_GoToKey()
+    // CLAIM: GoToKey on a linked repeater part whose Provider, an editable repeater in Content, passes its own new line, with a row stored under the blank value.
+    var
+        P: TestPage "OBJ PLR CardCTRWRO";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenEdit(); P.GoToKey('H2'); Lg.Reset(); S := 'mv=' + Format(P.Detail.GoToKey(2)) + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' log=' + Lg.Dump();
+        Observer.Observe('R_CardCTRWRO_GoKey', S);
+        Observer.Expect('R_CardCTRWRO_GoKey', 'mv=Yes line=0 det=zero log=');
+        Observer.Verify();
+    end;
+
     local procedure Seed(Zero: Boolean; BlankLine: Boolean; H0: Boolean)
     var H: Record "OBJ PLR Head"; L: Record "OBJ PLR Line"; D: Record "OBJ PLR Detail"; Lg: Codeunit "OBJ PLR Log";
     begin
@@ -570,4 +709,16 @@ codeunit 65257 "OBJ PLR Provider Tests"
 
     [PageHandler]
     procedure PH_DocXC(var P: TestPage "OBJ PLR DocXCRORO") var Lg: Codeunit "OBJ PLR Log"; begin Lg.SetObs('open=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump()); end;
+
+    [PageHandler]
+    procedure PH_CardFBCPRO(var P: TestPage "OBJ PLR CardFBCPRO") var Lg: Codeunit "OBJ PLR Log"; begin Lg.SetObs('open=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump()); end;
+
+    [ModalPageHandler]
+    procedure MH_CardFBCPRO(var P: TestPage "OBJ PLR CardFBCPRO") var Lg: Codeunit "OBJ PLR Log"; begin Lg.SetObs('open=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump()); end;
+
+    [PageHandler]
+    procedure PH_DocFBCPRO(var P: TestPage "OBJ PLR DocFBCPRO") var Lg: Codeunit "OBJ PLR Log"; begin Lg.SetObs('open=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump()); end;
+
+    [ModalPageHandler]
+    procedure MH_LPFBCPRO(var P: TestPage "OBJ PLR LPFBCPRO") var Lg: Codeunit "OBJ PLR Log"; begin Lg.SetObs('open=' + Lg.Dump() + ' line=' + P.Lines.LineNo.Value() + ' det=' + P.Detail.Info.Value() + ' ref=' + P.Detail.LineRef.Value() + ' log=' + Lg.Dump()); end;
 }
