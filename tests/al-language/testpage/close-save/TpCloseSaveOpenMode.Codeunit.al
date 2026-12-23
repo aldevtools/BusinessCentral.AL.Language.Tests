@@ -2,7 +2,8 @@
 // Claim: closing a page opened with OpenView, with or without the Edit action, when the save of the pending row fails or succeeds.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary)_row(C changed, N inserted by the page at
 // SetValue, I insert still pending)_save result(OK, DLG Error, EMPTY Error(''), TF TestField)_follow-up(NONE,
-// SET SetValue, VAL Value :=)_open mode(E OpenEdit, V OpenView, VE OpenView then the Edit action).
+// SET SetValue, VAL Value :=)_open mode(E OpenEdit, V OpenView, VE OpenView then the Edit action,
+// VV OpenView then the View action, VEV OpenView then the Edit and the View action).
 // Notes: err = what the close raised, trg = triggers (ti tm table insert/modify, pi pm page insert/modify, qc
 // OnQueryClosePage, cp OnClosePage), then a second TestPage.Close() as err2/trg2/row2/open2.
 // Rows named N in mode V or VE also note prow = the table after New() and before the close.
@@ -928,6 +929,54 @@ codeunit 67236 "TP CloseSave OpenMode Tests"
             Log.AllNotes(), 'what BC did');
     end;
 
+    [Test]
+    procedure TC_Card_N_N_OK_NONE_VV()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_CardN('TC', 'N', 'OK', 'NONE', 'VV');
+        Assert.AreEqual(
+            'prow=R1=start;|err=none|trg=pi ti qc:OK cp|row=N1=new;R1=start;|open=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
+    procedure TC_Card_N_N_DLG_NONE_VV()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_CardN('TC', 'N', 'DLG', 'NONE', 'VV');
+        Assert.AreEqual(
+            'prow=R1=start;|err=TestWrapped:Refused N1|trg=pi ti|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
+    procedure TC_Card_N_N_OK_NONE_VEV()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_CardN('TC', 'N', 'OK', 'NONE', 'VEV');
+        Assert.AreEqual(
+            'prow=R1=start;|err=none|trg=pi ti qc:OK cp|row=N1=new;R1=start;|open=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
+    procedure TC_Card_N_N_DLG_NONE_VEV()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_CardN('TC', 'N', 'DLG', 'NONE', 'VEV');
+        Assert.AreEqual(
+            'prow=R1=start;|err=TestWrapped:Refused N1|trg=pi ti|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
     local procedure Initialize(NewRoute: Text; NewRow: Text; NewRes: Text; NewFollow: Text)
     var
         Row: Record "TP CloseSave Row";
@@ -1071,8 +1120,10 @@ codeunit 67236 "TP CloseSave OpenMode Tests"
             P.OpenEdit()
         else
             P.OpenView();
-        if Mode = 'VE' then
+        if Mode in ['VE', 'VEV'] then
             P.Edit().Invoke();
+        if Mode in ['VV', 'VEV'] then
+            P.View().Invoke();
         if NewRow in ['C', 'D'] then begin
             Row.Get('R1');
             P.GoToRecord(Row);
