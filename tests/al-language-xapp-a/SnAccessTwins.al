@@ -100,4 +100,78 @@ codeunit 79976 "SNA Raise Closed"
     begin
         Publisher.Ping();
     end;
+
+    procedure WrittenTable()
+    var
+        Row: Record "SNA Written Row";
+    begin
+        Row.Ping();
+    end;
+
+    procedure WrittenCu()
+    var
+        Publisher: Codeunit "SNA Written Cu";
+    begin
+        Publisher.Ping();
+    end;
+
+    procedure ExtTable()
+    var
+        Row: Record "SNA Ext Row";
+    begin
+        Row.Ping();
+    end;
+}
+
+table 54108 "SNA Written Row"
+{
+    Access = Public;
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 79959 "SNA Written Cu"
+{
+    Access = Public;
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+table 54109 "SNA Ext Row"
+{
+    Access = Internal;
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
 }

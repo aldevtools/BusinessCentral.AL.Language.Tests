@@ -141,4 +141,60 @@ codeunit 54143 "SNA Raise Public"
     begin
         Publisher.Ping();
     end;
+
+    procedure WrittenTable()
+    var
+        Row: Record "SNA Written Row";
+    begin
+        Row.Ping();
+    end;
+
+    procedure WrittenCu()
+    var
+        Publisher: Codeunit "SNA Written Cu";
+    begin
+        Publisher.Ping();
+    end;
+}
+
+table 54148 "SNA Written Row"
+{
+    Access = Public;
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 79962 "SNA Written Cu"
+{
+    Access = Public;
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+table 54149 "SNA Ext Row"
+{
+    fields
+    {
+        field(1; K; Integer) { }
+    }
 }
