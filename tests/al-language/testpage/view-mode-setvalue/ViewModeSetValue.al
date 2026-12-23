@@ -8,8 +8,8 @@
 // Result (27.5, 28.5 and 29.0 alike):
 //   - SetValue of another value on the single primary key field of an existing row does not change it, on OpenView, OpenEdit and view
 //     run mode, over a temporary or stored table, a Card or a List, and in a part: no error, the control keeps the old value. No rename
-//     runs. A table or page OnValidate on the key still runs. A text longer than the field also raises nothing on OpenView without
-//     such a trigger; with one it raises and no trigger runs.
+//     runs. A table or page OnValidate on the key still runs. A text longer than the field also raises nothing without such a
+//     trigger, on OpenView and OpenEdit, also in a part; with one it raises and no trigger runs.
 //   - A field of a composite primary key shows the typed value (also overlong on a stored Card), but no rename runs and Close leaves
 //     the row.
 //   - A new row (OpenNew, New()): the control takes the typed key; an overlong key raises at Close.
@@ -750,7 +750,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_HostNo_Other()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -771,7 +771,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_HostNo_Long()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -792,7 +792,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_HostNo_Same()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -813,7 +813,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_HostNo_Empty()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Empty_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -834,7 +834,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_HostNo_Other()
+    procedure TempCardAskedPart_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -852,7 +852,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_NameCtl_Other()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -873,7 +873,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenView_Reopen_NameCtl_Long()
+    procedure TempCardAskedPart_OpenViewReopen_SetValue_Name_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -894,7 +894,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure A_OpenEdit_Reopen_HostNo_Other()
+    procedure TempCardAskedPart_OpenEditReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -915,7 +915,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_HostNo_Other()
+    procedure TempCard_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -933,7 +933,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_NameCtl_Other()
+    procedure TempCard_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -951,7 +951,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_CodeCtl_Other()
+    procedure TempCard_OpenView_SetValue_Code_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -969,7 +969,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_TrigCtl_Other()
+    procedure TempCard_OpenView_SetValue_TrigField_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -987,7 +987,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_RoCtl_Other()
+    procedure TempCard_OpenView_SetValue_NotEditableField_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1005,7 +1005,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_NumCtl_Other()
+    procedure TempCard_OpenView_SetValue_Integer_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1023,7 +1023,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_NoteCtl_Other()
+    procedure TempCard_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1041,7 +1041,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_HostNo_Long()
+    procedure TempCard_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1059,7 +1059,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_Reopen_HostNo_Other()
+    procedure TempCard_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1080,7 +1080,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenEdit_HostNo_Other()
+    procedure TempCard_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1098,7 +1098,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_RunView_HostNo_Other()
+    procedure TempCard_RunViewMode_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Launcher: TestPage "TVM Launcher";
@@ -1119,7 +1119,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_NameCtl_Long()
+    procedure TempCard_OpenView_SetValue_Name_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1137,7 +1137,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_Reopen_NameCtl_Other()
+    procedure TempCard_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1158,7 +1158,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenEdit_NameCtl_Other()
+    procedure TempCard_OpenEdit_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1176,7 +1176,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_RunView_NameCtl_Other()
+    procedure TempCard_RunViewMode_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Launcher: TestPage "TVM Launcher";
@@ -1197,7 +1197,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_NumCtl_Long()
+    procedure TempCard_OpenView_SetValue_Integer_TooLong_Raises()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1215,7 +1215,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_HostNo_Empty()
+    procedure TempCard_OpenView_SetValue_Key_Empty_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1233,7 +1233,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_OpenView_HostNo_Same()
+    procedure TempCard_OpenView_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1251,7 +1251,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_HostNo_Other()
+    procedure Card_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1272,7 +1272,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_NameCtl_Other()
+    procedure Card_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1293,7 +1293,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_CodeCtl_Other()
+    procedure Card_OpenView_SetValue_Code_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1314,7 +1314,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_TrigCtl_Other()
+    procedure Card_OpenView_SetValue_TrigField_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1335,7 +1335,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_RoCtl_Other()
+    procedure Card_OpenView_SetValue_NotEditableField_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1356,7 +1356,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_NumCtl_Other()
+    procedure Card_OpenView_SetValue_Integer_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1377,7 +1377,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_NoteCtl_Other()
+    procedure Card_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1398,7 +1398,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_HostNo_Long()
+    procedure Card_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1419,7 +1419,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_Reopen_HostNo_Other()
+    procedure Card_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1443,7 +1443,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenEdit_HostNo_Other()
+    procedure Card_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1464,7 +1464,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_RunView_HostNo_Other()
+    procedure Card_RunViewMode_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Launcher: TestPage "TVM Launcher";
@@ -1488,7 +1488,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_NameCtl_Long()
+    procedure Card_OpenView_SetValue_Name_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1510,7 +1510,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_Reopen_NameCtl_Other()
+    procedure Card_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1534,7 +1534,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenEdit_NameCtl_Other()
+    procedure Card_OpenEdit_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1555,7 +1555,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_RunView_NameCtl_Other()
+    procedure Card_RunViewMode_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Launcher: TestPage "TVM Launcher";
@@ -1579,7 +1579,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_NumCtl_Long()
+    procedure Card_OpenView_SetValue_Integer_TooLong_Raises()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1600,7 +1600,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_HostNo_Empty()
+    procedure Card_OpenView_SetValue_Key_Empty_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1621,7 +1621,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_OpenView_HostNo_Same()
+    procedure Card_OpenView_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1642,7 +1642,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure J_OpenView_Reopen_HostNo_Other()
+    procedure TempCardConstantPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1663,7 +1663,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure J_OpenView_Reopen_NameCtl_Other()
+    procedure TempCardConstantPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1684,7 +1684,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure J_OpenView_Reopen_HostNo_Long()
+    procedure TempCardConstantPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1705,7 +1705,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure J_OpenView_HostNo_Other()
+    procedure TempCardConstantPart_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1723,7 +1723,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure K_OpenView_Reopen_HostNo_Other()
+    procedure CardAskedPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1747,7 +1747,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure K_OpenView_Reopen_NameCtl_Other()
+    procedure CardAskedPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1771,7 +1771,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure K_OpenView_Reopen_HostNo_Long()
+    procedure CardAskedPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1795,7 +1795,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure K_OpenView_HostNo_Other()
+    procedure CardAskedPart_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1816,7 +1816,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure L_OpenView_Reopen_HostNo_Other()
+    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1840,7 +1840,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure L_OpenView_Reopen_NameCtl_Other()
+    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1864,7 +1864,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure L_OpenView_Reopen_HostNo_Long()
+    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1888,7 +1888,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure L_OpenView_HostNo_Other()
+    procedure CardFilledOnOpen_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1908,7 +1908,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_OpenView_HostNo_Other()
+    procedure TempCardPart_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1926,7 +1926,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_OpenView_NameCtl_Other()
+    procedure TempCardPart_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1944,7 +1944,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_OpenView_NoteCtl_Other()
+    procedure TempCardPart_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1962,7 +1962,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_OpenView_HostNo_Long()
+    procedure TempCardPart_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1980,7 +1980,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure E_OpenView_HostNo_Other()
+    procedure CardPart_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2001,7 +2001,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure E_OpenView_NameCtl_Other()
+    procedure CardPart_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2022,7 +2022,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure E_OpenView_NoteCtl_Other()
+    procedure CardPart_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2043,7 +2043,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure E_OpenView_HostNo_Long()
+    procedure CardPart_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2064,7 +2064,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure F_OpenView_HostNo_Other()
+    procedure TempList_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2082,7 +2082,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure F_OpenView_NameCtl_Other()
+    procedure TempList_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2100,7 +2100,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure F_OpenView_NoteCtl_Other()
+    procedure TempList_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2118,7 +2118,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure F_OpenView_HostNo_Long()
+    procedure TempList_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2136,7 +2136,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure F_OpenEdit_HostNo_Other()
+    procedure TempList_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2154,7 +2154,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure G_OpenView_HostNo_Other()
+    procedure List_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2175,7 +2175,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure G_OpenView_NameCtl_Other()
+    procedure List_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2196,7 +2196,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure G_OpenView_NoteCtl_Other()
+    procedure List_OpenView_SetValue_Variable_Other_TakesValue()
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2217,7 +2217,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure G_OpenView_HostNo_Long()
+    procedure List_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2238,7 +2238,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure G_OpenEdit_HostNo_Other()
+    procedure List_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2259,7 +2259,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure H_OpenView_HostNo_Other()
+    procedure TempCardKeyTrigger_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2277,7 +2277,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure H_OpenView_HostNo_Long()
+    procedure TempCardKeyTrigger_OpenView_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2295,7 +2295,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure H_OpenView_NameCtl_Other()
+    procedure TempCardKeyTrigger_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2313,7 +2313,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure I_OpenView_HostNo_Other()
+    procedure TempCardNotEditable_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2331,7 +2331,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure I_OpenView_HostNo_Long()
+    procedure TempCardNotEditable_OpenView_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2349,7 +2349,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure I_OpenView_NameCtl_Other()
+    procedure TempCardNotEditable_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2706,7 +2706,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_Edit_K1Ctl_Other()
+    procedure PairCard_OpenEdit_SetValue_FirstKey_Other_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2726,7 +2726,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_Edit_K1Ctl_Long()
+    procedure PairCard_OpenEdit_SetValue_FirstKey_TooLong_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2746,7 +2746,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_Edit_K2Ctl_Other()
+    procedure PairCard_OpenEdit_SetValue_SecondKey_Other_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2766,7 +2766,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_Edit_K2Ctl_Long()
+    procedure PairCard_OpenEdit_SetValue_SecondKey_TooLong_Raises()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2786,7 +2786,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_Edit_NameCtl_Other()
+    procedure PairCard_OpenEdit_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2806,7 +2806,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_Edit_IdCtl_Other()
+    procedure KeyedCard_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2826,7 +2826,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_Edit_IdCtl_Long()
+    procedure KeyedCard_OpenEdit_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2846,7 +2846,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_Edit_IdCtl_Same()
+    procedure KeyedCard_OpenEdit_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2866,7 +2866,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_Edit_IdCtl_Other()
+    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2886,7 +2886,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_Edit_IdCtl_Long()
+    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2906,7 +2906,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_Edit_IdCtl_Same()
+    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2926,7 +2926,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure P_Edit_HostNo_Other()
+    procedure CardKeyTrigger_OpenEdit_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -2946,7 +2946,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure P_Edit_HostNo_Long()
+    procedure CardKeyTrigger_OpenEdit_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -2966,7 +2966,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_Edit_PartNoCtl_Other()
+    procedure TempCardPart_OpenEdit_SetValue_PartKey_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -2984,7 +2984,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_Edit_PartNameCtl_Other()
+    procedure TempCardPart_OpenEdit_SetValue_PartName_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3002,7 +3002,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_Edit_NameCtl_LongAtClose()
+    procedure TempCard_OpenEdit_SetValue_Name_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3020,7 +3020,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_Edit_CodeCtl_Long()
+    procedure TempCard_OpenEdit_SetValue_Code_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3038,7 +3038,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_View_K1Ctl_Other()
+    procedure PairCard_OpenView_SetValue_FirstKey_Other_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3058,7 +3058,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_View_K1Ctl_Long()
+    procedure PairCard_OpenView_SetValue_FirstKey_TooLong_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3078,7 +3078,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_View_K2Ctl_Other()
+    procedure PairCard_OpenView_SetValue_SecondKey_Other_ShownNotSaved()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3098,7 +3098,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_View_K2Ctl_Long()
+    procedure PairCard_OpenView_SetValue_SecondKey_TooLong_Raises()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3118,7 +3118,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure M_View_NameCtl_Other()
+    procedure PairCard_OpenView_SetValue_Name_Other_TakesValue()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3138,7 +3138,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_View_IdCtl_Other()
+    procedure KeyedCard_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3158,7 +3158,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_View_IdCtl_Long()
+    procedure KeyedCard_OpenView_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3178,7 +3178,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure N_View_IdCtl_Same()
+    procedure KeyedCard_OpenView_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3198,7 +3198,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_View_IdCtl_Other()
+    procedure KeyedCardTrigger_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3218,7 +3218,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_View_IdCtl_Long()
+    procedure KeyedCardTrigger_OpenView_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3238,7 +3238,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure O_View_IdCtl_Same()
+    procedure KeyedCardTrigger_OpenView_SetValue_Key_Same_KeepsValue()
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3258,7 +3258,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure P_View_HostNo_Other()
+    procedure CardKeyTrigger_OpenView_SetValue_Key_Other_KeepsValue()
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -3278,7 +3278,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure P_View_HostNo_Long()
+    procedure CardKeyTrigger_OpenView_SetValue_Key_TooLong_Raises()
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -3298,7 +3298,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_View_PartNoCtl_Other()
+    procedure TempCardPart_OpenView_SetValue_PartKey_Other_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3316,7 +3316,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure C_View_PartNameCtl_Other()
+    procedure TempCardPart_OpenView_SetValue_PartName_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3334,25 +3334,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_View_NameCtl_LongAtClose()
-    var
-        P: TestPage "TVM Temp Card";
-        Seen: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Seen := 'ed=' + Format(P.NameCtl.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetTempCardNameCtl(P, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
-        ClearLastError();
-        Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> 'ed=No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure B_View_CodeCtl_Long()
+    procedure TempCard_OpenView_SetValue_Code_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3370,7 +3352,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_Edit_HostNo_Long_NoTrigger()
+    procedure Card_OpenEdit_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3385,12 +3367,12 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure B_Edit_HostNo_Long_NoTrigger()
+    procedure TempCard_OpenEdit_SetValue_Key_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3403,12 +3385,12 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure C_Edit_PartNoCtl_Long()
+    procedure TempCardPart_OpenEdit_SetValue_PartKey_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3421,50 +3403,12 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=R1;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure D_View_HostNo_Long_NoTrigger()
-    var
-        P: TestPage "TVM Stored Card";
-        Seen: Text;
-    begin
-        Initialize();
-        Fill();
-        P.OpenView();
-        Seen := 'ed=' + Format(P.HostNo.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'ABCDEFGHIJK'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
-        Seen += ';rows=' + KeyRows();
-        P.Close();
-        Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure B_View_HostNo_Long_NoTrigger()
-    var
-        P: TestPage "TVM Temp Card";
-        Seen: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Seen := 'ed=' + Format(P.HostNo.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetTempCardHostNo(P, 'ABCDEFGHIJK'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
-        ClearLastError();
-        Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure C_View_PartNoCtl_Long()
+    procedure TempCardPart_OpenView_SetValue_PartKey_TooLong_KeepsValue()
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3477,12 +3421,12 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=R1;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure D_New_HostNo_Other()
+    procedure Card_NewRow_SetValue_Key_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3502,7 +3446,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_EditNew_HostNo_Other()
+    procedure Card_NewCall_SetValue_Key_Other_TakesValue()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3523,7 +3467,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_New_HostNo_Other()
+    procedure TempCard_NewRow_SetValue_Key_Other_TakesValue()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3541,7 +3485,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_New_HostNo_Long()
+    procedure Card_NewRow_SetValue_Key_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3561,7 +3505,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_EditNew_HostNo_Long()
+    procedure Card_NewCall_SetValue_Key_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3582,7 +3526,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure B_New_HostNo_Long()
+    procedure TempCard_NewRow_SetValue_Key_TooLong_RaisesAtClose()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3600,7 +3544,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure D_Edit_EmptyTable_HostNo_Other()
+    procedure Card_OpenEdit_EmptyTable_SetValue_Key_Raises()
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
