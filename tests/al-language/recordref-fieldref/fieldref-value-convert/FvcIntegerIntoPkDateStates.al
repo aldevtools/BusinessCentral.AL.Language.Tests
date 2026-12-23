@@ -7,10 +7,12 @@
 //   an InitValue.
 // Cells: KeyChanged_Date, KeyChanged_Other, KeyChanged_Get, InitValueId, InitValueKey, InitValueRead; each as its CLAIM lines say.
 // Two writes per cell and the readings as in FvcIntegerIntoPkDateSteps.al: 1 as Ok := TryAssign(FR, X); 31 as asserterror FR.Value(X);
-//   _try, |text, |code, _after, _id (the field Id), _count.
-// MEASURED in run 51292158994: every cell as written here. A primary key changed after the read (the Date itself or the other key field,
-//   after FindFirst or Get) and a table with an InitValue (on a key field or outside the key) change nothing: the write fails with the Date
-//   error of the major (the date format error on BC 28.5 and 29.0, the conversion error on 27.5) and the field keeps its value.
+//   _try, |text, |code, _after, _id (the field Id), _count; InitValueId and InitValueRead also _n (the field N before the write).
+// MEASURED by an earlier run of this pull request: every reading here except the _n readings. A primary key changed after the read (the
+//   Date itself or the other key field, after FindFirst or Get) and a table with an InitValue (on a key field or outside the key) change
+//   nothing: the write fails with the Date error of the major (the date format error on BC 28.5 and 29.0, the conversion error on 27.5) and
+//   the field keeps its value.
+// PREDICTED, not measured yet: the _n readings of InitValueId and InitValueRead (the field N holds the InitValue 9 before the write).
 // BC versions: 27, 28, 29 by CI
 // local object: a table whose field outside the primary key declares an InitValue is what the cells need.
 table 81842 "LT FKS Init Field Row"
@@ -59,10 +61,12 @@ codeunit 81843 "LT FKS Date States Tests"
         SecondRow: Record "LT FKS Second Row";
         KeysRow: Record "LT FKS Keys Row";
         InitRow: Record "LT FKS Init Field Row";
+        InitKeyRow: Record "LT FKS Init Key Row";
     begin
         SecondRow.DeleteAll();
         KeysRow.DeleteAll();
         InitRow.DeleteAll();
+        InitKeyRow.DeleteAll();
         Commit();
         ClearLastError();
     end;
@@ -104,6 +108,7 @@ codeunit 81843 "LT FKS Date States Tests"
     var
         Row: Record "LT FKS Init Field Row";
     begin
+        Row.Init();
         Row.Id := 1;
         Row.D2 := 20260216D;
         Row.Insert();
@@ -284,7 +289,7 @@ codeunit 81843 "LT FKS Date States Tests"
     [Test]
     procedure InitValueId_1_TryFunction_Assign_Refused()
     // CLAIM: After RR.Init of a table whose field outside the primary key declares an InitValue, then 1 assigned in a used TryFunction: the
-    //   Date error of the major, the field keeps its value.
+    //   Date error of the major, the field keeps its value. The field N holds its InitValue 9 before the write.
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -297,17 +302,19 @@ codeunit 81843 "LT FKS Date States Tests"
         RR.Open(Database::"LT FKS Init Field Row");
         RR.Init();
         FR := RR.Field(2);
+        Observer.Observe('initvalueid_v1_tryfn_assign_n', Format(RR.Field(3).Value, 0, 9));
         Ok := TryAssign(FR, X);
         Observer.Observe('initvalueid_v1_tryfn_assign_try', Format(Ok));
         ObserveAfter(Observer, RR, FR, 'initvalueid_v1_tryfn_assign', 1);
         Observer.Expect('initvalueid_v1_tryfn_assign_try', 'No');
+        Observer.Expect('initvalueid_v1_tryfn_assign_n', '9');
         ExpectRefused(Observer, 'initvalueid_v1_tryfn_assign', '1', '', '0', '0');
     end;
 
     [Test]
     procedure InitValueId_31_AssertError_Value_Refused()
     // CLAIM: After RR.Init of a table whose field outside the primary key declares an InitValue, then FR.Value(31) under asserterror: the
-    //   Date error of the major, the field keeps its value.
+    //   Date error of the major, the field keeps its value. The field N holds its InitValue 9 before the write.
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -319,8 +326,10 @@ codeunit 81843 "LT FKS Date States Tests"
         RR.Open(Database::"LT FKS Init Field Row");
         RR.Init();
         FR := RR.Field(2);
+        Observer.Observe('initvalueid_v31_aserr_value_n', Format(RR.Field(3).Value, 0, 9));
         asserterror FR.Value(X);
         ObserveAfter(Observer, RR, FR, 'initvalueid_v31_aserr_value', 1);
+        Observer.Expect('initvalueid_v31_aserr_value_n', '9');
         ExpectRefused(Observer, 'initvalueid_v31_aserr_value', '31', '', '0', '0');
     end;
 
@@ -370,7 +379,7 @@ codeunit 81843 "LT FKS Date States Tests"
     [Test]
     procedure InitValueRead_1_TryFunction_Assign_Refused()
     // CLAIM: A row of the table with a field InitValue, read by FindFirst with its key unchanged, then 1 assigned in a used TryFunction:
-    //   the Date error of the major, the field keeps its value.
+    //   the Date error of the major, the field keeps its value. The field N holds its InitValue 9 before the write.
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -384,17 +393,19 @@ codeunit 81843 "LT FKS Date States Tests"
         RR.Open(Database::"LT FKS Init Field Row");
         RR.FindFirst();
         FR := RR.Field(2);
+        Observer.Observe('initvalueread_v1_tryfn_assign_n', Format(RR.Field(3).Value, 0, 9));
         Ok := TryAssign(FR, X);
         Observer.Observe('initvalueread_v1_tryfn_assign_try', Format(Ok));
         ObserveAfter(Observer, RR, FR, 'initvalueread_v1_tryfn_assign', 1);
         Observer.Expect('initvalueread_v1_tryfn_assign_try', 'No');
+        Observer.Expect('initvalueread_v1_tryfn_assign_n', '9');
         ExpectRefused(Observer, 'initvalueread_v1_tryfn_assign', '1', '2026-02-16', '1', '1');
     end;
 
     [Test]
     procedure InitValueRead_31_AssertError_Value_Refused()
     // CLAIM: A row of the table with a field InitValue, read by FindFirst with its key unchanged, then FR.Value(31) under asserterror: the
-    //   Date error of the major, the field keeps its value.
+    //   Date error of the major, the field keeps its value. The field N holds its InitValue 9 before the write.
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -407,8 +418,10 @@ codeunit 81843 "LT FKS Date States Tests"
         RR.Open(Database::"LT FKS Init Field Row");
         RR.FindFirst();
         FR := RR.Field(2);
+        Observer.Observe('initvalueread_v31_aserr_value_n', Format(RR.Field(3).Value, 0, 9));
         asserterror FR.Value(X);
         ObserveAfter(Observer, RR, FR, 'initvalueread_v31_aserr_value', 1);
+        Observer.Expect('initvalueread_v31_aserr_value_n', '9');
         ExpectRefused(Observer, 'initvalueread_v31_aserr_value', '31', '2026-02-16', '1', '0');
     end;
 }
