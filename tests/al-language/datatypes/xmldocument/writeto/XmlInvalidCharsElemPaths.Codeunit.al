@@ -659,9 +659,18 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
         exit('error code=' + GetLastErrorCode() + ' text=' + Helper.Esc(GetLastErrorText()));
     end;
 
+    local procedure Initialize()
+    var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+    begin
+        FixtureCleanup.Initialize();
+    end;
+
     [Test]
     procedure XmlElement_InnerXml_TextBesideElement_WritesForbiddenCharAsReference()
     begin
+        Initialize();
+
         Observer.Observe('text then element u0001', ShapeInnerXml('text then element', 1));
         Observer.Observe('text then element u001F', ShapeInnerXml('text then element', 31));
         Observer.Observe('text then element uFFFE', ShapeInnerXml('text then element', 65534));
@@ -692,6 +701,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_TextBesideElement_KeepsTabAndLineEnds()
     begin
+        Initialize();
+
         Observer.Observe('text then element u0009', ShapeInnerXml('text then element', 9));
         Observer.Observe('text then element u000A', ShapeInnerXml('text then element', 10));
         Observer.Observe('text then element u000D', ShapeInnerXml('text then element', 13));
@@ -722,6 +733,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_TextBesideCommentCDataPI_WritesForbiddenCharAsReference()
     begin
+        Initialize();
+
         Observer.Observe('text then comment u0001', ShapeInnerXml('text then comment', 1));
         Observer.Observe('text then comment u001F', ShapeInnerXml('text then comment', 31));
         Observer.Observe('text then comment uFFFE', ShapeInnerXml('text then comment', 65534));
@@ -770,6 +783,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_TextBesideCommentCDataPI_KeepsTabAndLineEnds()
     begin
+        Initialize();
+
         Observer.Observe('text then comment u0009', ShapeInnerXml('text then comment', 9));
         Observer.Observe('text then comment u000A', ShapeInnerXml('text then comment', 10));
         Observer.Observe('text then comment u000D', ShapeInnerXml('text then comment', 13));
@@ -818,6 +833,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_MarkupBesideOthers_KeepsForbiddenCharRaw()
     begin
+        Initialize();
+
         Observer.Observe('comment then element u0001', ShapeInnerXml('comment then element', 1));
         Observer.Observe('comment then element u001F', ShapeInnerXml('comment then element', 31));
         Observer.Observe('comment then element uFFFE', ShapeInnerXml('comment then element', 65534));
@@ -860,6 +877,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_MarkupBesideOthers_KeepsTabAndLineEnds()
     begin
+        Initialize();
+
         Observer.Observe('comment then element u0009', ShapeInnerXml('comment then element', 9));
         Observer.Observe('comment then element u000A', ShapeInnerXml('comment then element', 10));
         Observer.Observe('comment then element u000D', ShapeInnerXml('comment then element', 13));
@@ -902,6 +921,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_ChildElementText_WritesForbiddenCharAsReference()
     begin
+        Initialize();
+
         Observer.Observe('child text u0001', ShapeInnerXml('child text', 1));
         Observer.Observe('child text u001F', ShapeInnerXml('child text', 31));
         Observer.Observe('child text uFFFE', ShapeInnerXml('child text', 65534));
@@ -944,6 +965,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_ChildElementText_KeepsTabAndLineEnds()
     begin
+        Initialize();
+
         Observer.Observe('child text u0009', ShapeInnerXml('child text', 9));
         Observer.Observe('child text u000A', ShapeInnerXml('child text', 10));
         Observer.Observe('child text u000D', ShapeInnerXml('child text', 13));
@@ -986,6 +1009,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_ChildElementMarkup_ReferenceOnlyInAttribute()
     begin
+        Initialize();
+
         Observer.Observe('child comment u0001', ShapeInnerXml('child comment', 1));
         Observer.Observe('child comment u001F', ShapeInnerXml('child comment', 31));
         Observer.Observe('child comment uFFFE', ShapeInnerXml('child comment', 65534));
@@ -1016,6 +1041,8 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     [Test]
     procedure XmlElement_InnerXml_ChildElementMarkup_LineEndReferenceOnlyInAttribute()
     begin
+        Initialize();
+
         Observer.Observe('child comment u0009', ShapeInnerXml('child comment', 9));
         Observer.Observe('child comment u000A', ShapeInnerXml('child comment', 10));
         Observer.Observe('child comment u000D', ShapeInnerXml('child comment', 13));
