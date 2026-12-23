@@ -183,6 +183,30 @@ codeunit 67232 "TP CloseSave Dialog Tests"
     end;
 
     [Test]
+    procedure TC_Dlg_N_C_DLG_NONE_V()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_DlgN('TC', 'C', 'DLG', 'NONE', 'V');
+        Assert.AreEqual(
+            'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
+    procedure TC_Dlg_N_C_TF_NONE_V()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_DlgN('TC', 'C', 'TF', 'NONE', 'V');
+        Assert.AreEqual(
+            'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
     procedure TC_Api_N_C_TF_NONE_E()
     var
         Assert: Codeunit Assert;
