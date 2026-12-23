@@ -1,5 +1,11 @@
 // Issue 6924 (al-runtime-rs): what a Page variable holds after its RunModal ended in an error, on the page types that
 // modal-close cases did not cover yet.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
+// Scope: in-scope (Cloud-compatible)
+// Fixtures used: none (declares the objects of MxModalCloseClearedTypesTests.al)
+// BC versions: 27.5+
+// local object: the claims need one page of each page type, each with a global the test can set and read, plus its source
+// table and the control add-in a UserControlHost page must hold.
 table 55500 "MX Cl Row"
 {
     DataClassification = SystemMetadata;
