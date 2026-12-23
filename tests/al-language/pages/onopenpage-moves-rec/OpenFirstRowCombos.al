@@ -790,7 +790,6 @@ codeunit 72191 "LT OFN Tests"
     var
         Row: Record "LT OFN Row";
     begin
-        Initialize();
         if Surface = 'FILTER' then
             Arrange(Mode, State, 5, true)
         else
@@ -822,6 +821,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FindAnswer_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -830,6 +830,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FindAnswer_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -838,6 +839,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FindAnswer_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -847,6 +849,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FindAnswer_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -855,6 +858,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FindAnswer_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -863,6 +867,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FindAnswer_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'A', 'PLAIN');
         Observer.Finish();
     end;
@@ -871,6 +876,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FindThenFalse_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -879,6 +885,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FindThenFalse_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -887,6 +894,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FindThenFalse_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -896,6 +904,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FindThenFalse_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -904,6 +913,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FindThenFalse_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -912,6 +922,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FindThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'C', 'PLAIN');
         Observer.Finish();
     end;
@@ -920,6 +931,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_TrueWithoutFind_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -928,6 +940,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_TrueWithoutFind_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -936,6 +949,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_TrueWithoutFind_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -945,6 +959,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_TrueWithoutFind_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -953,6 +968,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_TrueWithoutFind_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -961,6 +977,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_TrueWithoutFind_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'D', 'PLAIN');
         Observer.Finish();
     end;
@@ -969,6 +986,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FindLastThenFalse_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -977,6 +995,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -985,6 +1004,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FindLastThenFalse_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -994,6 +1014,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FindLastThenFalse_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -1002,6 +1023,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FindLastThenFalse_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -1010,6 +1032,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'F', 'PLAIN');
         Observer.Finish();
     end;
@@ -1018,6 +1041,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FindSetAnswer_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1026,6 +1050,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1034,6 +1059,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FindSetAnswer_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1043,6 +1069,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FindSetAnswer_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1051,6 +1078,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FindSetAnswer_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1059,6 +1087,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'G1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1067,6 +1096,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FindPlusAnswer_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1075,6 +1105,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1083,6 +1114,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FindPlusAnswer_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1092,6 +1124,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FindPlusAnswer_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1100,6 +1133,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FindPlusAnswer_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1108,6 +1142,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'G2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1116,6 +1151,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_IsR1Answer_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1124,6 +1160,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1132,6 +1169,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_IsR1Answer_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1141,6 +1179,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_IsR1Answer_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1149,6 +1188,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_IsR1Answer_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1157,6 +1197,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'H1', 'PLAIN');
         Observer.Finish();
     end;
@@ -1165,6 +1206,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_IsR2Answer_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1173,6 +1215,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1181,6 +1224,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_IsR2Answer_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1190,6 +1234,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_IsR2Answer_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1198,6 +1243,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_IsR2Answer_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1206,6 +1252,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'H2', 'PLAIN');
         Observer.Finish();
     end;
@@ -1214,6 +1261,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_FalseThenTrue_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1222,6 +1270,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1230,6 +1279,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_FalseThenTrue_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1239,6 +1289,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_FalseThenTrue_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1247,6 +1298,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FalseThenTrue_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1255,6 +1307,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'I', 'PLAIN');
         Observer.Finish();
     end;
@@ -1263,6 +1316,7 @@ codeunit 72191 "LT OFN Tests"
     procedure RealList_OpenView_AlwaysFalse_OpenReads()
     // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('REAL', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1271,6 +1325,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenEdit_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('EDIT', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1279,6 +1334,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_Run_AlwaysFalse_OpenReads()
     // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('RUN', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1288,6 +1344,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_RunModal_AlwaysFalse_OpenReads()
     // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('MODAL', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1296,6 +1353,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_AlwaysFalse_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1304,6 +1362,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_Filtered_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('FILTER', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1312,6 +1371,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_FindAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'A', 'SYSID');
         Observer.Finish();
     end;
@@ -1320,6 +1380,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'F', 'SYSID');
         Observer.Finish();
     end;
@@ -1328,6 +1389,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G1', 'SYSID');
         Observer.Finish();
     end;
@@ -1336,6 +1398,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G2', 'SYSID');
         Observer.Finish();
     end;
@@ -1344,6 +1407,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H1', 'SYSID');
         Observer.Finish();
     end;
@@ -1352,6 +1416,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H2', 'SYSID');
         Observer.Finish();
     end;
@@ -1360,6 +1425,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><' with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'I', 'SYSID');
         Observer.Finish();
     end;
@@ -1368,6 +1434,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedSystemId_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to every ask with an assigned SystemId on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'J', 'SYSID');
         Observer.Finish();
     end;
@@ -1376,6 +1443,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_FindAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'A', 'SETALT');
         Observer.Finish();
     end;
@@ -1384,6 +1452,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'F', 'SETALT');
         Observer.Finish();
     end;
@@ -1392,6 +1461,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G1', 'SETALT');
         Observer.Finish();
     end;
@@ -1400,6 +1470,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G2', 'SETALT');
         Observer.Finish();
     end;
@@ -1408,6 +1479,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H1', 'SETALT');
         Observer.Finish();
     end;
@@ -1416,6 +1488,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H2', 'SETALT');
         Observer.Finish();
     end;
@@ -1424,6 +1497,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><' with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'I', 'SETALT');
         Observer.Finish();
     end;
@@ -1432,6 +1506,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_AssignedFlowField_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to every ask with an assigned count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'J', 'SETALT');
         Observer.Finish();
     end;
@@ -1440,6 +1515,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_FindAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'A', 'CALCALT');
         Observer.Finish();
     end;
@@ -1448,6 +1524,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'F', 'CALCALT');
         Observer.Finish();
     end;
@@ -1456,6 +1533,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G1', 'CALCALT');
         Observer.Finish();
     end;
@@ -1464,6 +1542,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G2', 'CALCALT');
         Observer.Finish();
     end;
@@ -1472,6 +1551,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H1', 'CALCALT');
         Observer.Finish();
     end;
@@ -1480,6 +1560,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H2', 'CALCALT');
         Observer.Finish();
     end;
@@ -1488,6 +1569,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><' with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'I', 'CALCALT');
         Observer.Finish();
     end;
@@ -1496,6 +1578,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_CalcFlowField_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to every ask with a calculated count FlowField on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'J', 'CALCALT');
         Observer.Finish();
     end;
@@ -1504,6 +1587,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_FindLastThenFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'F', 'DATE');
         Observer.Finish();
     end;
@@ -1512,6 +1596,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_FindSetAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G1', 'DATE');
         Observer.Finish();
     end;
@@ -1520,6 +1605,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_FindPlusAnswer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'G2', 'DATE');
         Observer.Finish();
     end;
@@ -1528,6 +1614,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_IsR1Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H1', 'DATE');
         Observer.Finish();
     end;
@@ -1536,6 +1623,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_IsR2Answer_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'H2', 'DATE');
         Observer.Finish();
     end;
@@ -1544,6 +1632,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_FalseThenTrue_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><' with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'I', 'DATE');
         Observer.Finish();
     end;
@@ -1552,6 +1641,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FlowFilter_AlwaysFalse_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to every ask with a Date FlowFilter assigned on Rec, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'J', 'DATE');
         Observer.Finish();
     end;
@@ -1560,6 +1650,7 @@ codeunit 72191 "LT OFN Tests"
     procedure TwoParts_OpenView_FalseAnswer_OpenReads()
     // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('TWO', 'B', 'PLAIN');
         Observer.Finish();
     end;
@@ -1568,6 +1659,7 @@ codeunit 72191 "LT OFN Tests"
     procedure TwoParts_OpenView_FindLastAnswer_OpenReads()
     // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('TWO', 'E', 'PLAIN');
         Observer.Finish();
     end;
@@ -1576,6 +1668,7 @@ codeunit 72191 "LT OFN Tests"
     procedure TwoParts_OpenView_AlwaysFalse_OpenReads()
     // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to every ask, the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('TWO', 'J', 'PLAIN');
         Observer.Finish();
     end;
@@ -1584,6 +1677,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FalseThenFindLast_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'K', 'PLAIN');
         Observer.Finish();
     end;
@@ -1592,6 +1686,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FalseThenFindLast_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'K', 'PLAIN');
         Observer.Finish();
     end;
@@ -1600,6 +1695,7 @@ codeunit 72191 "LT OFN Tests"
     procedure List_OpenView_FalseThenGetR2_OpenReads()
     // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('LIST', 'M', 'PLAIN');
         Observer.Finish();
     end;
@@ -1608,6 +1704,7 @@ codeunit 72191 "LT OFN Tests"
     procedure ListPart_OpenView_FalseThenGetR2_OpenReads()
     // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
     begin
+        Initialize();
         Cell('PART', 'M', 'PLAIN');
         Observer.Finish();
     end;
