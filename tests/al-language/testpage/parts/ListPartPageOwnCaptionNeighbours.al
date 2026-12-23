@@ -22,7 +22,7 @@
 //     Description); SetValue on a page variable before New();
 //   - SetValue on an OpenEdit row and CurrPage.Caption with a filter on the key, with the page's DataCaptionFields, with both;
 //     SetValue after a move and twice; CurrPage.Caption then Next(), a blank one and one of three spaces;
-//   - First, Last, Next, Previous and GoToKey on the line OpenEdit over no row stands on (then New()), and after New().
+//   - First, Last, Next, Previous, GoToKey, GoToRecord, FindFirstField, FindNextField and FindPreviousField on the line OpenEdit over no row stands on (then New()), and after New().
 //   Every call that may raise goes through a TryFunction; the close that saves a written row does not.
 // Fact: on every measured shape TestPage.Caption() of a ListPart page opened by itself reads as a Card's: its caption, " - " and
 //   the primary key of the row it stands on, or the table's DataCaptionFields in place of the key; the page's own
@@ -2149,7 +2149,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2167,7 +2175,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findfirst', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2185,7 +2201,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findnext', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2203,7 +2227,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('findprevious', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     // The same after New() over no row.
@@ -2220,7 +2252,13 @@ codeunit 82850 "LT LPN Tests"
         Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2236,7 +2274,13 @@ codeunit 82850 "LT LPN Tests"
         Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findfirst', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2252,7 +2296,13 @@ codeunit 82850 "LT LPN Tests"
         Note('findnext', TryLines(P, 'findnext', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findnext', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2268,7 +2318,13 @@ codeunit 82850 "LT LPN Tests"
         Note('findprevious', TryLines(P, 'findprevious', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findprevious', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     // The same after New() from the first row.
@@ -2284,7 +2340,12 @@ codeunit 82850 "LT LPN Tests"
         Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotorecord', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2299,7 +2360,12 @@ codeunit 82850 "LT LPN Tests"
         Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('findfirst', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
