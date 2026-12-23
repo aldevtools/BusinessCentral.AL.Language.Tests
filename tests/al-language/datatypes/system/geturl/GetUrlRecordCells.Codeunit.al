@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); Base Application objects (table 18, 37, 32, page 21, 22, 38, 516, report 101, codeunit 80, query 100,
-// records "Customer", "Sales Line" and "Item Ledger Entry"); own objects: table, query and report 80540, pages 81900 to 81910, a page extension and codeunit 84800.
+// records "Customer", "Sales Line" and "Item Ledger Entry"); own objects: table, query and report 80540, pages 84800 to 84810, a page extension and codeunit 84800.
 // Probe: al-runner issue 7586 (review of the pull request for the client types, 2026-12-19). GetUrl(Client, Company, ObjectType, Id, Record [, UseFilters])
 // for every client type of the earlier cases (Default, Windows, Phone, Tablet, Desktop, SOAP, OData, ODataV4, Api), with a Record of four tables
 // (Customer: key Code; Sales Line: key enum, Code, Integer; Item Ledger Entry: key Integer; an own table: key Code), the five 5-argument and
