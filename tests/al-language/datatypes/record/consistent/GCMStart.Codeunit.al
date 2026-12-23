@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-consistent-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
-// Fixtures used: Assert; own objects 99600-99602 (GCM X, GCM Y, GCM Z), 99765-99777 (GCM Log, GCM Inner N / Z / X / E / EZ,
-//   GCM Outer, GCM Tests 1 to 6)
+// Fixtures used: Assert; own objects 99600-99602 (GCM X, GCM Y, GCM Z), 99765-99772 (GCM Log, GCM Inner N / Z / X / E / EZ,
+//   GCM Outer, GCM Tests)
 // Probe: one matrix for the START of a Codeunit.Run while the caller holds a Consistent(false) mark (al-runner pull request 10334),
 //   beside ConsistentGuardedRunRecArg.al (codeunit "GRA Tests"), which measures the runs by id at top level.
 // Reading a cell name: S_ how the run starts (id, idrec, var, varrec; g = result used, u = not used); N_ inside another guarded
@@ -158,28 +158,16 @@ codeunit 99771 "GCM Outer"
     trigger OnRun()
     var
         Log: Codeunit "GCM Log";
-        T0: Codeunit "GCM Tests 1";
-        T1: Codeunit "GCM Tests 2";
-        T2: Codeunit "GCM Tests 3";
-        T3: Codeunit "GCM Tests 4";
-        T4: Codeunit "GCM Tests 5";
+        T0: Codeunit "GCM Tests";
     begin
         case Log.Outer() of
-            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35:
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 81, 138, 141, 144, 147, 150:
                 T0.RunOuter(Log.Outer());
-            36:
-                T1.RunOuter(Log.Outer());
-            81:
-                T2.RunOuter(Log.Outer());
-            138:
-                T3.RunOuter(Log.Outer());
-            141, 144, 147, 150:
-                T4.RunOuter(Log.Outer());
         end;
     end;
 }
 
-codeunit 99772 "GCM Tests 1"
+codeunit 99772 "GCM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1158,414 +1146,6 @@ codeunit 99772 "GCM Tests 1"
             Log.Add('ocode=' + GetLastErrorCode() + ' otext=' + GetLastErrorText());
         Log.Add('omark=' + MarkState());
         Error('END');
-    end;
-
-    procedure RunOuter(CellNo: Integer)
-    begin
-        case CellNo of
-            21:
-                CellN_id_ok();
-            22:
-                CellN_id_err();
-            23:
-                CellN_id_nomark();
-            24:
-                CellN_id_unguarded();
-            25:
-                CellN_idrec_ok();
-            26:
-                CellN_idrec_err();
-            27:
-                CellN_idrec_nomark();
-            28:
-                CellN_idrec_unguarded();
-            29:
-                CellN_var_ok();
-            30:
-                CellN_var_err();
-            31:
-                CellN_var_nomark();
-            32:
-                CellN_var_unguarded();
-            33:
-                CellN_varrec_ok();
-            34:
-                CellN_varrec_err();
-            35:
-                CellN_varrec_nomark();
-        end;
-    end;
-
-    local procedure CellN_id_ok()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_id_err()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_id_nomark()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_id_unguarded()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('ran');
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_idrec_ok()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_idrec_err()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_idrec_nomark()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_idrec_unguarded()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        Codeunit.Run(Codeunit::"GCM Inner Z", Z);
-        Log.Add('ran');
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_var_ok()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner N";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Inner.Run();
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_var_err()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner N";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Inner.Run();
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_var_nomark()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner N";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        ClearLastError();
-        Ok := Inner.Run();
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_var_unguarded()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner N";
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        Inner.Run();
-        Log.Add('ran');
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_varrec_ok()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner Z";
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Inner.Run(Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_varrec_err()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner Z";
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Inner.Run(Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellN_varrec_nomark()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner Z";
-        Z: Record "GCM Z";
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        ClearLastError();
-        Ok := Inner.Run(Z);
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-}
-
-codeunit 99773 "GCM Tests 2"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    local procedure Initialize(Mode: Text)
-    var
-        X: Record "GCM X";
-        Y: Record "GCM Y";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        X.Consistent(true);
-        Y.Consistent(true);
-        Z.Consistent(true);
-        X.DeleteAll();
-        Y.DeleteAll();
-        Z.DeleteAll();
-        X.Id := 1;
-        X.Name := 'caller';
-        X.Insert();
-        Y.Id := 1;
-        Y.Name := 'caller';
-        Y.Insert();
-        Z.Id := 1;
-        Z.Name := 'caller';
-        Z.Descr := 'd';
-        Z.Insert();
-        Commit();
-        ClearLastError();
-        Log.Reset(Mode);
-    end;
-
-    // Whether a Commit still finds a table marked inconsistent: CLEAN, or the text of the error Commit raises.
-    local procedure MarkState() State: Text
-    begin
-        asserterror
-        begin
-            Commit();
-            Error('CLEAN');
-        end;
-        State := GetLastErrorText();
-        ClearLastError();
-    end;
-
-    // The whole observation of a cell: the log, the error that left the cell, and the mark state after that error.
-    local procedure Seen(): Text
-    var
-        Log: Codeunit "GCM Log";
-        Code: Text;
-        Message: Text;
-    begin
-        Code := GetLastErrorCode();
-        Message := GetLastErrorText();
-        ClearLastError();
-        exit(Short('log=' + Log.Get() + ' end=' + Code + '/' + Message + ' after=' + MarkState()));
-    end;
-
-    // INC(X) / INC(Y): exactly the whole inconsistency error text of GCM X / GCM Y; any other text stays as it is.
-    local procedure Short(Value: Text): Text
-    begin
-        exit(Value.Replace(Inconsistent('GCM X'), 'INC(X)').Replace(Inconsistent('GCM Y'), 'INC(Y)'));
-    end;
-
-    local procedure Inconsistent(TableName: Text): Text
-    begin
-        exit('The transaction cannot be completed because it will cause inconsistencies in the ' + TableName + ' table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
     end;
 
     [Test]
@@ -2807,106 +2387,6 @@ codeunit 99773 "GCM Tests 2"
         Error('END');
     end;
 
-    procedure RunOuter(CellNo: Integer)
-    begin
-        case CellNo of
-            36:
-                CellN_varrec_unguarded();
-        end;
-    end;
-
-    local procedure CellN_varrec_unguarded()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Inner: Codeunit "GCM Inner Z";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        Inner.Run(Z);
-        Log.Add('ran');
-        Log.Add('mark=' + MarkState());
-    end;
-
-}
-
-codeunit 99774 "GCM Tests 3"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    local procedure Initialize(Mode: Text)
-    var
-        X: Record "GCM X";
-        Y: Record "GCM Y";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        X.Consistent(true);
-        Y.Consistent(true);
-        Z.Consistent(true);
-        X.DeleteAll();
-        Y.DeleteAll();
-        Z.DeleteAll();
-        X.Id := 1;
-        X.Name := 'caller';
-        X.Insert();
-        Y.Id := 1;
-        Y.Name := 'caller';
-        Y.Insert();
-        Z.Id := 1;
-        Z.Name := 'caller';
-        Z.Descr := 'd';
-        Z.Insert();
-        Commit();
-        ClearLastError();
-        Log.Reset(Mode);
-    end;
-
-    // Whether a Commit still finds a table marked inconsistent: CLEAN, or the text of the error Commit raises.
-    local procedure MarkState() State: Text
-    begin
-        asserterror
-        begin
-            Commit();
-            Error('CLEAN');
-        end;
-        State := GetLastErrorText();
-        ClearLastError();
-    end;
-
-    // The whole observation of a cell: the log, the error that left the cell, and the mark state after that error.
-    local procedure Seen(): Text
-    var
-        Log: Codeunit "GCM Log";
-        Code: Text;
-        Message: Text;
-    begin
-        Code := GetLastErrorCode();
-        Message := GetLastErrorText();
-        ClearLastError();
-        exit(Short('log=' + Log.Get() + ' end=' + Code + '/' + Message + ' after=' + MarkState()));
-    end;
-
-    // INC(X) / INC(Y): exactly the whole inconsistency error text of GCM X / GCM Y; any other text stays as it is.
-    local procedure Short(Value: Text): Text
-    begin
-        exit(Value.Replace(Inconsistent('GCM X'), 'INC(X)').Replace(Inconsistent('GCM Y'), 'INC(Y)'));
-    end;
-
-    local procedure Inconsistent(TableName: Text): Text
-    begin
-        exit('The transaction cannot be completed because it will cause inconsistencies in the ' + TableName + ' table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
-    end;
-
     [Test]
     procedure I_notableno_rec_id_g()
     begin
@@ -3911,108 +3391,6 @@ codeunit 99774 "GCM Tests 3"
             Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
         Log.Add('mark=' + MarkState());
         Error('END');
-    end;
-
-    procedure RunOuter(CellNo: Integer)
-    begin
-        case CellNo of
-            81:
-                CellI_empty_nest();
-        end;
-    end;
-
-    local procedure CellI_empty_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner E");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-}
-
-codeunit 99775 "GCM Tests 4"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    local procedure Initialize(Mode: Text)
-    var
-        X: Record "GCM X";
-        Y: Record "GCM Y";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        X.Consistent(true);
-        Y.Consistent(true);
-        Z.Consistent(true);
-        X.DeleteAll();
-        Y.DeleteAll();
-        Z.DeleteAll();
-        X.Id := 1;
-        X.Name := 'caller';
-        X.Insert();
-        Y.Id := 1;
-        Y.Name := 'caller';
-        Y.Insert();
-        Z.Id := 1;
-        Z.Name := 'caller';
-        Z.Descr := 'd';
-        Z.Insert();
-        Commit();
-        ClearLastError();
-        Log.Reset(Mode);
-    end;
-
-    // Whether a Commit still finds a table marked inconsistent: CLEAN, or the text of the error Commit raises.
-    local procedure MarkState() State: Text
-    begin
-        asserterror
-        begin
-            Commit();
-            Error('CLEAN');
-        end;
-        State := GetLastErrorText();
-        ClearLastError();
-    end;
-
-    // The whole observation of a cell: the log, the error that left the cell, and the mark state after that error.
-    local procedure Seen(): Text
-    var
-        Log: Codeunit "GCM Log";
-        Code: Text;
-        Message: Text;
-    begin
-        Code := GetLastErrorCode();
-        Message := GetLastErrorText();
-        ClearLastError();
-        exit(Short('log=' + Log.Get() + ' end=' + Code + '/' + Message + ' after=' + MarkState()));
-    end;
-
-    // INC(X) / INC(Y): exactly the whole inconsistency error text of GCM X / GCM Y; any other text stays as it is.
-    local procedure Short(Value: Text): Text
-    begin
-        exit(Value.Replace(Inconsistent('GCM X'), 'INC(X)').Replace(Inconsistent('GCM Y'), 'INC(Y)'));
-    end;
-
-    local procedure Inconsistent(TableName: Text): Text
-    begin
-        exit('The transaction cannot be completed because it will cause inconsistencies in the ' + TableName + ' table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
     end;
 
     [Test]
@@ -5035,109 +4413,6 @@ codeunit 99775 "GCM Tests 4"
             Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
         Log.Add('mark=' + MarkState());
         Error('END');
-    end;
-
-    procedure RunOuter(CellNo: Integer)
-    begin
-        case CellNo of
-            138:
-                CellM_ff_nest();
-        end;
-    end;
-
-    local procedure CellM_ff_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        XB.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-}
-
-codeunit 99776 "GCM Tests 5"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    local procedure Initialize(Mode: Text)
-    var
-        X: Record "GCM X";
-        Y: Record "GCM Y";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        X.Consistent(true);
-        Y.Consistent(true);
-        Z.Consistent(true);
-        X.DeleteAll();
-        Y.DeleteAll();
-        Z.DeleteAll();
-        X.Id := 1;
-        X.Name := 'caller';
-        X.Insert();
-        Y.Id := 1;
-        Y.Name := 'caller';
-        Y.Insert();
-        Z.Id := 1;
-        Z.Name := 'caller';
-        Z.Descr := 'd';
-        Z.Insert();
-        Commit();
-        ClearLastError();
-        Log.Reset(Mode);
-    end;
-
-    // Whether a Commit still finds a table marked inconsistent: CLEAN, or the text of the error Commit raises.
-    local procedure MarkState() State: Text
-    begin
-        asserterror
-        begin
-            Commit();
-            Error('CLEAN');
-        end;
-        State := GetLastErrorText();
-        ClearLastError();
-    end;
-
-    // The whole observation of a cell: the log, the error that left the cell, and the mark state after that error.
-    local procedure Seen(): Text
-    var
-        Log: Codeunit "GCM Log";
-        Code: Text;
-        Message: Text;
-    begin
-        Code := GetLastErrorCode();
-        Message := GetLastErrorText();
-        ClearLastError();
-        exit(Short('log=' + Log.Get() + ' end=' + Code + '/' + Message + ' after=' + MarkState()));
-    end;
-
-    // INC(X) / INC(Y): exactly the whole inconsistency error text of GCM X / GCM Y; any other text stays as it is.
-    local procedure Short(Value: Text): Text
-    begin
-        exit(Value.Replace(Inconsistent('GCM X'), 'INC(X)').Replace(Inconsistent('GCM Y'), 'INC(Y)'));
-    end;
-
-    local procedure Inconsistent(TableName: Text): Text
-    begin
-        exit('The transaction cannot be completed because it will cause inconsistencies in the ' + TableName + ' table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
     end;
 
     [Test]
@@ -6256,177 +5531,6 @@ codeunit 99776 "GCM Tests 5"
         Error('END');
     end;
 
-    procedure RunOuter(CellNo: Integer)
-    begin
-        case CellNo of
-            141:
-                CellM_xy_nest();
-            144:
-                CellM_tmp_nest();
-            147:
-                CellM_rel_other_nest();
-            150:
-                CellM_tmp_rel_db_nest();
-        end;
-    end;
-
-    local procedure CellM_xy_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        YA.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellM_tmp_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        TX.Consistent(false);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellM_rel_other_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        XA.Consistent(false);
-        XB.Consistent(true);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-    local procedure CellM_tmp_rel_db_nest()
-    var
-        XA: Record "GCM X";
-        XB: Record "GCM X";
-        XC: Record "GCM X";
-        YA: Record "GCM Y";
-        TX: Record "GCM X" temporary;
-        TX2: Record "GCM X" temporary;
-        Ok: Boolean;
-        Log: Codeunit "GCM Log";
-    begin
-        TX.Consistent(false);
-        XA.Consistent(true);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
-        Log.Add('run=' + Format(Ok));
-        if not Ok then
-            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
-        Log.Add('mark=' + MarkState());
-    end;
-
-}
-
-codeunit 99777 "GCM Tests 6"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-
-    local procedure Initialize(Mode: Text)
-    var
-        X: Record "GCM X";
-        Y: Record "GCM Y";
-        Z: Record "GCM Z";
-        Log: Codeunit "GCM Log";
-    begin
-        X.Consistent(true);
-        Y.Consistent(true);
-        Z.Consistent(true);
-        X.DeleteAll();
-        Y.DeleteAll();
-        Z.DeleteAll();
-        X.Id := 1;
-        X.Name := 'caller';
-        X.Insert();
-        Y.Id := 1;
-        Y.Name := 'caller';
-        Y.Insert();
-        Z.Id := 1;
-        Z.Name := 'caller';
-        Z.Descr := 'd';
-        Z.Insert();
-        Commit();
-        ClearLastError();
-        Log.Reset(Mode);
-    end;
-
-    // Whether a Commit still finds a table marked inconsistent: CLEAN, or the text of the error Commit raises.
-    local procedure MarkState() State: Text
-    begin
-        asserterror
-        begin
-            Commit();
-            Error('CLEAN');
-        end;
-        State := GetLastErrorText();
-        ClearLastError();
-    end;
-
-    // The whole observation of a cell: the log, the error that left the cell, and the mark state after that error.
-    local procedure Seen(): Text
-    var
-        Log: Codeunit "GCM Log";
-        Code: Text;
-        Message: Text;
-    begin
-        Code := GetLastErrorCode();
-        Message := GetLastErrorText();
-        ClearLastError();
-        exit(Short('log=' + Log.Get() + ' end=' + Code + '/' + Message + ' after=' + MarkState()));
-    end;
-
-    // INC(X) / INC(Y): exactly the whole inconsistency error text of GCM X / GCM Y; any other text stays as it is.
-    local procedure Short(Value: Text): Text
-    begin
-        exit(Value.Replace(Inconsistent('GCM X'), 'INC(X)').Replace(Inconsistent('GCM Y'), 'INC(Y)'));
-    end;
-
-    local procedure Inconsistent(TableName: Text): Text
-    begin
-        exit('The transaction cannot be completed because it will cause inconsistencies in the ' + TableName + ' table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
-    end;
-
     [Test]
     procedure F_name()
     begin
@@ -7515,6 +6619,496 @@ codeunit 99777 "GCM Tests 6"
             Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
         Log.Add('mark=' + MarkState());
         Error('END');
+    end;
+
+    procedure RunOuter(CellNo: Integer)
+    begin
+        case CellNo of
+            21:
+                CellN_id_ok();
+            22:
+                CellN_id_err();
+            23:
+                CellN_id_nomark();
+            24:
+                CellN_id_unguarded();
+            25:
+                CellN_idrec_ok();
+            26:
+                CellN_idrec_err();
+            27:
+                CellN_idrec_nomark();
+            28:
+                CellN_idrec_unguarded();
+            29:
+                CellN_var_ok();
+            30:
+                CellN_var_err();
+            31:
+                CellN_var_nomark();
+            32:
+                CellN_var_unguarded();
+            33:
+                CellN_varrec_ok();
+            34:
+                CellN_varrec_err();
+            35:
+                CellN_varrec_nomark();
+            36:
+                CellN_varrec_unguarded();
+            81:
+                CellI_empty_nest();
+            138:
+                CellM_ff_nest();
+            141:
+                CellM_xy_nest();
+            144:
+                CellM_tmp_nest();
+            147:
+                CellM_rel_other_nest();
+            150:
+                CellM_tmp_rel_db_nest();
+        end;
+    end;
+
+    local procedure CellN_id_ok()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_id_err()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_id_nomark()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_id_unguarded()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('ran');
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_idrec_ok()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_idrec_err()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_idrec_nomark()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner Z", Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_idrec_unguarded()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Z: Record "GCM Z";
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        Codeunit.Run(Codeunit::"GCM Inner Z", Z);
+        Log.Add('ran');
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_var_ok()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner N";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Inner.Run();
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_var_err()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner N";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Inner.Run();
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_var_nomark()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner N";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Inner.Run();
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_var_unguarded()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner N";
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        Inner.Run();
+        Log.Add('ran');
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_varrec_ok()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner Z";
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Inner.Run(Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_varrec_err()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner Z";
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Inner.Run(Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_varrec_nomark()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner Z";
+        Z: Record "GCM Z";
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Inner.Run(Z);
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellN_varrec_unguarded()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Inner: Codeunit "GCM Inner Z";
+        Z: Record "GCM Z";
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        Inner.Run(Z);
+        Log.Add('ran');
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellI_empty_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner E");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellM_ff_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        XB.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellM_xy_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        YA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellM_tmp_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        TX.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellM_rel_other_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        XB.Consistent(true);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
+
+    local procedure CellM_tmp_rel_db_nest()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        TX.Consistent(false);
+        XA.Consistent(true);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
     end;
 
 }
