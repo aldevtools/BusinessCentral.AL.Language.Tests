@@ -6,12 +6,12 @@
 // variable with Editable(false) run modally twice, Editable on a page extension by page type, and page captions. Each test
 // collects what it sees into one text and asserts it once. Measured on BC 28.5.
 
-table 76100 "PAG OMx Row"
+table 76001 "PAG OMx Row"
 {
     fields { field(1; "No."; Code[20]) { } field(2; Name; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-page 76101 "PAG OMx Dlg"
+page 76018 "PAG OMx Dlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -21,7 +21,7 @@ page 76101 "PAG OMx Dlg"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76102 "PAG OMx InsOffDlg"
+page 76019 "PAG OMx InsOffDlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -31,7 +31,7 @@ page 76102 "PAG OMx InsOffDlg"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76103 "PAG OMx ModOffDlg"
+page 76020 "PAG OMx ModOffDlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -41,7 +41,7 @@ page 76103 "PAG OMx ModOffDlg"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76104 "PAG OMx RoDlg"
+page 76021 "PAG OMx RoDlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -51,7 +51,7 @@ page 76104 "PAG OMx RoDlg"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76105 "PAG OMx Nav"
+page 76022 "PAG OMx Nav"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -61,7 +61,7 @@ page 76105 "PAG OMx Nav"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76106 "PAG OMx InsOffNav"
+page 76023 "PAG OMx InsOffNav"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -71,7 +71,7 @@ page 76106 "PAG OMx InsOffNav"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76107 "PAG OMx ModOffNav"
+page 76024 "PAG OMx ModOffNav"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -81,7 +81,7 @@ page 76107 "PAG OMx ModOffNav"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76108 "PAG OMx RoNav"
+page 76025 "PAG OMx RoNav"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -91,7 +91,7 @@ page 76108 "PAG OMx RoNav"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76109 "PAG OMx NavExpr"
+page 76026 "PAG OMx NavExpr"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -101,7 +101,7 @@ page 76109 "PAG OMx NavExpr"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76110 "PAG OMx NavFld"
+page 76027 "PAG OMx NavFld"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -111,7 +111,7 @@ page 76110 "PAG OMx NavFld"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-page 76111 "PAG OMx XDoc"
+page 76028 "PAG OMx XDoc"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -121,8 +121,8 @@ page 76111 "PAG OMx XDoc"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76101 "PAG OMx XDoc E" extends "PAG OMx XDoc" { Editable = false; }
-page 76112 "PAG OMx XPlus"
+pageextension 76000 "PAG OMx XDoc E" extends "PAG OMx XDoc" { Editable = false; }
+page 76029 "PAG OMx XPlus"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -132,8 +132,8 @@ page 76112 "PAG OMx XPlus"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76102 "PAG OMx XPlus E" extends "PAG OMx XPlus" { Editable = false; }
-page 76113 "PAG OMx XDlg"
+pageextension 76001 "PAG OMx XPlus E" extends "PAG OMx XPlus" { Editable = false; }
+page 76030 "PAG OMx XDlg"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -143,8 +143,8 @@ page 76113 "PAG OMx XDlg"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76103 "PAG OMx XDlg E" extends "PAG OMx XDlg" { Editable = false; }
-page 76114 "PAG OMx XNav"
+pageextension 76002 "PAG OMx XDlg E" extends "PAG OMx XDlg" { Editable = false; }
+page 76031 "PAG OMx XNav"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -154,8 +154,8 @@ page 76114 "PAG OMx XNav"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76104 "PAG OMx XNav E" extends "PAG OMx XNav" { Editable = false; }
-page 76115 "PAG OMx XFDoc"
+pageextension 76003 "PAG OMx XNav E" extends "PAG OMx XNav" { Editable = false; }
+page 76032 "PAG OMx XFDoc"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -165,8 +165,8 @@ page 76115 "PAG OMx XFDoc"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76105 "PAG OMx XFDoc E" extends "PAG OMx XFDoc" { Editable = true; }
-page 76116 "PAG OMx XFPlus"
+pageextension 76004 "PAG OMx XFDoc E" extends "PAG OMx XFDoc" { Editable = true; }
+page 76033 "PAG OMx XFPlus"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -176,15 +176,15 @@ page 76116 "PAG OMx XFPlus"
     trigger OnNewRecord(BelowxRec: Boolean) begin Note := 'NEW'; end;
     var Note: Text[30];
 }
-pageextension 76106 "PAG OMx XFPlus E" extends "PAG OMx XFPlus" { Editable = true; }
-page 76150 "PAG OMx Launch"
+pageextension 76005 "PAG OMx XFPlus E" extends "PAG OMx XFPlus" { Editable = true; }
+page 76050 "PAG OMx Launch"
 {
     PageType = Card; ApplicationArea = All;
     layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } }
     actions { area(Processing) { action(AXDoc) { ApplicationArea = All; RunObject = page "PAG OMx XDoc"; RunPageMode = Create; } } }
     var X: Integer;
 }
-codeunit 76100 "PAG OMx DialogViewReuse"
+codeunit 76000 "PAG OMx DialogViewReuse"
 {
     Subtype = Test;
     var
