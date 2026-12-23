@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: none (own tables 69913 - 69915, pages 69713 - 69730, codeunits 69307 and 69308)
+// Fixtures used: none (own tables 69913 - 69916, pages 69713 - 69737, pageextension 69733, codeunits 69307 and 69308)
 //   (writer TVM)
 // local object: the pages' own source, part, mode and control properties are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10754: what SetValue on a TestPage opened with OpenView does, by source (temporary or stored), field
@@ -17,8 +17,9 @@
 //     'abc' raises at SetValue.
 // Not repeated here: TestPageReadOnlySetValue.al (codeunit RSV Tests) pins that a field outside the key of a stored Card is written
 //   on OpenView and on RunPageMode = View.
-// Also ignored, with no page or table modify or rename trigger running (the TVM Trg cells): after CurrPage.Editable in OnInit or
-//   OnOpenPage(true), on a row reached by GoToKey, GoToRecord, Next, Last or a filter, and in a part whose host shows no row.
+// Also ignored: after CurrPage.Editable in OnInit or OnOpenPage(true), on a row reached by GoToKey, GoToRecord, Next, Last or a
+//   filter, and in a part whose host Card is over an empty table.
+// With page and table triggers (the TVM Trg cells) an ignored key write runs no modify or rename trigger.
 // Not measured: a composite key on a temporary table, a key field of a stored part row, a page extension or event subscriber on the
 //   field, RunModal and Trap other than through RunPageMode = View.
 // The first cells assert one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
@@ -993,7 +994,9 @@ codeunit 69308 "TVM Tests"
         Row: Record "TVM Row";
         Pair: Record "TVM Pair";
         Keyed: Record "TVM Keyed";
+        Trg: Record "TVM Trg Row";
     begin
+        Trg.DeleteAll();
         Row.DeleteAll();
         Pair.DeleteAll();
         Keyed.DeleteAll();
@@ -3976,7 +3979,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenEdit();
         Log.Clear();
@@ -4000,7 +4002,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenView();
         Log.Clear();
@@ -4024,7 +4025,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenEdit();
         Log.Clear();
@@ -4048,7 +4048,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenEdit();
         Log.Clear();
@@ -4072,7 +4071,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenEdit();
         Log.Clear();
@@ -4096,7 +4094,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         TrgFill();
         P.OpenEdit();
         Log.Clear();
@@ -4121,7 +4118,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4146,7 +4142,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenView();
         Log.Clear();
@@ -4171,7 +4166,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4196,7 +4190,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenView();
         Log.Clear();
@@ -4221,7 +4214,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4246,7 +4238,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenView();
         Log.Clear();
@@ -4271,7 +4262,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.GoToKey('R2');
@@ -4297,7 +4287,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         Row.Get('R2');
@@ -4324,7 +4313,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Next();
@@ -4350,7 +4338,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Last();
@@ -4376,7 +4363,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Filter.SetFilter("No.", 'R2');
@@ -4402,7 +4388,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.GoToKey('R2');
@@ -4428,7 +4413,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenView();
         P.GoToKey('R2');
@@ -4454,7 +4438,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.GoToKey('R2');
@@ -4480,7 +4463,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Next();
@@ -4506,7 +4488,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Last();
@@ -4532,7 +4513,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.FillThree(Row);
         P.OpenEdit();
         P.Filter.SetFilter("No.", 'R2');
@@ -4558,7 +4538,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4582,7 +4561,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         P.OpenEdit();
         Log.Clear();
         ClearLastError();
@@ -4606,7 +4584,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4630,7 +4607,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         P.OpenEdit();
         Log.Clear();
         ClearLastError();
@@ -4654,7 +4630,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         Log.Fill(Row);
         P.OpenEdit();
         Log.Clear();
@@ -4678,7 +4653,6 @@ codeunit 69308 "TVM Tests"
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         P.OpenEdit();
         Log.Clear();
         ClearLastError();
@@ -4695,13 +4669,12 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_EmptyHostPart_OpenView_Key_Other()
-    // CLAIM: After OpenView, SetValue of another value on the primary key field of a temporary ListPart whose host Card shows no row raises nothing and changes nothing.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a temporary ListPart whose host Card is over an empty table raises nothing and changes nothing.
     var
         P: TestPage "TVM Host May Be Empty";
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         P.OpenView();
         Log.Clear();
         ClearLastError();
@@ -4718,13 +4691,12 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_EmptyHostPart_OpenEdit_Key_Other()
-    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart whose host Card shows no row raises nothing and changes nothing.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart whose host Card is over an empty table raises nothing and changes nothing.
     var
         P: TestPage "TVM Host May Be Empty";
         Seen: Text;
     begin
         Initialize();
-        TrgClear();
         P.OpenEdit();
         Log.Clear();
         ClearLastError();
@@ -4887,13 +4859,6 @@ codeunit 69308 "TVM Tests"
     local procedure TryCloseR11(var P: TestPage "TVM Host May Be Empty")
     begin
         P.Close();
-    end;
-
-    local procedure TrgClear()
-    var
-        Trg: Record "TVM Trg Row";
-    begin
-        Trg.DeleteAll();
     end;
 
     local procedure TrgFill()
