@@ -18,8 +18,8 @@
 //     a part field (linked part, FactBox part), on OpenNew + New() and OpenEdit on a stored host + New() (*_PartValue);
 //   - between that SetValue and the read, on the linked part: a host AssertEquals, Caption, filter read,
 //     ValidationErrorCount, Activate, a second SetValue of Name, a SetValue of Code2 or an assignment to Code2.Value
-//     (*_{AssertEquals,...}_PartValue), and the read after OpenEdit on an empty table; their values are predictions until
-//     this head's run;
+//     (*_{AssertEquals,...}_PartValue), and the read after OpenEdit on an empty table: none of those calls stores
+//     anything, and the read saves the edit, the same on 27.5, 28.5 and 29.0 (asserted on head d21c75f);
 //   - the page: OnNewRecord, OnInsertRecord and OnModifyRecord declared (they log); DelayedInsert = true;
 //   - controls: the same steps without New() (OpenNew, SetValue, Close), and a List and a Worksheet page (a repeater, no part).
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
