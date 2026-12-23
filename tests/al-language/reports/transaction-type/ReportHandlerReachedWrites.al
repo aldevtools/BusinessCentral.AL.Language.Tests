@@ -7,10 +7,11 @@
 // Every cell starts with row 1 'stored', committed. The request page handler makes the call and closes with OK.
 // Readings: one value per cell: whether the run raised, the error code and text, every row (Id:Tag), and for T the TryFunction's value with
 //   its error code and text ("-" where it is not used).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. T1, T2, T3 and T5: the used TryFunction
-//   refuses the subscriber's write as outside a report, the isolation swallows the error (the TryFunction returns true, TryFunctionWrite stays
-//   readable), and the name in the text is the caller of the procedure that uses the TryFunction. T4 keeps the row. N1 to N6 raise
-//   DB:BWTMissing and write nothing.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell except T6 and T7. T1, T2, T3 and T5: the
+//   used TryFunction refuses the subscriber's write as outside a report, the isolation swallows the error (the TryFunction returns true,
+//   TryFunctionWrite stays readable), and the name in the text is the caller of the procedure that uses the TryFunction. T4 keeps the row.
+//   N1 to N6 raise DB:BWTMissing and write nothing.
+// PREDICTED, not measured yet: T6 and T7, in a test with TransactionModel::None. T6 as T5; T7 (the result not used) keeps the row.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -307,6 +308,33 @@ codeunit 67940 "RPT HRW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure Test_NoTransactionUsedTryIsolatedInsert_WritesNothing()
+    // CLAIM: (T6) As T5 in a test with TransactionModel::None: the TryFunction returns true, nothing is written and the swallowed
+    //   TryFunctionWrite names Start.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TryInsert');
+        Run('Direct', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=TryFunctionWrite; try text=Call to the function ''INSERT'' is not allowed inside the call to ''Start'' when it is used as a TryFunction.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure Test_NoTransactionUnusedTryIsolatedInsert_KeepsRow()
+    // CLAIM: (T7) As T6 with the result of the TryFunction not used: the row is kept, no error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('PlainTryInsert');
+        Run('DirectUnused', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored,2:subscriber; try=-; try code=; try text=');
+        Observer.Verify();
+    end;
+
     var
         Log: Codeunit "RPT HRW Log";
 
@@ -348,6 +376,11 @@ codeunit 67940 "RPT HRW Tests"
                 Parameters := Report.RunRequestPage(Report::"RPT HRW Report");
             'Direct':
                 UseTry();
+            'DirectUnused':
+                begin
+                    TryRaise();
+                    Log.SetTry('-', '', '');
+                end;
         end;
     end;
 
