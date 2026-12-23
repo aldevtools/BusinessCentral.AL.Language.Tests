@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert--method
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extension-install-code
 // Scope: in-scope
-// Fixtures used: LT ISC Row, Ref, Trig, Src, Dst, Cells, Insert And End, Subs (IsInstallClock.al).
+// Fixtures used: LT ISC Row, Ref, Trig, Src, Dst, Cells, Insert And End, Subs (IsInstallClock.al); LT ISC Order, Names
+// (IsInstallOrderNames.al); LT Y79 XA Order and the install codeunit 61376 of XApp A (the InstallOrder_ tests).
 // Probe: al-runner pull request 11291. When BC sets SystemCreatedAt: at the call that adds the row, in install code and in a test
 //   session, also for a plain Insert() whose result is not used. Measured with a standalone app on BC 27.5, 28.5 and 29.0 (local
 //   observe), 2026-12-23. A plain Insert() is often not yet sent to SQL when the call returns, and still carries the time of
@@ -389,5 +390,46 @@ codeunit 79273 "LT ISC Install Clock Tests"
         repeat
             AssertGap(Row.Code, Row.Code, 1000);
         until Row.Next() = 0;
+    end;
+
+    [Test]
+    procedure InstallOrder_OneCodeunit_SubscribersByCharacterCodesOfNames()
+    var
+        Log: Record "LT ISC Order";
+        Tags: Text;
+    begin
+        // [SCENARIO] The install subscribers of one codeunit run in the order of the character codes of their names.
+        Log.SetRange(Company, CompanyName());
+        if Log.FindSet() then
+            repeat
+                Tags += Log.Tag + ';';
+            until Log.Next() = 0;
+        Assert.AreEqual('B2;Z;_x;a b;a-b;a10;a9;aB2;ab;b1;Ä;', Tags, 'order of the install subscribers');
+    end;
+
+    [Test]
+    procedure InstallOrder_OneCodeunit_PerCompanyTriggerHasThePlaceOfItsName()
+    begin
+        // [SCENARIO] OnInstallAppPerCompany runs between the subscribers of its codeunit whose names sort before and after its own.
+        Assert.AreEqual('Aaron;OnInstallAppPerCompanx;trigger;OnInstallAppPerCompanz;Zebra;onAlower;', XaOrder(CompanyName(), 'both'), 'per company');
+    end;
+
+    [Test]
+    procedure InstallOrder_OneCodeunit_PerDatabaseTriggerHasThePlaceOfItsName()
+    begin
+        // [SCENARIO] OnInstallAppPerDatabase runs between the subscribers of its codeunit whose names sort before and after its own.
+        Assert.AreEqual('OnInstallAppPerDatabasd;trigger;OnInstallAppPerDatabasf;ona;', XaOrder('', 'bothdb'), 'per database');
+    end;
+
+    local procedure XaOrder(Company: Text; Part: Text) Tags: Text
+    var
+        Log: Record "LT Y79 XA Order";
+    begin
+        Log.SetRange(Company, Company);
+        Log.SetRange(Part, Part);
+        if Log.FindSet() then
+            repeat
+                Tags += Log.Tag + ';';
+            until Log.Next() = 0;
     end;
 }
