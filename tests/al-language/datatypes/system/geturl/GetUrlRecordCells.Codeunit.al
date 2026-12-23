@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); Base Application objects (table 18, 37, 32, page 21, 22, 38, 516, report 101, codeunit 80, query 100,
-// records "Customer", "Sales Line" and "Item Ledger Entry"); own objects 80540 to 80550 (table, eleven pages, a page extension, query, report and codeunit).
+// records "Customer", "Sales Line" and "Item Ledger Entry"); own objects: table, query and report 80540, pages 81900 to 81910, a page extension and codeunit 81900.
 // Probe: al-runner issue 7586 (review of the pull request for the client types, 2026-12-19). GetUrl(Client, Company, ObjectType, Id, Record [, UseFilters])
 // for every client type of the earlier cases (Default, Windows, Phone, Tablet, Desktop, SOAP, OData, ODataV4, Api), with a Record of four tables
 // (Customer: key Code; Sales Line: key enum, Code, Integer; Item Ledger Entry: key Integer; an own table: key Code), the five 5-argument and
@@ -25,72 +25,72 @@ table 80540 "GU7586 RC Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-page 80540 "GU7586 RC Card"
+page 81900 "GU7586 RC Card"
 {
     PageType = Card;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80541 "GU7586 RC List"
+page 81901 "GU7586 RC List"
 {
     PageType = List;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80542 "GU7586 RC Worksheet"
+page 81902 "GU7586 RC Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80543 "GU7586 RC Document"
+page 81903 "GU7586 RC Document"
 {
     PageType = Document;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80544 "GU7586 RC CardPart"
+page 81904 "GU7586 RC CardPart"
 {
     PageType = CardPart;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80545 "GU7586 RC ListPart"
+page 81905 "GU7586 RC ListPart"
 {
     PageType = ListPart;
     SourceTable = "GU7586 RC Row";
 }
 
-page 80546 "GU7586 RC Temp"
+page 81906 "GU7586 RC Temp"
 {
     PageType = Card;
     SourceTable = "GU7586 RC Row";
     SourceTableTemporary = true;
 }
 
-page 80547 "GU7586 RC View"
+page 81907 "GU7586 RC View"
 {
     PageType = Card;
     SourceTable = "GU7586 RC Row";
     SourceTableView = where(Id = const('X'));
 }
 
-page 80548 "GU7586 RC Extended"
+page 81908 "GU7586 RC Extended"
 {
     PageType = Card;
     SourceTable = "GU7586 RC Row";
 }
 
-pageextension 80548 "GU7586 RC Extension" extends "GU7586 RC Extended"
+pageextension 81908 "GU7586 RC Extension" extends "GU7586 RC Extended"
 {
 }
 
-page 80549 "GU7586 RC NoSource"
+page 81909 "GU7586 RC NoSource"
 {
     PageType = Card;
 }
 
-page 80550 "GU7586 RC Api"
+page 81910 "GU7586 RC Api"
 {
     PageType = API;
     APIPublisher = 'probe';
@@ -114,7 +114,7 @@ page 80550 "GU7586 RC Api"
     }
 }
 
-codeunit 80540 "GU7586 RC Row Code"
+codeunit 81900 "GU7586 RC Row Code"
 {
 }
 
@@ -138,7 +138,7 @@ report 80540 "GU7586 RC Report"
     }
 }
 
-codeunit 80541 "GU7586 Record Cells"
+codeunit 81901 "GU7586 Record Cells"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -455,14 +455,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Default, 'default pg row list', CompanyName(), ObjectType::Page, Page::"GU7586 RC List", 4);
         Two(Observer, ClientType::Default, 'default pg row worksheet', CompanyName(), ObjectType::Page, Page::"GU7586 RC Worksheet", 4);
         Two(Observer, ClientType::Default, 'default pg row document', CompanyName(), ObjectType::Page, Page::"GU7586 RC Document", 4);
-        Observer.Expect('default pg row card 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row card T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row list 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80541&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row list T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80541&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row worksheet 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80542&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row worksheet T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80542&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row document 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80543&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row document T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80543&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row card 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row card T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row list 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81901&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row list T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81901&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row worksheet 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81902&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row worksheet T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81902&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row document 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81903&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row document T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81903&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -475,14 +475,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Default, 'default pg row listpart', CompanyName(), ObjectType::Page, Page::"GU7586 RC ListPart", 4);
         Two(Observer, ClientType::Default, 'default pg row temp', CompanyName(), ObjectType::Page, Page::"GU7586 RC Temp", 4);
         Two(Observer, ClientType::Default, 'default pg row view', CompanyName(), ObjectType::Page, Page::"GU7586 RC View", 4);
-        Observer.Expect('default pg row cardpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80544&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row cardpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80544&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row listpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80545&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row listpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80545&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row temp 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80546&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row temp T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80546&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row view 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80547&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row view T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80547&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row cardpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81904&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row cardpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81904&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row listpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81905&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row listpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81905&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row temp 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81906&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row temp T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81906&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row view 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81907&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row view T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81907&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -496,12 +496,12 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Default, 'default pg row api', CompanyName(), ObjectType::Page, Page::"GU7586 RC Api", 4);
         Two(Observer, ClientType::Default, 'default tb row own', CompanyName(), ObjectType::Table, Database::"GU7586 RC Row", 4);
         Two(Observer, ClientType::Default, 'default cu row own', CompanyName(), ObjectType::Codeunit, Codeunit::"GU7586 RC Row Code", 4);
-        Observer.Expect('default pg row extended 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80548&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row extended T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80548&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row nosource 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80549&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row nosource T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80549&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('default pg row api 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80550&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('default pg row api T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80550&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row extended 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81908&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row extended T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81908&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row nosource 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81909&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row nosource T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81909&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default pg row api 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81910&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default pg row api T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81910&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Expect('default tb row own 5', 'ok|');
         Observer.Expect('default tb row own T', 'ok|');
         Observer.Expect('default cu row own 5', 'ok|');
@@ -521,11 +521,11 @@ codeunit 80541 "GU7586 Record Cells"
         Cell(Observer, ClientType::Default, 'default own pg none', CompanyName(), ObjectType::Page, Page::"GU7586 RC Card", 0, 0);
         Two(Observer, ClientType::Default, 'default own qy row', CompanyName(), ObjectType::Query, Query::"GU7586 RC Query", 4);
         Two(Observer, ClientType::Default, 'default own rp row', CompanyName(), ObjectType::Report, Report::"GU7586 RC Report", 4);
-        Observer.Expect('default own cu none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=80540');
+        Observer.Expect('default own cu none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=81900');
         Observer.Expect('default own qy none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=80540');
         Observer.Expect('default own tb none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=80540');
         Observer.Expect('default own rp none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runreport?report=80540');
-        Observer.Expect('default own pg none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540');
+        Observer.Expect('default own pg none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900');
         Observer.Expect('default own qy row 5', 'ok|');
         Observer.Expect('default own qy row T', 'ok|');
         Observer.Expect('default own rp row 5', 'ok|');
@@ -728,14 +728,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Windows, 'windows pg row list', CompanyName(), ObjectType::Page, Page::"GU7586 RC List", 4);
         Two(Observer, ClientType::Windows, 'windows pg row worksheet', CompanyName(), ObjectType::Page, Page::"GU7586 RC Worksheet", 4);
         Two(Observer, ClientType::Windows, 'windows pg row document', CompanyName(), ObjectType::Page, Page::"GU7586 RC Document", 4);
-        Observer.Expect('windows pg row card 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row card T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row list 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80541&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row list T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80541&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row worksheet 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80542&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row worksheet T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80542&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row document 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80543&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row document T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80543&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row card 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row card T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row list 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81901&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row list T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81901&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row worksheet 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81902&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row worksheet T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81902&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row document 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81903&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row document T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81903&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -748,14 +748,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Windows, 'windows pg row listpart', CompanyName(), ObjectType::Page, Page::"GU7586 RC ListPart", 4);
         Two(Observer, ClientType::Windows, 'windows pg row temp', CompanyName(), ObjectType::Page, Page::"GU7586 RC Temp", 4);
         Two(Observer, ClientType::Windows, 'windows pg row view', CompanyName(), ObjectType::Page, Page::"GU7586 RC View", 4);
-        Observer.Expect('windows pg row cardpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80544&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row cardpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80544&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row listpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80545&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row listpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80545&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row temp 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80546&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row temp T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80546&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row view 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80547&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row view T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80547&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row cardpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81904&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row cardpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81904&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row listpart 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81905&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row listpart T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81905&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row temp 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81906&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row temp T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81906&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row view 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81907&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row view T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81907&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -769,12 +769,12 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Windows, 'windows pg row api', CompanyName(), ObjectType::Page, Page::"GU7586 RC Api", 4);
         Two(Observer, ClientType::Windows, 'windows tb row own', CompanyName(), ObjectType::Table, Database::"GU7586 RC Row", 4);
         Two(Observer, ClientType::Windows, 'windows cu row own', CompanyName(), ObjectType::Codeunit, Codeunit::"GU7586 RC Row Code", 4);
-        Observer.Expect('windows pg row extended 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80548&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row extended T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80548&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row nosource 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80549&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row nosource T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80549&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('windows pg row api 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80550&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('windows pg row api T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80550&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row extended 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81908&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row extended T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81908&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row nosource 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81909&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row nosource T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81909&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows pg row api 5', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81910&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows pg row api T', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81910&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Expect('windows tb row own 5', 'ok|');
         Observer.Expect('windows tb row own T', 'ok|');
         Observer.Expect('windows cu row own 5', 'ok|');
@@ -794,11 +794,11 @@ codeunit 80541 "GU7586 Record Cells"
         Cell(Observer, ClientType::Windows, 'windows own pg none', CompanyName(), ObjectType::Page, Page::"GU7586 RC Card", 0, 0);
         Two(Observer, ClientType::Windows, 'windows own qy row', CompanyName(), ObjectType::Query, Query::"GU7586 RC Query", 4);
         Two(Observer, ClientType::Windows, 'windows own rp row', CompanyName(), ObjectType::Report, Report::"GU7586 RC Report", 4);
-        Observer.Expect('windows own cu none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=80540');
+        Observer.Expect('windows own cu none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=81900');
         Observer.Expect('windows own qy none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=80540');
         Observer.Expect('windows own tb none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=80540');
         Observer.Expect('windows own rp none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runreport?report=80540');
-        Observer.Expect('windows own pg none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=80540');
+        Observer.Expect('windows own pg none', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=81900');
         Observer.Expect('windows own qy row 5', 'ok|');
         Observer.Expect('windows own qy row T', 'ok|');
         Observer.Expect('windows own rp row 5', 'ok|');
@@ -1001,14 +1001,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Phone, 'phone pg row list', CompanyName(), ObjectType::Page, Page::"GU7586 RC List", 4);
         Two(Observer, ClientType::Phone, 'phone pg row worksheet', CompanyName(), ObjectType::Page, Page::"GU7586 RC Worksheet", 4);
         Two(Observer, ClientType::Phone, 'phone pg row document', CompanyName(), ObjectType::Page, Page::"GU7586 RC Document", 4);
-        Observer.Expect('phone pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1021,14 +1021,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Phone, 'phone pg row listpart', CompanyName(), ObjectType::Page, Page::"GU7586 RC ListPart", 4);
         Two(Observer, ClientType::Phone, 'phone pg row temp', CompanyName(), ObjectType::Page, Page::"GU7586 RC Temp", 4);
         Two(Observer, ClientType::Phone, 'phone pg row view', CompanyName(), ObjectType::Page, Page::"GU7586 RC View", 4);
-        Observer.Expect('phone pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1042,12 +1042,12 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Phone, 'phone pg row api', CompanyName(), ObjectType::Page, Page::"GU7586 RC Api", 4);
         Two(Observer, ClientType::Phone, 'phone tb row own', CompanyName(), ObjectType::Table, Database::"GU7586 RC Row", 4);
         Two(Observer, ClientType::Phone, 'phone cu row own', CompanyName(), ObjectType::Codeunit, Codeunit::"GU7586 RC Row Code", 4);
-        Observer.Expect('phone pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('phone pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('phone pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Expect('phone tb row own 5', 'ok|');
         Observer.Expect('phone tb row own T', 'ok|');
         Observer.Expect('phone cu row own 5', 'ok|');
@@ -1071,7 +1071,7 @@ codeunit 80541 "GU7586 Record Cells"
         Observer.Expect('phone own qy none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=80540');
         Observer.Expect('phone own tb none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=80540');
         Observer.Expect('phone own rp none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=80540');
-        Observer.Expect('phone own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540');
+        Observer.Expect('phone own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900');
         Observer.Expect('phone own qy row 5', 'ok|');
         Observer.Expect('phone own qy row T', 'ok|');
         Observer.Expect('phone own rp row 5', 'ok|');
@@ -1274,14 +1274,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Tablet, 'tablet pg row list', CompanyName(), ObjectType::Page, Page::"GU7586 RC List", 4);
         Two(Observer, ClientType::Tablet, 'tablet pg row worksheet', CompanyName(), ObjectType::Page, Page::"GU7586 RC Worksheet", 4);
         Two(Observer, ClientType::Tablet, 'tablet pg row document', CompanyName(), ObjectType::Page, Page::"GU7586 RC Document", 4);
-        Observer.Expect('tablet pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1294,14 +1294,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Tablet, 'tablet pg row listpart', CompanyName(), ObjectType::Page, Page::"GU7586 RC ListPart", 4);
         Two(Observer, ClientType::Tablet, 'tablet pg row temp', CompanyName(), ObjectType::Page, Page::"GU7586 RC Temp", 4);
         Two(Observer, ClientType::Tablet, 'tablet pg row view', CompanyName(), ObjectType::Page, Page::"GU7586 RC View", 4);
-        Observer.Expect('tablet pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1315,12 +1315,12 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Tablet, 'tablet pg row api', CompanyName(), ObjectType::Page, Page::"GU7586 RC Api", 4);
         Two(Observer, ClientType::Tablet, 'tablet tb row own', CompanyName(), ObjectType::Table, Database::"GU7586 RC Row", 4);
         Two(Observer, ClientType::Tablet, 'tablet cu row own', CompanyName(), ObjectType::Codeunit, Codeunit::"GU7586 RC Row Code", 4);
-        Observer.Expect('tablet pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('tablet pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('tablet pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Expect('tablet tb row own 5', 'ok|');
         Observer.Expect('tablet tb row own T', 'ok|');
         Observer.Expect('tablet cu row own 5', 'ok|');
@@ -1344,7 +1344,7 @@ codeunit 80541 "GU7586 Record Cells"
         Observer.Expect('tablet own qy none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=80540');
         Observer.Expect('tablet own tb none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=80540');
         Observer.Expect('tablet own rp none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=80540');
-        Observer.Expect('tablet own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540');
+        Observer.Expect('tablet own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900');
         Observer.Expect('tablet own qy row 5', 'ok|');
         Observer.Expect('tablet own qy row T', 'ok|');
         Observer.Expect('tablet own rp row 5', 'ok|');
@@ -1547,14 +1547,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Desktop, 'desktop pg row list', CompanyName(), ObjectType::Page, Page::"GU7586 RC List", 4);
         Two(Observer, ClientType::Desktop, 'desktop pg row worksheet', CompanyName(), ObjectType::Page, Page::"GU7586 RC Worksheet", 4);
         Two(Observer, ClientType::Desktop, 'desktop pg row document', CompanyName(), ObjectType::Page, Page::"GU7586 RC Document", 4);
-        Observer.Expect('desktop pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80541&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80542&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80543&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row card 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row card T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row list 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row list T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81901&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row worksheet 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row worksheet T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81902&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row document 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row document T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81903&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1567,14 +1567,14 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Desktop, 'desktop pg row listpart', CompanyName(), ObjectType::Page, Page::"GU7586 RC ListPart", 4);
         Two(Observer, ClientType::Desktop, 'desktop pg row temp', CompanyName(), ObjectType::Page, Page::"GU7586 RC Temp", 4);
         Two(Observer, ClientType::Desktop, 'desktop pg row view', CompanyName(), ObjectType::Page, Page::"GU7586 RC View", 4);
-        Observer.Expect('desktop pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80544&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80545&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80546&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80547&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row cardpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row cardpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81904&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row listpart 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row listpart T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81905&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row temp 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row temp T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81906&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row view 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row view T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81907&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
 
@@ -1588,12 +1588,12 @@ codeunit 80541 "GU7586 Record Cells"
         Two(Observer, ClientType::Desktop, 'desktop pg row api', CompanyName(), ObjectType::Page, Page::"GU7586 RC Api", 4);
         Two(Observer, ClientType::Desktop, 'desktop tb row own', CompanyName(), ObjectType::Table, Database::"GU7586 RC Row", 4);
         Two(Observer, ClientType::Desktop, 'desktop cu row own', CompanyName(), ObjectType::Codeunit, Codeunit::"GU7586 RC Row Code", 4);
-        Observer.Expect('desktop pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80548&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80549&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('desktop pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
-        Observer.Expect('desktop pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80550&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row extended 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row extended T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81908&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row nosource 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row nosource T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81909&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop pg row api 5', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&bookmark=23%3bnDoBAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop pg row api T', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81910&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Expect('desktop tb row own 5', 'ok|');
         Observer.Expect('desktop tb row own T', 'ok|');
         Observer.Expect('desktop cu row own 5', 'ok|');
@@ -1617,7 +1617,7 @@ codeunit 80541 "GU7586 Record Cells"
         Observer.Expect('desktop own qy none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=80540');
         Observer.Expect('desktop own tb none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=80540');
         Observer.Expect('desktop own rp none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=80540');
-        Observer.Expect('desktop own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=80540');
+        Observer.Expect('desktop own pg none', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=81900');
         Observer.Expect('desktop own qy row 5', 'ok|');
         Observer.Expect('desktop own qy row T', 'ok|');
         Observer.Expect('desktop own rp row 5', 'ok|');
@@ -2756,7 +2756,7 @@ codeunit 80541 "GU7586 Record Cells"
     end;
 }
 
-codeunit 80542 "GU7586 Api Company Ids"
+codeunit 81902 "GU7586 Api Company Ids"
 {
     Subtype = Test;
     TestPermissions = Disabled;
