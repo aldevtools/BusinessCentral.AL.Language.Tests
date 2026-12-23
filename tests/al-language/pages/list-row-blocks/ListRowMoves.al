@@ -11,6 +11,7 @@
 //   each is <Rec row>x<xRec row>, and a..b is a run of consecutive rows.
 // Result: measured on a local BC 28.5; see the expected strings.
 // BC versions: 27, 28, 29 by CI
+// singleinstance-shared-on-purpose: the trigger log of every cell codeunit that uses these pages. Each cell empties it with Take() before it opens the page, so the order of the codeunits cannot change a result.
 codeunit 87000 "LT MV Trace"
 {
     SingleInstance = true;
