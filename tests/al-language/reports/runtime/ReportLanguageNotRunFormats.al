@@ -11,8 +11,8 @@
 //   Added (al-runner 8094): CurrReport.Language set alone, no FormatRegion, to 1033, 2057, 1031 and 3079 in OnInitReport, OnPreReport and OnAfterGetRecord (and a
 //   control with none), started by SaveAs (Xml) and by Run and RunModal with a request page handler. Report 67900 has a Date, a Decimal with and without DecimalPlaces,
 //   an Integer, a Boolean and an Option column; the tests record the dataset columns, the DataItem language and formatRegion attributes and the Format texts.
-//   The test sets the session language to 1033 itself and puts it back, so the texts do not depend on the session the suite runs in.
-//   The new values were measured on BC 28.5 (Windows) only; the 27.5 and 29.0 legs are their first run.
+//   The tests set the session language themselves (1033; 1031 in the six Language1033 cells, so that setting 1033 has to change the texts) and put it back, so the
+//   texts do not depend on the session the suite runs in.
 // Area: reports/runtime, CurrReport.Language and Format.
 // BC versions: 27.5, 28.5, 29.0. The expected values are what the corpus CI legs returned (BC28PLUS where 27.5 differs).
 
@@ -405,6 +405,7 @@ codeunit 96775 "LT RLN Tests"
     // Control: the report sets no language.
     [Test]
     procedure RLN_AloneSaveAs_NoLanguage()
+    // CLAIM: the report sets no language, so month, weekday and Boolean texts follow the session language (English at 1033) and the DataItem language attribute is en-US; this is the control for the cells below.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -419,52 +420,55 @@ codeunit 96775 "LT RLN Tests"
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnInitReport, no FormatRegion.
+    // CurrReport.Language := 1033 in OnInitReport while the session language is 1031, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnInitReport_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnInitReport while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in all three triggers; the DataItem language attribute is en-US, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneSaveAs(1033, 1033, 'init', Observer);
+        AloneSaveAs(1031, 1033, 'init', Observer);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('error|text', '');
         Observer.Expect('error|code', '');
         Observer.Expect('saved', 'Yes');
-        Observer.Expect('log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('columns', '<Column name="DateC">12/25/2024</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="DecPlacesC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="IntC">1234567</Column>|<Column name="BoolC">True</Column>|<Column name="OptC">Second</Column>|');
         Observer.Expect('item', '<DataItem language="en-US" formatRegion="en-US" name="Row">|');
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnPreReport, no FormatRegion.
+    // CurrReport.Language := 1033 in OnPreReport while the session language is 1031, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnPreReport_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnPreReport while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session German (Dezember Mittwoch, Januar, Ja); the DataItem language attribute is en-US, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneSaveAs(1033, 1033, 'pre', Observer);
+        AloneSaveAs(1031, 1033, 'pre', Observer);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('error|text', '');
         Observer.Expect('error|code', '');
         Observer.Expect('saved', 'Yes');
-        Observer.Expect('log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('columns', '<Column name="DateC">12/25/2024</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="DecPlacesC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="IntC">1234567</Column>|<Column name="BoolC">True</Column>|<Column name="OptC">Second</Column>|');
         Observer.Expect('item', '<DataItem language="en-US" formatRegion="en-US" name="Row">|');
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnAfterGetRecord, no FormatRegion.
+    // CurrReport.Language := 1033 in OnAfterGetRecord while the session language is 1031, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnAfterGetRecord_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnAfterGetRecord while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session German (Dezember Mittwoch, Januar, Ja); the DataItem language attribute is en-US, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneSaveAs(1033, 1033, 'row', Observer);
+        AloneSaveAs(1031, 1033, 'row', Observer);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('error|text', '');
         Observer.Expect('error|code', '');
         Observer.Expect('saved', 'Yes');
-        Observer.Expect('log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('columns', '<Column name="DateC">12/25/2024</Column>|<Column name="DecC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="DecPlacesC" decimalformatter="#,##0.00">1234567.891</Column>|<Column name="IntC">1234567</Column>|<Column name="BoolC">True</Column>|<Column name="OptC">Second</Column>|');
         Observer.Expect('item', '<DataItem language="en-US" formatRegion="en-US" name="Row">|');
         Observer.Verify();
@@ -473,6 +477,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 2057 in OnInitReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnInitReport_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnInitReport makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in all three triggers; the DataItem language attribute is en-GB, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -490,6 +495,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 2057 in OnPreReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnPreReport_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnPreReport makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; the DataItem language attribute is en-GB, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -507,6 +513,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 2057 in OnAfterGetRecord, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnAfterGetRecord_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; the DataItem language attribute is en-GB, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -524,6 +531,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 1031 in OnInitReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnInitReport_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnInitReport makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in all three triggers; the DataItem language attribute is de-DE, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -541,6 +549,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 1031 in OnPreReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnPreReport_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnPreReport makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; the DataItem language attribute is de-DE, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -558,6 +567,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 1031 in OnAfterGetRecord, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnAfterGetRecord_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; the DataItem language attribute is de-DE, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -575,6 +585,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 3079 in OnInitReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnInitReport_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnInitReport makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in all three triggers; the DataItem language attribute is de-AT, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -592,6 +603,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 3079 in OnPreReport, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnPreReport_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnPreReport makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; the DataItem language attribute is de-AT, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -609,6 +621,7 @@ codeunit 96775 "LT RLN Tests"
     // CurrReport.Language := 3079 in OnAfterGetRecord, no FormatRegion.
     [Test]
     procedure RLN_AloneSaveAs_OnAfterGetRecord_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; the DataItem language attribute is de-AT, formatRegion stays en-US, and Date, Decimal, Integer, Option and the dataset columns do not change.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -627,6 +640,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_NoLanguage()
+    // CLAIM: the report sets no language, so month, weekday and Boolean texts follow the session language (English at 1033) in every trigger, for Run and RunModal; this is the control for the cells below.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -642,60 +656,63 @@ codeunit 96775 "LT RLN Tests"
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnInitReport, no FormatRegion.
+    // CurrReport.Language := 1033 in OnInitReport while the session language is 1031, no FormatRegion.
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnInitReport_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnInitReport while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in all three triggers; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneRun(1033, 1033, 'init', Observer);
+        AloneRun(1031, 1033, 'init', Observer);
         Observer.Expect('run error|text', '');
         Observer.Expect('run error|code', '');
         Observer.Expect('run ok', 'Yes');
-        Observer.Expect('run log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('run log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('runmodal ok', 'Yes');
         Observer.Expect('runmodal error|text', '');
         Observer.Expect('runmodal error|code', '');
-        Observer.Expect('runmodal log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('runmodal log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnPreReport, no FormatRegion.
+    // CurrReport.Language := 1033 in OnPreReport while the session language is 1031, no FormatRegion.
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnPreReport_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnPreReport while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session German (Dezember Mittwoch, Januar, Ja); Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneRun(1033, 1033, 'pre', Observer);
+        AloneRun(1031, 1033, 'pre', Observer);
         Observer.Expect('run error|text', '');
         Observer.Expect('run error|code', '');
         Observer.Expect('run ok', 'Yes');
-        Observer.Expect('run log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('run log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('runmodal ok', 'Yes');
         Observer.Expect('runmodal error|text', '');
         Observer.Expect('runmodal error|code', '');
-        Observer.Expect('runmodal log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('runmodal log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Verify();
     end;
 
-    // CurrReport.Language := 1033 in OnAfterGetRecord, no FormatRegion.
+    // CurrReport.Language := 1033 in OnAfterGetRecord while the session language is 1031, no FormatRegion.
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnAfterGetRecord_Language1033()
+    // CLAIM: CurrReport.Language := 1033 (English, en-US) set alone in OnAfterGetRecord while the session language is 1031 makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session German (Dezember Mittwoch, Januar, Ja); Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        AloneRun(1033, 1033, 'row', Observer);
+        AloneRun(1031, 1033, 'row', Observer);
         Observer.Expect('run error|text', '');
         Observer.Expect('run error|code', '');
         Observer.Expect('run ok', 'Yes');
-        Observer.Expect('run log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('run log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Expect('runmodal ok', 'Yes');
         Observer.Expect('runmodal error|text', '');
         Observer.Expect('runmodal error|code', '');
-        Observer.Expect('runmodal log', 'init lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;pre lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1033;');
+        Observer.Expect('runmodal log', 'init lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;pre lang=1031 d=12/25/24 d4=Dezember 25, 2024 mt=Dezember Mittwoch jan=Januar n=1,234,567.891 p=1,234.50 i=1234567 b=Ja o=Second gl=1031;row lang=1033 d=12/25/24 d4=December 25, 2024 mt=December Wednesday jan=January n=1,234,567.891 p=1,234.50 i=1234567 b=Yes o=Second gl=1031;');
         Observer.Verify();
     end;
 
@@ -703,6 +720,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnInitReport_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnInitReport makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in all three triggers; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -722,6 +740,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnPreReport_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnPreReport makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -741,6 +760,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnAfterGetRecord_Language2057()
+    // CLAIM: CurrReport.Language := 2057 (English, en-GB) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts English (December Wednesday, January, Yes) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -760,6 +780,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnInitReport_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnInitReport makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in all three triggers; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -779,6 +800,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnPreReport_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnPreReport makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -798,6 +820,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnAfterGetRecord_Language1031()
+    // CLAIM: CurrReport.Language := 1031 (German, de-DE) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts German (Dezember Mittwoch, Januar, Ja) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -817,6 +840,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnInitReport_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnInitReport makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in all three triggers; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -836,6 +860,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnPreReport_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnPreReport makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in OnPreReport and OnAfterGetRecord, while OnInitReport still reads the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -855,6 +880,7 @@ codeunit 96775 "LT RLN Tests"
     [Test]
     [HandlerFunctions('AloneRequestPageHandler')]
     procedure RLN_AloneRun_OnAfterGetRecord_Language3079()
+    // CLAIM: CurrReport.Language := 3079 (German, Austria, de-AT) set alone in OnAfterGetRecord makes the month, weekday and Boolean Format texts Austrian German (Dezember Mittwoch, Jänner, Ja) in OnAfterGetRecord only, while OnInitReport and OnPreReport still read the session language; Date, Decimal, Integer and Option texts do not change, for Run and RunModal.
     var
         Observer: Codeunit "Probe Observer";
     begin
