@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 74961 - 74968 (OAH *)
-// local object: the linked ListPart and its triggers are under test; the SingleInstance log is used by test codeunit 74968 only.
+// Fixtures used: Probe Observer (codeunit 69160); own objects 70481 - 70488 (OAH *)
+// local object: the linked ListPart and its triggers are under test; the SingleInstance log is used by test codeunit 70488 only.
 // Probe (al-runner issue 10688): a ListPart with rows, linked on a List host that is opened with Page.RunModal (with a blank record and with a record
 //   positioned on a row) or OpenEdit, and the new line of a part after New() and on a host row that is not stored.
 // Facts (identical on local BC 27.5, 28.5 and 29.0):
@@ -11,7 +11,7 @@
 //   - on a host row that is not stored (OpenNew, New() on a List host) the key field of the link is blank in OnNewRecord.
 // BC versions: 27, 28, 29
 
-codeunit 74961 "OAH Log"
+codeunit 70481 "OAH Log"
 {
     SingleInstance = true;
 
@@ -32,7 +32,7 @@ codeunit 74961 "OAH Log"
     end;
 }
 
-table 74962 "OAH Hdr"
+table 70482 "OAH Hdr"
 {
     fields
     {
@@ -45,7 +45,7 @@ table 74962 "OAH Hdr"
     }
 }
 
-table 74963 "OAH Line"
+table 70483 "OAH Line"
 {
     fields
     {
@@ -64,7 +64,7 @@ table 74963 "OAH Line"
     }
 }
 
-page 74964 "OAH Part"
+page 70484 "OAH Part"
 {
     PageType = ListPart;
     SourceTable = "OAH Line";
@@ -120,7 +120,7 @@ page 74964 "OAH Part"
         Log: Codeunit "OAH Log";
 }
 
-page 74965 "OAH Hosts Plain"
+page 70485 "OAH Hosts Plain"
 {
     PageType = List;
     SourceTable = "OAH Hdr";
@@ -143,7 +143,7 @@ page 74965 "OAH Hosts Plain"
     }
 }
 
-page 74966 "OAH Hosts Rich"
+page 70486 "OAH Hosts Rich"
 {
     PageType = List;
     SourceTable = "OAH Hdr";
@@ -166,7 +166,7 @@ page 74966 "OAH Hosts Rich"
     }
 }
 
-page 74967 "OAH Card"
+page 70487 "OAH Card"
 {
     PageType = Card;
     SourceTable = "OAH Hdr";
@@ -187,7 +187,7 @@ page 74967 "OAH Card"
     }
 }
 
-codeunit 74968 "OAH Tests"
+codeunit 70488 "OAH Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
