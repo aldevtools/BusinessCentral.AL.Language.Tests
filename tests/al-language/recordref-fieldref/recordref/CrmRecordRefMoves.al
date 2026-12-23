@@ -9,15 +9,12 @@
 //   variables.
 // Readings: 'reading' is whether the measured statement raised, the error code and text, and for some cells a value; 'after' (copy cells)
 //   is what is read from the receiver after a run, or - when the statement raised.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here except the four named below.
-//   RecordRef.Copy behaves as Record.Copy: a source never used needs the connection, and that error comes before the ShareTable error;
-//   everything else runs without a connection, ShareTable true raises unless both are temporary, and the receiver keeps its own temporary
-//   state. Every method of a RecordRef or FieldRef and every Record method here that reads no row runs on an open record; Validate and
-//   Modify raise. CopyFilters and CopyFilter need the connection when either side is a stored record never used. SetAscending and
-//   GetAscending of a field outside the current key raise.
-// PREDICTED, not measured yet: CopyFilter_Ordinary_ToFresh_RaisesArgument, CopyFilter_Ordinary_ToBound_Runs,
-//   CopyFilter_Bound_ToOrdinary_Runs and CopyFilter_Fresh_ToOrdinary_RaisesArgument, between the CRM table and the shared table "ALT Base"
-//   (60007, field Name): a stored CRM record never used needs the connection, and otherwise the filter arrives.
+// MEASURED by run 51358503740 of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here. RecordRef.Copy behaves as
+//   Record.Copy: a source never used needs the connection, and that error comes before the ShareTable error; everything else runs without a
+//   connection, ShareTable true raises unless both are temporary, and the receiver keeps its own temporary state. Every method of a
+//   RecordRef or FieldRef and every Record method here that reads no row runs on an open record; Validate and Modify raise. CopyFilters and
+//   CopyFilter need the connection when either side is a stored record never used. SetAscending and GetAscending of a field outside the
+//   current key raise. CopyFilter between the CRM table and the ordinary table "ALT Base" (60007, field Name) follows the same rule.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 59332 "REC CrmRefMove Tests"
