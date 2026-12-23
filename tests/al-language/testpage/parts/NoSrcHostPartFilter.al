@@ -5,12 +5,18 @@
 // A TestPage filter, key or order on a ListPart over a temporary table whose host page has NO source table, before and after a
 // second host action refilled the part (from an al-runner issue, #11239). The part's Refill deletes and inserts its rows and ends
 // with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
+// Result: the same values on BC 27.5, 28.5 and 29.0 (CI), no version guard. Every filter, key and order call succeeds. After
+//   a refill a filter on 'WHEEL' finds WHEEL, also after a filter on 'SADDLE' before it, with OpenEdit or OpenView and with
+//   or without the Update. After the filter is cleared, or with a 'SADDLE' filter still set before the second action,
+//   SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next. Before the first refill the part is
+//   empty and First and Next answer No; a SetCurrentKey made then does not survive the refill's Rec.Reset (WHEEL first).
+//   Next on the only row a filter leaves answers Yes and shows an empty value.
 // Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
 // and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and SADDLE, a filter on
-// another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order, and
-// Ascending(false) after SetCurrentKey, a key or order after a SetFilter made after the second action (but the clearing one), Ascending or OpenEdit
-// without an action before, a filter that matches no row, WHEEL filtered before SADDLE, a part no test call read before the
-// second action, and a host with a second part.
+// another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order,
+// Ascending(false) after SetCurrentKey, a key or order after a second SetFilter other than the clearing one, Ascending or
+// OpenEdit without an action before, a filter that matches no row of a refilled part, WHEEL filtered before SADDLE, a part no
+// test call read before the second action, and a host with a second part.
 
 // local object: the part's temporary rows.
 table 67489 "LT NSPF Row"
@@ -144,7 +150,11 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -161,7 +171,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -178,7 +196,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -196,7 +222,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next', 'Yes');
+        Observer.Expect('key after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +248,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next', 'Yes');
+        Observer.Expect('key after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,7 +274,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'descending');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('descending first', 'Yes');
+        Observer.Expect('descending value', 'SADDLE');
+        Observer.Expect('descending next', 'Yes');
+        Observer.Expect('descending after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -250,7 +300,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'descending');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('descending first', 'Yes');
+        Observer.Expect('descending value', 'SADDLE');
+        Observer.Expect('descending next', 'Yes');
+        Observer.Expect('descending after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,7 +325,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +349,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 3', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'No');
+        Observer.Expect('saddle value', '');
+        Observer.Expect('saddle next', 'No');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +373,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 3', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'No');
+        Observer.Expect('saddle value', '');
+        Observer.Expect('saddle next', 'No');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -316,7 +398,19 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 3', 'wheel');
         Look(Host, 'wheel');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('key first', 'No');
+        Observer.Expect('key value', '');
+        Observer.Expect('key next', 'No');
+        Observer.Expect('key after next', '');
+        Observer.Expect('built first', 'Yes');
+        Observer.Expect('built value', 'WHEEL');
+        Observer.Expect('built next', 'Yes');
+        Observer.Expect('built after next', 'SADDLE');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -333,7 +427,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 4', 'key');
         Look(Host, 'key');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('key first', 'Yes');
+        Observer.Expect('key value', 'SADDLE');
+        Observer.Expect('key next', 'Yes');
+        Observer.Expect('key after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +452,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 4', 'descending');
         Look(Host, 'descending');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('descending first', 'Yes');
+        Observer.Expect('descending value', 'SADDLE');
+        Observer.Expect('descending next', 'Yes');
+        Observer.Expect('descending after next', 'WHEEL');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "LT NSPF Host"; Name: Text; What: Text)
