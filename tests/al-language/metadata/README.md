@@ -19,7 +19,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/metadata/`.
+- Same area in other apps (only what cannot compile in the Cloud app): none.
 
 ## Adding a test
 
