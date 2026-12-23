@@ -8,6 +8,8 @@
 //        single first byte makes a picture, alone or followed by 16 "z". The check reads the bytes left in the stream, for a Blob field, an
 //        HttpContent and a partly read InStream alike. A failed import keeps the media that the field or set holds and adds no Tenant Media
 //        row; a temporary or uninserted record raises the same, and so does an empty description and the statement form.
+//        A used result of a failed import is the null GUID, for a MediaSet with no, one and two members too. The start of a
+//        longer signature, alone or followed by other bytes, raises.
 // Measured: BC 28.5 (a standalone app); the corpus CI legs run BC 27, 28 and 29.
 // BC 29: the cases that raise are not asserted there, for the reason given in MediaImportMimeValidation.al (Linux suspect).
 // BC versions: 27, 28, 29
@@ -334,6 +336,126 @@ codeunit 77653 "LT MIS Signatures"
         Assert.AreEqual(Before, TM.Count(), 'Tenant Media rows');
         TMS.SetRange(ID, Old);
         Assert.AreEqual(1, TMS.Count(), 'set rows');
+    end;
+
+    local procedure AssertFailedSetImport(Members: Integer)
+    var
+        Row: Record "LT MIS Row";
+        TM: Record "Tenant Media";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        SetId: Guid;
+        Returned: Guid;
+        Before: Integer;
+        I: Integer;
+    begin
+        NewRow(Row);
+        for I := 1 to Members do begin
+            PngInto(InS, TempBlob);
+            Row.Pics.ImportStream(InS, 'd', 'image/png');
+        end;
+        SetId := Row.Pics.MediaId();
+        Before := TM.Count();
+        TextInto(InS, TempBlob);
+        ClearLastError();
+        Returned := Row.Pics.ImportStream(InS, 'd', 'image/png');
+        Assert.IsTrue(IsNullGuid(Returned), 'returned');
+        Assert.AreEqual(NotAnImage, GetLastErrorText(), 'text');
+        Assert.AreEqual('ImageLoadError:Argument', GetLastErrorCode(), 'code');
+        Assert.AreEqual(SetId, Row.Pics.MediaId(), 'set id');
+        Assert.AreEqual(Members, Row.Pics.Count(), 'media in the set');
+        Assert.AreEqual(Before, TM.Count(), 'Tenant Media rows');
+    end;
+
+    [Test]
+    procedure MediaSet_ImportStream_NotAPicture_EmptySet_AnswersNull()
+    begin
+        AssertFailedSetImport(0);
+    end;
+
+    [Test]
+    procedure MediaSet_ImportStream_NotAPicture_OneMember_AnswersNull()
+    begin
+        AssertFailedSetImport(1);
+    end;
+
+    [Test]
+    procedure MediaSet_ImportStream_NotAPicture_TwoMembers_AnswersNull()
+    begin
+        AssertFailedSetImport(2);
+    end;
+
+    local procedure AssertStartRaises(B1: Integer; B2: Integer; B3: Integer; B4: Integer)
+    var
+        Row: Record "LT MIS Row" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Bytes: List of [Integer];
+        B: Byte;
+        I: Integer;
+        Tail: Boolean;
+    begin
+        Bytes := ListOf(B1, B2, B3, B4);
+        for Tail := false to true do begin
+            Clear(TempBlob);
+            Clear(Row);
+            TempBlob.CreateOutStream(OutS);
+            foreach I in Bytes do begin
+                B := I;
+                OutS.Write(B);
+            end;
+            if Tail then
+                OutS.WriteText('zzzzzzzzzzzzzzzz');
+            TempBlob.CreateInStream(InS);
+            Assert.AreEqual(Rejected, Import(Row, InS, 'image/png', false), StrSubstNo('%1 %2 %3 %4 tail=%5', B1, B2, B3, B4, Tail));
+        end;
+    end;
+
+    // -1 ends the bytes.
+    local procedure ListOf(B1: Integer; B2: Integer; B3: Integer; B4: Integer) Bytes: List of [Integer]
+    begin
+        if B1 >= 0 then
+            Bytes.Add(B1);
+        if B2 >= 0 then
+            Bytes.Add(B2);
+        if B3 >= 0 then
+            Bytes.Add(B3);
+        if B4 >= 0 then
+            Bytes.Add(B4);
+    end;
+
+    // Starts of a longer signature, alone and followed by other bytes: PNG, GIF, both TIFF orders, placeable WMF, icon and EMF.
+    [Test]
+    procedure ImportStream_ImagePng_PartialSignature_Raises()
+    begin
+        AssertStartRaises(137, 80, -1, -1);
+        AssertStartRaises(137, 80, 78, -1);
+        AssertStartRaises(137, 80, 0, -1);
+        AssertStartRaises(137, 80, 78, 0);
+        AssertStartRaises(71, 73, -1, -1);
+        AssertStartRaises(71, 73, 70, -1);
+        AssertStartRaises(71, 73, 70, 57);
+        AssertStartRaises(73, 73, -1, -1);
+        AssertStartRaises(73, 73, 42, -1);
+        AssertStartRaises(73, 73, 0, -1);
+        AssertStartRaises(73, 73, 43, 0);
+        AssertStartRaises(77, 77, -1, -1);
+        AssertStartRaises(77, 77, 0, -1);
+        AssertStartRaises(77, 77, 0, 43);
+        AssertStartRaises(77, 77, 0, 0);
+        AssertStartRaises(215, 205, -1, -1);
+        AssertStartRaises(215, 205, 0, -1);
+        AssertStartRaises(215, 205, 198, -1);
+        AssertStartRaises(215, 205, 198, 0);
+        AssertStartRaises(0, 0, -1, -1);
+        AssertStartRaises(0, 0, 0, -1);
+        AssertStartRaises(0, 0, 1, -1);
+        AssertStartRaises(0, 0, 1, 1);
+        AssertStartRaises(1, 0, -1, -1);
+        AssertStartRaises(1, 0, 0, -1);
+        AssertStartRaises(1, 0, 0, 2);
+        AssertStartRaises(1, 1, 0, -1);
     end;
 
     [Test]

@@ -8,6 +8,7 @@
 //        GUID text and the empty text; a Code shows in upper case. BC 27.5 refuses the same cases with the code Argument
 //        and the text 'Invalid Conversion. Source: NavVariant, Destination: NavMedia.' (NavMediaSet). A Text written any other way is accepted. FieldRef.Validate of the zero
 //        GUID text runs OnValidate, a text that is no GUID raises InvalidGuidFormat before it. A media id is no "Tenant Media Set" ID.
+//        A Variant written inside the OnValidate of an outer Text or Variant write raises the same way (Nested_*).
 // Measured: BC 28.5 (a standalone app); the corpus CI legs run BC 27, 28 and 29.
 // BC versions: 27, 28, 29
 
@@ -23,6 +24,24 @@ table 77650 "LT FMW Row"
         field(4; Txt; Text[100]) { }
         field(5; Cd; Code[50]) { }
         field(6; Src; Blob) { }
+        field(8; Nest; Text[100])
+        {
+            trigger OnValidate()
+            var
+                RecRef: RecordRef;
+                FR: FieldRef;
+                V: Variant;
+            begin
+                V := '{00000000-0000-0000-0000-000000000000}';
+                RecRef.GetTable(Rec);
+                FR := RecRef.Field(2);
+                if NestAssigns then
+                    FR.Validate := V
+                else
+                    FR.Validate(V);
+            end;
+        }
+        field(9; NestAssigns; Boolean) { }
         field(7; Trig; Media)
         {
             trigger OnValidate()
@@ -54,6 +73,54 @@ codeunit 77651 "LT FMW Tests"
         Row.Insert();
         RecRef.GetTable(Row);
         FR := RecRef.Field(FieldNo);
+    end;
+
+    // An outer FieldRef.Validate of a Text field, written as a Text or as a Variant, whose OnValidate writes a Variant into a Media field.
+    local procedure AssertNested(OuterVariant: Boolean; InnerAssigns: Boolean)
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        T: Text;
+        V: Variant;
+    begin
+        Row.Init();
+        Row.Id := 1;
+        Row.NestAssigns := InnerAssigns;
+        Row.Insert();
+        RecRef.GetTable(Row);
+        FR := RecRef.Field(8);
+        T := 'x';
+        V := T;
+        if OuterVariant then
+            asserterror FR.Validate(V)
+        else
+            asserterror FR.Validate(T);
+        AssertEvaluate(Zero(), 'Media');
+    end;
+
+    [Test]
+    procedure Nested_TextOuter_ValidateCall_Variant()
+    begin
+        AssertNested(false, false);
+    end;
+
+    [Test]
+    procedure Nested_TextOuter_ValidateAssign_Variant()
+    begin
+        AssertNested(false, true);
+    end;
+
+    [Test]
+    procedure Nested_VariantOuter_ValidateCall_Variant()
+    begin
+        AssertNested(true, false);
+    end;
+
+    [Test]
+    procedure Nested_VariantOuter_ValidateAssign_Variant()
+    begin
+        AssertNested(true, true);
     end;
 
     local procedure AssertEvaluate(Input: Text; TypeName: Text)
