@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 55352-55385
+// Fixtures used: Probe Observer (69160, support app); own objects 55352-55368, 55371-55385, 55388-55389
 // local object: every key shape (Decimal primary key, unique key, composite keys, a second key on the same field, a plain key), a delete
 //   trigger and a delete subscriber need their own table; ids and names were free on master (check-object-ids.py).
 // Probe: written against local BC 28.5 (standalone app), one run; every literal asserted is what that tier produced. AL Runner pull
@@ -952,7 +952,7 @@ codeunit 55368 "Dec Key PK Composite Ops"
     end;
 }
 
-codeunit 55369 "Dec Key Unique Composite Ops"
+codeunit 55388 "Dec Key Unique Composite Ops"
 {
     var
         Val: Codeunit "Dec Key Values";
@@ -1140,7 +1140,7 @@ codeunit 55369 "Dec Key Unique Composite Ops"
     end;
 }
 
-codeunit 55370 "Dec Key PK Second Key Ops"
+codeunit 55389 "Dec Key PK Second Key Ops"
 {
     var
         Val: Codeunit "Dec Key Values";
