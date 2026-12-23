@@ -1,5 +1,4 @@
-// Pages of NoSrcPartStaleText.al (al-runner issue 11165); the log and the mode codeunits are those of
-// NoSrcPartOwnUpdatePages.al.
+// Pages and codeunits of NoSrcPartStaleText.al (al-runner issue 11165).
 
 // local object: a part without a SourceTable that shows globals a procedure sets without CurrPage.Update is the shape under test.
 page 63351 "TP NSS Part"
@@ -51,7 +50,7 @@ page 63351 "TP NSS Part"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
+        Log: Codeunit "TP NSS Log";
         MessageText: Text;
         Number: Integer;
         Flag: Boolean;
@@ -108,7 +107,7 @@ page 63352 "TP NSS ListPart"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
+        Log: Codeunit "TP NSS Log";
         MessageText: Text;
         Number: Integer;
         Flag: Boolean;
@@ -173,7 +172,7 @@ page 63358 "TP NSS Other Part"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
+        Log: Codeunit "TP NSS Log";
         MessageText: Text;
         Number: Integer;
         Flag: Boolean;
@@ -280,8 +279,8 @@ page 63353 "TP NSS Doc"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
-        Mode: Codeunit "TP NSU Trig Mode";
+        Log: Codeunit "TP NSS Log";
+        Mode: Codeunit "TP NSS Mode";
         UpdatedFor: Integer;
 }
 
@@ -354,8 +353,8 @@ page 63354 "TP NSS Card"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
-        Mode: Codeunit "TP NSU Trig Mode";
+        Log: Codeunit "TP NSS Log";
+        Mode: Codeunit "TP NSS Mode";
 }
 
 // local object: a List host over a table whose row triggers hand the row to its parts.
@@ -427,8 +426,8 @@ page 63355 "TP NSS List"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
-        Mode: Codeunit "TP NSU Trig Mode";
+        Log: Codeunit "TP NSS Log";
+        Mode: Codeunit "TP NSS Mode";
 }
 
 // local object: a ListPlus host over a table whose row triggers hand the row to its parts.
@@ -500,8 +499,8 @@ page 63356 "TP NSS ListPlus"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
-        Mode: Codeunit "TP NSU Trig Mode";
+        Log: Codeunit "TP NSS Log";
+        Mode: Codeunit "TP NSS Mode";
 }
 
 // local object: a Worksheet host over a table whose row triggers hand the row to its parts.
@@ -573,6 +572,57 @@ page 63357 "TP NSS Worksheet"
     end;
 
     var
-        Log: Codeunit "TP NSU Log";
-        Mode: Codeunit "TP NSU Trig Mode";
+        Log: Codeunit "TP NSS Log";
+        Mode: Codeunit "TP NSS Mode";
+}
+
+// local object: the trigger order each step observes; a log of this codeunit's own, so no SingleInstance state is shared.
+codeunit 63359 "TP NSS Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Reset()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+// local object: which row trigger hands the row to the parts, and how; this codeunit's own, as the log is.
+codeunit 63360 "TP NSS Mode"
+{
+    SingleInstance = true;
+
+    var
+        SiteNo: Integer;
+        CallNo: Integer;
+
+    procedure Set(NewSite: Integer; NewCall: Integer)
+    begin
+        SiteNo := NewSite;
+        CallNo := NewCall;
+    end;
+
+    procedure Wants(Site: Integer): Boolean
+    begin
+        exit(Site = SiteNo);
+    end;
+
+    procedure CallKind(): Integer
+    begin
+        exit(CallNo);
+    end;
 }

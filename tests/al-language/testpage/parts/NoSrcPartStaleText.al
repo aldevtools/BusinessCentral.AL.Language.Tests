@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000), "TP NSU Log" and "TP NSU Trig Mode" (NoSrcPartOwnUpdatePages.al);
-//   pages 63351..63358 (NoSrcPartStaleTextPages.al)
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 63351..63358, "TP NSS Log" (63359) and "TP NSS Mode" (63360)
+//   (all in NoSrcPartStaleTextPages.al)
 //
 // When a part WITHOUT a SourceTable shows a page global that a host row trigger set without the part's CurrPage.Update
 // (al-runner issue 11165). NoSrcPartOwnUpdate.al measured the first move (GoToRecord on a Document, Next on a List): the part
@@ -19,7 +19,7 @@ codeunit 63350 "TP NSS Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "TP NSU Log";
+        Log: Codeunit "TP NSS Log";
         Observer: Codeunit "Probe Observer";
         ModalOpen: Text;
         ModalMoved: Text;
@@ -48,7 +48,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoToTwice_Action_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -57,7 +57,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -108,7 +108,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_View_Next_Previous_Last_First()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -117,7 +117,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenView();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Found := false;
@@ -165,7 +165,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoToKey()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -174,7 +174,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Found := false;
@@ -210,7 +210,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoToSameRow()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -219,7 +219,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(1);
@@ -264,7 +264,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_AGR_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -273,7 +273,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(2, 3, true);
+        Mode.Set(2, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -311,7 +311,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Card_GoToTwice_Action_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Card";
         Shown: Text;
@@ -320,7 +320,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateCard(Host));
         Row.Get(2);
@@ -371,7 +371,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Card_View_Next_Previous()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Card";
         Shown: Text;
@@ -380,7 +380,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenView();
         Observer.Observe('open', 'log=' + Log.Take() + StateCard(Host));
         Found := false;
@@ -416,7 +416,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure List_View_Next_Action_Next()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS List";
         Shown: Text;
@@ -425,7 +425,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenView();
         Observer.Observe('open', 'log=' + Log.Take() + StateList(Host));
         Found := false;
@@ -467,7 +467,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure List_GoToTwice_Action_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS List";
         Shown: Text;
@@ -476,7 +476,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateList(Host));
         Row.Get(2);
@@ -527,7 +527,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure ListPlus_GoToTwice_Action_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS ListPlus";
         Shown: Text;
@@ -536,7 +536,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateListPlus(Host));
         Row.Get(2);
@@ -587,7 +587,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Worksheet_GoToTwice_Action_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Worksheet";
         Shown: Text;
@@ -596,7 +596,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateWks(Host));
         Row.Get(2);
@@ -647,7 +647,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_OtherPartUpdates_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -656,7 +656,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 5, true);
+        Mode.Set(3, 5);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -694,7 +694,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_HostUpdates_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -703,7 +703,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 6, true);
+        Mode.Set(3, 6);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -741,7 +741,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_Trap_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -750,7 +750,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.Trap();
         Row.Get(1);
         Observer.Observe('run', Format(TryRunDoc(Row)));
@@ -784,12 +784,12 @@ codeunit 63350 "TP NSS Tests"
     [HandlerFunctions('DocModalHandler')]
     procedure Doc_Modal_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Row.Get(1);
         ModalOpen := '';
         ModalMoved := '';
@@ -828,7 +828,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoTo_HostSetValue_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -837,7 +837,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -874,7 +874,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoTo_Visible_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -883,7 +883,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
@@ -927,7 +927,7 @@ codeunit 63350 "TP NSS Tests"
     [Test]
     procedure Doc_GoTo_TypedReads_GoTo()
     var
-        Mode: Codeunit "TP NSU Trig Mode";
+        Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSS Doc";
         Shown: Text;
@@ -936,7 +936,7 @@ codeunit 63350 "TP NSS Tests"
     begin
         Initialize();
         SeedRows();
-        Mode.Set(3, 3, true);
+        Mode.Set(3, 3);
         Host.OpenEdit();
         Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
         Row.Get(2);
