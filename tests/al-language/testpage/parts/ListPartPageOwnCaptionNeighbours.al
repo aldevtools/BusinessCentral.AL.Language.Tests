@@ -1666,6 +1666,345 @@ codeunit 82850 "LT LPN Tests"
     end;
 
     // Lines R1/10000 (D11), R1/20000 (D12) and R2/10000 (D21) in both line tables; K1 and K2; 12345 and 23456; Alpha and Beta.
+    // A move over no row (empty table) after OpenEdit, then New().
+    [Test]
+    procedure OpenEdit_EmptyTable_First_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Next_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_Previous_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_GoToKey_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // The same over a filter on Description that no row meets.
+    [Test]
+    procedure OpenEdit_NoMatch_First_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Next_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_Previous_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_GoToKey_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() over no row, then a move.
+    [Test]
+    procedure OpenEdit_EmptyTable_New_First_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Last_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Next_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Previous_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_EmptyTable_New_GoToKey_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() from the first row, then a move.
+    [Test]
+    procedure OpenEdit_New_First_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('first', TryLines(P, 'first', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Last_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Next_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('next', TryLines(P, 'next', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_Previous_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('previous', TryLines(P, 'previous', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_GoToKey_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT LPN Line";
@@ -1753,6 +2092,10 @@ codeunit 82850 "LT LPN Tests"
                 Result := Format(P.Last());
             'previous':
                 Result := Format(P.Previous());
+            'first':
+                Result := Format(P.First());
+            'next':
+                Result := Format(P.Next());
             'setdesc':
                 P.Description.SetValue(Arg);
             'filterdesc':
