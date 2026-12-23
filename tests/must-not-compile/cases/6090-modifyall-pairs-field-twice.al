@@ -3,7 +3,7 @@
 // @appjson {"runtime": "30.0"}
 // @depends
 // @expect AL0937 | The field 'A' cannot be specified more than once in a Record.ModifyAll call.
-table 50000 "MNC ModifyAll Pairs"
+table 50000 "MNC ModifyAll Pairs Tw"
 {
     fields
     {
@@ -13,11 +13,11 @@ table 50000 "MNC ModifyAll Pairs"
     }
 }
 
-codeunit 50001 "MNC ModifyAll Pairs Call"
+codeunit 50001 "MNC ModifyAll Pairs Call Tw"
 {
     procedure ChangeRows()
     var
-        R: Record "MNC ModifyAll Pairs";
+        R: Record "MNC ModifyAll Pairs Tw";
         V: Integer;
     begin
         R.ModifyAll(A, 1, A, 2);

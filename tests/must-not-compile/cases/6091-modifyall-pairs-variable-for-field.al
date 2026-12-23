@@ -3,7 +3,7 @@
 // @appjson {"runtime": "30.0"}
 // @depends
 // @expect AL0166 | Argument 3: must be a member (field, property, or variable), not an expression or constant.
-table 50000 "MNC ModifyAll Pairs"
+table 50000 "MNC ModifyAll Pairs Var"
 {
     fields
     {
@@ -13,11 +13,11 @@ table 50000 "MNC ModifyAll Pairs"
     }
 }
 
-codeunit 50001 "MNC ModifyAll Pairs Call"
+codeunit 50001 "MNC ModifyAll Pairs Call Var"
 {
     procedure ChangeRows()
     var
-        R: Record "MNC ModifyAll Pairs";
+        R: Record "MNC ModifyAll Pairs Var";
         V: Integer;
     begin
         R.ModifyAll(A, 1, V, 2);
