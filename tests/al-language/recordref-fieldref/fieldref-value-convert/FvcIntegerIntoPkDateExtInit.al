@@ -8,7 +8,8 @@
 //   FindFirst (FindFirst_).
 // Readings: _n (the extension field before the write), _try, |text, |code, _after (Format(FR.Value, 0, 9)), _id (the field Id), _count. The
 //   rows are not committed, so BC rolls them back under asserterror and _count is 0.
-// PREDICTED, not measured yet: every cell here, the same result as for a table without the extension.
+// MEASURED by run 51364173296 of this pull request, the same on BC 27.5, 28.5 and 29.0 apart from the error of the major: every cell here.
+//   The write fails as for a table without the extension, and the extension field holds its InitValue 9 before it.
 // BC versions: 27, 28, 29 by CI
 // local object: the primary key and the extension below are what the cells need.
 table 81844 "LT FKE Row"
