@@ -317,7 +317,7 @@ tests/al-language/pages/lt-y88-page-probes/Y88PageObjects.al	object-name-in-lite
 tests/al-language/pages/lt-y88-page-probes/Y88PageProbes.al	object-name-in-literal
 tests/al-language/pages/lt-z-page-props/ZPageProps.al	object-name-in-literal
 tests/al-language/permissions/TestMetadataExpandedPermission.al	allobj-id-filter
-tests/al-language/permissions/W6PermissionColumns.al	object-name-in-literal,object-number-observed
+tests/al-language/security/permissions-on-database-objects/W6PermissionColumns.al	object-name-in-literal,object-number-observed
 tests/al-language/permissions/lt-av-permission-filter/AvSetPermissionFilter.al	object-name-in-literal
 tests/al-language/permissions/lt-ba-testpermissions/BaTpHelper.al	object-name-in-literal
 tests/al-language/permissions/lt-co-permission-leads/CoPermissionLeads.al	object-name-in-literal
