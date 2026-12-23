@@ -9,11 +9,10 @@
 // Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" when none
 //   ran), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
 //   value; in V3 to V5 the Variant of the test).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: V1 to V10. Every move by value of a CRM record into a
-//   Variant without a connection raises Argument, from a record or from a filled Variant; only handing the Variant to a var parameter does
-//   not.
-// PREDICTED, not measured yet: V11 to V20. V11 to V19 raise Argument (V19: the TryFunction returns false), V20 (a temporary record) raises
-//   nothing.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: V1 to V20. Every move of a CRM record by value, into a
+//   Variant or a record parameter, without a connection raises Argument, from a record or from a filled Variant; only handing the Variant to
+//   a var parameter does not. A temporary record raises nothing (V20).
+// PREDICTED, not measured yet: V21, the same reading as V13.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the CRM table the cells move.
@@ -257,14 +256,15 @@ codeunit 59317 "REC CrmVar Tests"
     end;
 
     [Test]
-    procedure Variant_Assign_RecordValueParameterToLocalVariant_RaisesArgument()
-    // CLAIM: (V13) No connection: a by-value record parameter into a local Variant of the called procedure: raises Argument inside it.
+    procedure Variant_RecordValueParameter_Record_RaisesArgumentBeforeCallee()
+    // CLAIM: (V13) No connection: the record handed by value to a record parameter of a procedure that assigns it into a Variant: the
+    //   handover raises Argument before the procedure runs.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Run('V13', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=Yes; isrecord=No');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
         Observer.Verify();
     end;
 
@@ -365,6 +365,19 @@ codeunit 59317 "REC CrmVar Tests"
         Initialize();
         Run('V20', Observer);
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-; isrecord=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_RecordValueParameter_RecordUnused_RaisesArgumentBeforeCallee()
+    // CLAIM: (V21) No connection: the record handed by value to a record parameter of a procedure that does not use it: raises Argument
+    //   before the procedure runs.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V21', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
         Observer.Verify();
     end;
 
@@ -512,6 +525,8 @@ codeunit 59317 "REC CrmVar Tests"
                     Other := Dest;
                     IsRec := Other.IsRecord();
                 end;
+            'V21':
+                IgnoreRecord(Row);
         end;
     end;
 
@@ -559,6 +574,11 @@ codeunit 59317 "REC CrmVar Tests"
         SetDefaultTableConnection(TableConnectionType::CRM, 'LTCVM');
         Value := Row;
         UnregisterTableConnection(TableConnectionType::CRM, 'LTCVM');
+    end;
+
+    local procedure IgnoreRecord(Row: Record "REC CrmVar Row")
+    begin
+        Log.Set('Yes');
     end;
 
     local procedure AssignFromValueParameter(Row: Record "REC CrmVar Row")
