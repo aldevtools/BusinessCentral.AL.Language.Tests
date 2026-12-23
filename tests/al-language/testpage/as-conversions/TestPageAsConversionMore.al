@@ -648,7 +648,7 @@ codeunit 84442 "LT ASC More Tests"
 
     [Test]
     procedure TestField_As_PropIntegerTop_ResultPerMethod()
-    // CLAIM: observing.
+    // CLAIM: in the cell PropIntegerTop, AsTime raises 'The time is not valid.' (InvalidTime).
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -657,12 +657,15 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.IntegerTop.Value());
         ReadProp(P, 'IntegerTop', 'AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2147483647');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropIntegerBottom_ResultPerMethod()
-    // CLAIM: observing.
+    // CLAIM: in the cell PropIntegerBottom, AsTime raises 'The time is not valid.' (InvalidTime).
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -671,12 +674,15 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.IntegerBottom.Value());
         ReadProp(P, 'IntegerBottom', 'AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '-2147483648');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropBigAboveInteger_ResultPerMethod()
-    // CLAIM: observing.
+    // CLAIM: in the cell PropBigAboveInteger, AsTime raises 'Value was either too large or too small for an Int32.' (AL:Overflow).
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -685,12 +691,15 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.BigAboveInteger.Value());
         ReadProp(P, 'BigAboveInteger', 'AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2147483648');
+        Observer.Expect('AsTime|text', 'Value was either too large or too small for an Int32.');
+        Observer.Expect('AsTime|code', 'AL:Overflow');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropBigBelowInteger_ResultPerMethod()
-    // CLAIM: observing.
+    // CLAIM: in the cell PropBigBelowInteger, AsTime raises 'Value was either too large or too small for an Int32.' (AL:Overflow).
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -699,7 +708,10 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.BigBelowInteger.Value());
         ReadProp(P, 'BigBelowInteger', 'AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '-2147483649');
+        Observer.Expect('AsTime|text', 'Value was either too large or too small for an Int32.');
+        Observer.Expect('AsTime|code', 'AL:Overflow');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
