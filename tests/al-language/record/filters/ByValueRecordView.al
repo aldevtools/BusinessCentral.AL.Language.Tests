@@ -1826,8 +1826,9 @@ report 78734 "BVV Request Report"
     end;
 }
 
-// local object: the copy's route through an integration event (by-value and var publisher parameter) and the database modify trigger is
-//   under test (standing rule 2); SingleInstance so that the subscribers hand their reading to the test; the trigger subscriber reads only after Arm().
+// local object: the copy's route through integration events (a publisher with a by-value parameter, a publisher with a var parameter read by
+//   a subscriber with and without var) and the database modify trigger is under test (standing rule 2); SingleInstance so that the
+//   subscribers hand their reading to the test; the trigger subscriber reads only after Arm().
 codeunit 69622 "BVV Company Probe"
 {
     SingleInstance = true;
@@ -1836,12 +1837,20 @@ codeunit 69622 "BVV Company Probe"
         Armed: Boolean;
         RecReading: Text;
         RefReading: Text;
+        VarPubRecReading: Text;
+        VarPubRefReading: Text;
+        VarPubVarSubRecReading: Text;
+        VarPubVarSubRefReading: Text;
 
     procedure Reset()
     begin
         Armed := false;
         RecReading := '';
         RefReading := '';
+        VarPubRecReading := '';
+        VarPubRefReading := '';
+        VarPubVarSubRecReading := '';
+        VarPubVarSubRefReading := '';
     end;
 
     procedure Arm()
@@ -1851,8 +1860,18 @@ codeunit 69622 "BVV Company Probe"
 
     procedure Take(Kind: Text): Text
     begin
-        if Kind = 'Record' then
-            exit(RecReading);
+        case Kind of
+            'Record':
+                exit(RecReading);
+            'VarPubRecord':
+                exit(VarPubRecReading);
+            'VarPubRecordRef':
+                exit(VarPubRefReading);
+            'VarPubVarSubRecord':
+                exit(VarPubVarSubRecReading);
+            'VarPubVarSubRecordRef':
+                exit(VarPubVarSubRefReading);
+        end;
         exit(RefReading);
     end;
 
@@ -1866,8 +1885,18 @@ codeunit 69622 "BVV Company Probe"
         OnCompany(R);
     end;
 
+    procedure RaiseVarPublisher(var R: Record "BVV Row")
+    begin
+        OnCompanyVar(R);
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnCompany(R: Record "BVV Row")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCompanyVar(var R: Record "BVV Row")
     begin
     end;
 
@@ -1879,6 +1908,26 @@ codeunit 69622 "BVV Company Probe"
         RecRef.GetTable(R);
         RecReading := 'rec=' + R.CurrentCompany();
         RefReading := 'ref=' + RecRef.CurrentCompany();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVV Company Probe", 'OnCompanyVar', '', false, false)]
+    local procedure HandleCompanyVarPublisher(R: Record "BVV Row")
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(R);
+        VarPubRecReading := 'rec=' + R.CurrentCompany();
+        VarPubRefReading := 'ref=' + RecRef.CurrentCompany();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVV Company Probe", 'OnCompanyVar', '', false, false)]
+    local procedure HandleCompanyVarPublisherVarSubscriber(var R: Record "BVV Row")
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(R);
+        VarPubVarSubRecReading := 'rec=' + R.CurrentCompany();
+        VarPubVarSubRefReading := 'ref=' + RecRef.CurrentCompany();
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterGetDatabaseTableTriggerSetup', '', false, false)]
@@ -1912,14 +1961,17 @@ codeunit 69623 "BVV Company Tests"
     // Record.CurrentCompany() and as RecordRef.CurrentCompany() after RecordRef.GetTable (both in one cell), for the views the caller's record
     // can hold (ReadIsolation of every level, a descending order, a key, SetLoadFields, SetAutoCalcFields, marks, filter groups 2 and -1, a
     // temporary caller, the shape of an inventory adjustment loop) and for the routes the copy takes (a RecordRef parameter, an event
-    // subscriber with a by-value and with a var publisher parameter, a table procedure, the database modify trigger).
+    // whose publisher parameter is by value, an event whose publisher parameter is var read by a subscriber without and by one with var,
+    // a table procedure, the database modify trigger). The route cells are named after their publisher: "by-value publisher" cells raise the
+    // event with a by-value publisher parameter (the "via var procedure" cells reach it from a procedure that takes the record by var), "var
+    // publisher" cells raise the event whose publisher parameter is var.
     // Already pinned elsewhere, not repeated: RecVariant_CompanyAssociation_IsNotCarried (datatypes/record/currentcompany) takes a record of
     // another company through a Variant and GetTable, CW_Variant_KeepsOrDropsChangeCompany (recordref-fieldref/CwVariantChangeCompany.al)
     // Variant := Record and a Variant passed by var; so there is no Variant route here. ByValue_ChangeCompany_Current (codeunit 78728
     // above) pins the company of a by-value copy of a filtered caller that did ChangeCompany to the current company, which cannot tell the
     // session company from the caller's.
     // Facts: the copy of a record handed by value answers the session company, whatever the caller's view and whichever route it takes, except a
-    // RecordRef parameter, which keeps the company of the caller; see the CLAIM line of the test.
+    // RecordRef parameter and a subscriber with var on a var publisher parameter, which keep the company of the caller; see the CLAIM line of the test.
 
     local procedure OtherCompany(): Text[30]
     begin
@@ -2031,7 +2083,7 @@ codeunit 69623 "BVV Company Tests"
 
     [Test]
     procedure ByValue_CurrentCompany_CallerInOtherCompany_AnswersSessionCompanyExceptRecordRefParameter()
-    // CLAIM: a record handed by value to a procedure, an event subscriber or a table procedure has CurrentCompany() of the session company when its caller did ChangeCompany to a second company (for every caller view and for the modify trigger of the copy); only a RecordRef parameter keeps the caller's company.
+    // CLAIM: when its caller did ChangeCompany to a second company, a record handed by value to a procedure, to a table procedure, to the subscriber of an event whose publisher parameter is by value, or to a subscriber without var of an event whose publisher parameter is var has CurrentCompany() of the session company (for every caller view, and in the modify trigger of the copy); a RecordRef parameter and a subscriber with var of an event whose publisher parameter is var keep the caller's company.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2161,13 +2213,23 @@ codeunit 69623 "BVV Company Tests"
         Observer.Observe('record ref parameter get', CompanyOfRefParameter(Row));
         Probe.Reset();
         Probe.Raise(Row);
-        Observer.Observe('subscriber get record', Probe.Take('Record'));
-        Observer.Observe('subscriber get recordref', Probe.Take('RecordRef'));
+        Observer.Observe('by-value publisher get record', Probe.Take('Record'));
+        Observer.Observe('by-value publisher get recordref', Probe.Take('RecordRef'));
+        Probe.Reset();
+        Probe.RaiseVarPublisher(Row);
+        Observer.Observe('var publisher get, subscriber without var record', Probe.Take('VarPubRecord'));
+        Observer.Observe('var publisher get, subscriber without var recordref', Probe.Take('VarPubRecordRef'));
+        Observer.Observe('var publisher get, subscriber with var record', Probe.Take('VarPubVarSubRecord'));
+        Observer.Observe('var publisher get, subscriber with var recordref', Probe.Take('VarPubVarSubRecordRef'));
         Observer.Observe('table procedure get record', Row.CompanyOfCopyRecord(Row));
         Observer.Observe('table procedure get recordref', Row.CompanyOfCopyRef(Row));
         Observer.Expect('record ref parameter get', 'refparam=' + OtherCompany());
-        Observer.Expect('subscriber get record', 'rec=<Company>');
-        Observer.Expect('subscriber get recordref', 'ref=<Company>');
+        Observer.Expect('by-value publisher get record', 'rec=<Company>');
+        Observer.Expect('by-value publisher get recordref', 'ref=<Company>');
+        Observer.Expect('var publisher get, subscriber without var record', 'rec=<Company>');
+        Observer.Expect('var publisher get, subscriber without var recordref', 'ref=<Company>');
+        Observer.Expect('var publisher get, subscriber with var record', 'rec=' + OtherCompany());
+        Observer.Expect('var publisher get, subscriber with var recordref', 'ref=' + OtherCompany());
         Observer.Expect('table procedure get record', 'rec=<Company>');
         Observer.Expect('table procedure get recordref', 'ref=<Company>');
 
@@ -2178,19 +2240,29 @@ codeunit 69623 "BVV Company Tests"
         Observer.Observe('record ref parameter find set', CompanyOfRefParameter(Row));
         Probe.Reset();
         Probe.Raise(Row);
-        Observer.Observe('subscriber find set record', Probe.Take('Record'));
-        Observer.Observe('subscriber find set recordref', Probe.Take('RecordRef'));
+        Observer.Observe('by-value publisher find set record', Probe.Take('Record'));
+        Observer.Observe('by-value publisher find set recordref', Probe.Take('RecordRef'));
         Probe.Reset();
         Probe.RaiseVar(Row);
-        Observer.Observe('subscriber var find set record', Probe.Take('Record'));
-        Observer.Observe('subscriber var find set recordref', Probe.Take('RecordRef'));
+        Observer.Observe('by-value publisher via var procedure find set record', Probe.Take('Record'));
+        Observer.Observe('by-value publisher via var procedure find set recordref', Probe.Take('RecordRef'));
+        Probe.Reset();
+        Probe.RaiseVarPublisher(Row);
+        Observer.Observe('var publisher find set, subscriber without var record', Probe.Take('VarPubRecord'));
+        Observer.Observe('var publisher find set, subscriber without var recordref', Probe.Take('VarPubRecordRef'));
+        Observer.Observe('var publisher find set, subscriber with var record', Probe.Take('VarPubVarSubRecord'));
+        Observer.Observe('var publisher find set, subscriber with var recordref', Probe.Take('VarPubVarSubRecordRef'));
         Observer.Observe('table procedure find set record', Row.CompanyOfCopyRecord(Row));
         Observer.Observe('table procedure find set recordref', Row.CompanyOfCopyRef(Row));
         Observer.Expect('record ref parameter find set', 'refparam=' + OtherCompany());
-        Observer.Expect('subscriber find set record', 'rec=<Company>');
-        Observer.Expect('subscriber find set recordref', 'ref=<Company>');
-        Observer.Expect('subscriber var find set record', 'rec=<Company>');
-        Observer.Expect('subscriber var find set recordref', 'ref=<Company>');
+        Observer.Expect('by-value publisher find set record', 'rec=<Company>');
+        Observer.Expect('by-value publisher find set recordref', 'ref=<Company>');
+        Observer.Expect('by-value publisher via var procedure find set record', 'rec=<Company>');
+        Observer.Expect('by-value publisher via var procedure find set recordref', 'ref=<Company>');
+        Observer.Expect('var publisher find set, subscriber without var record', 'rec=<Company>');
+        Observer.Expect('var publisher find set, subscriber without var recordref', 'ref=<Company>');
+        Observer.Expect('var publisher find set, subscriber with var record', 'rec=' + OtherCompany());
+        Observer.Expect('var publisher find set, subscriber with var recordref', 'ref=' + OtherCompany());
         Observer.Expect('table procedure find set record', 'rec=<Company>');
         Observer.Expect('table procedure find set recordref', 'ref=<Company>');
 
