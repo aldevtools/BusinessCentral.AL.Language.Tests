@@ -23,7 +23,7 @@ codeunit 68095 "Repro Close Other Row Test"
         ReproCloseRows.WalkAndClose.Invoke();
 
         asserterror ReproCloseRows.Close();
-        if GetLastErrorCode() <> 'TestPageNotOpen' then
+        if GetLastErrorCode() <> 'TestPageNotOpened' then
             Error('Unexpected error %1: %2', GetLastErrorCode(), GetLastErrorText());
     end;
 
