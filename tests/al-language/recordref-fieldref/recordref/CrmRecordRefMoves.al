@@ -9,7 +9,7 @@
 //   variables.
 // Readings: 'reading' is whether the measured statement raised, the error code and text, and for some cells a value; 'after' is what is
 //   read from the receiver after a run (for the copy cells the name and temporary state), or - when the statement raised.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the after readings named
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the ones named
 //   below. RecordRef.Copy behaves as Record.Copy: a source never used needs the connection, and that error comes before the ShareTable
 //   error; everything else runs without a connection, ShareTable true raises unless both are temporary, and the receiver keeps its own
 //   temporary state. Every method of a RecordRef or FieldRef and every Record method here that reads no row runs on an open record;
@@ -21,11 +21,14 @@
 //   codeunit: a registration starts empty (G6_CountFreshAfterReregister_CountsZero_Runs of CrmRecordMoveOrder.al) and every test
 //   unregisters.
 // PREDICTED, not measured yet: the after readings of RecordRef_SetView_Bound_Runs, RecordRef_SetPosition_Bound_Runs,
-//   RecordRef_CurrentKeyIndex_BoundWrite_Runs, FieldRef_Value_BoundWrite_Runs, FieldRef_SetRange_Bound_Runs, FieldRef_SetFilter_Bound_Runs,
-//   RecordRef_Init_Opened_Runs, FieldRef_SetRange_Opened_Runs, FieldRef_SetFilter_Opened_Runs, RecordRef_Mark_Bound_Runs,
-//   RecordRef_MarkedOnly_Bound_Runs, Record_SetView_Bound_Runs, Record_SetPosition_Bound_Runs, Record_Mark_Bound_Runs,
-//   Record_MarkedOnly_Bound_Runs, Record_SetView_Connected_Runs, Record_SetPosition_Connected_Runs, Record_SetAscending_BoundKey_Runs,
+//   FieldRef_Value_BoundWrite_Runs, FieldRef_SetRange_Bound_Runs, FieldRef_SetFilter_Bound_Runs, RecordRef_Init_Opened_Runs,
+//   FieldRef_SetRange_Opened_Runs, FieldRef_SetFilter_Opened_Runs, RecordRef_Mark_Bound_Runs, RecordRef_MarkedOnly_Bound_Runs,
+//   Record_SetView_Bound_Runs, Record_SetPosition_Bound_Runs, Record_Mark_Bound_Runs, Record_MarkedOnly_Bound_Runs,
+//   Record_SetView_Connected_Runs, Record_SetPosition_Connected_Runs, Record_SetAscending_BoundKey_Runs,
 //   Record_SetAscending_ConnectedKey_Runs.
+// Also predicted, because the state before the call changed: the reading of RecordRef_SetView_Bound_Runs, Record_SetView_Bound_Runs,
+//   Record_SetView_Connected_Runs, RecordRef_SetPosition_Bound_Runs, Record_SetPosition_Bound_Runs, Record_SetPosition_Connected_Runs,
+//   RecordRef_Init_Opened_Runs.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 59332 "REC CrmRefMove Tests"
@@ -3209,7 +3212,7 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure RecordRef_SetView_Bound_Runs()
-    // CLAIM: No connection, RefBound: SetView of the empty view. No error. The value set is then read back.
+    // CLAIM: No connection, RefBound, a filter on Name set before: SetView of the empty view. No error. The view read back has no filter.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3222,6 +3225,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Connect();
         Row.Name := 'x';
         Ref.GetTable(Row);
+        SetNameRange(Ref);
         Disconnect();
         asserterror begin
             Ref.SetView('');
@@ -3273,11 +3277,14 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure RecordRef_SetPosition_Bound_Runs()
-    // CLAIM: No connection, RefBound: SetPosition of a position read while connected. No error. The value set is then read back.
+    // CLAIM: No connection, RefBound: SetPosition of a position with a fixed Guid, read before the key was set back to the empty Guid. No
+    //   error. The position read back has the fixed Guid.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
         Position: Text;
+        FixedId: Guid;
+        EmptyId: Guid;
         Row: Record "ALT CRM Entity";
         Reading: Text;
         Back: Text;
@@ -3286,8 +3293,11 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Row.Name := 'x';
+        Evaluate(FixedId, '{11111111-1111-1111-1111-111111111111}');
+        Row.EntityId := FixedId;
         Ref.GetTable(Row);
         Position := Ref.GetPosition();
+        Ref.Field(1).Value := EmptyId;
         Disconnect();
         asserterror begin
             Ref.SetPosition(Position);
@@ -3305,7 +3315,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         end;
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
-        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({11111111-1111-1111-1111-111111111111})');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -3366,14 +3376,13 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure RecordRef_CurrentKeyIndex_BoundWrite_Runs()
-    // CLAIM: No connection, RefBound: a write of CurrentKeyIndex. No error. The value set is then read back.
+    // CLAIM: No connection, RefBound: a write of CurrentKeyIndex. No error. The table has one key, so no read-back could tell whether the
+    //   write did anything.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
         Row: Record "ALT CRM Entity";
         Reading: Text;
-        Back: Text;
-        After: Text;
     begin
         Initialize();
         Connect();
@@ -3386,17 +3395,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         end;
         Reading := Outcome();
         Observer.Observe('reading', Reading);
-        After := '-';
-        if Reading.StartsWith('raised=No') then begin
-            asserterror begin
-                Back := Format(Ref.CurrentKeyIndex());
-                Error('cell done');
-            end;
-            After := Outcome() + '; value=' + Back;
-        end;
-        Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
-        Observer.Expect('after', 'raised=No; code=; text=; value=1');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -3891,7 +3890,7 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure RecordRef_Init_Opened_Runs()
-    // CLAIM: No connection, RefOpened: Init. No error. The value set is then read back.
+    // CLAIM: No connection, RefOpened, 'x' written to field 2 before: Init. No error. The field read back is empty.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3902,6 +3901,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Ref.Open(Database::"ALT CRM Entity");
+        Ref.Field(2).Value := 'x';
         Disconnect();
         asserterror begin
             Ref.Init();
@@ -4757,7 +4757,8 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure Record_SetView_Bound_Runs()
-    // CLAIM: No connection, a bound record: SetView of the empty view. No error. The value set is then read back.
+    // CLAIM: No connection, a bound record, a filter on Name set before: SetView of the empty view. No error. The view read back has no
+    //   filter.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -4768,6 +4769,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Bound.Name := 'x';
+        Bound.SetRange(Name, 'y');
         Disconnect();
         asserterror begin
             Bound.SetView('');
@@ -4817,11 +4819,13 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure Record_SetPosition_Bound_Runs()
-    // CLAIM: No connection, a bound record: SetPosition of a position read while connected. No error. The value set is then read back.
+    // CLAIM: No connection, a bound record: SetPosition of a position with a fixed Guid, read before the key was set back to the empty
+    //   Guid. No error. The position read back has the fixed Guid.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
         Position: Text;
+        FixedId: Guid;
         Reading: Text;
         Back: Text;
         After: Text;
@@ -4829,7 +4833,10 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Bound.Name := 'x';
+        Evaluate(FixedId, '{11111111-1111-1111-1111-111111111111}');
+        Bound.EntityId := FixedId;
         Position := Bound.GetPosition();
+        Clear(Bound.EntityId);
         Disconnect();
         asserterror begin
             Bound.SetPosition(Position);
@@ -4847,7 +4854,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         end;
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
-        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({11111111-1111-1111-1111-111111111111})');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -5799,11 +5806,13 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure Record_SetPosition_Connected_Runs()
-    // CLAIM: A bound record, the connection still registered: SetPosition of its own position. No error. The value set is then read back.
+    // CLAIM: The connection still registered, a bound record: SetPosition of a position with a fixed Guid, read before the key was set back
+    //   to the empty Guid. No error. The position read back has the fixed Guid.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
         Position: Text;
+        FixedId: Guid;
         Reading: Text;
         Back: Text;
         After: Text;
@@ -5811,7 +5820,10 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Bound.Name := 'x';
+        Evaluate(FixedId, '{11111111-1111-1111-1111-111111111111}');
+        Bound.EntityId := FixedId;
         Position := Bound.GetPosition();
+        Clear(Bound.EntityId);
         asserterror begin
             Bound.SetPosition(Position);
             Error('cell done');
@@ -5828,7 +5840,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         end;
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
-        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        Observer.Expect('after', 'raised=No; code=; text=; value=Entity Id=CONST({11111111-1111-1111-1111-111111111111})');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -5859,7 +5871,8 @@ codeunit 59332 "REC CrmRefMove Tests"
 
     [Test]
     procedure Record_SetView_Connected_Runs()
-    // CLAIM: A bound record, the connection still registered: SetView of the empty view. No error. The value set is then read back.
+    // CLAIM: The connection still registered, a bound record, a filter on Name set before: SetView of the empty view. No error. The view
+    //   read back has no filter.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -5870,6 +5883,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Initialize();
         Connect();
         Bound.Name := 'x';
+        Bound.SetRange(Name, 'y');
         asserterror begin
             Bound.SetView('');
             Error('cell done');
