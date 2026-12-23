@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al;
 //   own tables 59241, 59242, 59247, 59251, 59266 to 59274, 59286 to 59289
-//   and 59292, and tables 59297 to 59299 and 59302,
-//   tableextensions 59266, 59273 to 59275, 59286 to 59291 and 59297 to 59300, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
+//   and 59292, and tables 59297 to 59299, 59301 and 59302,
+//   tableextensions 59266, 59273 to 59275, 59286 to 59291 and 59297 to 59301, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
 //   the key fields first (session-system/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (metadata/platform-tables/CustomReportLayoutColumns.al).
@@ -58,11 +58,13 @@
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
-// MEASURED in run 51221961701, the same on 27.5, 28.5 and 29.0: every extension cell without a field and every GetTable cell added for runner pull
+// MEASURED by a run of corpus pull request 2479, the same on 27.5, 28.5 and 29.0: every extension cell without a field and every GetTable cell added for runner pull
 //   request 10899 as written here. An extension without a field leaves the order unchanged, also a key-only one on a CRM table. A CRM record
 //   needs a default table connection for RR.GetTable and also for the assignment to a local or global Variant or a by-value Variant parameter
 //   (the called procedure does not run); without one it raises Argument, as does GetTable of a Variant filled while a connection was
 //   registered. A registered connection that is not the default does not count.
+// The target of the assignment is a `var` Variant parameter (TryAssignCrm) in Order_TableTypeCRM_VariantGetTableNoConnection_RaisesAtAssignment,
+//   and in the TestConnection and NotDefaultConnection cells that share its helper.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
@@ -958,6 +960,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     var
         RR: RecordRef;
     begin
+        Initialize();
         RR.Open(Database::"LT FIX Proc Temp");
         CheckOrder(RR, 'procexttemp', '3', '3,1,2');
     end;
@@ -968,6 +971,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     var
         RR: RecordRef;
     begin
+        Initialize();
         RR.Open(Database::"LT FIX Key Temp");
         CheckOrder(RR, 'keyexttemp', '3', '3,1,2');
     end;
@@ -978,6 +982,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     var
         RR: RecordRef;
     begin
+        Initialize();
         OpenTemporary(RR, Database::"LT FIX Proc Crm");
         CheckOrder(RR, 'procextcrm', '3', '3,1,2');
     end;
@@ -988,6 +993,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     var
         RR: RecordRef;
     begin
+        Initialize();
         OpenTemporary(RR, Database::"LT FIX Key Crm");
         CheckOrder(RR, 'keyextcrm', '3', '3,1,2');
     end;
@@ -998,6 +1004,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     var
         RR: RecordRef;
     begin
+        Initialize();
         RR.Open(Database::"LT FIX Proc Normal");
         CheckOrder(RR, 'procextnormal', '3', '3,1,2');
     end;
@@ -1015,7 +1022,7 @@ codeunit 59266 "LT FIX Field Index Tests"
     end;
 
     [Test]
-    procedure Order_TableTypeTemporary_GetTableTemporary_Declared()
+    procedure Order_TableTypeTemporary_GetTableTemporary_KeyFirst()
     // CLAIM: RR.GetTable of a temporary variable of the TableType = Temporary table: the order of RR.Open(id, true).
     var
         Row: Record "LT FIX Table Type Temp" temporary;
