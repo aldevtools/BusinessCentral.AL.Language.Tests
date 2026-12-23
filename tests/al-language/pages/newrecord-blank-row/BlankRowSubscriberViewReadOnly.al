@@ -424,7 +424,7 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_Rows_Quiet()
     begin
-        Cell('cell', 'ListRO', 'New', false, false);
+        Cell('cell', 'ListRONew', 'New', false, false);
         Observer.Expect('cell.ran', 'Yes');
         Observer.Expect('cell.trail', 'OnOpenPage;open;closed;');
         Observer.Expect('cell.newrecord', '0');
@@ -435,7 +435,7 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_Rows_Raise()
     begin
-        Cell('cell', 'ListRO', 'New', false, true);
+        Cell('cell', 'ListRONew', 'New', false, true);
         Observer.Expect('cell.ran', 'Yes');
         Observer.Expect('cell.trail', 'OnOpenPage;open;closed;');
         Observer.Expect('cell.newrecord', '0');
