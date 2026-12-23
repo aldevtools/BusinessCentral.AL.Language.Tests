@@ -14,7 +14,8 @@
 // the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Last, a GoToRecord
 // onto the same row, another part's Update, the host's own Update from OnAfterGetCurrRecord, a host SetValue and the part
 // field's Visible, Enabled and typed reads. A host opened by a trapped Page.Run or run modally keeps them across GoToRecord.
-// Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
+// Not measured: Previous and First from a row whose text differs from the shown one (observed below), OpenNew and New(),
+// OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types, an action after which no trigger sets the globals
 // again, sets from OnAfterGetRecord beyond two GoToRecord moves on a Document.
 // Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
