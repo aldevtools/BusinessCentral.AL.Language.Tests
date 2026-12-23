@@ -306,8 +306,8 @@ codeunit 81843 "LT FKS Date States Tests"
         Ok := TryAssign(FR, X);
         Observer.Observe('initvalueid_v1_tryfn_assign_try', Format(Ok));
         ObserveAfter(Observer, RR, FR, 'initvalueid_v1_tryfn_assign', 1);
-        Observer.Expect('initvalueid_v1_tryfn_assign_try', 'No');
         Observer.Expect('initvalueid_v1_tryfn_assign_n', '9');
+        Observer.Expect('initvalueid_v1_tryfn_assign_try', 'No');
         ExpectRefused(Observer, 'initvalueid_v1_tryfn_assign', '1', '', '0', '0');
     end;
 
@@ -397,8 +397,8 @@ codeunit 81843 "LT FKS Date States Tests"
         Ok := TryAssign(FR, X);
         Observer.Observe('initvalueread_v1_tryfn_assign_try', Format(Ok));
         ObserveAfter(Observer, RR, FR, 'initvalueread_v1_tryfn_assign', 1);
-        Observer.Expect('initvalueread_v1_tryfn_assign_try', 'No');
         Observer.Expect('initvalueread_v1_tryfn_assign_n', '9');
+        Observer.Expect('initvalueread_v1_tryfn_assign_try', 'No');
         ExpectRefused(Observer, 'initvalueread_v1_tryfn_assign', '1', '2026-02-16', '1', '1');
     end;
 
