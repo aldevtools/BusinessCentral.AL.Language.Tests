@@ -2020,7 +2020,7 @@ table 88519 "REC FNK K3 All"
     }
 }
 
-table 88520 "REC FNK K8 First"
+table 88544 "REC FNK K8 First"
 {
     DataClassification = SystemMetadata;
 
@@ -2044,7 +2044,7 @@ table 88520 "REC FNK K8 First"
     }
 }
 
-table 88521 "REC FNK K8 Mid"
+table 88545 "REC FNK K8 Mid"
 {
     DataClassification = SystemMetadata;
 
