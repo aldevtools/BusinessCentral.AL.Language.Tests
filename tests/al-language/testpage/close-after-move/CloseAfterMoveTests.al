@@ -2171,6 +2171,139 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
+    procedure CAM_Agr_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Agr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_AgrCl_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM AgrCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseAgrCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_NoRead_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM NoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_NoReadCl_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM NoReadCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseNoReadCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Both_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Both";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseBoth(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Edit_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Edit";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseEdit(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Filtered_CloseOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Filtered";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseFiltered(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure CAM_Agr_ModifyShown()
     var
         Observer: Codeunit "Probe Observer";
@@ -2186,7 +2319,14 @@ codeunit 65270 "TPG CAM Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f=);R(A.mod);');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.mod B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2205,7 +2345,14 @@ codeunit 65270 "TPG CAM Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.mod);E(A.a x=A.a f=);R(A.mod);');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.mod B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2224,7 +2371,14 @@ codeunit 65270 "TPG CAM Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f=);R(A.mod);');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.mod B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2243,7 +2397,14 @@ codeunit 65270 "TPG CAM Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.mod);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f=);R(A.mod);');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.mod B.b C.c ');
+        Observer.Verify();
     end;
 
     [TryFunction]
