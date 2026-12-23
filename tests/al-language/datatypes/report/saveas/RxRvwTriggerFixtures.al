@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-triggers
 // Scope: in-scope
-// Fixtures used: used by test codeunit 96949 (RXRvwTriggerTests.Codeunit.al); tables and RX Rvw Lib of RxRvwFixtures.al; layouts RxRvwTrg, RxRvwTmp
+// Fixtures used: used by test codeunit 96949 (RXRvwTriggerTests.Codeunit.al); tables and RX Rvw Lib of RxRvwFixtures.al; layouts RxRvwTrg01 - RxRvwTrg18, RxRvwTmp
 // Facts: data item trees (a top item on RX Rvw Row, below it an item on RX Rvw Kid linked by Ref = field(Id) and an item on Integer) with one
 //   trigger on one of the three items, and two reports with a DefaultRenderingLayout Word layout, one with a second layout of Type RDLC
 //   (al-runner issue 10585). The Word layout of the trees holds the static text of the other RxRvwStatic layouts, RxRvwTmp the text of RxRvwLayout01.
@@ -34,7 +34,7 @@ report 96963 "RX Rvw T Head PreEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg01.docx';
 
     dataset
     {
@@ -64,7 +64,7 @@ report 96964 "RX Rvw T Head PreVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg02.docx';
 
     dataset
     {
@@ -97,7 +97,7 @@ report 96965 "RX Rvw T Head PostEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg03.docx';
 
     dataset
     {
@@ -127,7 +127,7 @@ report 96966 "RX Rvw T Head PostVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg04.docx';
 
     dataset
     {
@@ -160,7 +160,7 @@ report 96967 "RX Rvw T Head Modify"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg05.docx';
 
     dataset
     {
@@ -192,7 +192,7 @@ report 96968 "RX Rvw T Head Insert"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg06.docx';
 
     dataset
     {
@@ -225,7 +225,7 @@ report 96969 "RX Rvw T Line PreEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg07.docx';
 
     dataset
     {
@@ -255,7 +255,7 @@ report 96970 "RX Rvw T Line PreVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg08.docx';
 
     dataset
     {
@@ -288,7 +288,7 @@ report 96971 "RX Rvw T Line PostEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg09.docx';
 
     dataset
     {
@@ -318,7 +318,7 @@ report 96972 "RX Rvw T Line PostVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg10.docx';
 
     dataset
     {
@@ -351,7 +351,7 @@ report 96973 "RX Rvw T Line Modify"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg11.docx';
 
     dataset
     {
@@ -383,7 +383,7 @@ report 96974 "RX Rvw T Line Insert"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg12.docx';
 
     dataset
     {
@@ -416,7 +416,7 @@ report 96975 "RX Rvw T Note PreEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg13.docx';
 
     dataset
     {
@@ -446,7 +446,7 @@ report 96976 "RX Rvw T Note PreVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg14.docx';
 
     dataset
     {
@@ -479,7 +479,7 @@ report 96977 "RX Rvw T Note PostEmpty"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg15.docx';
 
     dataset
     {
@@ -509,7 +509,7 @@ report 96978 "RX Rvw T Note PostVar"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg16.docx';
 
     dataset
     {
@@ -542,7 +542,7 @@ report 96979 "RX Rvw T Note Modify"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg17.docx';
 
     dataset
     {
@@ -574,7 +574,7 @@ report 96987 "RX Rvw T Note Insert"
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTrg.docx';
+    WordLayout = './reports/html-email-body/RxRvwTrg18.docx';
 
     dataset
     {
