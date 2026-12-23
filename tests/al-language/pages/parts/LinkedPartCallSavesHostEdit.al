@@ -16,7 +16,8 @@
 //   - the part's area: the content area, or the FactBoxes (with the same SubPageLink);
 //   - the rows of the part table: none (the cells without a rows name); *_OtherRows_*: two rows (10000, 20000) of another
 //     document, none matching the link; *_MatchRow_*: one row (30000) that matches the link (Doc No. = the host's "No.":
-//     blank on OpenNew, H1 on OpenEdit); *_OtherAndMatchRow_*: all three.
+//     blank on OpenNew, H1 on OpenEdit); *_OtherAndMatchRow_*: that row and two rows (10000, 20000) of document A, which sorts
+//     before the linked value (the *_OtherRows_* document, OTHER, sorts after it).
 //   Each cell records the log of the host table's triggers and the host rows after the SetValue, after the call and after Close;
 //   a cell with rows in the part table also records that table's rows after Close.
 // Result: asserted; the values of two observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
