@@ -30,7 +30,7 @@
 //   (no lines) reads nothing and the close nothing; its Next to B reads lines 21 to 25 and 21; its Previous or First back to A
 //   reads 15 down to 11, and the close P15;.
 // Not measured by the cells of this file: a CardPart, the part's custom action on a linked part, a field of the host or part
-//   with a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action.
+//   with a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action, row counts or targets without a test in this file.
 // Round 11 (review of runner PR 10543), cells OpenEdit_N<rows>R<row>_*. Fixed: one ListPart over a temporary source without a
 //   link, a ListPlus host, OpenEdit, primary key ascending.
 //   - _HostActionAsksPart: the action of OpenEdit_HostActionAsksPart_ThenClose with the part on rows 1, 2, 3, the middle and

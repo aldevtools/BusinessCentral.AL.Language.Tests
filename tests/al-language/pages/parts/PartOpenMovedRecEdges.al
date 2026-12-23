@@ -34,8 +34,9 @@
 //   SetCurrentKey(Seq), SetCurrentKey("No.") and SetRange with the rows filled by the part's OnOpenPage first; and controls
 //   without a host order for the no-access body and each of the six with the rows filled by the host (codeunit 57556, pages
 //   57524 to 57527). G1 and G2 above cover FindFirst and Find('-') after a fill in OnOpenPage.
-// Result of round 11 (the same on 27.5, 28.5 and 29.0): none of these bodies keeps the host's descending order. The part's
-//   OnOpenPage starts in the primary key ascending (S(No.,Yes)), and the open reads ascending or in the order the OnOpenPage
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): none of these bodies keeps the host's descending order. Where the
+//   part's OnOpenPage logs its sort order (every body but the no-access one), it starts in the primary key ascending
+//   (S(No.,Yes)). The open reads ascending or in the order the OnOpenPage
 //   itself set: without Rec access rows 1 to 7, then 1; with the rows filled by the host, FindFirst, Find('-'), Get(1) and
 //   both SetCurrentKey bodies read rows 1 to 7, then 1 (SetCurrentKey(Seq) leaves E(Seq,Yes)), and SetRange reads 2 to 6,
 //   then 2. With the rows filled by the part, Get(1) reads 1 to 7, then 1; both SetCurrentKey bodies leave Rec on row 7:
