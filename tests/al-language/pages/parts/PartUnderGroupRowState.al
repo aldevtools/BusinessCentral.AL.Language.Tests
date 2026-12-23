@@ -19,7 +19,23 @@
 //     <Quantity Editable()><Quantity Enabled()><"No." Editable()><NoteField Editable()><QtyTrue Editable()>
 //     <QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()><NoteField Enabled()>
 //   (NoteField is a page variable). "<part>.row" is <First() result> and the "No." value, read after all letters.
-// Result: not yet asserted (observe round; the pull request CI run is the measurement).
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run of this branch's commit 8602034; no read and no row read raised):
+//     Off: each part reads as its Plain counterpart, except that Quantity.Editable(), NoteField.Editable() and
+//       QtyTrue.Editable() read No ("No." Editable() reads No in both). En: each part reads as its Plain counterpart,
+//       except that Quantity.Enabled(), QtyEnTrue.Enabled(), TestPart.Enabled() and NoteField.Enabled() read No. The rows
+//       are the same under all three groups. A part with its own Editable = true or Enabled = true reads as the same
+//       const-linked part without it. The same holds on the Card, the Document and the host without a source table.
+//     EdF: each part reads as on "Ctl", except that Quantity.Editable(), NoteField.Editable(), QtyTrue.Editable() and
+//       TestPart.Editable() read No; the rows are the same.
+//     Without any of these properties (Plain, Ctl), after OpenEdit and Page.Run the fields read Yes (not "No."), except
+//       that a CardPart that shows no row reads Quantity, "No." and QtyTrue Editable() No. After OpenView Quantity,
+//       "No." and QtyTrue Editable() and TestPart.Editable() read No on the Card and the Document; on the hosts without a
+//       source table only TestPart.Editable() (and, on a CardPart that shows no row, those record fields) read No.
+//     Rows: a where(..) view that excludes the line and a const link with no line show no row. With the host on no record
+//       no part shows a row, a const-linked one too. After OpenNew the field-linked parts show none and a const-linked
+//       one whose value matches a line shows it.
+//     New(): after OpenView it raises DB:ClientInsertDenied on every part and the reads stay; after OpenEdit it raises
+//       on none, and a CardPart that showed no row then reads its record fields as one with a row.
 // Not measured: RunModal, a List host, a ListPlus with these links; New() on a Document host and on the hosts without a
 //   source table; a view with a filter other than const (filter(..) or field(..)); a group with an expression; nested
 //   groups with these links (PartUnderGroupNeighbours.al measures nesting with a field link); an event subscriber;
@@ -1824,7 +1840,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure VPlain_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenEdit: PlainW1, PlainW0, PlainS1, PlainS0, PlainCW1, PlainCS1 read YYNYYYYYYY; PlainCW0, PlainCS0 read NYNYNYYYYY; PlainW1, PlainS1, PlainCW1, PlainCS1 show a row "L1"; PlainW0, PlainS0, PlainCW0, PlainCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1836,12 +1852,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainS0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'Y L1');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'Y L1');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, the host on no record, after OpenEdit: PlainW1, PlainW0, PlainS1, PlainS0 read YYNYYYYYYY; PlainCW1, PlainCW0, PlainCS1, PlainCS0 read NYNYNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1852,12 +1884,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainS0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS1', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'N ');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'N ');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'N ');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'N ');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, each part after New(), after OpenEdit: every part reads YYNYYYYYYY.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1869,19 +1917,20 @@ codeunit 81132 "LT PGR Row Tests"
         NewVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VPlain_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of VPlain_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainS0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCS0', 'YYNYYYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenView: every part reads NYNYNYYNYY; PlainW1, PlainS1, PlainCW1, PlainCS1 show a row "L1"; PlainW0, PlainS0, PlainCW0, PlainCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1893,12 +1942,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainS0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYNYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'Y L1');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'Y L1');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, the host on no record, after OpenView: every part reads NYNYNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1909,12 +1974,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainS0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYNYY');
+        Observer.Expect('PlainW1.row', 'N ');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'N ');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'N ');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'N ');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 8 parts; every part reads NYNYNYYNYY.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1926,19 +2007,36 @@ codeunit 81132 "LT PGR Row Tests"
         NewVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VPlain_New_OpenView_More()
-    // CLAIM: the rest of the observations of VPlain_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('PlainW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainS0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCS1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCS0', 'NYNYNYYNYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after OpenNew: PlainW1, PlainW0, PlainS1, PlainS0 read YYNYYYYYYY; PlainCW1, PlainCW0, PlainCS1, PlainCS0 read NYNYNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1948,12 +2046,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainS0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS1', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'N ');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'N ');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'N ');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'N ');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VPlain_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group without properties, after PageRun: PlainW1, PlainW0, PlainS1, PlainS0, PlainCW1, PlainCS1 read YYNYYYYYYY; PlainCW0, PlainCS0 read NYNYNYYYYY; PlainW1, PlainS1, PlainCW1, PlainCS1 show a row "L1"; PlainW0, PlainS0, PlainCW0, PlainCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1963,12 +2077,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVPlain(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainS0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainCS1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCS0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainS1.row', 'Y L1');
+        Observer.Expect('PlainS0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Expect('PlainCS1.row', 'Y L1');
+        Observer.Expect('PlainCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenEdit: every part reads NYNNNYYYYY; OffW1, OffS1, OffCW1, OffCS1 show a row "L1"; OffW0, OffS0, OffCW0, OffCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1980,12 +2110,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffS1', 'NYNNNYYYYY');
+        Observer.Expect('OffS0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffCS0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'Y L1');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'Y L1');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, the host on no record, after OpenEdit: every part reads NYNNNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -1996,12 +2142,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffS1', 'NYNNNYYYYY');
+        Observer.Expect('OffS0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffCS0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'N ');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'N ');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'N ');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'N ');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, each part after New(), after OpenEdit: every part reads NYNNNYYYYY.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2013,19 +2175,20 @@ codeunit 81132 "LT PGR Row Tests"
         NewVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VOff_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of VOff_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffS1', 'NYNNNYYYYY');
+        Observer.Expect('OffS0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffCS0', 'NYNNNYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenView: every part reads NYNNNYYNYY; OffW1, OffS1, OffCW1, OffCS1 show a row "L1"; OffW0, OffS0, OffCW0, OffCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2037,12 +2200,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYNYY');
+        Observer.Expect('OffW0', 'NYNNNYYNYY');
+        Observer.Expect('OffS1', 'NYNNNYYNYY');
+        Observer.Expect('OffS0', 'NYNNNYYNYY');
+        Observer.Expect('OffCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffCS1', 'NYNNNYYNYY');
+        Observer.Expect('OffCS0', 'NYNNNYYNYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'Y L1');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'Y L1');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, the host on no record, after OpenView: every part reads NYNNNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2053,12 +2232,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYNYY');
+        Observer.Expect('OffW0', 'NYNNNYYNYY');
+        Observer.Expect('OffS1', 'NYNNNYYNYY');
+        Observer.Expect('OffS0', 'NYNNNYYNYY');
+        Observer.Expect('OffCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffCS1', 'NYNNNYYNYY');
+        Observer.Expect('OffCS0', 'NYNNNYYNYY');
+        Observer.Expect('OffW1.row', 'N ');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'N ');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'N ');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'N ');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 8 parts; every part reads NYNNNYYNYY.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2070,19 +2265,36 @@ codeunit 81132 "LT PGR Row Tests"
         NewVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VOff_New_OpenView_More()
-    // CLAIM: the rest of the observations of VOff_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('OffW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffW1', 'NYNNNYYNYY');
+        Observer.Expect('OffW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffW0', 'NYNNNYYNYY');
+        Observer.Expect('OffS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffS1', 'NYNNNYYNYY');
+        Observer.Expect('OffS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffS0', 'NYNNNYYNYY');
+        Observer.Expect('OffCW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffCW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffCS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCS1', 'NYNNNYYNYY');
+        Observer.Expect('OffCS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCS0', 'NYNNNYYNYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after OpenNew: every part reads NYNNNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2092,12 +2304,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffS1', 'NYNNNYYYYY');
+        Observer.Expect('OffS0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffCS0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'N ');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'N ');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'N ');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'N ');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VOff_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Editable = false, after PageRun: every part reads NYNNNYYYYY; OffW1, OffS1, OffCW1, OffCS1 show a row "L1"; OffW0, OffS0, OffCW0, OffCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2107,12 +2335,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVOff(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffS1', 'NYNNNYYYYY');
+        Observer.Expect('OffS0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffCS0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffS1.row', 'Y L1');
+        Observer.Expect('OffS0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Expect('OffCS1.row', 'Y L1');
+        Observer.Expect('OffCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenEdit: EnW1, EnW0, EnS1, EnS0, EnCW1, EnCS1 read YNNYYNYYNN; EnCW0, EnCS0 read NNNYNNYYNN; EnW1, EnS1, EnCW1, EnCS1 show a row "L1"; EnW0, EnS0, EnCW0, EnCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2124,12 +2368,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnS1', 'YNNYYNYYNN');
+        Observer.Expect('EnS0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnCS1', 'YNNYYNYYNN');
+        Observer.Expect('EnCS0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'Y L1');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'Y L1');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, the host on no record, after OpenEdit: EnW1, EnW0, EnS1, EnS0 read YNNYYNYYNN; EnCW1, EnCW0, EnCS1, EnCS0 read NNNYNNYYNN; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2140,12 +2400,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnS1', 'YNNYYNYYNN');
+        Observer.Expect('EnS0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'NNNYNNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnCS1', 'NNNYNNYYNN');
+        Observer.Expect('EnCS0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'N ');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'N ');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'N ');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'N ');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, each part after New(), after OpenEdit: every part reads YNNYYNYYNN.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2157,19 +2433,20 @@ codeunit 81132 "LT PGR Row Tests"
         NewVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VEn_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of VEn_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnS1', 'YNNYYNYYNN');
+        Observer.Expect('EnS0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnCW0', 'YNNYYNYYNN');
+        Observer.Expect('EnCS1', 'YNNYYNYYNN');
+        Observer.Expect('EnCS0', 'YNNYYNYYNN');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenView: every part reads NNNYNNYNNN; EnW1, EnS1, EnCW1, EnCS1 show a row "L1"; EnW0, EnS0, EnCW0, EnCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2181,12 +2458,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'NNNYNNYNNN');
+        Observer.Expect('EnW0', 'NNNYNNYNNN');
+        Observer.Expect('EnS1', 'NNNYNNYNNN');
+        Observer.Expect('EnS0', 'NNNYNNYNNN');
+        Observer.Expect('EnCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnCS1', 'NNNYNNYNNN');
+        Observer.Expect('EnCS0', 'NNNYNNYNNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'Y L1');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'Y L1');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, the host on no record, after OpenView: every part reads NNNYNNYNNN; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2197,12 +2490,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'NNNYNNYNNN');
+        Observer.Expect('EnW0', 'NNNYNNYNNN');
+        Observer.Expect('EnS1', 'NNNYNNYNNN');
+        Observer.Expect('EnS0', 'NNNYNNYNNN');
+        Observer.Expect('EnCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnCS1', 'NNNYNNYNNN');
+        Observer.Expect('EnCS0', 'NNNYNNYNNN');
+        Observer.Expect('EnW1.row', 'N ');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'N ');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'N ');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'N ');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 8 parts; every part reads NNNYNNYNNN.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2214,19 +2523,36 @@ codeunit 81132 "LT PGR Row Tests"
         NewVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure VEn_New_OpenView_More()
-    // CLAIM: the rest of the observations of VEn_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('EnW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnW1', 'NNNYNNYNNN');
+        Observer.Expect('EnW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnW0', 'NNNYNNYNNN');
+        Observer.Expect('EnS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnS1', 'NNNYNNYNNN');
+        Observer.Expect('EnS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnS0', 'NNNYNNYNNN');
+        Observer.Expect('EnCW1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCW1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnCW0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCW0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnCS1.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCS1.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCS1', 'NNNYNNYNNN');
+        Observer.Expect('EnCS0.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCS0.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCS0', 'NNNYNNYNNN');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after OpenNew: EnW1, EnW0, EnS1, EnS0 read YNNYYNYYNN; EnCW1, EnCW0, EnCS1, EnCS0 read NNNYNNYYNN; every part shows no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2236,12 +2562,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnS1', 'YNNYYNYYNN');
+        Observer.Expect('EnS0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'NNNYNNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnCS1', 'NNNYNNYYNN');
+        Observer.Expect('EnCS0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'N ');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'N ');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'N ');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'N ');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure VEn_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of parts with a where(..) SubPageView on a Card in a group with Enabled = false, after PageRun: EnW1, EnW0, EnS1, EnS0, EnCW1, EnCS1 read YNNYYNYYNN; EnCW0, EnCS0 read NNNYNNYYNN; EnW1, EnS1, EnCW1, EnCS1 show a row "L1"; EnW0, EnS0, EnCW0, EnCS0 show no row.
     var
         TP: TestPage "LT PGR View Card";
     begin
@@ -2251,7 +2593,23 @@ codeunit 81132 "LT PGR Row Tests"
         ReadVEn(TP);
         if not TryCloseV(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnS1', 'YNNYYNYYNN');
+        Observer.Expect('EnS0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnCS1', 'YNNYYNYYNN');
+        Observer.Expect('EnCS0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnS1.row', 'Y L1');
+        Observer.Expect('EnS0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Expect('EnCS1.row', 'Y L1');
+        Observer.Expect('EnCS0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -3217,7 +3575,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure KPlain_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenEdit: PlainFld, PlainCst, PlainCstN, PlainCFld, PlainCCst read YYNYYYYYYY; PlainCCstN reads NYNYNYYYYY; PlainFld, PlainCst, PlainCFld, PlainCCst show a row "L1"; PlainCstN, PlainCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3229,12 +3587,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCstN', 'YYNYYYYYYY');
+        Observer.Expect('PlainCFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYYYY');
+        Observer.Expect('PlainFld.row', 'Y L1');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, the host on no record, after OpenEdit: PlainFld, PlainCst, PlainCstN read YYNYYYYYYY; PlainCFld, PlainCCst, PlainCCstN read NYNYNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3245,12 +3615,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCstN', 'YYNYYYYYYY');
+        Observer.Expect('PlainCFld', 'NYNYNYYYYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYYYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYYYY');
+        Observer.Expect('PlainFld.row', 'N ');
+        Observer.Expect('PlainCst.row', 'N ');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'N ');
+        Observer.Expect('PlainCCst.row', 'N ');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, each part after New(), after OpenEdit: every part reads YYNYYYYYYY.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3262,19 +3644,18 @@ codeunit 81132 "LT PGR Row Tests"
         NewKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KPlain_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of KPlain_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCstN', 'YYNYYYYYYY');
+        Observer.Expect('PlainCFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCstN', 'YYNYYYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenView: every part reads NYNYNYYNYY; PlainFld, PlainCst, PlainCFld, PlainCCst show a row "L1"; PlainCstN, PlainCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3286,12 +3667,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCstN', 'NYNYNYYNYY');
+        Observer.Expect('PlainCFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYNYY');
+        Observer.Expect('PlainFld.row', 'Y L1');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, the host on no record, after OpenView: every part reads NYNYNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3302,12 +3695,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCstN', 'NYNYNYYNYY');
+        Observer.Expect('PlainCFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYNYY');
+        Observer.Expect('PlainFld.row', 'N ');
+        Observer.Expect('PlainCst.row', 'N ');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'N ');
+        Observer.Expect('PlainCCst.row', 'N ');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 6 parts; every part reads NYNYNYYNYY.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3319,19 +3724,30 @@ codeunit 81132 "LT PGR Row Tests"
         NewKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KPlain_New_OpenView_More()
-    // CLAIM: the rest of the observations of KPlain_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('PlainFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('PlainCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCstN', 'NYNYNYYNYY');
+        Observer.Expect('PlainCFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('PlainCCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('PlainCCstN', 'NYNYNYYNYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after OpenNew: PlainFld, PlainCst, PlainCstN, PlainCCst read YYNYYYYYYY; PlainCFld, PlainCCstN read NYNYNYYYYY; PlainFld, PlainCstN, PlainCFld, PlainCCstN show no row; PlainCst, PlainCCst show a row "L1".
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3341,12 +3757,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCstN', 'YYNYYYYYYY');
+        Observer.Expect('PlainCFld', 'NYNYNYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYYYY');
+        Observer.Expect('PlainFld.row', 'N ');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'N ');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KPlain_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group without properties, after PageRun: PlainFld, PlainCst, PlainCstN, PlainCFld, PlainCCst read YYNYYYYYYY; PlainCCstN reads NYNYNYYYYY; PlainFld, PlainCst, PlainCFld, PlainCCst show a row "L1"; PlainCstN, PlainCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3356,12 +3784,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKPlain(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCstN', 'YYNYYYYYYY');
+        Observer.Expect('PlainCFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCstN', 'NYNYNYYYYY');
+        Observer.Expect('PlainFld.row', 'Y L1');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCstN.row', 'N ');
+        Observer.Expect('PlainCFld.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainCCstN.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenEdit: every part reads NYNNNYYYYY; OffFld, OffCst, OffCFld, OffCCst, OffCstTrue, OffCCstTrue show a row "L1"; OffCstN, OffCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3373,12 +3813,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'Y L1');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Expect('OffCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, the host on no record, after OpenEdit: every part reads NYNNNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3389,12 +3845,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'N ');
+        Observer.Expect('OffCst.row', 'N ');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'N ');
+        Observer.Expect('OffCCst.row', 'N ');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'N ');
+        Observer.Expect('OffCCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, each part after New(), after OpenEdit: every part reads NYNNNYYYYY.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3406,19 +3878,20 @@ codeunit 81132 "LT PGR Row Tests"
         NewKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KOff_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of KOff_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenView: every part reads NYNNNYYNYY; OffFld, OffCst, OffCFld, OffCCst, OffCstTrue, OffCCstTrue show a row "L1"; OffCstN, OffCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3430,12 +3903,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffFld.row', 'Y L1');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Expect('OffCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, the host on no record, after OpenView: every part reads NYNNNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3446,12 +3935,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffFld.row', 'N ');
+        Observer.Expect('OffCst.row', 'N ');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'N ');
+        Observer.Expect('OffCCst.row', 'N ');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'N ');
+        Observer.Expect('OffCCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 8 parts; every part reads NYNNNYYNYY.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3463,19 +3968,36 @@ codeunit 81132 "LT PGR Row Tests"
         NewKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KOff_New_OpenView_More()
-    // CLAIM: the rest of the observations of KOff_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('OffFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCCstN', 'NYNNNYYNYY');
+        Observer.Expect('OffCstTrue.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('OffCstTrue.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffCCstTrue.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('OffCCstTrue.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYNYY');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after OpenNew: every part reads NYNNNYYYYY; OffFld, OffCstN, OffCFld, OffCCstN show no row; OffCst, OffCCst, OffCstTrue, OffCCstTrue show a row "L1".
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3485,12 +4007,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'N ');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'N ');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Expect('OffCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KOff_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Editable = false, after PageRun: every part reads NYNNNYYYYY; OffFld, OffCst, OffCFld, OffCCst, OffCstTrue, OffCCstTrue show a row "L1"; OffCstN, OffCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3500,12 +4038,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKOff(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstN', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffCCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'Y L1');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCstN.row', 'N ');
+        Observer.Expect('OffCFld.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffCCstN.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Expect('OffCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenEdit: EnFld, EnCst, EnCstN, EnCFld, EnCCst, EnCstTrue, EnCCstTrue read YNNYYNYYNN; EnCCstN reads NNNYNNYYNN; EnFld, EnCst, EnCFld, EnCCst, EnCstTrue, EnCCstTrue show a row "L1"; EnCstN, EnCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3517,12 +4071,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYYNN');
+        Observer.Expect('EnCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnFld.row', 'Y L1');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'Y L1');
+        Observer.Expect('EnCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, the host on no record, after OpenEdit: EnFld, EnCst, EnCstN, EnCstTrue read YNNYYNYYNN; EnCFld, EnCCst, EnCCstN, EnCCstTrue read NNNYNNYYNN; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3533,12 +4103,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCFld', 'NNNYNNYYNN');
+        Observer.Expect('EnCCst', 'NNNYNNYYNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYYNN');
+        Observer.Expect('EnCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstTrue', 'NNNYNNYYNN');
+        Observer.Expect('EnFld.row', 'N ');
+        Observer.Expect('EnCst.row', 'N ');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'N ');
+        Observer.Expect('EnCCst.row', 'N ');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'N ');
+        Observer.Expect('EnCCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_New_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, each part after New(), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, each part after New(), after OpenEdit: every part reads YNNYYNYYNN.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3550,19 +4136,20 @@ codeunit 81132 "LT PGR Row Tests"
         NewKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KEn_New_OpenEdit_More()
-    // CLAIM: the rest of the observations of KEn_New_OpenEdit (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstTrue', 'YNNYYNYYNN');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenView: every part reads NNNYNNYNNN; EnFld, EnCst, EnCFld, EnCCst, EnCstTrue, EnCCstTrue show a row "L1"; EnCstN, EnCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3574,12 +4161,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCstTrue', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstTrue', 'NNNYNNYNNN');
+        Observer.Expect('EnFld.row', 'Y L1');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'Y L1');
+        Observer.Expect('EnCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, the host on no record, after OpenView: every part reads NNNYNNYNNN; every part shows no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3590,12 +4193,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCstTrue', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstTrue', 'NNNYNNYNNN');
+        Observer.Expect('EnFld.row', 'N ');
+        Observer.Expect('EnCst.row', 'N ');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'N ');
+        Observer.Expect('EnCCst.row', 'N ');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'N ');
+        Observer.Expect('EnCCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_New_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, each part after New(), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, each part after New(), after OpenView: New() raises DB:ClientInsertDenied ("Insert is not allowed") on 8 parts; every part reads NNNYNNYNNN.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3607,19 +4226,36 @@ codeunit 81132 "LT PGR Row Tests"
         NewKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure KEn_New_OpenView_More()
-    // CLAIM: the rest of the observations of KEn_New_OpenView (empty when its message was not cut).
-    begin
-        Observer.More();
+        Observer.Expect('EnFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCFld.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCFld.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCCst.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCCst.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstN.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCCstN.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCCstN', 'NNNYNNYNNN');
+        Observer.Expect('EnCstTrue.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Lines, Id = 80474.');
+        Observer.Expect('EnCstTrue.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCstTrue', 'NNNYNNYNNN');
+        Observer.Expect('EnCCstTrue.new-err|text', 'New method failed because Insert is not allowed. Page = LT PGX Line Card, Id = 80475.');
+        Observer.Expect('EnCCstTrue.new-err|code', 'DB:ClientInsertDenied');
+        Observer.Expect('EnCCstTrue', 'NNNYNNYNNN');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_OpenNew()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenNew.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after OpenNew: EnFld, EnCst, EnCstN, EnCCst, EnCstTrue, EnCCstTrue read YNNYYNYYNN; EnCFld, EnCCstN read NNNYNNYYNN; EnFld, EnCstN, EnCFld, EnCCstN show no row; EnCst, EnCCst, EnCstTrue, EnCCstTrue show a row "L1".
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3629,12 +4265,28 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCFld', 'NNNYNNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYYNN');
+        Observer.Expect('EnCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnFld.row', 'N ');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'N ');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'Y L1');
+        Observer.Expect('EnCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure KEn_PageRun()
-    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after PageRun.
+    // CLAIM: Editable() and Enabled() of fields of field- and const-linked parts on a Card in a group with Enabled = false, after PageRun: EnFld, EnCst, EnCstN, EnCFld, EnCCst, EnCstTrue, EnCCstTrue read YNNYYNYYNN; EnCCstN reads NNNYNNYYNN; EnFld, EnCst, EnCFld, EnCCst, EnCstTrue, EnCCstTrue show a row "L1"; EnCstN, EnCCstN show no row.
     var
         TP: TestPage "LT PGR Link Card";
     begin
@@ -3644,7 +4296,23 @@ codeunit 81132 "LT PGR Row Tests"
         ReadKEn(TP);
         if not TryCloseK(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCstN', 'YNNYYNYYNN');
+        Observer.Expect('EnCFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstN', 'NNNYNNYYNN');
+        Observer.Expect('EnCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnCCstTrue', 'YNNYYNYYNN');
+        Observer.Expect('EnFld.row', 'Y L1');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCstN.row', 'N ');
+        Observer.Expect('EnCFld.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnCCstN.row', 'N ');
+        Observer.Expect('EnCstTrue.row', 'Y L1');
+        Observer.Expect('EnCCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -4247,7 +4915,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure DPlain_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, after OpenEdit: every part reads YYNYYYYYYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4259,12 +4927,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDPlain(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainVw', 'YYNYYYYYYY');
+        Observer.Expect('PlainCVw', 'YYNYYYYYYY');
+        Observer.Expect('PlainWhr', 'YYNYYYYYYY');
+        Observer.Expect('PlainFld.row', 'Y L1');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainVw.row', 'Y L1');
+        Observer.Expect('PlainCVw.row', 'Y L1');
+        Observer.Expect('PlainWhr.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DPlain_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, the host on no record, after OpenEdit: PlainFld, PlainCst, PlainVw, PlainWhr read YYNYYYYYYY; PlainCCst, PlainCVw read NYNYNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4275,12 +4955,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDPlain(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYYYY');
+        Observer.Expect('PlainVw', 'YYNYYYYYYY');
+        Observer.Expect('PlainCVw', 'NYNYNYYYYY');
+        Observer.Expect('PlainWhr', 'YYNYYYYYYY');
+        Observer.Expect('PlainFld.row', 'N ');
+        Observer.Expect('PlainCst.row', 'N ');
+        Observer.Expect('PlainCCst.row', 'N ');
+        Observer.Expect('PlainVw.row', 'N ');
+        Observer.Expect('PlainCVw.row', 'N ');
+        Observer.Expect('PlainWhr.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DPlain_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, after OpenView: every part reads NYNYNYYNYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4292,12 +4984,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDPlain(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainVw', 'NYNYNYYNYY');
+        Observer.Expect('PlainCVw', 'NYNYNYYNYY');
+        Observer.Expect('PlainWhr', 'NYNYNYYNYY');
+        Observer.Expect('PlainFld.row', 'Y L1');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainVw.row', 'Y L1');
+        Observer.Expect('PlainCVw.row', 'Y L1');
+        Observer.Expect('PlainWhr.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DPlain_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group without properties, the host on no record, after OpenView: every part reads NYNYNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4308,12 +5012,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDPlain(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainFld', 'NYNYNYYNYY');
+        Observer.Expect('PlainCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainCCst', 'NYNYNYYNYY');
+        Observer.Expect('PlainVw', 'NYNYNYYNYY');
+        Observer.Expect('PlainCVw', 'NYNYNYYNYY');
+        Observer.Expect('PlainWhr', 'NYNYNYYNYY');
+        Observer.Expect('PlainFld.row', 'N ');
+        Observer.Expect('PlainCst.row', 'N ');
+        Observer.Expect('PlainCCst.row', 'N ');
+        Observer.Expect('PlainVw.row', 'N ');
+        Observer.Expect('PlainCVw.row', 'N ');
+        Observer.Expect('PlainWhr.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DOff_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, after OpenEdit: every part reads NYNNNYYYYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4325,12 +5041,26 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDOff(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffVw', 'NYNNNYYYYY');
+        Observer.Expect('OffCVw', 'NYNNNYYYYY');
+        Observer.Expect('OffWhr', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'Y L1');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffVw.row', 'Y L1');
+        Observer.Expect('OffCVw.row', 'Y L1');
+        Observer.Expect('OffWhr.row', 'Y L1');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DOff_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, the host on no record, after OpenEdit: every part reads NYNNNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4341,12 +5071,26 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDOff(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYYYY');
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffVw', 'NYNNNYYYYY');
+        Observer.Expect('OffCVw', 'NYNNNYYYYY');
+        Observer.Expect('OffWhr', 'NYNNNYYYYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYYYY');
+        Observer.Expect('OffFld.row', 'N ');
+        Observer.Expect('OffCst.row', 'N ');
+        Observer.Expect('OffCCst.row', 'N ');
+        Observer.Expect('OffVw.row', 'N ');
+        Observer.Expect('OffCVw.row', 'N ');
+        Observer.Expect('OffWhr.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DOff_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, after OpenView: every part reads NYNNNYYNYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4358,12 +5102,26 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDOff(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffVw', 'NYNNNYYNYY');
+        Observer.Expect('OffCVw', 'NYNNNYYNYY');
+        Observer.Expect('OffWhr', 'NYNNNYYNYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffFld.row', 'Y L1');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffVw.row', 'Y L1');
+        Observer.Expect('OffCVw.row', 'Y L1');
+        Observer.Expect('OffWhr.row', 'Y L1');
+        Observer.Expect('OffCstTrue.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DOff_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Editable = false, the host on no record, after OpenView: every part reads NYNNNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4374,12 +5132,26 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDOff(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffFld', 'NYNNNYYNYY');
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffVw', 'NYNNNYYNYY');
+        Observer.Expect('OffCVw', 'NYNNNYYNYY');
+        Observer.Expect('OffWhr', 'NYNNNYYNYY');
+        Observer.Expect('OffCstTrue', 'NYNNNYYNYY');
+        Observer.Expect('OffFld.row', 'N ');
+        Observer.Expect('OffCst.row', 'N ');
+        Observer.Expect('OffCCst.row', 'N ');
+        Observer.Expect('OffVw.row', 'N ');
+        Observer.Expect('OffCVw.row', 'N ');
+        Observer.Expect('OffWhr.row', 'N ');
+        Observer.Expect('OffCstTrue.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DEn_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, after OpenEdit: every part reads YNNYYNYYNN; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4391,12 +5163,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDEn(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnVw', 'YNNYYNYYNN');
+        Observer.Expect('EnCVw', 'YNNYYNYYNN');
+        Observer.Expect('EnWhr', 'YNNYYNYYNN');
+        Observer.Expect('EnFld.row', 'Y L1');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnVw.row', 'Y L1');
+        Observer.Expect('EnCVw.row', 'Y L1');
+        Observer.Expect('EnWhr.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DEn_NoHost_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, the host on no record, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, the host on no record, after OpenEdit: EnFld, EnCst, EnVw, EnWhr read YNNYYNYYNN; EnCCst, EnCVw read NNNYNNYYNN; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4407,12 +5191,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDEn(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'YNNYYNYYNN');
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'NNNYNNYYNN');
+        Observer.Expect('EnVw', 'YNNYYNYYNN');
+        Observer.Expect('EnCVw', 'NNNYNNYYNN');
+        Observer.Expect('EnWhr', 'YNNYYNYYNN');
+        Observer.Expect('EnFld.row', 'N ');
+        Observer.Expect('EnCst.row', 'N ');
+        Observer.Expect('EnCCst.row', 'N ');
+        Observer.Expect('EnVw.row', 'N ');
+        Observer.Expect('EnCVw.row', 'N ');
+        Observer.Expect('EnWhr.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DEn_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, after OpenView: every part reads NNNYNNYNNN; every part shows a row "L1".
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4424,12 +5220,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDEn(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCCst', 'NNNYNNYNNN');
+        Observer.Expect('EnVw', 'NNNYNNYNNN');
+        Observer.Expect('EnCVw', 'NNNYNNYNNN');
+        Observer.Expect('EnWhr', 'NNNYNNYNNN');
+        Observer.Expect('EnFld.row', 'Y L1');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnVw.row', 'Y L1');
+        Observer.Expect('EnCVw.row', 'Y L1');
+        Observer.Expect('EnWhr.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure DEn_NoHost_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, the host on no record, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-, const- and view-linked parts on a Document in a group with Enabled = false, the host on no record, after OpenView: every part reads NNNYNNYNNN; every part shows no row.
     var
         TP: TestPage "LT PGR Doc";
     begin
@@ -4440,7 +5248,19 @@ codeunit 81132 "LT PGR Row Tests"
         ReadDEn(TP);
         if not TryCloseD(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnFld', 'NNNYNNYNNN');
+        Observer.Expect('EnCst', 'NNNYNNYNNN');
+        Observer.Expect('EnCCst', 'NNNYNNYNNN');
+        Observer.Expect('EnVw', 'NNNYNNYNNN');
+        Observer.Expect('EnCVw', 'NNNYNNYNNN');
+        Observer.Expect('EnWhr', 'NNNYNNYNNN');
+        Observer.Expect('EnFld.row', 'N ');
+        Observer.Expect('EnCst.row', 'N ');
+        Observer.Expect('EnCCst.row', 'N ');
+        Observer.Expect('EnVw.row', 'N ');
+        Observer.Expect('EnCVw.row', 'N ');
+        Observer.Expect('EnWhr.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -4822,7 +5642,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure NPlain_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group without properties, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group without properties, after OpenEdit: every part reads YYNYYYYYYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4832,12 +5652,20 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNPlain(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYYYY');
+        Observer.Expect('PlainExpr', 'YYNYYYYYYY');
+        Observer.Expect('PlainExprEn', 'YYNYYYYYYY');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainExpr.row', 'Y L1');
+        Observer.Expect('PlainExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NPlain_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group without properties, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group without properties, after OpenView: every part reads YYNYYYYNYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4847,12 +5675,20 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNPlain(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainCst', 'YYNYYYYNYY');
+        Observer.Expect('PlainCCst', 'YYNYYYYNYY');
+        Observer.Expect('PlainExpr', 'YYNYYYYNYY');
+        Observer.Expect('PlainExprEn', 'YYNYYYYNYY');
+        Observer.Expect('PlainCst.row', 'Y L1');
+        Observer.Expect('PlainCCst.row', 'Y L1');
+        Observer.Expect('PlainExpr.row', 'Y L1');
+        Observer.Expect('PlainExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NOff_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Editable = false, after OpenEdit: every part reads NYNNNYYYYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4862,12 +5698,20 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNOff(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffCst', 'NYNNNYYYYY');
+        Observer.Expect('OffCCst', 'NYNNNYYYYY');
+        Observer.Expect('OffExpr', 'NYNNNYYYYY');
+        Observer.Expect('OffExprEn', 'NYNNNYYYYY');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffExpr.row', 'Y L1');
+        Observer.Expect('OffExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NOff_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Editable = false, after OpenView: every part reads NYNNNYYNYY; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4877,12 +5721,20 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNOff(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffCst', 'NYNNNYYNYY');
+        Observer.Expect('OffCCst', 'NYNNNYYNYY');
+        Observer.Expect('OffExpr', 'NYNNNYYNYY');
+        Observer.Expect('OffExprEn', 'NYNNNYYNYY');
+        Observer.Expect('OffCst.row', 'Y L1');
+        Observer.Expect('OffCCst.row', 'Y L1');
+        Observer.Expect('OffExpr.row', 'Y L1');
+        Observer.Expect('OffExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NEn_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Enabled = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Enabled = false, after OpenEdit: every part reads YNNYYNYYNN; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4892,12 +5744,20 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNEn(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnCst', 'YNNYYNYYNN');
+        Observer.Expect('EnCCst', 'YNNYYNYYNN');
+        Observer.Expect('EnExpr', 'YNNYYNYYNN');
+        Observer.Expect('EnExprEn', 'YNNYYNYYNN');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnExpr.row', 'Y L1');
+        Observer.Expect('EnExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure NEn_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Enabled = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of const-linked and expression parts on a Card without a source table in a group with Enabled = false, after OpenView: every part reads YNNYYNYNNN; every part shows a row "L1".
     var
         TP: TestPage "LT PGR NoSrc";
     begin
@@ -4907,7 +5767,15 @@ codeunit 81132 "LT PGR Row Tests"
         ReadNEn(TP);
         if not TryCloseN(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnCst', 'YNNYYNYNNN');
+        Observer.Expect('EnCCst', 'YNNYYNYNNN');
+        Observer.Expect('EnExpr', 'YNNYYNYNNN');
+        Observer.Expect('EnExprEn', 'YNNYYNYNNN');
+        Observer.Expect('EnCst.row', 'Y L1');
+        Observer.Expect('EnCCst.row', 'Y L1');
+        Observer.Expect('EnExpr.row', 'Y L1');
+        Observer.Expect('EnExprEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -5194,7 +6062,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure EdF_OpenEdit()
-    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenEdit: every part reads NYNNNYYNYY; Lines, CardP, Cst, CCst, CardTrue, LinesEn, ExtPart show a row "L1"; CstN, CCstN show no row.
     var
         TP: TestPage "LT PGR EdF";
     begin
@@ -5204,12 +6072,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadEdF(TP);
         if not TryCloseEdF(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('Cst', 'NYNNNYYNYY');
+        Observer.Expect('CCst', 'NYNNNYYNYY');
+        Observer.Expect('CstN', 'NYNNNYYNYY');
+        Observer.Expect('CCstN', 'NYNNNYYNYY');
+        Observer.Expect('CardTrue', 'NYNNNYYNYY');
+        Observer.Expect('LinesEn', 'NYNNNYYNYY');
+        Observer.Expect('ExtPart', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Expect('CardP.row', 'Y L1');
+        Observer.Expect('Cst.row', 'Y L1');
+        Observer.Expect('CCst.row', 'Y L1');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'Y L1');
+        Observer.Expect('LinesEn.row', 'Y L1');
+        Observer.Expect('ExtPart.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure EdF_Empty_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table that says Editable = false, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table that says Editable = false, after OpenEdit: every part reads NYNNNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR EdF";
     begin
@@ -5220,12 +6106,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadEdF(TP);
         if not TryCloseEdF(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('Cst', 'NYNNNYYNYY');
+        Observer.Expect('CCst', 'NYNNNYYNYY');
+        Observer.Expect('CstN', 'NYNNNYYNYY');
+        Observer.Expect('CCstN', 'NYNNNYYNYY');
+        Observer.Expect('CardTrue', 'NYNNNYYNYY');
+        Observer.Expect('LinesEn', 'NYNNNYYNYY');
+        Observer.Expect('ExtPart', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('Cst.row', 'N ');
+        Observer.Expect('CCst.row', 'N ');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'N ');
+        Observer.Expect('LinesEn.row', 'N ');
+        Observer.Expect('ExtPart.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure EdF_OpenView()
-    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenView: every part reads NYNNNYYNYY; Lines, CardP, Cst, CCst, CardTrue, LinesEn, ExtPart show a row "L1"; CstN, CCstN show no row.
     var
         TP: TestPage "LT PGR EdF";
     begin
@@ -5235,12 +6139,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadEdF(TP);
         if not TryCloseEdF(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('Cst', 'NYNNNYYNYY');
+        Observer.Expect('CCst', 'NYNNNYYNYY');
+        Observer.Expect('CstN', 'NYNNNYYNYY');
+        Observer.Expect('CCstN', 'NYNNNYYNYY');
+        Observer.Expect('CardTrue', 'NYNNNYYNYY');
+        Observer.Expect('LinesEn', 'NYNNNYYNYY');
+        Observer.Expect('ExtPart', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Expect('CardP.row', 'Y L1');
+        Observer.Expect('Cst.row', 'Y L1');
+        Observer.Expect('CCst.row', 'Y L1');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'Y L1');
+        Observer.Expect('LinesEn.row', 'Y L1');
+        Observer.Expect('ExtPart.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure EdF_Empty_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table that says Editable = false, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table that says Editable = false, after OpenView: every part reads NYNNNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR EdF";
     begin
@@ -5251,7 +6173,25 @@ codeunit 81132 "LT PGR Row Tests"
         ReadEdF(TP);
         if not TryCloseEdF(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('Cst', 'NYNNNYYNYY');
+        Observer.Expect('CCst', 'NYNNNYYNYY');
+        Observer.Expect('CstN', 'NYNNNYYNYY');
+        Observer.Expect('CCstN', 'NYNNNYYNYY');
+        Observer.Expect('CardTrue', 'NYNNNYYNYY');
+        Observer.Expect('LinesEn', 'NYNNNYYNYY');
+        Observer.Expect('ExtPart', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('Cst.row', 'N ');
+        Observer.Expect('CCst.row', 'N ');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'N ');
+        Observer.Expect('LinesEn.row', 'N ');
+        Observer.Expect('ExtPart.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -5538,7 +6478,7 @@ codeunit 81132 "LT PGR Row Tests"
 
     [Test]
     procedure Ctl_OpenEdit()
-    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table without the property (control), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table without the property (control), after OpenEdit: Lines, CardP, Cst, CCst, CstN, CardTrue, LinesEn, ExtPart read YYNYYYYYYY; CCstN reads NYNYNYYYYY; Lines, CardP, Cst, CCst, CardTrue, LinesEn, ExtPart show a row "L1"; CstN, CCstN show no row.
     var
         TP: TestPage "LT PGR Ctl";
     begin
@@ -5548,12 +6488,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadCtl(TP);
         if not TryCloseCtl(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYYY');
+        Observer.Expect('Cst', 'YYNYYYYYYY');
+        Observer.Expect('CCst', 'YYNYYYYYYY');
+        Observer.Expect('CstN', 'YYNYYYYYYY');
+        Observer.Expect('CCstN', 'NYNYNYYYYY');
+        Observer.Expect('CardTrue', 'YYNYYYYYYY');
+        Observer.Expect('LinesEn', 'YYNYYYYYYY');
+        Observer.Expect('ExtPart', 'YYNYYYYYYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Expect('CardP.row', 'Y L1');
+        Observer.Expect('Cst.row', 'Y L1');
+        Observer.Expect('CCst.row', 'Y L1');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'Y L1');
+        Observer.Expect('LinesEn.row', 'Y L1');
+        Observer.Expect('ExtPart.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ctl_Empty_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table without the property (control), after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table without the property (control), after OpenEdit: Lines, Cst, CstN, LinesEn, ExtPart read YYNYYYYYYY; CardP, CCst, CCstN, CardTrue read NYNYNYYYYY; every part shows no row.
     var
         TP: TestPage "LT PGR Ctl";
     begin
@@ -5564,12 +6522,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadCtl(TP);
         if not TryCloseCtl(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYYYY');
+        Observer.Expect('CardP', 'NYNYNYYYYY');
+        Observer.Expect('Cst', 'YYNYYYYYYY');
+        Observer.Expect('CCst', 'NYNYNYYYYY');
+        Observer.Expect('CstN', 'YYNYYYYYYY');
+        Observer.Expect('CCstN', 'NYNYNYYYYY');
+        Observer.Expect('CardTrue', 'NYNYNYYYYY');
+        Observer.Expect('LinesEn', 'YYNYYYYYYY');
+        Observer.Expect('ExtPart', 'YYNYYYYYYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('Cst.row', 'N ');
+        Observer.Expect('CCst.row', 'N ');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'N ');
+        Observer.Expect('LinesEn.row', 'N ');
+        Observer.Expect('ExtPart.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ctl_OpenView()
-    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table without the property (control), after OpenView.
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table without the property (control), after OpenView: Lines, CardP, Cst, CCst, CstN, CardTrue, LinesEn, ExtPart read YYNYYYYNYY; CCstN reads NYNYNYYNYY; Lines, CardP, Cst, CCst, CardTrue, LinesEn, ExtPart show a row "L1"; CstN, CCstN show no row.
     var
         TP: TestPage "LT PGR Ctl";
     begin
@@ -5579,12 +6555,30 @@ codeunit 81132 "LT PGR Row Tests"
         ReadCtl(TP);
         if not TryCloseCtl(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYNYY');
+        Observer.Expect('CardP', 'YYNYYYYNYY');
+        Observer.Expect('Cst', 'YYNYYYYNYY');
+        Observer.Expect('CCst', 'YYNYYYYNYY');
+        Observer.Expect('CstN', 'YYNYYYYNYY');
+        Observer.Expect('CCstN', 'NYNYNYYNYY');
+        Observer.Expect('CardTrue', 'YYNYYYYNYY');
+        Observer.Expect('LinesEn', 'YYNYYYYNYY');
+        Observer.Expect('ExtPart', 'YYNYYYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Expect('CardP.row', 'Y L1');
+        Observer.Expect('Cst.row', 'Y L1');
+        Observer.Expect('CCst.row', 'Y L1');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'Y L1');
+        Observer.Expect('LinesEn.row', 'Y L1');
+        Observer.Expect('ExtPart.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ctl_Empty_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table without the property (control), after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of empty parts on a Card without a source table without the property (control), after OpenView: Lines, Cst, CstN, LinesEn, ExtPart read YYNYYYYNYY; CardP, CCst, CCstN, CardTrue read NYNYNYYNYY; every part shows no row.
     var
         TP: TestPage "LT PGR Ctl";
     begin
@@ -5595,6 +6589,24 @@ codeunit 81132 "LT PGR Row Tests"
         ReadCtl(TP);
         if not TryCloseCtl(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYNYY');
+        Observer.Expect('CardP', 'NYNYNYYNYY');
+        Observer.Expect('Cst', 'YYNYYYYNYY');
+        Observer.Expect('CCst', 'NYNYNYYNYY');
+        Observer.Expect('CstN', 'YYNYYYYNYY');
+        Observer.Expect('CCstN', 'NYNYNYYNYY');
+        Observer.Expect('CardTrue', 'NYNYNYYNYY');
+        Observer.Expect('LinesEn', 'YYNYYYYNYY');
+        Observer.Expect('ExtPart', 'YYNYYYYNYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('Cst.row', 'N ');
+        Observer.Expect('CCst.row', 'N ');
+        Observer.Expect('CstN.row', 'N ');
+        Observer.Expect('CCstN.row', 'N ');
+        Observer.Expect('CardTrue.row', 'N ');
+        Observer.Expect('LinesEn.row', 'N ');
+        Observer.Expect('ExtPart.row', 'N ');
+        Observer.Verify();
     end;
 }
