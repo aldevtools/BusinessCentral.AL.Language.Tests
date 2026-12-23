@@ -4,6 +4,10 @@
 // BC versions: 27.5+ (observed by the corpus CI)
 // Area: CurrPage.Close() in a list action that leaves another row in Rec (al-runner 11249): the triggers that run, the row Rec and xRec
 // hold in the action after the call and in the close triggers, and what is stored. Controls: actions that keep the shown row.
+// Already pinned, not repeated here: corpus PnGRefresh.al "LT PnG Refresh"/QL_RecAssign_OtherChanged_CloseInAction and
+// QN_CloseQ_List_OtherChanged_CloseInAction, _OwnRowChanged and _NoChange pin the shown row back after `Rec := Other`, an unsaved
+// change and no change on an editable List with both read triggers opened with OpenEdit. These cells vary the read triggers, close
+// triggers, Editable, page type, temporary source, move and open route, and what else of Rec comes back (filters, key, marks).
 // Not measured (kept fixed in every cell): a Code[10] single-field key and three rows; no OnFindRecord or OnNextRecord, page
 // part, page extension, subscriber, tree, SetAscending or user filter; page types other than List and Worksheet; OpenNew.
 // The dimensions are not fully crossed: OpenEdit, RunModal, lookup, FromRowB and the single-action cells run on some pages only.
@@ -16,15 +20,14 @@ codeunit 65270 "TPG CAM Tests"
     local procedure Initialize()
     var
         Row: Record "TPG CAM Row";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Insert('A', 'a');
         Insert('B', 'b');
         Insert('C', 'c');
         Commit();
-        Log.Take();
-        Log.SetVeto(false);
+        Log.Reset();
     end;
 
     local procedure Insert(No: Code[10]; Name: Text[30])
@@ -39,19 +42,20 @@ codeunit 65270 "TPG CAM Tests"
     local procedure Stored() Result: Text
     var
         Row: Record "TPG CAM Row";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         if Row.FindSet() then
             repeat
-                Result += Log.Row(Row) + ' ';
+                Result += Row."No." + '.' + Row.Name + ' ';
             until Row.Next() = 0;
     end;
 
     [Test]
     procedure Page_CloseInAction_NoRead_Walk_ShownRowBack()
+    // CLAIM: on a read-only List without read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoRead";
     begin
         Initialize();
@@ -75,9 +79,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoReadCl_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with close triggers only, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoReadCl";
     begin
         Initialize();
@@ -101,9 +106,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -127,9 +133,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -153,9 +160,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agcr_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agcr";
     begin
         Initialize();
@@ -179,9 +187,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgcrCl_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord and close triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgcrCl";
     begin
         Initialize();
@@ -205,9 +214,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Both_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Both";
     begin
         Initialize();
@@ -231,9 +241,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_BothCl_Walk_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM BothCl";
     begin
         Initialize();
@@ -257,9 +268,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Edit_Walk_ShownRowBack()
+    // CLAIM: on an editable List, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Edit";
     begin
         Initialize();
@@ -283,9 +295,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_EditCl_Walk_ShownRowBack()
+    // CLAIM: on an editable List with close triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM EditCl";
     begin
         Initialize();
@@ -309,9 +322,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Sheet_Walk_ShownRowBack()
+    // CLAIM: on a Worksheet, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Sheet";
     begin
         Initialize();
@@ -335,9 +349,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_SheetCl_Walk_ShownRowBack()
+    // CLAIM: on a Worksheet with close triggers, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM SheetCl";
     begin
         Initialize();
@@ -361,9 +376,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrQ_Walk_ShownRowBack()
+    // CLAIM: on a List with OnQueryClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrQ";
     begin
         Initialize();
@@ -387,9 +403,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrX_Walk_ShownRowBack()
+    // CLAIM: on a List with OnClosePage, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrX";
     begin
         Initialize();
@@ -413,9 +430,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Temp_Walk_ShownRowBack()
+    // CLAIM: on a List over a temporary source, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Temp";
     begin
         Initialize();
@@ -439,9 +457,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_Walk_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -465,9 +484,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoRead_Get_ShownRowBack()
+    // CLAIM: on a read-only List without read triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoRead";
     begin
         Initialize();
@@ -491,9 +511,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoReadCl_Get_ShownRowBack()
+    // CLAIM: on a read-only List with close triggers only, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoReadCl";
     begin
         Initialize();
@@ -517,9 +538,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Get_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -543,9 +565,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Get_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -569,9 +592,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agcr_Get_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agcr";
     begin
         Initialize();
@@ -595,9 +619,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgcrCl_Get_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord and close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgcrCl";
     begin
         Initialize();
@@ -621,9 +646,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Both_Get_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Both";
     begin
         Initialize();
@@ -647,9 +673,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_BothCl_Get_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM BothCl";
     begin
         Initialize();
@@ -673,9 +700,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Edit_Get_ShownRowBack()
+    // CLAIM: on an editable List, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Edit";
     begin
         Initialize();
@@ -699,9 +727,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_EditCl_Get_ShownRowBack()
+    // CLAIM: on an editable List with close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM EditCl";
     begin
         Initialize();
@@ -725,9 +754,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Sheet_Get_ShownRowBack()
+    // CLAIM: on a Worksheet, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Sheet";
     begin
         Initialize();
@@ -751,9 +781,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_SheetCl_Get_ShownRowBack()
+    // CLAIM: on a Worksheet with close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM SheetCl";
     begin
         Initialize();
@@ -777,9 +808,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_SheetCl_Walk_OpenEdit_ShownRowBack()
+    // CLAIM: on a Worksheet with close triggers, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM SheetCl";
     begin
         Initialize();
@@ -803,9 +835,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Last_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls FindLast and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -829,9 +862,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Filter_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that filters Rec and finds another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -855,9 +889,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Unstored_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that puts a key with no row in Rec and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -881,9 +916,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Changed_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row and changes it unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -907,9 +943,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Modify_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that modifies another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -933,9 +970,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Delete_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that deletes the shown row and moves on and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -959,9 +997,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Update_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row and calls CurrPage.Update(false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -985,9 +1024,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1012,9 +1052,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamMessageHandler')]
     procedure Page_CloseInAction_Agr_Msg_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that walks Rec and shows a message and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1039,9 +1080,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamOtherHandler')]
     procedure Page_CloseInAction_Agr_OtherPage_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that walks Rec and runs another page and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1065,9 +1107,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Walk_FromRowB_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, standing on row B, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1092,9 +1135,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Last_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that calls FindLast and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1118,9 +1162,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Filter_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that filters Rec and finds another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1144,9 +1189,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Unstored_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that puts a key with no row in Rec and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1170,9 +1216,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Changed_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that gets another row and changes it unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1196,9 +1243,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Modify_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that modifies another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1222,9 +1270,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Delete_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that deletes the shown row and moves on and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1248,9 +1297,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Update_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that gets another row and calls CurrPage.Update(false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1274,9 +1324,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1301,9 +1352,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamMessageHandler')]
     procedure Page_CloseInAction_AgrCl_Msg_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that walks Rec and shows a message and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1328,9 +1380,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamOtherHandler')]
     procedure Page_CloseInAction_AgrCl_OtherPage_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that walks Rec and runs another page and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1354,9 +1407,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Walk_FromRowB_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, standing on row B, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1381,9 +1435,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_Veto_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that gets another row (OnQueryClosePage answers false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -1394,7 +1449,7 @@ codeunit 65270 "TPG CAM Tests"
         Observer.Observe('read-ok', Format(TryShownAgrCl(List, Observer)));
         Observer.ObserveError('read');
         Observer.Observe('read', Log.Take());
-        Log.SetVeto(false);
+        Log.SetAnswer('Close', true);
         Observer.Observe('close-ok', Format(TryCloseAgrCl(List)));
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
@@ -1416,9 +1471,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoReadCl_Veto_ShownRowBack()
+    // CLAIM: on a read-only List with close triggers only, opened with OpenView, an action that gets another row (OnQueryClosePage answers false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoReadCl";
     begin
         Initialize();
@@ -1429,7 +1485,7 @@ codeunit 65270 "TPG CAM Tests"
         Observer.Observe('read-ok', Format(TryShownNoReadCl(List, Observer)));
         Observer.ObserveError('read');
         Observer.Observe('read', Log.Take());
-        Log.SetVeto(false);
+        Log.SetAnswer('Close', true);
         Observer.Observe('close-ok', Format(TryCloseNoReadCl(List)));
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
@@ -1451,9 +1507,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgcrCl_Veto_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord and close triggers, opened with OpenView, an action that gets another row (OnQueryClosePage answers false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgcrCl";
     begin
         Initialize();
@@ -1464,7 +1521,7 @@ codeunit 65270 "TPG CAM Tests"
         Observer.Observe('read-ok', Format(TryShownAgcrCl(List, Observer)));
         Observer.ObserveError('read');
         Observer.Observe('read', Log.Take());
-        Log.SetVeto(false);
+        Log.SetAnswer('Close', true);
         Observer.Observe('close-ok', Format(TryCloseAgcrCl(List)));
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
@@ -1486,9 +1543,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_BothCl_Veto_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that gets another row (OnQueryClosePage answers false) and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM BothCl";
     begin
         Initialize();
@@ -1499,7 +1557,7 @@ codeunit 65270 "TPG CAM Tests"
         Observer.Observe('read-ok', Format(TryShownBothCl(List, Observer)));
         Observer.ObserveError('read');
         Observer.Observe('read', Log.Take());
-        Log.SetVeto(false);
+        Log.SetAnswer('Close', true);
         Observer.Observe('close-ok', Format(TryCloseBothCl(List)));
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
@@ -1521,9 +1579,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoReadCl_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with close triggers only, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoReadCl";
     begin
         Initialize();
@@ -1547,9 +1606,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgcrCl_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord and close triggers, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgcrCl";
     begin
         Initialize();
@@ -1573,9 +1633,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Edit_Walk_OpenEdit_ShownRowBack()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Edit";
     begin
         Initialize();
@@ -1599,9 +1660,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_EditCl_Walk_OpenEdit_ShownRowBack()
+    // CLAIM: on an editable List with close triggers, opened with OpenEdit, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM EditCl";
     begin
         Initialize();
@@ -1626,16 +1688,17 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamNoReadHandler')]
     procedure Page_CloseInAction_NoRead_Walk_RunModal_ShownRowBack()
+    // CLAIM: on a read-only List without read triggers, run with Page.RunModal, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
         Result: Action;
     begin
         Initialize();
         Result := Page.RunModal(Page::"TPG CAM NoRead", Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1648,16 +1711,17 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamAgrHandler')]
     procedure Page_CloseInAction_Agr_Walk_RunModal_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
         Result: Action;
     begin
         Initialize();
         Result := Page.RunModal(Page::"TPG CAM Agr", Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1670,16 +1734,17 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamAgrClHandler')]
     procedure Page_CloseInAction_AgrCl_Walk_RunModal_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, run with Page.RunModal, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
         Result: Action;
     begin
         Initialize();
         Result := Page.RunModal(Page::"TPG CAM AgrCl", Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1692,16 +1757,17 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamEditHandler')]
     procedure Page_CloseInAction_Edit_Walk_RunModal_ShownRowBack()
+    // CLAIM: on an editable List, run with Page.RunModal, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
         Result: Action;
     begin
         Initialize();
         Result := Page.RunModal(Page::"TPG CAM Edit", Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1714,16 +1780,17 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamSheetHandler')]
     procedure Page_CloseInAction_Sheet_Walk_RunModal_ShownRowBack()
+    // CLAIM: on a Worksheet, run with Page.RunModal, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         Row: Record "TPG CAM Row";
         Result: Action;
     begin
         Initialize();
         Result := Page.RunModal(Page::"TPG CAM Sheet", Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1736,9 +1803,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamAgrHandler')]
     procedure Page_CloseInAction_Agr_Walk_Lookup_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run as a lookup, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: Page "TPG CAM Agr";
         Row: Record "TPG CAM Row";
         Result: Action;
@@ -1748,7 +1816,7 @@ codeunit 65270 "TPG CAM Tests"
         Result := List.RunModal();
         List.GetRecord(Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1761,9 +1829,10 @@ codeunit 65270 "TPG CAM Tests"
     [Test]
     [HandlerFunctions('CamAgrClHandler')]
     procedure Page_CloseInAction_AgrCl_Walk_Lookup_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, run as a lookup, an action that walks Rec to the last row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: Page "TPG CAM AgrCl";
         Row: Record "TPG CAM Row";
         Result: Action;
@@ -1773,7 +1842,7 @@ codeunit 65270 "TPG CAM Tests"
         Result := List.RunModal();
         List.GetRecord(Row);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('row', Log.Row(Row));
+        Observer.Observe('row', Row."No." + '.' + Row.Name);
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Expect('result', 'LookupCancel');
@@ -1785,9 +1854,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoRead_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List without read triggers, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoRead";
     begin
         Initialize();
@@ -1811,9 +1881,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agcr_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetCurrRecord, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agcr";
     begin
         Initialize();
@@ -1837,9 +1908,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Both_SameChanged_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Both";
     begin
         Initialize();
@@ -1863,9 +1935,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Edit_SameChanged_ShownRowBack()
+    // CLAIM: on an editable List, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Edit";
     begin
         Initialize();
@@ -1889,9 +1962,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_EditCl_SameChanged_ShownRowBack()
+    // CLAIM: on an editable List with close triggers, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM EditCl";
     begin
         Initialize();
@@ -1915,9 +1989,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Sheet_SameChanged_ShownRowBack()
+    // CLAIM: on a Worksheet, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Sheet";
     begin
         Initialize();
@@ -1941,9 +2016,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_FilterOnly_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that only filters Rec and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1967,9 +2043,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Key_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that sets a descending sort key and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -1993,9 +2070,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Mark_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that marks another row and sets MarkedOnly and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -2019,9 +2097,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_Reset_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that resets Rec and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2045,9 +2124,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_Filter_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that filters Rec and finds another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2071,9 +2151,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_FilterOnly_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that only filters Rec and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2097,9 +2178,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_Key_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that sets a descending sort key and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2123,9 +2205,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_Group_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that filters in filter group 2 and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2149,9 +2232,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_Group_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that filters in filter group 2 and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -2175,9 +2259,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_CloseOnly_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -2201,9 +2286,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_CloseOnly_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -2227,9 +2313,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoRead_CloseOnly_ShownRowBack()
+    // CLAIM: on a read-only List without read triggers, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoRead";
     begin
         Initialize();
@@ -2253,9 +2340,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_NoReadCl_CloseOnly_ShownRowBack()
+    // CLAIM: on a read-only List with close triggers only, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM NoReadCl";
     begin
         Initialize();
@@ -2279,9 +2367,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Both_CloseOnly_ShownRowBack()
+    // CLAIM: on a read-only List with both read triggers, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Both";
     begin
         Initialize();
@@ -2305,9 +2394,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Edit_CloseOnly_ShownRowBack()
+    // CLAIM: on an editable List, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Edit";
     begin
         Initialize();
@@ -2331,9 +2421,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Filtered_CloseOnly_ShownRowBack()
+    // CLAIM: on a List with its own filter and sort key, opened with OpenView, an action that does nothing else and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Filtered";
     begin
         Initialize();
@@ -2357,9 +2448,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_ModifyShown_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that modifies the shown row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -2383,9 +2475,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_Agr_ModifyShownMoved_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that modifies the shown row and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM Agr";
     begin
         Initialize();
@@ -2409,9 +2502,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_ModifyShown_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that modifies the shown row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -2435,9 +2529,10 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     procedure Page_CloseInAction_AgrCl_ModifyShownMoved_ShownRowBack()
+    // CLAIM: on a read-only List with OnAfterGetRecord and close triggers, opened with OpenView, an action that modifies the shown row and gets another row and calls CurrPage.Close() ends with the shown row back in Rec
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "TPG CAM AgrCl";
     begin
         Initialize();
@@ -2582,7 +2677,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamNoReadHandler(var List: TestPage "TPG CAM NoRead")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
@@ -2592,7 +2687,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamAgrHandler(var List: TestPage "TPG CAM Agr")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
@@ -2602,7 +2697,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamAgrClHandler(var List: TestPage "TPG CAM AgrCl")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
@@ -2612,7 +2707,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamEditHandler(var List: TestPage "TPG CAM Edit")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
@@ -2622,7 +2717,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamSheetHandler(var List: TestPage "TPG CAM Sheet")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
@@ -2632,7 +2727,7 @@ codeunit 65270 "TPG CAM Tests"
     [MessageHandler]
     procedure CamMessageHandler(Message: Text[1024])
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('M(' + Message + ')');
     end;
@@ -2640,7 +2735,7 @@ codeunit 65270 "TPG CAM Tests"
     [ModalPageHandler]
     procedure CamOtherHandler(var Other: TestPage "TPG CAM Other")
     var
-        Log: Codeunit "TPG CAM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('O');
         Other.OK().Invoke();
