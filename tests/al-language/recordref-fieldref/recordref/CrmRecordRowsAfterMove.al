@@ -10,8 +10,10 @@
 // Readings: whether the cell raised, the error code and text; value is the Count of the receiver; for the writes, the count and names of
 //   A's rows (read through a second record opened under A) and of B's.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// PREDICTED, not measured yet: every cell here. A move into a fresh record, a Variant, a RecordRef, a parameter or a result keeps the
-//   source's registration; a receiver already opened under B keeps its own; Clear keeps A; writes go to A's rows.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here. A record belongs to the
+//   registration that is the default when it is first used. No move passes the source's registration on: a record, Variant, RecordRef,
+//   parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear, Reset, Init and an
+//   assignment from a record of B. Writes go to the record's own rows.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 59333 "REC CrmRows Move Tests"
@@ -21,7 +23,7 @@ codeunit 59333 "REC CrmRows Move Tests"
 
     [Test]
     procedure Move_VariantToRecord_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: Variant := Bound, a fresh record := the Variant. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: Variant := Bound, a fresh record := the Variant. Count of the receiver is 2.
     //   Connection A still registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -49,14 +51,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_VariantToRecord_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: Variant := Bound, a fresh record := the Variant. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: Variant := Bound, a fresh record := the Variant. Count of the receiver is 2.
     //   Connection A unregistered before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -85,14 +87,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_GetTable_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: RecordRef.GetTable of it. Count of the receiver is 1. Connection A still
+    // CLAIM: A record opened under A, B then the default: RecordRef.GetTable of it. Count of the receiver is 2. Connection A still
     //   registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -118,14 +120,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_GetTable_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: RecordRef.GetTable of it. Count of the receiver is 1. Connection A unregistered
+    // CLAIM: A record opened under A, B then the default: RecordRef.GetTable of it. Count of the receiver is 2. Connection A unregistered
     //   before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -152,14 +154,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_SetTableFresh_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a fresh record. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a fresh record. Count of the receiver is 2.
     //   Connection A still registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -187,14 +189,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_SetTableFresh_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a fresh record. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a fresh record. Count of the receiver is 2.
     //   Connection A unregistered before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -223,7 +225,7 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -303,7 +305,7 @@ codeunit 59333 "REC CrmRows Move Tests"
 
     [Test]
     procedure Move_ValueParameter_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: it is passed to a by-value record parameter. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: it is passed to a by-value record parameter. Count of the receiver is 2.
     //   Connection A still registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -327,14 +329,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_ValueParameter_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: it is passed to a by-value record parameter. Count of the receiver is 1.
+    // CLAIM: A record opened under A, B then the default: it is passed to a by-value record parameter. Count of the receiver is 2.
     //   Connection A unregistered before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -359,14 +361,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_ExitResult_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: a function returns it with exit. Count of the receiver is 1. Connection A still
+    // CLAIM: A record opened under A, B then the default: a function returns it with exit. Count of the receiver is 2. Connection A still
     //   registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -390,14 +392,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_ExitResult_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: a function returns it with exit. Count of the receiver is 1. Connection A
+    // CLAIM: A record opened under A, B then the default: a function returns it with exit. Count of the receiver is 2. Connection A
     //   unregistered before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -422,14 +424,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_AssignFresh_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: a fresh record := it. Count of the receiver is 1. Connection A still registered.
+    // CLAIM: A record opened under A, B then the default: a fresh record := it. Count of the receiver is 2. Connection A still registered.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -454,14 +456,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_AssignFresh_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: a fresh record := it. Count of the receiver is 1. Connection A unregistered
+    // CLAIM: A record opened under A, B then the default: a fresh record := it. Count of the receiver is 2. Connection A unregistered
     //   before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -488,7 +490,7 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -564,7 +566,7 @@ codeunit 59333 "REC CrmRows Move Tests"
 
     [Test]
     procedure Move_CopyFresh_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: Copy into a fresh record. Count of the receiver is 1. Connection A still
+    // CLAIM: A record opened under A, B then the default: Copy into a fresh record. Count of the receiver is 2. Connection A still
     //   registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -590,14 +592,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_CopyFresh_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: Copy into a fresh record. Count of the receiver is 1. Connection A unregistered
+    // CLAIM: A record opened under A, B then the default: Copy into a fresh record. Count of the receiver is 2. Connection A unregistered
     //   before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -624,7 +626,7 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -769,7 +771,7 @@ codeunit 59333 "REC CrmRows Move Tests"
 
     [Test]
     procedure Move_Duplicate_AReg_Runs()
-    // CLAIM: A record opened under A, B then the default: GetTable, then Duplicate of the RecordRef. Count of the receiver is 1. Connection
+    // CLAIM: A record opened under A, B then the default: GetTable, then Duplicate of the RecordRef. Count of the receiver is 2. Connection
     //   A still registered.
     var
         Observer: Codeunit "Probe Observer";
@@ -797,14 +799,14 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Move_Duplicate_AGone_Runs()
-    // CLAIM: A record opened under A, B then the default: GetTable, then Duplicate of the RecordRef. Count of the receiver is 1. Connection
+    // CLAIM: A record opened under A, B then the default: GetTable, then Duplicate of the RecordRef. Count of the receiver is 2. Connection
     //   A unregistered before the measured statement.
     var
         Observer: Codeunit "Probe Observer";
@@ -833,7 +835,7 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
         LeaveDisconnected();
         Observer.Verify();
     end;
