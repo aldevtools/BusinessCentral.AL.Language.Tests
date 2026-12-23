@@ -1,6 +1,6 @@
 // Scope: in-scope
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
-// Twin publishers for events/subscriber-namespace/SnAccess*.al: the Closed side.
+// Twin publishers for language/namespaces/general/SnAccess*.al: the Closed side.
 namespace LT.SNA.Closed;
 
 table 54105 "SNA Row"

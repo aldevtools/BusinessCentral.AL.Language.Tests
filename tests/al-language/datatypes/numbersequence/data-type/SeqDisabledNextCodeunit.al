@@ -26,7 +26,7 @@
 // Harness: TestPermissions = Disabled and no handler, so on BC 28 and later the Linux legs run these codeunits through the
 //   service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation. BC 27.5 has no TestRunnerHub: its legs
 //   run them through 130450 (TestIsolation = Codeunit), which takes no account of the property. The file is built for BC 28 and
-//   later only, because 27.5 cannot run its writers (runs 51250698606 and 51341699965, shard 5). Reading of those runs, not a measured cell: the discovery run of a test codeunit's OnRun
+//   later only, because 27.5 cannot run its writers (CI of pull request 2510, shard 5). Reading of those runs, not a measured cell: the discovery run of a test codeunit's OnRun
 //   (DiscoveryOnRun.al, this folder) keeps the sequence, so the second OnRun Insert of CTL, CTN, "SQDN Old Setup" and P4O raises in the run itself and
 //   the codeunit reports no result; codeunit isolation rolls the key and the sequence of cell X back, so "SQDN X Guarded" raises. A harness
 //   difference, not a platform difference.

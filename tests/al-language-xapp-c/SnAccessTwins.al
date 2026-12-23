@@ -1,6 +1,6 @@
 // Scope: in-scope
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
-// Twin publishers for events/subscriber-namespace/SnAccess*.al: the Public side.
+// Twin publishers for language/namespaces/general/SnAccess*.al: the Public side.
 namespace LT.SNA.Public;
 
 table 79979 "SNA Row"
