@@ -302,6 +302,31 @@ page 65260 "TPG CAM NoRead"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -569,6 +594,31 @@ page 65261 "TPG CAM NoReadCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -851,6 +901,31 @@ page 65262 "TPG CAM Agr"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -1123,6 +1198,31 @@ page 65263 "TPG CAM AgrCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -1410,6 +1510,31 @@ page 65264 "TPG CAM Agcr"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -1682,6 +1807,31 @@ page 65265 "TPG CAM AgcrCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -1969,6 +2119,31 @@ page 65266 "TPG CAM Both"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -2246,6 +2421,31 @@ page 65267 "TPG CAM BothCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -2537,6 +2737,31 @@ page 65268 "TPG CAM Edit"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -2808,6 +3033,31 @@ page 65269 "TPG CAM EditCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -3094,6 +3344,31 @@ page 65270 "TPG CAM Sheet"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -3365,6 +3640,31 @@ page 65271 "TPG CAM SheetCl"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -3652,6 +3952,31 @@ page 65272 "TPG CAM AgrQ"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -3932,6 +4257,31 @@ page 65273 "TPG CAM AgrX"
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
                 end;
             }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
             action(GroupClose)
             {
                 ApplicationArea = All;
@@ -4210,6 +4560,31 @@ page 65274 "TPG CAM Temp"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
@@ -4496,6 +4871,31 @@ page 65275 "TPG CAM Filtered"
                     Rec.MarkedOnly(false);
                     Rec.Get('C');
                     Log.Add('MC(' + Format(Rec.Mark()) + ')');
+                end;
+            }
+            action(ModifyShownClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyShownMovedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'mod';
+                    Rec.Modify();
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
                 end;
             }
             action(GroupClose)
