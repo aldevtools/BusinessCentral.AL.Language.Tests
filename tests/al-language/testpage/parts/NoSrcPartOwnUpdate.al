@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
-//   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file)
+//   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file); issue 10372: pages 62497..62499,
+//   62502, 62503, 62505, 62506 and codeunit 62504
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -59,6 +60,27 @@
 //               not; Trap + Page.Run); PartLagsRow = after a GoToRecord or Next the part keeps the previous row's text until
 //               the host action (OnAfterGetRecord, and the Quiet control); PartEmpty = the part shows no text (OnOpenPage
 //               runs before the host has a row; OpenNew). The log Expect lines give the trigger order of each step.
+// Cells for al-runner issue 10372, measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
+//               In the Find, Navigate, Dialog and Body cells each observation is one step: its value or error, then the trigger
+//               log of that step in brackets; step "action" invokes ShowMsg (Update(false)), "saved" ShowMsgSaved
+//               (Update(true)).
+//               FindHost(AGCR): a List host with OnFindRecord/OnNextRecord. Both actions succeed, the part shows the text, and
+//               the host's find triggers run again after the action; with the part also called from OnAfterGetCurrRecord,
+//               Next runs that call and the part shows the next row.
+//               NavigateHost(AGCR): a NavigatePage host. Both actions succeed and the part shows the text; Next keeps the text
+//               without the OnAfterGetCurrRecord call and shows the next row with it.
+//               DialogHost: a TestPage finds neither action on a StandardDialog host (TestActionNotFound).
+//               BodyHost: a part procedure calls a codeunit and Update(false), and the part's OnAfterGetCurrRecord appends to
+//               the shown global; that trigger runs at the open and after the action, not on Next.
+//               Card and Document routes: OpenEdit, a trapped Page.Run, a trapped Page variable Run and RunModal all show the
+//               text on the host's row. Card also: on OpenNew, after a text is typed in the
+//               host's field, the action shows it in the part; lookup mode shows the text; a second
+//               RunModal of the same Page variable opens with the part still showing the first run's text.
+// Not measured by these: a part holding a nested part (a CardPart or ListPart cannot hold one, AL0215); a
+//               call from a RoleCenter (it cannot have triggers, AL0378); a part of PageType = Card beyond cell 32; whether
+//               the host's find triggers run again after an action that calls no part Update; the other routes on hosts other
+//               than Card and Document, and OpenNew, lookup mode and a second modal run on the Document; Update(true) on the
+//               route cells and the codeunit-calling part.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -2593,5 +2615,1245 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('close|code', '');
         Observer.Expect('log close', '');
         Observer.Verify();
+    end;
+
+    // A List host with OnFindRecord and OnNextRecord.
+    [Test]
+    procedure FindHost_ActionPartUpdate_PartShowsTextHostFindsAgain()
+    // CLAIM: after each action the part shows the text and the host runs OnFindRecord and OnNextRecord again; Next keeps the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Find List";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuFind(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFind(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuFind(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFind(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgSavedNsuFind(Host);
+        Note10372(Observer, 'saved', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFind(Host, PartText);
+        Note10372(Observer, 'read2', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuFind(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuFind(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFind(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuFind(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' [HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', 'Hello from R1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // The same with the part called from OnAfterGetCurrRecord too.
+    [Test]
+    procedure FindHostAGCR_ActionPartUpdate_NextShowsNextRow()
+    // CLAIM: after each action the part shows the text; Next runs the host call from OnAfterGetCurrRecord and the part shows the next row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Find AGCR List";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuFindAg(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFindAg(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuFindAg(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFindAg(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgSavedNsuFindAg(Host);
+        Note10372(Observer, 'saved', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFindAg(Host, PartText);
+        Note10372(Observer, 'read2', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuFindAg(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuFindAg(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuFindAg(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuFindAg(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' [HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read0', 'Hello from R1 []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read3', 'Hello from R2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // A NavigatePage host.
+    [Test]
+    procedure NavigateHost_ActionPartUpdate_NextKeepsText()
+    // CLAIM: on a NavigatePage host both actions succeed, the part shows the text and Next keeps it.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Navigate Host";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuNav(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNav(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuNav(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNav(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgSavedNsuNav(Host);
+        Note10372(Observer, 'saved', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNav(Host, PartText);
+        Note10372(Observer, 'read2', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuNav(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuNav(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNav(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuNav(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', 'Hello from R1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // A NavigatePage host whose OnAfterGetCurrRecord calls the part.
+    [Test]
+    procedure NavigateHostAGCR_ActionPartUpdate_NextShowsNextRow()
+    // CLAIM: on a NavigatePage host with the call from OnAfterGetCurrRecord, Next shows the next row in the part.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Navigate AGCR Host";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuNavAg(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNavAg(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuNavAg(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNavAg(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgSavedNsuNavAg(Host);
+        Note10372(Observer, 'saved', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNavAg(Host, PartText);
+        Note10372(Observer, 'read2', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuNavAg(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuNavAg(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuNavAg(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuNavAg(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' [HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read0', 'Hello from R1 []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read3', 'Hello from R2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // A StandardDialog host.
+    [Test]
+    procedure DialogHost_ActionPartUpdate_ActionsNotFound()
+    // CLAIM: a TestPage finds neither action on a StandardDialog host.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Dialog Host";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuDlg(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuDlg(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuDlg(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuDlg(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgSavedNsuDlg(Host);
+        Note10372(Observer, 'saved', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuDlg(Host, PartText);
+        Note10372(Observer, 'read2', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuDlg(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuDlg(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuDlg(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuDlg(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', 'ERR TestActionNotFound The action with ID = n is not found on the page. []');
+        Observer.Expect('read1', ' []');
+        Observer.Expect('saved', 'ERR TestActionNotFound The action with ID = n is not found on the page. []');
+        Observer.Expect('read2', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', ' []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // A part procedure that calls a codeunit, and a part OnAfterGetCurrRecord that changes the shown global.
+    [Test]
+    procedure BodyHost_ActionPartUpdate_PartTriggerNotRunOnNext()
+    // CLAIM: the part's OnAfterGetCurrRecord runs at the open and after the action, not on Next.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Body Host";
+        PartText: Text;
+        Ok: Boolean;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenViewNsuBody(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuBody(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuBody(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuBody(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuBody(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Found := false;
+        ClearLastError();
+        Ok := TryNextNsuBody(Host, Found);
+        Note10372(Observer, 'next', Ok, Format(Found));
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuBody(Host, PartText);
+        Note10372(Observer, 'read3', Ok, PartText);
+        ClearLastError();
+        Ok := TryCloseNsuBody(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' [PartAGCR;]');
+        Observer.Expect('read0', '! []');
+        Observer.Expect('action', ' [Action;Helper;PartSet;PartUpdated;ActionEnd;PartAGCR;]');
+        Observer.Expect('read1', '<Hello from R1>! []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', '<Hello from R1>! []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route OpenEdit on TP NSU Plain Card.
+    [Test]
+    procedure Card_OpenEdit_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card opened with OpenEdit the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Plain Card";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenEditNsuRc(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRc(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRc(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route OpenNew on TP NSU Plain Card.
+    [Test]
+    procedure Card_OpenNew_ActionPartUpdate_PartShowsTypedText()
+    // CLAIM: on a Card opened with OpenNew the action shows the host's typed text in the part.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Plain Card";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenNewNsuRc(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        Host.HostMessage.SetValue('Typed');
+        Host.ShowMsg.Invoke();
+        Note10372(Observer, 'action', true, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRc(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        Host.Close();
+        Note10372(Observer, 'close', true, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Typed []');
+        Observer.Expect('row', '0 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route PageRunTrap on TP NSU Plain Card.
+    [Test]
+    procedure Card_PageRunTrap_ActionPartUpdate_PartShowsRecordText()
+    // CLAIM: on a trapped Page.Run of a Card the part shows the record's text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Plain Card";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+        Row: Record "ALT Universal";
+    begin
+        Initialize();
+        SeedRows();
+        Row.Get(2);
+        Host.Trap();
+        ClearLastError();
+        Ok := TryRunNsuRc(Row);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRc(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRc(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route RunVarTrap on TP NSU Plain Card.
+    [Test]
+    procedure Card_RunVarTrap_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a trapped Page variable Run of a Card the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Plain Card";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Host.Trap();
+        ClearLastError();
+        Ok := TryRunVarNsuRc();
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRc(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRc(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRc(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route OpenEdit on TP NSU Doc Host.
+    [Test]
+    procedure Doc_OpenEdit_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Document opened with OpenEdit the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Doc Host";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        ClearLastError();
+        Ok := TryOpenEditNsuRd(Host);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRd(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRd(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRd(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route PageRunTrap on TP NSU Doc Host.
+    [Test]
+    procedure Doc_PageRunTrap_ActionPartUpdate_PartShowsRecordText()
+    // CLAIM: on a trapped Page.Run of a Document the part shows the record's text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Doc Host";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+        Row: Record "ALT Universal";
+    begin
+        Initialize();
+        SeedRows();
+        Row.Get(2);
+        Host.Trap();
+        ClearLastError();
+        Ok := TryRunNsuRd(Row);
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRd(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRd(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRd(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route RunVarTrap on TP NSU Doc Host.
+    [Test]
+    procedure Doc_RunVarTrap_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a trapped Page variable Run of a Document the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Doc Host";
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Host.Trap();
+        ClearLastError();
+        Ok := TryRunVarNsuRd();
+        Note10372(Observer, 'open', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read0', Ok, PartText);
+        ClearLastError();
+        Ok := TryShowMsgNsuRd(Host);
+        Note10372(Observer, 'action', Ok, '');
+        PartText := '';
+        ClearLastError();
+        Ok := TryReadNsuRd(Host, PartText);
+        Note10372(Observer, 'read1', Ok, PartText);
+        RowText := '';
+        ClearLastError();
+        Ok := TryRowNsuRd(Host, RowText);
+        Note10372(Observer, 'row', Ok, RowText);
+        ClearLastError();
+        Ok := TryCloseNsuRd(Host);
+        Note10372(Observer, 'close', Ok, '');
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
+    end;
+
+    // Route RunModal on the Card.
+    [Test]
+    [HandlerFunctions('NsuCardModalHandler')]
+    procedure Card_RunModal_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card run with RunModal the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SeedRows();
+        Observer.Observe('run0 ok', Format(TryRun0NsuCardModalHandler()));
+        Observer.ObserveError('run0');
+        Observer.Observe('modal', ModalLog);
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
+    end;
+
+    // Route RunModal on the Document.
+    [Test]
+    [HandlerFunctions('NsuDocModalHandler')]
+    procedure Doc_RunModal_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Document run with RunModal the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SeedRows();
+        Observer.Observe('run0 ok', Format(TryRun0NsuDocModalHandler()));
+        Observer.ObserveError('run0');
+        Observer.Observe('modal', ModalLog);
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
+    end;
+
+    // A Card run modally in lookup mode.
+    [Test]
+    [HandlerFunctions('NsuCardLookupHandler')]
+    procedure Card_LookupMode_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card run modally in lookup mode the part shows the text.
+    var
+        Observer: Codeunit "Probe Observer";
+        PageVar: Page "TP NSU Plain Card";
+    begin
+        Initialize();
+        SeedRows();
+        PageVar.LookupMode(true);
+        Observer.Observe('run1 ok', Format(TryRun1NsuCardLookupHandler(PageVar)));
+        Observer.ObserveError('run1');
+        Observer.Observe('modal', ModalLog);
+        Observer.Expect('run1 ok', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
+    end;
+
+    // A modal host run, closed and run again from the same variable.
+    [Test]
+    [HandlerFunctions('NsuCardReopenHandler')]
+    procedure Card_ModalReopen_ActionPartUpdate_PartKeepsText()
+    // CLAIM: a second RunModal of the same Page variable opens with the part still showing the first run's text.
+    var
+        Observer: Codeunit "Probe Observer";
+        PageVar: Page "TP NSU Plain Card";
+    begin
+        Initialize();
+        SeedRows();
+        Observer.Observe('run0 ok', Format(TryRun0NsuCardReopenHandler(PageVar)));
+        Observer.ObserveError('run0');
+        Observer.Observe('run1 ok', Format(TryRun1NsuCardReopenHandler(PageVar)));
+        Observer.ObserveError('run1');
+        Observer.Observe('modal', ModalLog);
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('run1 ok', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;open=Yes:Hello from R1::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
+    end;
+
+    // One observation per step: the value, or the error, then the trigger log of the step.
+    local procedure Note10372(var Observer: Codeunit "Probe Observer"; Tag: Text; Ok: Boolean; Value: Text)
+    begin
+        if not Ok then
+            Value := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        Observer.Observe(Tag, Value + ' [' + Log.Take() + ']');
+        ClearLastError();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuFind(var Host: TestPage "TP NSU Find List")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuFind(var Host: TestPage "TP NSU Find List"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuFind(var Host: TestPage "TP NSU Find List")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgSavedNsuFind(var Host: TestPage "TP NSU Find List")
+    begin
+        Host.ShowMsgSaved.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuFind(var Host: TestPage "TP NSU Find List"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuFind(var Host: TestPage "TP NSU Find List"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuFind(var Host: TestPage "TP NSU Find List")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuFindAg(var Host: TestPage "TP NSU Find AGCR List")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuFindAg(var Host: TestPage "TP NSU Find AGCR List"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuFindAg(var Host: TestPage "TP NSU Find AGCR List")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgSavedNsuFindAg(var Host: TestPage "TP NSU Find AGCR List")
+    begin
+        Host.ShowMsgSaved.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuFindAg(var Host: TestPage "TP NSU Find AGCR List"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuFindAg(var Host: TestPage "TP NSU Find AGCR List"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuFindAg(var Host: TestPage "TP NSU Find AGCR List")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuNav(var Host: TestPage "TP NSU Navigate Host")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuNav(var Host: TestPage "TP NSU Navigate Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuNav(var Host: TestPage "TP NSU Navigate Host")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgSavedNsuNav(var Host: TestPage "TP NSU Navigate Host")
+    begin
+        Host.ShowMsgSaved.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuNav(var Host: TestPage "TP NSU Navigate Host"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuNav(var Host: TestPage "TP NSU Navigate Host"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuNav(var Host: TestPage "TP NSU Navigate Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgSavedNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host")
+    begin
+        Host.ShowMsgSaved.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuNavAg(var Host: TestPage "TP NSU Navigate AGCR Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuDlg(var Host: TestPage "TP NSU Dialog Host")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuDlg(var Host: TestPage "TP NSU Dialog Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuDlg(var Host: TestPage "TP NSU Dialog Host")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgSavedNsuDlg(var Host: TestPage "TP NSU Dialog Host")
+    begin
+        Host.ShowMsgSaved.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuDlg(var Host: TestPage "TP NSU Dialog Host"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuDlg(var Host: TestPage "TP NSU Dialog Host"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuDlg(var Host: TestPage "TP NSU Dialog Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNsuBody(var Host: TestPage "TP NSU Body Host")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuBody(var Host: TestPage "TP NSU Body Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuBody(var Host: TestPage "TP NSU Body Host")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuBody(var Host: TestPage "TP NSU Body Host"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNsuBody(var Host: TestPage "TP NSU Body Host"; var Found: Boolean)
+    begin
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuBody(var Host: TestPage "TP NSU Body Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuRc(var Host: TestPage "TP NSU Plain Card"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuRc(var Host: TestPage "TP NSU Plain Card")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuRc(var Host: TestPage "TP NSU Plain Card"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuRc(var Host: TestPage "TP NSU Plain Card")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNsuRc(var Host: TestPage "TP NSU Plain Card")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenNewNsuRc(var Host: TestPage "TP NSU Plain Card")
+    begin
+        Host.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNsuRc(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Plain Card", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryRunVarNsuRc()
+    var
+        PageVar: Page "TP NSU Plain Card";
+    begin
+        PageVar.Run();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNsuRd(var Host: TestPage "TP NSU Doc Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShowMsgNsuRd(var Host: TestPage "TP NSU Doc Host")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNsuRd(var Host: TestPage "TP NSU Doc Host"; var RowText: Text)
+    begin
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNsuRd(var Host: TestPage "TP NSU Doc Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNsuRd(var Host: TestPage "TP NSU Doc Host")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNsuRd(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Doc Host", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryRunVarNsuRd()
+    var
+        PageVar: Page "TP NSU Doc Host";
+    begin
+        PageVar.Run();
+    end;
+
+    [ModalPageHandler]
+    procedure NsuCardModalHandler(var Host: TestPage "TP NSU Plain Card")
+    var
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'open=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        ModalLog += 'action=' + Format(Ok) + ':' + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'read=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        RowText := '';
+        Ok := TryRowNsuRc(Host, RowText);
+        ModalLog += 'row=' + Format(Ok) + ':' + RowText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+    end;
+
+    [TryFunction]
+    local procedure TryRun0NsuCardModalHandler()
+    begin
+        Page.RunModal(Page::"TP NSU Plain Card");
+    end;
+
+    [ModalPageHandler]
+    procedure NsuDocModalHandler(var Host: TestPage "TP NSU Doc Host")
+    var
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRd(Host, PartText);
+        ModalLog += 'open=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        Ok := TryShowMsgNsuRd(Host);
+        ModalLog += 'action=' + Format(Ok) + ':' + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRd(Host, PartText);
+        ModalLog += 'read=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        RowText := '';
+        Ok := TryRowNsuRd(Host, RowText);
+        ModalLog += 'row=' + Format(Ok) + ':' + RowText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+    end;
+
+    [TryFunction]
+    local procedure TryRun0NsuDocModalHandler()
+    begin
+        Page.RunModal(Page::"TP NSU Doc Host");
+    end;
+
+    [ModalPageHandler]
+    procedure NsuCardLookupHandler(var Host: TestPage "TP NSU Plain Card")
+    var
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'open=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        ModalLog += 'action=' + Format(Ok) + ':' + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'read=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        RowText := '';
+        Ok := TryRowNsuRc(Host, RowText);
+        ModalLog += 'row=' + Format(Ok) + ':' + RowText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+    end;
+
+    [TryFunction]
+    local procedure TryRun1NsuCardLookupHandler(var PageVar: Page "TP NSU Plain Card")
+    begin
+        PageVar.RunModal();
+    end;
+
+    [ModalPageHandler]
+    procedure NsuCardReopenHandler(var Host: TestPage "TP NSU Plain Card")
+    var
+        PartText: Text;
+        RowText: Text;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'open=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        Ok := TryShowMsgNsuRc(Host);
+        ModalLog += 'action=' + Format(Ok) + ':' + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        PartText := '';
+        Ok := TryReadNsuRc(Host, PartText);
+        ModalLog += 'read=' + Format(Ok) + ':' + PartText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+        ClearLastError();
+        RowText := '';
+        Ok := TryRowNsuRc(Host, RowText);
+        ModalLog += 'row=' + Format(Ok) + ':' + RowText + ':' + GetLastErrorCode() + ':' + GetLastErrorText() + ';';
+    end;
+
+    [TryFunction]
+    local procedure TryRun0NsuCardReopenHandler(var PageVar: Page "TP NSU Plain Card")
+    begin
+        PageVar.RunModal();
+    end;
+
+    [TryFunction]
+    local procedure TryRun1NsuCardReopenHandler(var PageVar: Page "TP NSU Plain Card")
+    begin
+        PageVar.RunModal();
     end;
 }
