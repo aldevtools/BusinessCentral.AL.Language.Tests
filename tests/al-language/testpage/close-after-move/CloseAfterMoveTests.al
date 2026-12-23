@@ -2001,6 +2001,63 @@ codeunit 65270 "TPG CAM Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure CAM_Filtered_Key()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Filtered";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.KeyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseFiltered(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Filtered_Group()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Filtered";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GroupClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseFiltered(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Agr_Group()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Agr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GroupClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
     [TryFunction]
     local procedure TryCloseNoRead(var List: TestPage "TPG CAM NoRead")
     begin
