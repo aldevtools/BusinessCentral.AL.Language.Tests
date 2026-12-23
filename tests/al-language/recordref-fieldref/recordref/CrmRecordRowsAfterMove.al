@@ -2,7 +2,7 @@
 //   Runner issue 10886)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/database/database-registertableconnection-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); helper codeunit 59334; test codeunit 59333
+// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); helper codeunits 59334 and 59336; test codeunit 59333
 // Setup of the tests before Record_FindLast_NoConnection_Runs: connection A ('LTCMO', '@@test@@') registered and default, Bound opened
 //   under it and one row 'a' inserted; then connection B ('LTCMOB', the same string) registered and default, with rows 'b1' and 'b2'
 //   inserted through another record. So a Count of 1 is A's rows and 2 is B's. Each cell runs with A still registered (_AReg) and with A
@@ -11,12 +11,17 @@
 //   A's rows (read through a second record opened under A) and of B's. 'after' is read from the receiver after a run, or - when the
 //   statement raised.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// MEASURED by run 51382420248 of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here. A record belongs to the
-//   registration that is the default when it is first used. No move passes the source's registration on: a record, Variant, RecordRef,
-//   parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear, Reset, Init and an
-//   assignment from a record of B. Writes go to the record's own rows. An open record reads and writes its registration's rows also with no
-//   connection registered at all, and while B is the default, where a key of B is not found. An error, a platform error (a failed Get, a
-//   second Insert of the row, a failed TestField), a failing Codeunit.Run and a failing TryFunction keep the written rows.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the tests named below. A
+//   record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a record,
+//   Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A after an
+//   assignment, as a record does after Clear, Reset, Init and an assignment from a record of B. Writes go to the record's own rows. With no
+//   connection registered at all, an open record still runs IsEmpty, Count, Find('-'), FindFirst, FindLast, FindSet and Next, Get, Insert,
+//   Delete and DeleteAll; Validate, Modify and Rename raise (C7, C17, G10 and G11 of CrmRecordMoveOrder.al). While B is the default, a key
+//   of B is not found. An error, a platform error (a failed Get, a second Insert of the row, a failed TestField), a failing Codeunit.Run
+//   and a failing TryFunction keep the written rows.
+// PREDICTED, not measured yet: the _ToBoundA tests (a receiver opened under A keeps A when a record of B moves into it), the Record_Return_
+//   tests (a named record result opened in the function), the Record_Run_ tests (Codeunit.Run with a record) and the
+//   RecordRef_SetTable_ToVariantOfRefA tests.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a codeunit that inserts a CRM row and fails, for Codeunit.Run.
@@ -29,6 +34,19 @@ codeunit 59334 "REC CrmRows Insert Fail"
         Row.Name := 'h';
         Row.Insert();
         Error('x');
+    end;
+}
+
+// local object: a codeunit with the CRM table as TableNo, for Codeunit.Run with a record.
+codeunit 59336 "REC CrmRows Count Run"
+{
+    TableNo = "ALT CRM Entity";
+
+    trigger OnRun()
+    begin
+        if Rec.Amount = 1 then
+            Error(Format(Rec.Count()));
+        Rec.Name := Format(Rec.Count());
     end;
 }
 
@@ -321,7 +339,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_SetTable_ToBoundB_AReg_Runs()
     // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a record opened under B. Count of the receiver is 2.
-    //   Connection A still registered. The receiver's Name is then read.
+    //   Connection A still registered. The receiver's Name is then read. B is still the default, so this shows only that A is not passed
+    //   on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -369,7 +388,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_SetTable_ToBoundB_AGone_Runs()
     // CLAIM: A record opened under A, B then the default: GetTable, then SetTable into a record opened under B. Count of the receiver is 2.
-    //   Connection A unregistered before the measured statement. The receiver's Name is then read.
+    //   Connection A unregistered before the measured statement. The receiver's Name is then read. B is still the default, so this shows
+    //   only that A is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -685,7 +705,7 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_Assign_ToBoundB_AReg_Runs()
     // CLAIM: A record opened under A, B then the default: a record opened under B := it. Count of the receiver is 2. Connection A still
-    //   registered. The receiver's Name is then read.
+    //   registered. The receiver's Name is then read. B is still the default, so this shows only that A is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -731,7 +751,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_Assign_ToBoundB_AGone_Runs()
     // CLAIM: A record opened under A, B then the default: a record opened under B := it. Count of the receiver is 2. Connection A
-    //   unregistered before the measured statement. The receiver's Name is then read.
+    //   unregistered before the measured statement. The receiver's Name is then read. B is still the default, so this shows only that A is
+    //   not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -869,7 +890,7 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_Copy_ToBoundB_AReg_Runs()
     // CLAIM: A record opened under A, B then the default: Copy into a record opened under B. Count of the receiver is 2. Connection A still
-    //   registered. The receiver's Name is then read.
+    //   registered. The receiver's Name is then read. B is still the default, so this shows only that A is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -915,7 +936,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_Copy_ToBoundB_AGone_Runs()
     // CLAIM: A record opened under A, B then the default: Copy into a record opened under B. Count of the receiver is 2. Connection A
-    //   unregistered before the measured statement. The receiver's Name is then read.
+    //   unregistered before the measured statement. The receiver's Name is then read. B is still the default, so this shows only that A is
+    //   not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -962,7 +984,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_TransferFields_ToBoundB_AReg_Runs()
     // CLAIM: A record opened under A, B then the default: TransferFields into a record opened under B. Count of the receiver is 2.
-    //   Connection A still registered. The receiver's Name is then read.
+    //   Connection A still registered. The receiver's Name is then read. B is still the default, so this shows only that A is not passed
+    //   on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1008,7 +1031,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure Record_TransferFields_ToBoundB_AGone_Runs()
     // CLAIM: A record opened under A, B then the default: TransferFields into a record opened under B. Count of the receiver is 2.
-    //   Connection A unregistered before the measured statement. The receiver's Name is then read.
+    //   Connection A unregistered before the measured statement. The receiver's Name is then read. B is still the default, so this shows
+    //   only that A is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1150,7 +1174,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_Copy_ToBoundB_AReg_Runs()
     // CLAIM: A record opened under A, B then the default: RecordRef.Copy into a RecordRef that holds a record opened under B. Count of the
-    //   receiver is 2. Connection A still registered. The receiver's Name is then read.
+    //   receiver is 2. Connection A still registered. The receiver's Name is then read. B is still the default, so this shows only that A
+    //   is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1198,7 +1223,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_Copy_ToBoundB_AGone_Runs()
     // CLAIM: A record opened under A, B then the default: RecordRef.Copy into a RecordRef that holds a record opened under B. Count of the
-    //   receiver is 2. Connection A unregistered before the measured statement. The receiver's Name is then read.
+    //   receiver is 2. Connection A unregistered before the measured statement. The receiver's Name is then read. B is still the default,
+    //   so this shows only that A is not passed on.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -2687,6 +2713,888 @@ codeunit 59333 "REC CrmRows Move Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure RecordRef_SetTable_ToBoundA_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: RecordRef.SetTable into it from a record opened under B. The receiver keeps A:
+    //   its Count is 1. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        asserterror begin
+            Ref.GetTable(BoundB);
+            Ref.SetTable(Bound);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Copy_ToBoundA_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: Copy into it from a record opened under B. The receiver keeps A: its Count is 1.
+    //   Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        asserterror begin
+            Bound.Copy(BoundB);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_ToBoundA_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: TransferFields into it from a record opened under B. The receiver keeps A: its
+    //   Count is 1. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        asserterror begin
+            Bound.TransferFields(BoundB);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_Copy_ToBoundA_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: RecordRef.Copy from a record opened under B into a RecordRef that took it by
+    //   GetTable while A was the default. The receiver keeps A: its Count is 1. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Ref.GetTable(Bound);
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        asserterror begin
+            Ref.Copy(BoundB);
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Format(Ref.Field(2).Value);
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_ToBoundA_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: RecordRef.SetTable into it from a record opened under B. The receiver keeps A:
+    //   its Count is 1. Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Ref.GetTable(BoundB);
+            Ref.SetTable(Bound);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Copy_ToBoundA_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: Copy into it from a record opened under B. The receiver keeps A: its Count is 1.
+    //   Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Bound.Copy(BoundB);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_ToBoundA_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: TransferFields into it from a record opened under B. The receiver keeps A: its
+    //   Count is 1. Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Bound.TransferFields(BoundB);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Bound.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_Copy_ToBoundA_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: RecordRef.Copy from a record opened under B into a RecordRef that took it by
+    //   GetTable while A was the default. The receiver keeps A: its Count is 1. Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Ref.GetTable(Bound);
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Ref.Copy(BoundB);
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Format(Ref.Field(2).Value);
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_CountOfNamedAtEnd_AReg_Runs()
+    // CLAIM: A function opens its named record result under A, registers B as the default and ends at the end of its body: Count of the
+    //   call is 1. A stays registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Held := Format(OpenedAtEnd(false, false).Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_NamedToFreshAtEnd_AReg_Runs()
+    // CLAIM: The same function ending at the end of its body, its result assigned to a fresh record: Count of that record is 2. A stays
+    //   registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Fresh := OpenedAtEnd(false, false);
+            Held := Format(Fresh.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Fresh.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        Observer.Expect('after', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_CountOfNamedBareExit_AReg_Runs()
+    // CLAIM: A function opens its named record result under A, registers B as the default and ends with a bare exit: Count of the call is
+    //   1. A stays registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Held := Format(OpenedBareExit(false, false).Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_NamedToFreshBareExit_AReg_Runs()
+    // CLAIM: The same function ending with a bare exit, its result assigned to a fresh record: Count of that record is 2. A stays
+    //   registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Fresh := OpenedBareExit(false, false);
+            Held := Format(Fresh.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Fresh.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        Observer.Expect('after', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_CountOfNamedAtEnd_AGone_Runs()
+    // CLAIM: A function opens its named record result under A, registers B as the default and ends at the end of its body: Count of the
+    //   call is 1. A is unregistered before it ends.
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Held := Format(OpenedAtEnd(true, false).Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_NamedToFreshAtEnd_AGone_Runs()
+    // CLAIM: The same function ending at the end of its body, its result assigned to a fresh record: Count of that record is 2. A is
+    //   unregistered before it ends.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Fresh := OpenedAtEnd(true, false);
+            Held := Format(Fresh.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Fresh.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        Observer.Expect('after', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_CountOfNamedBareExit_AGone_Runs()
+    // CLAIM: A function opens its named record result under A, registers B as the default and ends with a bare exit: Count of the call is
+    //   1. A is unregistered before it ends.
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Held := Format(OpenedBareExit(true, false).Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_NamedToFreshBareExit_AGone_Runs()
+    // CLAIM: The same function ending with a bare exit, its result assigned to a fresh record: Count of that record is 2. A is unregistered
+    //   before it ends.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+        Back: Text;
+        After: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Fresh := OpenedBareExit(true, false);
+            Held := Format(Fresh.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Fresh.Name;
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        Observer.Expect('after', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Return_CountOfNamedAtEnd_NoConnection_Runs()
+    // CLAIM: The same function, with every connection gone before it ends: Count of the call runs and is 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        asserterror begin
+            Held := Format(OpenedAtEnd(true, true).Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Run_Succeeds_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: Codeunit.Run with it. The callee counts A's row and so does the caller
+    //   afterwards. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Ran: Boolean;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        Commit();
+        Ran := Codeunit.Run(Codeunit::"REC CrmRows Count Run", Bound);
+        Reading := 'ran=' + Format(Ran) + '; callee=' + Bound.Name + '; count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'ran=Yes; callee=1; count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Run_Fails_AReg_Runs()
+    // CLAIM: A record opened under A, B then the default: Codeunit.Run with it, the callee failing after its Count. It counts A's row and
+    //   so does the caller afterwards. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Ran: Boolean;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        Bound.Amount := 1;
+        Commit();
+        Ran := Codeunit.Run(Codeunit::"REC CrmRows Count Run", Bound);
+        Reading := 'ran=' + Format(Ran) + '; callee=' + GetLastErrorText() + '; count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'ran=No; callee=1; count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Run_Succeeds_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: Codeunit.Run with it. The callee counts A's row and so does the caller
+    //   afterwards. Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Ran: Boolean;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        Disconnect();
+        Commit();
+        Ran := Codeunit.Run(Codeunit::"REC CrmRows Count Run", Bound);
+        Reading := 'ran=' + Format(Ran) + '; callee=' + Bound.Name + '; count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'ran=Yes; callee=1; count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Run_Fails_AGone_Runs()
+    // CLAIM: A record opened under A, B then the default: Codeunit.Run with it, the callee failing after its Count. It counts A's row and
+    //   so does the caller afterwards. Connection A unregistered before the measured statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Ran: Boolean;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        Disconnect();
+        Bound.Amount := 1;
+        Commit();
+        Ran := Codeunit.Run(Codeunit::"REC CrmRows Count Run", Bound);
+        Reading := 'ran=' + Format(Ran) + '; callee=' + GetLastErrorText() + '; count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'ran=No; callee=1; count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Run_Succeeds_NoConnection_Runs()
+    // CLAIM: A record opened under A, then no connection at all: Codeunit.Run with it. The callee counts A's row and so does the caller
+    //   afterwards.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ran: Boolean;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Disconnect();
+        Commit();
+        Ran := Codeunit.Run(Codeunit::"REC CrmRows Count Run", Bound);
+        Reading := 'ran=' + Format(Ran) + '; callee=' + Bound.Name + '; count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'ran=Yes; callee=1; count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_ToVariantOfRefA_AReg_Runs()
+    // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
+    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Connection A still registered.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        TargetRef: RecordRef;
+        SourceRef: RecordRef;
+        Value: Variant;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        TargetRef.GetTable(Bound);
+        Value := TargetRef;
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        SourceRef.GetTable(BoundB);
+        asserterror begin
+            SourceRef.SetTable(Value);
+            Held := Format(TargetRef.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_ToVariantOfRefA_AGone_Runs()
+    // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
+    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Connection A unregistered before the measured
+    //   statement.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        TargetRef: RecordRef;
+        SourceRef: RecordRef;
+        Value: Variant;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        TargetRef.GetTable(Bound);
+        Value := TargetRef;
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        SourceRef.GetTable(BoundB);
+        Disconnect();
+        asserterror begin
+            SourceRef.SetTable(Value);
+            Held := Format(TargetRef.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_ToVariantOfRefA_NoConnection_Runs()
+    // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
+    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Then no connection at all.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        BoundB: Record "ALT CRM Entity";
+        TargetRef: RecordRef;
+        SourceRef: RecordRef;
+        Value: Variant;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        TargetRef.GetTable(Bound);
+        Value := TargetRef;
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        BoundB.Name := 'x';
+        SourceRef.GetTable(BoundB);
+        Disconnect();
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
+        asserterror begin
+            SourceRef.SetTable(Value);
+            Held := Format(TargetRef.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     begin
         LeaveDisconnected();
@@ -2773,6 +3681,39 @@ codeunit 59333 "REC CrmRows Move Tests"
         Row.Name := 't';
         Row.Insert();
         Error('x');
+    end;
+
+    // The named result is opened under A; B is then the default. UnregisterA and UnregisterB drop them before the end.
+    local procedure OpenedAtEnd(UnregisterA: Boolean; UnregisterB: Boolean) Result: Record "ALT CRM Entity"
+    var
+        RowB: Record "ALT CRM Entity";
+    begin
+        Connect();
+        InsertRow(Result, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        if UnregisterA then
+            Disconnect();
+        if UnregisterB then
+            UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
+    end;
+
+    // The named result is opened under A; B is then the default. UnregisterA and UnregisterB drop them before the end.
+    local procedure OpenedBareExit(UnregisterA: Boolean; UnregisterB: Boolean) Result: Record "ALT CRM Entity"
+    var
+        RowB: Record "ALT CRM Entity";
+    begin
+        Connect();
+        InsertRow(Result, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        if UnregisterA then
+            Disconnect();
+        if UnregisterB then
+            UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
+        exit;
     end;
 
     local procedure CountInCallee(Param: Record "ALT CRM Entity"; var SeenName: Text): Text
