@@ -10,8 +10,6 @@
 // group 0 in every test. A parameter not declared temporary is not temporary, also for a temporary caller record; a parameter
 // declared temporary gives an empty temporary record.
 
-table connection is
-// registered: each cell reads the view, and Count; a Count that raises gives its error text.
 table 79700 "BVC Crm"
 {
     TableType = CRM;
