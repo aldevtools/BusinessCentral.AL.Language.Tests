@@ -10,7 +10,7 @@
 //     run mode, over a temporary or stored table, a Card or a List, and in a part: no error, the control keeps the old value. No rename
 //     runs. A table or page OnValidate on the key still runs. A text longer than the field also raises nothing without such a
 //     trigger, on OpenView and OpenEdit, also in a part; with one it raises and no trigger runs.
-//   - A field of a composite primary key shows the typed value (also overlong on a stored Card), but no rename runs and Close leaves
+//   - A field of a composite primary key shows the typed value (also overlong on a stored Card; an Integer given 'abc' raises), but no rename runs and Close leaves
 //     the row.
 //   - A new row (OpenNew, New()): the control takes the typed key; an overlong key raises at Close.
 //   - A field outside the key is written, on OpenView too; overlong Text or Code raises at Close, not at SetValue. An Integer given
@@ -1197,7 +1197,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Integer_TooLong_Raises()
+    procedure TempCard_OpenView_SetValue_Integer_NotAnInteger_Raises()
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1579,7 +1579,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Integer_TooLong_Raises()
+    procedure Card_OpenView_SetValue_Integer_NotAnInteger_Raises()
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -2766,7 +2766,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_SecondKey_TooLong_Raises()
+    procedure PairCard_OpenEdit_SetValue_SecondKey_NotAnInteger_Raises()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3098,7 +3098,7 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_SecondKey_TooLong_Raises()
+    procedure PairCard_OpenView_SetValue_SecondKey_NotAnInteger_Raises()
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
