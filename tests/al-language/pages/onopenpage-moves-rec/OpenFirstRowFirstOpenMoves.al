@@ -8,7 +8,8 @@
 // Facts: each cell has a host and a part page of its own that nothing opened before, and opens the host once. The host's
 //   OnAfterGetRecord calls a procedure of `Lines` that logs P:<No.>=<found> of Rec.Get(<No.>) (R1, R2 or R3), over rows R1, R2,
 //   R3 or, in mode FourRows, R1 to R4. A cell observes 'open' (the log of that open) and 'current' (the row the part shows).
-// Result: not measured yet; the expected values are those of the second open (OpenFirstRowCopyAndMoves.al).
+// Result (27.5, 28.5, 29.0 alike): a first open reads as the second open does (OpenFirstRowCopyAndMoves.al): the first OnFindRecord
+//   gets '=>'; a Get onto R2 or R3 is followed by one OnAfterGetRecord of the part with R1, a Get onto R1 by none; the part shows R1.
 // BC versions: 27, 28, 29
 
 codeunit 68516 "LT OFCO Log"
