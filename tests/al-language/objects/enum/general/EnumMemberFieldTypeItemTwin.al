@@ -13,13 +13,13 @@ namespace ALLanguage.Coverage.EmfItemTwin;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Reports;
 
-enum 78959 "Item Type"
+enum 54491 "Item Type"
 {
     value(5; Service) { }
     value(7; OnlyTwin) { }
 }
 
-pageextension 78961 "LT EMF I Item Card Twin" extends "Item Card"
+pageextension 54493 "LT EMF I Item Card Twin" extends "Item Card"
 {
     var
         Type: Enum "Item Type";
@@ -31,7 +31,7 @@ pageextension 78961 "LT EMF I Item Card Twin" extends "Item Card"
     end;
 }
 
-pageextension 78962 "LT EMF I Item List Twin" extends "Item List"
+pageextension 54494 "LT EMF I Item List Twin" extends "Item List"
 {
     var
         GlobalItem: Record Item;
@@ -69,7 +69,7 @@ pageextension 78962 "LT EMF I Item List Twin" extends "Item List"
     end;
 }
 
-page 78963 "LT EMF I Twin Page"
+page 54495 "LT EMF I Twin Page"
 {
     PageType = Card;
     SourceTable = Item;
@@ -91,7 +91,7 @@ page 78963 "LT EMF I Twin Page"
     end;
 }
 
-reportextension 78964 "LT EMF I Inventory List Twin" extends "Inventory - List"
+reportextension 54496 "LT EMF I Inventory List Twin" extends "Inventory - List"
 {
     procedure DataItemRecord(): Integer
     begin
@@ -100,7 +100,7 @@ reportextension 78964 "LT EMF I Inventory List Twin" extends "Inventory - List"
     end;
 }
 
-report 78965 "LT EMF I Twin Report"
+report 54497 "LT EMF I Twin Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -130,7 +130,7 @@ report 78965 "LT EMF I Twin Report"
     end;
 }
 
-xmlport 78966 "LT EMF I Twin XmlPort"
+xmlport 54498 "LT EMF I Twin XmlPort"
 {
     schema
     {
@@ -150,7 +150,7 @@ xmlport 78966 "LT EMF I Twin XmlPort"
     end;
 }
 
-table 78967 "LT EMF I Twin Table"
+table 54499 "LT EMF I Twin Table"
 {
     fields
     {
@@ -181,7 +181,7 @@ table 78967 "LT EMF I Twin Table"
     end;
 }
 
-codeunit 78968 "LT EMF I Twin TableNo"
+codeunit 54500 "LT EMF I Twin TableNo"
 {
     TableNo = Item;
 
@@ -194,7 +194,7 @@ codeunit 78968 "LT EMF I Twin TableNo"
     end;
 }
 
-codeunit 78969 "LT EMF I Twin Receivers"
+codeunit 54501 "LT EMF I Twin Receivers"
 {
     var
         GlobalItem: Record Item;
@@ -235,7 +235,7 @@ codeunit 78969 "LT EMF I Twin Receivers"
     end;
 }
 
-codeunit 78970 "LT EMF I Twin Tests"
+codeunit 54502 "LT EMF I Twin Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
