@@ -11,7 +11,7 @@
 // part field's Visible and Enabled and typed reads, with a ListPart beside the CardParts.
 // Result: the part's text and number are those of its last refresh: the host's open, a host action (also after moves, on all
 // five host types; the row triggers set the globals again after the action), or the part's own CurrPage.Update in a procedure
-// the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Previous, Last, First, a GoToRecord
+// the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Last, a GoToRecord
 // onto the same row, another part's Update, the host's own Update from OnAfterGetCurrRecord, a host SetValue and the part
 // field's Visible, Enabled and typed reads. A host opened by a trapped Page.Run or run modally keeps them across GoToRecord.
 // Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
@@ -393,6 +393,96 @@ codeunit 64180 "TP NSS Tests"
         Observer.Expect('close|code', '');
         Observer.Expect('close log', '');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Doc_View_Last_Previous_Action_First()
+    var
+        Mode: Codeunit "TP NSS Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSS Doc";
+        Shown: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3);
+        Host.OpenView();
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
+        Found := false;
+        Ok := TryLastDoc(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('1 last', Shown + ' ' + Log.Take() + StateDoc(Host));
+        Found := false;
+        Ok := TryPreviousDoc(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('2 previous', Shown + ' ' + Log.Take() + StateDoc(Host));
+        Found := false;
+        Ok := TryActionDoc(Host);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateDoc(Host));
+        Found := false;
+        Ok := TryFirstDoc(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('4 first', Shown + ' ' + Log.Take() + StateDoc(Host));
+        Observer.Observe('close ok', Format(TryCloseDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('close log', Log.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_View_Last_Previous_Action_First()
+    var
+        Mode: Codeunit "TP NSS Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSS Card";
+        Shown: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3);
+        Host.OpenView();
+        Observer.Observe('open', Log.Take() + StateCard(Host));
+        Found := false;
+        Ok := TryLastCard(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('1 last', Shown + ' ' + Log.Take() + StateCard(Host));
+        Found := false;
+        Ok := TryPreviousCard(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('2 previous', Shown + ' ' + Log.Take() + StateCard(Host));
+        Found := false;
+        Ok := TryActionCard(Host);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateCard(Host));
+        Found := false;
+        Ok := TryFirstCard(Host, Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
+        if not Ok then
+            Shown += ' err=' + GetLastErrorText();
+        Observer.Observe('4 first', Shown + ' ' + Log.Take() + StateCard(Host));
+        Observer.Observe('close ok', Format(TryCloseCard(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('close log', Log.Take());
+        Observer.Finish();
     end;
 
     [Test]
@@ -1066,6 +1156,18 @@ codeunit 64180 "TP NSS Tests"
     local procedure TryPreviousCard(var Host: TestPage "TP NSS Card"; var Found: Boolean)
     begin
         Found := Host.Previous();
+    end;
+
+    [TryFunction]
+    local procedure TryFirstCard(var Host: TestPage "TP NSS Card"; var Found: Boolean)
+    begin
+        Found := Host.First();
+    end;
+
+    [TryFunction]
+    local procedure TryLastCard(var Host: TestPage "TP NSS Card"; var Found: Boolean)
+    begin
+        Found := Host.Last();
     end;
 
     [TryFunction]
