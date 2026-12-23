@@ -11,15 +11,12 @@
 //   A's rows (read through a second record opened under A) and of B's. 'after' is read from the receiver after a run, or - when the
 //   statement raised.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the three named below. A
-//   record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a record,
-//   Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear,
-//   Reset, Init and an assignment from a record of B. Writes go to the record's own rows. An open record reads and writes its
-//   registration's rows also with no connection registered at all, and while B is the default, where a key of B is not found. An error, a
-//   failing Codeunit.Run and a failing TryFunction keep the written rows.
-// PREDICTED, not measured yet: Record_Insert_ThenGetFails_Runs, Record_Insert_ThenDuplicateInsert_Runs and
-//   Record_Insert_ThenTestFieldFails_Runs: a platform error after a written row keeps the row, and the codes are DB:RecordNotFound,
-//   DB:RecordExists and TestField.
+// MEASURED by run 51382420248 of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here. A record belongs to the
+//   registration that is the default when it is first used. No move passes the source's registration on: a record, Variant, RecordRef,
+//   parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear, Reset, Init and an
+//   assignment from a record of B. Writes go to the record's own rows. An open record reads and writes its registration's rows also with no
+//   connection registered at all, and while B is the default, where a key of B is not found. An error, a platform error (a failed Get, a
+//   second Insert of the row, a failed TestField), a failing Codeunit.Run and a failing TryFunction keep the written rows.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a codeunit that inserts a CRM row and fails, for Codeunit.Run.
