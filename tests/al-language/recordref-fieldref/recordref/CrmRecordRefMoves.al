@@ -9,13 +9,14 @@
 //   variables.
 // Readings: 'reading' is whether the measured statement raised, the error code and text, and for some cells a value; 'after' (copy cells)
 //   is what is read from the receiver after a run, or - when the statement raised.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell up to S_FieldName_Runs. RecordRef.Copy
-//   behaves as Record.Copy: a source never used needs the connection, and that error comes before the ShareTable error; everything else
-//   runs without a connection, ShareTable true raises unless both are temporary, and the receiver keeps its own temporary state. Every
-//   method of a RecordRef or FieldRef and every Record method here that reads no row runs on an open record; Validate and Modify raise.
-//   CopyFilters and CopyFilter need the connection when either side is a stored record never used.
-// PREDICTED, not measured yet: the tests after S_FieldName_Runs (more M_RefBound_ and S_ cells, and the SC_ cells, where the connection
-//   stays registered); each runs without an error.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here except the eight named below.
+//   RecordRef.Copy behaves as Record.Copy: a source never used needs the connection, and that error comes before the ShareTable error;
+//   everything else runs without a connection, ShareTable true raises unless both are temporary, and the receiver keeps its own temporary
+//   state. Every method of a RecordRef or FieldRef and every Record method here that reads no row runs on an open record; Validate and
+//   Modify raise. CopyFilters and CopyFilter need the connection when either side is a stored record never used. SetAscending and
+//   GetAscending of a field outside the current key raise.
+// PREDICTED, not measured yet: S_SetAscendingKey_Runs, S_GetAscendingKey_Runs, SC_FieldActive_Runs, SC_SetAscendingKey_Runs,
+//   SC_GetAscendingKey_Runs, SC_SetLoadFields_Runs, SC_MarkedOnly_Count_Runs and SC_SetLoadFields_Get_Runs; each runs without an error.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 59332 "REC CrmRefMove Tests"
@@ -5256,8 +5257,9 @@ codeunit 59332 "REC CrmRefMove Tests"
     end;
 
     [Test]
-    procedure S_SetAscending_Runs()
-    // CLAIM: No connection, a bound record: SetAscending of Name. No error.
+    procedure S_SetAscending_OutsideKey_RaisesNotInSorting()
+    // CLAIM: No connection, a bound record: SetAscending of Name, which is not in the current key. Raises: the field is not part of the
+    //   current sorting.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -5273,13 +5275,14 @@ codeunit 59332 "REC CrmRefMove Tests"
         end;
         Reading := Outcome();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Expect('reading', 'raised=Yes; code=DB:Ok; text=Cannot call SetAscending on field Name because it is not part of the current sorting.');
         Observer.Verify();
     end;
 
     [Test]
-    procedure S_GetAscending_Runs()
-    // CLAIM: No connection, a bound record: GetAscending of Name. No error.
+    procedure S_GetAscending_OutsideKey_RaisesNotInSorting()
+    // CLAIM: No connection, a bound record: GetAscending of Name, which is not in the current key. Raises: the field is not part of the
+    //   current sorting.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -5297,7 +5300,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        Observer.Expect('reading', 'raised=Yes; code=DB:Ok; text=Cannot call GetAscending on field Name because it is not part of the current sorting.; value=');
         Observer.Verify();
     end;
 
@@ -5504,6 +5507,200 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_SetAscendingKey_Runs()
+    // CLAIM: No connection, a bound record: SetAscending of the primary key field. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Bound.SetAscending(EntityId, false);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_GetAscendingKey_Runs()
+    // CLAIM: No connection, a bound record: GetAscending of the primary key field. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.GetAscending(EntityId));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_FieldActive_Runs()
+    // CLAIM: A bound record, the connection still registered: FieldActive of Name. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        asserterror begin
+            Held := Format(Bound.FieldActive(Name));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_SetAscendingKey_Runs()
+    // CLAIM: A bound record, the connection still registered: SetAscending of the primary key field. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        asserterror begin
+            Bound.SetAscending(EntityId, false);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_GetAscendingKey_Runs()
+    // CLAIM: A bound record, the connection still registered: GetAscending of the primary key field. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        asserterror begin
+            Held := Format(Bound.GetAscending(EntityId));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_SetLoadFields_Runs()
+    // CLAIM: A bound record, the connection still registered: SetLoadFields of Name. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'x';
+        asserterror begin
+            Bound.SetLoadFields(Name);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_MarkedOnly_Count_Runs()
+    // CLAIM: The connection registered: two rows inserted, the last one marked, MarkedOnly(true), Count. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        Bound.Name := 'one';
+        Bound.Insert();
+        Bound.Init();
+        Clear(Bound.EntityId);
+        Bound.Name := 'two';
+        Bound.Insert();
+        asserterror begin
+            Bound.Mark(true);
+            Bound.MarkedOnly(true);
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SC_SetLoadFields_Get_Runs()
+    // CLAIM: The connection registered: a row inserted with a Name, then Get of it into another record variable that loads only Amount; its
+    //   Name. No error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Other: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        Bound.Name := 'loaded';
+        Bound.Insert();
+        asserterror begin
+            Other.SetLoadFields(Amount);
+            Other.Get(Bound.EntityId);
+            Held := Other.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=loaded');
         Observer.Verify();
     end;
 
