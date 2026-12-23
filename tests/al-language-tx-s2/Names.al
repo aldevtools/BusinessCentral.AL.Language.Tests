@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order, TxNameTests.al (names of the extensions against their object ids).
 
-tableextension 65239 "LT TXN1 Za" extends "LT TX N1"
+tableextension 92315 "LT TXN1 Za" extends "LT TX N1"
 {
     fields
     {
@@ -51,7 +51,7 @@ tableextension 65239 "LT TXN1 Za" extends "LT TX N1"
     end;
 }
 
-tableextension 65241 "LT TXN2 Za" extends "LT TX N2"
+tableextension 92317 "LT TXN2 Za" extends "LT TX N2"
 {
     fields
     {
@@ -102,7 +102,7 @@ tableextension 65241 "LT TXN2 Za" extends "LT TX N2"
     end;
 }
 
-tableextension 65245 "LT TXN3 Za" extends "LT TX N3"
+tableextension 92321 "LT TXN3 Za" extends "LT TX N3"
 {
     fields
     {
@@ -153,7 +153,7 @@ tableextension 65245 "LT TXN3 Za" extends "LT TX N3"
     end;
 }
 
-tableextension 65248 "LT TXN4 Za" extends "LT TX N4"
+tableextension 92324 "LT TXN4 Za" extends "LT TX N4"
 {
     fields
     {

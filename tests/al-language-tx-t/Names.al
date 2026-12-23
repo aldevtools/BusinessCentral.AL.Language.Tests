@@ -18,7 +18,7 @@ codeunit 65223 "LT TX Name Log"
     end;
 }
 
-table 65224 "LT TX N0"
+table 92300 "LT TX N0"
 {
     DataClassification = SystemMetadata;
     fields
@@ -32,7 +32,7 @@ table 65224 "LT TX N0"
     }
 }
 
-table 65225 "LT TX N1"
+table 92301 "LT TX N1"
 {
     DataClassification = SystemMetadata;
     fields
@@ -46,7 +46,7 @@ table 65225 "LT TX N1"
     }
 }
 
-table 65226 "LT TX N2"
+table 92302 "LT TX N2"
 {
     DataClassification = SystemMetadata;
     fields
@@ -60,7 +60,7 @@ table 65226 "LT TX N2"
     }
 }
 
-table 65227 "LT TX N3"
+table 92303 "LT TX N3"
 {
     DataClassification = SystemMetadata;
     fields
@@ -74,7 +74,7 @@ table 65227 "LT TX N3"
     }
 }
 
-table 65228 "LT TX N4"
+table 92304 "LT TX N4"
 {
     DataClassification = SystemMetadata;
     fields
@@ -88,7 +88,7 @@ table 65228 "LT TX N4"
     }
 }
 
-table 65229 "LT TX N5"
+table 92305 "LT TX N5"
 {
     DataClassification = SystemMetadata;
     fields
@@ -153,7 +153,7 @@ tableextension 65253 "LT TXN5 Ta" extends "LT TX N5"
     end;
 }
 
-table 65230 "LT TX N6"
+table 92306 "LT TX N6"
 {
     DataClassification = SystemMetadata;
     fields
@@ -269,7 +269,7 @@ tableextension 65254 "LT TXN6 Tb" extends "LT TX N6"
     end;
 }
 
-table 65231 "LT TX N7"
+table 92307 "LT TX N7"
 {
     DataClassification = SystemMetadata;
     fields
@@ -436,7 +436,7 @@ tableextension 65257 "LT TXN7 Tc" extends "LT TX N7"
     end;
 }
 
-table 65232 "LT TX N8"
+table 92308 "LT TX N8"
 {
     DataClassification = SystemMetadata;
     fields
@@ -552,7 +552,7 @@ tableextension 65263 "LT TXN8 Tb" extends "LT TX N8"
     end;
 }
 
-table 65233 "LT TX N9"
+table 92309 "LT TX N9"
 {
     DataClassification = SystemMetadata;
     fields
@@ -770,7 +770,7 @@ tableextension 65264 "LT TXN9 Td" extends "LT TX N9"
     end;
 }
 
-table 65234 "LT TX N10"
+table 92310 "LT TX N10"
 {
     DataClassification = SystemMetadata;
     fields

@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order, TxNameTests.al (names of the extensions against their object ids).
 
-tableextension 65237 "LT TXN0 Sa" extends "LT TX N0"
+tableextension 92313 "LT TXN0 Sa" extends "LT TX N0"
 {
     fields
     {
@@ -51,7 +51,7 @@ tableextension 65237 "LT TXN0 Sa" extends "LT TX N0"
     end;
 }
 
-tableextension 65236 "LT TXN0 Sb" extends "LT TX N0"
+tableextension 92312 "LT TXN0 Sb" extends "LT TX N0"
 {
     fields
     {
@@ -102,7 +102,7 @@ tableextension 65236 "LT TXN0 Sb" extends "LT TX N0"
     end;
 }
 
-tableextension 65235 "LT TXN0 Sc" extends "LT TX N0"
+tableextension 92311 "LT TXN0 Sc" extends "LT TX N0"
 {
     fields
     {
@@ -153,7 +153,7 @@ tableextension 65235 "LT TXN0 Sc" extends "LT TX N0"
     end;
 }
 
-tableextension 65240 "LT TXN1 Sa" extends "LT TX N1"
+tableextension 92316 "LT TXN1 Sa" extends "LT TX N1"
 {
     fields
     {
@@ -204,7 +204,7 @@ tableextension 65240 "LT TXN1 Sa" extends "LT TX N1"
     end;
 }
 
-tableextension 65238 "LT TXN1 Sb" extends "LT TX N1"
+tableextension 92314 "LT TXN1 Sb" extends "LT TX N1"
 {
     fields
     {
@@ -255,7 +255,7 @@ tableextension 65238 "LT TXN1 Sb" extends "LT TX N1"
     end;
 }
 
-tableextension 65243 "LT TXN2 Sa" extends "LT TX N2"
+tableextension 92319 "LT TXN2 Sa" extends "LT TX N2"
 {
     fields
     {
@@ -306,7 +306,7 @@ tableextension 65243 "LT TXN2 Sa" extends "LT TX N2"
     end;
 }
 
-tableextension 65242 "LT TXN2 Sb" extends "LT TX N2"
+tableextension 92318 "LT TXN2 Sb" extends "LT TX N2"
 {
     fields
     {
@@ -357,7 +357,7 @@ tableextension 65242 "LT TXN2 Sb" extends "LT TX N2"
     end;
 }
 
-tableextension 65247 "LT TXN3 Sa" extends "LT TX N3"
+tableextension 92323 "LT TXN3 Sa" extends "LT TX N3"
 {
     fields
     {
@@ -408,7 +408,7 @@ tableextension 65247 "LT TXN3 Sa" extends "LT TX N3"
     end;
 }
 
-tableextension 65246 "LT TXN3 Sb" extends "LT TX N3"
+tableextension 92322 "LT TXN3 Sb" extends "LT TX N3"
 {
     fields
     {
@@ -459,7 +459,7 @@ tableextension 65246 "LT TXN3 Sb" extends "LT TX N3"
     end;
 }
 
-tableextension 65244 "LT TXN3 Sc" extends "LT TX N3"
+tableextension 92320 "LT TXN3 Sc" extends "LT TX N3"
 {
     fields
     {
@@ -612,7 +612,7 @@ tableextension 65250 "LT TXN4 Sb" extends "LT TX N4"
     end;
 }
 
-tableextension 65249 "LT TXN4 Sc" extends "LT TX N4"
+tableextension 92325 "LT TXN4 Sc" extends "LT TX N4"
 {
     fields
     {

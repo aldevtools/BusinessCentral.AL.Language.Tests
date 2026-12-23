@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope (Cloud). TestPage.
 // local object: what a move on a list page or a standalone ListPart reads after rows were loaded, changed or deleted behind the page
-// Fixtures used: Probe Observer (codeunit 69160); own table 87000, log codeunits 87000 and 87005..87007 (ListRowMovesLogs.al), pages 87000..87003, test codeunits 87001..87004
+// Fixtures used: Probe Observer (codeunit 69160); own table 87000, log codeunits 87000 and 87010..87014 (ListRowMovesLogs.al), pages 87000..87003, test codeunits 87001..87004
 // Probe (al-runtime-rs issue 11066). A name is <L list|P ListPart>_<rows>_<state before>_<change behind the page>_<move>.
 //   State: open (just opened with OpenEdit), w20/w21/w40 (walked there with Next), last (after Last()).
 //   Change: none, del5 (row 5 deleted), delprev (row before the cursor deleted), delcur (cursor row deleted), app (row appended), ins (row 10.5).

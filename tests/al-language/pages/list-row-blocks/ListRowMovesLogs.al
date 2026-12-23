@@ -63,7 +63,7 @@ codeunit 87000 "LT MV Trace"
     end;
 }
 
-codeunit 87008 "LT MV Trace LN"
+codeunit 87013 "LT MV Trace LN"
 {
     SingleInstance = true;
 
@@ -126,7 +126,7 @@ codeunit 87008 "LT MV Trace LN"
     end;
 }
 
-codeunit 87009 "LT MV Trace P"
+codeunit 87014 "LT MV Trace P"
 {
     SingleInstance = true;
 
@@ -189,7 +189,7 @@ codeunit 87009 "LT MV Trace P"
     end;
 }
 
-codeunit 87007 "LT MV Trace PN"
+codeunit 87012 "LT MV Trace PN"
 {
     SingleInstance = true;
 
