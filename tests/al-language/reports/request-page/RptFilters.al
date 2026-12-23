@@ -730,4 +730,313 @@ codeunit 73838 "LT RpT Filters"
         Observer.Expect('log', 'head 1 ff=[] value=[];line pre filter=[];line 1 ;line 2 EUR;line 3 USD;line 4 GBP;');
         Observer.Verify();
     end;
+
+    // TestRequestPage.<data item>.GetFilter of a Boolean, Option and Enum field whose filter was set by a range on a record (OnOpenPage of the request page,
+    // SetTableView), by filter text, or by the handler itself. The words Yes and No are not asserted: the data item's own GetFilter and a Boolean
+    // filter set by the handler read them in the language of the session.
+    var
+        RpFlag: Text;
+        RpAmount: Text;
+        RpKind: Text;
+        RpMode: Text;
+        RpId: Text;
+
+    local procedure ReadRp(Flag: Text; Amount: Text; Kind: Text; Mode: Text; Id: Text)
+    begin
+        RpFlag := Flag;
+        RpAmount := Amount;
+        RpKind := Kind;
+        RpMode := Mode;
+        RpId := Id;
+    end;
+
+    local procedure ObserveRp(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('flag', RpFlag);
+        Observer.Observe('amount', RpAmount);
+        Observer.Observe('kind', RpKind);
+        Observer.Observe('mode', RpMode);
+        Observer.Observe('id', RpId);
+        Observer.Observe('body', L.Take());
+    end;
+
+    [RequestPageHandler]
+    procedure FlagOnOpenOk(var Rpt: TestRequestPage "LT RpT Flag OnOpen")
+    begin
+        ReadRp(Rpt.Row.GetFilter(Flag), Rpt.Row.GetFilter(Amount), Rpt.Row.GetFilter(Kind), Rpt.Row.GetFilter(Mode), Rpt.Row.GetFilter(Id));
+        Rpt.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure FlagViewOk(var Rpt: TestRequestPage "LT RpT Flag View")
+    begin
+        ReadRp(Rpt.Row.GetFilter(Flag), Rpt.Row.GetFilter(Amount), Rpt.Row.GetFilter(Kind), Rpt.Row.GetFilter(Mode), Rpt.Row.GetFilter(Id));
+        Rpt.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure FlagViewSetNames(var Rpt: TestRequestPage "LT RpT Flag View")
+    begin
+        Rpt.Row.SetFilter(Kind, 'B');
+        Rpt.Row.SetFilter(Mode, 'Beta');
+        ReadRp(Rpt.Row.GetFilter(Flag), Rpt.Row.GetFilter(Amount), Rpt.Row.GetFilter(Kind), Rpt.Row.GetFilter(Mode), Rpt.Row.GetFilter(Id));
+        Rpt.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagOnOpenOk')]
+    procedure TestRequestPage_GetFilter_OnOpenPageRanges_BooleanOptionEnumReadAsNumbers()
+    // CLAIM: BC reads a Boolean, Option and Enum range set in OnOpenPage as numbers (1, 1, 1) and an Integer as set (5) in the handler's GetFilter, while the report body reads the member names.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        L.Take();
+        Report.Run(Report::"LT RpT Flag OnOpen");
+        ObserveRp(Observer);
+        Observer.Expect('flag', '1');
+        Observer.Expect('amount', '5');
+        Observer.Expect('kind', '1');
+        Observer.Expect('mode', '1');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[B] mode=[Beta] amount=[5];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewOk')]
+    procedure TestRequestPage_GetFilter_SetTableViewRanges_BooleanOptionEnumReadAsNumbers()
+    // CLAIM: BC reads the same ranges, set on a record and passed with SetTableView, as numbers in the handler's GetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RpT Flag Row";
+        Rpt: Report "LT RpT Flag View";
+    begin
+        L.Take();
+        Row.SetRange(Flag, true);
+        Row.SetRange(Amount, 5);
+        Row.SetRange(Kind, Row.Kind::B);
+        Row.SetRange(Mode, Row.Mode::Beta);
+        Rpt.SetTableView(Row);
+        Rpt.Run();
+        ObserveRp(Observer);
+        Observer.Expect('flag', '1');
+        Observer.Expect('amount', '5');
+        Observer.Expect('kind', '1');
+        Observer.Expect('mode', '1');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[B] mode=[Beta] amount=[5];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewOk')]
+    procedure TestRequestPage_GetFilter_SetTableViewRanges_FalseAndFirstMembersReadAsZero()
+    // CLAIM: BC reads false and the first Option and Enum member as 0 (not empty), and an unset Integer filter as empty.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RpT Flag Row";
+        Rpt: Report "LT RpT Flag View";
+    begin
+        L.Take();
+        Row.SetRange(Flag, false);
+        Row.SetRange(Kind, Row.Kind::A);
+        Row.SetRange(Mode, Row.Mode::Alpha);
+        Rpt.SetTableView(Row);
+        Rpt.Run();
+        ObserveRp(Observer);
+        Observer.Expect('flag', '0');
+        Observer.Expect('amount', '');
+        Observer.Expect('kind', '0');
+        Observer.Expect('mode', '0');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[A] mode=[Alpha] amount=[];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewOk')]
+    procedure TestRequestPage_GetFilter_SetTableViewRanges_LastOptionMemberAndRangesOfNumbers()
+    // CLAIM: BC reads the last Option member as 2, an Integer range as 5..9, and ranges over Boolean, Option and Enum as 0..1, 0..2 and 0..1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RpT Flag Row";
+        Rpt: Report "LT RpT Flag View";
+    begin
+        L.Take();
+        Row.SetRange(Kind, Row.Kind::C);
+        Row.SetRange(Amount, 5, 9);
+        Rpt.SetTableView(Row);
+        Rpt.Run();
+        ObserveRp(Observer);
+        Row.Reset();
+        Row.SetRange(Kind, Row.Kind::A, Row.Kind::C);
+        Row.SetRange(Mode, Row.Mode::Alpha, Row.Mode::Beta);
+        Row.SetRange(Flag, false, true);
+        Rpt.SetTableView(Row);
+        Rpt.Run();
+        ObserveRp(Observer);
+        Observer.Expect('flag', '');
+        Observer.Expect('amount', '5..9');
+        Observer.Expect('kind', '2');
+        Observer.Expect('mode', '');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[C] mode=[] amount=[5..9];');
+        Observer.Expect('flag', '0..1');
+        Observer.Expect('amount', '');
+        Observer.Expect('kind', '0..2');
+        Observer.Expect('mode', '0..1');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[A..C] mode=[Alpha..Beta] amount=[];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewOk')]
+    procedure TestRequestPage_GetFilter_SetTableViewFilterText_KeepsTheTextOfOptionAndEnum()
+    // CLAIM: BC keeps a multi-value Option filter as text (B|C), reads a single-value Enum text filter as its ordinal (Beta as 1), and an Integer as set (>3).
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RpT Flag Row";
+        Rpt: Report "LT RpT Flag View";
+    begin
+        L.Take();
+        Row.SetFilter(Flag, '%1', true);
+        Row.SetFilter(Kind, 'B|C');
+        Row.SetFilter(Mode, 'Beta');
+        Row.SetFilter(Amount, '>3');
+        Rpt.SetTableView(Row);
+        Rpt.Run();
+        ObserveRp(Observer);
+        Observer.Expect('flag', '1');
+        Observer.Expect('amount', '>3');
+        Observer.Expect('kind', 'B|C');
+        Observer.Expect('mode', '1');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[B|C] mode=[Beta] amount=[>3];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewOk')]
+    procedure TestRequestPage_GetFilter_NoFilter_ReadsEmpty()
+    // CLAIM: BC reads an empty string for every field when no filter is set, not a default value such as 0.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        L.Take();
+        Report.Run(Report::"LT RpT Flag View");
+        ObserveRp(Observer);
+        Observer.Expect('flag', '');
+        Observer.Expect('amount', '');
+        Observer.Expect('kind', '');
+        Observer.Expect('mode', '');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[] mode=[] amount=[];');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('FlagViewSetNames')]
+    procedure TestRequestPage_SetFilter_OptionAndEnumNames_ReadBackAsGiven()
+    // CLAIM: BC reads back the Option and Enum filter text the handler set with SetFilter as given (B, Beta), while the report body reads the same member names.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        L.Take();
+        Report.Run(Report::"LT RpT Flag View");
+        ObserveRp(Observer);
+        Observer.Expect('flag', '');
+        Observer.Expect('amount', '');
+        Observer.Expect('kind', 'B');
+        Observer.Expect('mode', 'Beta');
+        Observer.Expect('id', '');
+        Observer.Expect('body', 'kind=[B] mode=[Beta] amount=[];');
+        Observer.Verify();
+    end;
+}
+
+// local object: the shared tables of RptFixtures.al have no Boolean, Option or Enum field; the data item below needs one of each.
+enum 68861 "LT RpT Flag Mode"
+{
+    value(0; Alpha) { }
+    value(1; Beta) { }
+}
+
+// local object: see enum 68861
+table 68862 "LT RpT Flag Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Flag; Boolean) { }
+        field(3; Amount; Integer) { }
+        field(4; Kind; Option) { OptionMembers = A,B,C; }
+        field(5; Mode; Enum "LT RpT Flag Mode") { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: the request page sets the filters itself in OnOpenPage; the body logs what the data item reads once the page is accepted
+report 68863 "LT RpT Flag OnOpen"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "LT RpT Flag Row")
+        {
+            RequestFilterFields = Id, Flag, Amount, Kind, Mode;
+
+            trigger OnPreDataItem()
+            begin
+                L.Add('kind=[' + Row.GetFilter(Kind) + '] mode=[' + Row.GetFilter(Mode) + '] amount=[' + Row.GetFilter(Amount) + ']');
+                CurrReport.Break();
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnOpenPage()
+        begin
+            Row.SetRange(Flag, true);
+            Row.SetRange(Amount, 5);
+            Row.SetRange(Kind, Row.Kind::B);
+            Row.SetRange(Mode, Row.Mode::Beta);
+        end;
+    }
+
+    var
+        L: Codeunit "SH Trace";
+}
+
+// local object: the same data item without code on the request page; the filters come from SetTableView or from the handler
+report 68864 "LT RpT Flag View"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "LT RpT Flag Row")
+        {
+            RequestFilterFields = Id, Flag, Amount, Kind, Mode;
+
+            trigger OnPreDataItem()
+            begin
+                L.Add('kind=[' + Row.GetFilter(Kind) + '] mode=[' + Row.GetFilter(Mode) + '] amount=[' + Row.GetFilter(Amount) + ']');
+                CurrReport.Break();
+            end;
+        }
+    }
+
+    var
+        L: Codeunit "SH Trace";
 }

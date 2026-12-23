@@ -26,7 +26,7 @@ codeunit 51759 "PAG WorksheetImportRe Tests 2"
 
     local procedure InitializeFixture()
     var
-        Row: Record "PAG Refresh 2 Row";
+        Row: Record "Refresh Probe Row";
     begin
         Row.DeleteAll();
         Row.Id := 'ONE';
@@ -37,7 +37,7 @@ codeunit 51759 "PAG WorksheetImportRe Tests 2"
 
     local procedure Initialize()
     var
-        ProbeTable1: Record "PAG Refresh 2 Row";
+        ProbeTable1: Record "Refresh Probe Row";
     begin
         ProbeTable1.DeleteAll();
         InitializeFixture();

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained enum 68370, table 68371, reports 68372..68374,; SH Trace (codeunit 53001)
+// Fixtures used: shared Assert (60021); self-contained enum 74857, table 68371, reports 68372..68374,; SH Trace (codeunit 53001)
 //                codeunits 68375 (log) and 68376 (tests); Base Application table "Company Information"
 // Probe: written against a real BC 27.5 service tier on Linux (en-US); every literal below is what that
 // tier produced. Other BC versions were not measured.
@@ -21,14 +21,6 @@
 //    "Dialog", the data item stops at the first error, no bytes.
 // BC versions: 27.5
 
-enum 68370 "Probe Col Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 table 68371 "Probe Col Table"
 {
     DataClassification = SystemMetadata;
@@ -48,7 +40,7 @@ table 68371 "Probe Col Table"
             OptionMembers = Alpha,Beta,Gamma;
             OptionCaption = 'Alpha cap,Beta cap,Gamma cap';
         }
-        field(10; En; Enum "Probe Col Enum") { }
+        field(10; En; Enum "LT TFE Named") { }
         field(11; Big; BigInteger) { }
         field(12; Dur; Duration) { }
         field(13; Gd; Guid) { }

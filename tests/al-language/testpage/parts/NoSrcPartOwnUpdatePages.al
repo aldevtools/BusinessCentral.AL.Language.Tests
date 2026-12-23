@@ -1469,3 +1469,843 @@ page 62487 "TP NSU Card Part Host"
         }
     }
 }
+
+// ---- Writer NST (al-runner issue 6924): the part's own CurrPage.Update asked from a host row trigger. See the header of
+// NoSrcPartOwnUpdate.al. Pages 62488, 62490..62494 and codeunit 62489.
+
+// local object: the sourceless part of writer NST; it logs around its own Update, and SetSourceRecord takes the row as a Variant
+// (the partner shape: a procedure that reads the record it is handed and calls CurrPage.Update(false)).
+page 62488 "TP NSU Trig Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    procedure SetMessageSaved(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(true);
+        Log.Add('PartUpdated');
+    end;
+
+    procedure SetMessageQuiet(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+    end;
+
+    procedure SetSourceRecord(SourceRecord: Variant)
+    var
+        Row: Record "ALT Universal";
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(SourceRecord);
+        RecRef.SetTable(Row);
+        MessageText := Row."Text Field";
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        MessageText: Text;
+}
+
+// local object: the cell's choice of host trigger, part procedure and part visibility, read by the host pages of writer NST
+// (SingleInstance, so the host's triggers see what the test set before the open).
+codeunit 62489 "TP NSU Trig Mode"
+{
+    SingleInstance = true;
+
+    var
+        SiteNo: Integer;
+        CallNo: Integer;
+        Show: Boolean;
+
+    procedure Set(NewSite: Integer; NewCall: Integer; NewShow: Boolean)
+    begin
+        SiteNo := NewSite;
+        CallNo := NewCall;
+        Show := NewShow;
+    end;
+
+    procedure Wants(Site: Integer): Boolean
+    begin
+        exit(Site = SiteNo);
+    end;
+
+    procedure CallKind(): Integer
+    begin
+        exit(CallNo);
+    end;
+
+    procedure ShowPart(): Boolean
+    begin
+        exit(Show);
+    end;
+}
+
+// local object: the partner shape's base page, a Document over ALT Universal with a FactBox of its own and no row trigger;
+// the sourceless part and the trigger that feeds it come from page extension 62491.
+page 62490 "TP NSU Trig Doc"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(BasePart; "TP NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: the partner shape, a page extension that adds the sourceless part with Visible bound to an extension global and
+// declares OnAfterGetCurrRecord, which sets that global and hands the row to the part.
+pageextension 62491 "TP NSU Trig Doc Ext" extends "TP NSU Trig Doc"
+{
+    layout
+    {
+        addlast(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part")
+            {
+                ApplicationArea = All;
+                Visible = ShowPart;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('ExtAGCR');
+        ShowPart := Mode.ShowPart();
+        Fire(3);
+    end;
+
+    local procedure Fire(Site: Integer)
+    begin
+        if not Mode.Wants(Site) then
+            exit;
+        case Mode.CallKind() of
+            1:
+                CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+            2:
+                CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+            3:
+                CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+            4:
+                CurrPage.MessagePart.Page.SetSourceRecord(Rec);
+        end;
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        Mode: Codeunit "TP NSU Trig Mode";
+        ShowPart: Boolean;
+}
+
+// local object: a Document host over ALT Universal whose own row triggers (OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord)
+// hand the row to the sourceless part TP NSU Trig Part, the trigger and the part procedure chosen by codeunit 62489 (writer NST).
+page 62492 "TP NSU Trig Doc Base"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+        Fire(1);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+        Fire(2);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+        Fire(3);
+    end;
+
+    local procedure Fire(Site: Integer)
+    begin
+        if not Mode.Wants(Site) then
+            exit;
+        case Mode.CallKind() of
+            1:
+                CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+            2:
+                CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+            3:
+                CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+            4:
+                CurrPage.MessagePart.Page.SetSourceRecord(Rec);
+        end;
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        Mode: Codeunit "TP NSU Trig Mode";
+}
+
+// local object: a List host over ALT Universal whose own row triggers (OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord)
+// hand the row to the sourceless part TP NSU Trig Part, the trigger and the part procedure chosen by codeunit 62489 (writer NST).
+page 62493 "TP NSU Trig List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+        Fire(1);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+        Fire(2);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+        Fire(3);
+    end;
+
+    local procedure Fire(Site: Integer)
+    begin
+        if not Mode.Wants(Site) then
+            exit;
+        case Mode.CallKind() of
+            1:
+                CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+            2:
+                CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+            3:
+                CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+            4:
+                CurrPage.MessagePart.Page.SetSourceRecord(Rec);
+        end;
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        Mode: Codeunit "TP NSU Trig Mode";
+}
+
+// local object: a Card host over ALT Universal whose own row triggers (OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord)
+// hand the row to the sourceless part TP NSU Trig Part, the trigger and the part procedure chosen by codeunit 62489 (writer NST).
+page 62494 "TP NSU Trig Card"
+{
+    PageType = Card;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+        Fire(1);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+        Fire(2);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+        Fire(3);
+    end;
+
+    local procedure Fire(Site: Integer)
+    begin
+        if not Mode.Wants(Site) then
+            exit;
+        case Mode.CallKind() of
+            1:
+                CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+            2:
+                CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+            3:
+                CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+            4:
+                CurrPage.MessagePart.Page.SetSourceRecord(Rec);
+        end;
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        Mode: Codeunit "TP NSU Trig Mode";
+}
+
+// ---- al-runner issue 10372: the part's own CurrPage.Update beyond the cells above. Pages 62497..62499, 62502, 62503, 62505, 62506,
+// codeunit 62504.
+
+// local object: the helper codeunit a part procedure calls before its Update.
+codeunit 62504 "TP NSU Body Helper"
+{
+    procedure Decorate(Value: Text): Text
+    var
+        Log: Codeunit "TP NSU Log";
+    begin
+        Log.Add('Helper');
+        exit('<' + Value + '>');
+    end;
+}
+
+// local object: a part procedure that calls a codeunit; a part trigger that changes the global the part shows.
+page 62502 "TP NSU Body Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('PartAGCR');
+        MessageText += '!';
+    end;
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := Helper.Decorate(NewMessage);
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+        MessageText: Text;
+        Helper: Codeunit "TP NSU Body Helper";
+}
+
+// local object: a List host over the part with the richer body.
+page 62503 "TP NSU Body Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Body Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a List host with OnFindRecord and OnNextRecord.
+page 62497 "TP NSU Find List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('HostFind');
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        Log.Add('HostNext');
+        exit(Rec.Next(Steps));
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a List host with OnFindRecord and OnNextRecord whose OnAfterGetCurrRecord calls the part.
+page 62505 "TP NSU Find AGCR List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+        CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.Add('HostFind');
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        Log.Add('HostNext');
+        exit(Rec.Next(Steps));
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a NavigatePage host.
+page 62498 "TP NSU Navigate Host"
+{
+    PageType = NavigatePage;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a NavigatePage host whose OnAfterGetCurrRecord calls the part.
+page 62506 "TP NSU Navigate AGCR Host"
+{
+    PageType = NavigatePage;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+        CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a StandardDialog host.
+page 62499 "TP NSU Dialog Host"
+{
+    PageType = StandardDialog;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(MessagePart; "TP NSU Trig Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TP NSU Log";
+}

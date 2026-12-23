@@ -16,9 +16,11 @@ its lines in one SingleInstance instance. Two logs may only be merged when these
              _NextTest) must not call Reset() first: the private log kept its lines between tests.
   identity   a table, codeunit, report, report extension, enum or query is not replaced by a copy
              when the file of the test is about the object itself: its id (bookmark, GetUrl,
-             bookmark), its first use in the session (load memo, setup calls, Execute checked on
+             bookmark), its first use in the session (load memo, setup calls, Global Triggers setup, Execute checked on
              first load) or its place among the extensions (report extensions are the test).
              A report extension is never merged.
+  subscriber a table with a static EventSubscriber bound to it is never merged, neither away nor as
+             the survivor: the subscriber would run for the tests of another file.
 
 Usage: check-log-merges.py [base ref [head ref]]   (default: the merge base with origin/master, HEAD)
 Exit 0 = nothing found, 1 = findings (printed), 2 = no base to compare with.
@@ -32,8 +34,11 @@ OBJ = re.compile(r'^(codeunit|table|page|pageextension|tableextension|report|rep
                  r'\s+(\d+)?\s*("[^"]+"|\w+)', re.M | re.I)
 LOG_ADD = re.compile(r'procedure\s+(Add|Log|Write)\b')
 LOG_READ = re.compile(r'procedure\s+(Take|Get|Dump|Text|Read|Joined)\b')
-IDENTITY = re.compile(r'GetUrl|bookmark|first (time|load|write|touch|access|use)|session loads|load ?memo', re.I)
+IDENTITY = re.compile(r'GetUrl|bookmark|first (time|load|write|touch|access|use)|session loads|load ?memo'
+                      r'|GetDatabaseTableTriggerSetup|GetGlobalTableTriggerMask|Global Triggers?|trigger setup', re.I)
 READER = re.compile(r'(_Read\b|_Read$|Read\d+_|Read\d+$|_NextTest)')
+TABLE_SUB = re.compile(r'\[EventSubscriber\(\s*ObjectType::Table\s*,\s*Database::("[^"]+"|\w+)', re.I)
+MANUAL = re.compile(r'EventSubscriberInstance\s*=\s*Manual\s*;', re.I)
 
 
 def objects(text):
@@ -72,6 +77,45 @@ def setsep_present(text, fmt):
     if sep == "''":  # nothing between the lines: both flags give the same text
         return bool(re.search(r"SetSeparator\(''\s*,\s*(true|false)\)", text))
     return f"SetSeparator({sep}, {'true' if between else 'false'})" in text
+
+
+def subscribed_tables(files):
+    """The tables that a static (not Manual) subscriber is bound to."""
+    out = set()
+    for text in files.values():
+        for (kind, _), body in objects(text).items():
+            if kind == 'codeunit' and not MANUAL.search(body):
+                out.update(m.group(1).strip('"') for m in TABLE_SUB.finditer(body))
+    return out
+
+
+def mentions(text, name):
+    return re.search(rf'"{re.escape(name)}"|Database::{re.escape(name)}\b', text) is not None
+
+
+def check_subscribed(old, new, changed):
+    """A merge must not move a test off, or onto, a table with a static subscriber."""
+    out = []
+    left = {name for text in new.values() for (kind, name) in objects(text) if kind == 'table'}
+    removed = {}
+    for path, text in old.items():
+        if changed is None or path in changed:
+            removed.update({name: path for (kind, name) in objects(text) if kind == 'table' and name not in left})
+    old_subs = subscribed_tables(old)
+    for name, path in sorted(removed.items()):
+        if name in old_subs:
+            out.append(f'{path}: table "{name}" has a static EventSubscriber bound to it; it is never merged')
+    survivors = sorted(subscribed_tables(new))
+    for path, text in new.items():
+        if changed is not None and path not in changed:
+            continue
+        before = old.get(path, '')
+        gone = sorted(n for n in removed if mentions(before, n))
+        for table in survivors if gone else ():
+            if mentions(text, table) and not mentions(before, table):
+                out.append(f'{path}: "{gone[0]}" replaced by table "{table}", which has a static '
+                           f'EventSubscriber bound to it; it is never merged')
+    return out
 
 
 def procedures(text):
@@ -127,7 +171,7 @@ def check(old, new, changed=None):
             if '[Test]' in before and READER.search(name) and re.search(r'^\s+\w+\.Reset\(\);', body, re.M) \
                     and re.search(r'\.(Take|Dump|Text)\(\)', body) and not re.search(r'\.Open(Edit|View|New)', body):
                 out.append(f'{path}: {name} reads what the test before it left but calls Reset() first')
-    return out
+    return out + check_subscribed(old, new, changed)
 
 
 def git(*args):

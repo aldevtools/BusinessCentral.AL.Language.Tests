@@ -63,6 +63,7 @@ table 75861 "EBN Line"
         field(3; Descr; Text[30]) { }
         field(4; "Action3"; Enum "EBN Action3") { }
         field(5; "Action2"; Enum "EBN Action2") { }
+        field(6; Descr2; Text[30]) { }
     }
 
     keys { key(PK; "Head No.", "Line No.") { Clustered = true; } }
@@ -83,6 +84,7 @@ page 75860 "EBN Line Part"
             repeater(Rows)
             {
                 field(DescrCtl; Rec.Descr) { ApplicationArea = All; }
+                field(Descr2Ctl; Rec.Descr2) { ApplicationArea = All; }
                 field(Action3Ctl; Rec."Action3") { ApplicationArea = All; }
                 field(Action2Ctl; Rec."Action2") { ApplicationArea = All; }
             }
