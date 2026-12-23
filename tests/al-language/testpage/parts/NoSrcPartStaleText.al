@@ -262,7 +262,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: globals set from a Document host\s OnAfterGetRecord are not shown after GoToRecord.
+    // CLAIM: globals set from a Document host's OnAfterGetRecord are not shown after GoToRecord.
     [Test]
     procedure Doc_GoToRecord_SetFromOnAfterGetRecord_PartKeepsOpenText()
     var
