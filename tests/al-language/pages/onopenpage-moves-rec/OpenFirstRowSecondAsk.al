@@ -41,6 +41,12 @@ table 72482 "LT OFS Row"
         {
             FieldClass = FlowFilter;
         }
+        // A count whose condition column is the counted table's first key field.
+        field(5; LinesKey; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT OFS Other" where("Row No." = field("No.")));
+        }
     }
     keys
     {
@@ -75,6 +81,7 @@ codeunit 72482 "LT OFS Log"
         State: Code[10];
         RowCount: Integer;
         Filtered: Boolean;
+        LogValues: Boolean;
 
     procedure Setup(NewMode: Code[10]; NewState: Code[10]; NewRowCount: Integer; NewFiltered: Boolean)
     begin
@@ -82,6 +89,26 @@ codeunit 72482 "LT OFS Log"
         State := NewState;
         RowCount := NewRowCount;
         Filtered := NewFiltered;
+        LogValues := false;
+    end;
+
+    // The cells that also log the changed field on the rows after an ask, and on every row read.
+    procedure WithValues()
+    begin
+        LogValues := true;
+    end;
+
+    local procedure Value(var Row: Record "LT OFS Row"): Text
+    begin
+        case State of
+            'SETALT', 'CALCALT':
+                exit('/' + Format(Row.LinesAlt));
+            'CALCKEY':
+                exit('/' + Format(Row.LinesKey));
+            'DATE':
+                exit('/' + Format(Row."Date Filter", 0, 9));
+        end;
+        exit('');
     end;
 
     procedure Clear()
@@ -138,6 +165,20 @@ codeunit 72482 "LT OFS Log"
         InsertOther(20, RowNo(1));
     end;
 
+    // Three rows of the other table count for the first row by their first key field.
+    procedure InsertKeyOthers()
+    var
+        Other: Record "LT OFS Other";
+        LineNo: Integer;
+    begin
+        for LineNo := 1 to 3 do begin
+            Other.Init();
+            Other."Row No." := RowNo(1);
+            Other."Line No." := LineNo;
+            Other.Insert();
+        end;
+    end;
+
     local procedure InsertOther(LineNo: Integer; AltNo: Code[10])
     var
         Other: Record "LT OFS Other";
@@ -171,6 +212,8 @@ codeunit 72482 "LT OFS Log"
                 Row.CalcFields(LinesAlt);
             'DATE':
                 Row."Date Filter" := DMY2Date(1, 1, 2030);
+            'CALCKEY':
+                Row.CalcFields(LinesKey);
         end;
     end;
 
@@ -187,10 +230,15 @@ codeunit 72482 "LT OFS Log"
         Add('V:' + Row."No." + '/' + IdKind(Row));
         if (State = 'SETALT') or (State = 'CALCALT') then
             Add('L:' + Format(Row.LinesAlt));
+        if State = 'CALCKEY' then
+            Add('L:' + Format(Row.LinesKey));
         if State = 'DATE' then
             Add('D:' + Format(Row."Date Filter", 0, 9));
         Found := Answer(Row, Which);
-        Add('F:' + Which + '=' + Format(Found) + ':' + Row."No.");
+        if LogValues then
+            Add('F:' + Which + '=' + Format(Found) + ':' + Row."No." + '/' + IdKind(Row) + Value(Row))
+        else
+            Add('F:' + Which + '=' + Format(Found) + ':' + Row."No.");
         exit(Found);
     end;
 
@@ -222,6 +270,14 @@ codeunit 72482 "LT OFS Log"
             end;
             if (Mode = 'MV') and (Which = '=><') then begin
                 Row.Get('R3');
+                exit(true);
+            end;
+            if (Mode = 'MZ') and (Which = '=><') then begin
+                if Row.Get('ZZ') then;
+                exit(true);
+            end;
+            if (Mode = 'MO') and (Which = '=><') then begin
+                Row.Get('R5');
                 exit(true);
             end;
             if Mode = 'J' then
@@ -257,7 +313,7 @@ codeunit 72482 "LT OFS Log"
                 exit(Row."No." = 'R1');
             'H2':
                 exit(Row."No." = 'R2');
-            'K', 'M', 'MF', 'ML', 'MV':
+            'K', 'M', 'MF', 'ML', 'MV', 'MZ', 'MO':
                 exit(false);
         end;
         Error('unknown mode %1', Mode);
@@ -271,7 +327,10 @@ codeunit 72482 "LT OFS Log"
 
     procedure AfterGet(var Row: Record "LT OFS Row")
     begin
-        Add('R:' + Row."No." + '/' + IdKind(Row));
+        if LogValues then
+            Add('R:' + Row."No." + '/' + IdKind(Row) + Value(Row))
+        else
+            Add('R:' + Row."No." + '/' + IdKind(Row));
     end;
 }
 
@@ -464,6 +523,32 @@ page 72486 "LT OFS Host Two"
             field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
             part(Lines; "LT OFS Part") { ApplicationArea = All; }
             part(LinesB; "LT OFS Later") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A host of the ListPart alone.
+page 72494 "LT OFS Host One"
+{
+    PageType = Card;
+    SourceTable = "LT OFS Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFS Part") { ApplicationArea = All; }
         }
     }
 
@@ -1837,5 +1922,544 @@ codeunit 72483 "LT OFS Tests"
         Observer.Expect('open', 'V:R1/assigned;Q:=>;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
         Observer.Expect('current', 'R3');
         Observer.Verify();
+    end;
+
+    // The log of the open as two observations: what OnFindRecord logged, and the reads from the first row read on.
+    local procedure ObserveLog()
+    var
+        Entries: Text;
+        At: Integer;
+    begin
+        Entries := Log.Dump();
+        At := StrPos(Entries, ';R:');
+        if At = 0 then begin
+            Observer.Observe('asks', Entries);
+            Observer.Observe('reads', '');
+        end else begin
+            Observer.Observe('asks', CopyStr(Entries, 1, At));
+            Observer.Observe('reads', CopyStr(Entries, At + 1));
+        end;
+    end;
+
+    local procedure ObserveValuesList()
+    var
+        P: TestPage "LT OFS List";
+        Value: Text;
+    begin
+        WarmList();
+        StartLog();
+        if not TryOpenList(P, false) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentList(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseList(P) then
+            Observer.ObserveError('close');
+    end;
+
+    [TryFunction]
+    local procedure TryOpenOne(var P: TestPage "LT OFS Host One")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentOne(var P: TestPage "LT OFS Host One"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseOne(var P: TestPage "LT OFS Host One")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveValuesOne()
+    var
+        P: TestPage "LT OFS Host One";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenOne(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseOne(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenOne(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentOne(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseOne(P) then
+            Observer.ObserveError('close');
+    end;
+
+    local procedure ObserveValuesReal()
+    var
+        P: TestPage "LT OFS Real List";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenReal(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseReal(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenReal(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentReal(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseReal(P) then
+            Observer.ObserveError('close');
+    end;
+
+    // One cell that logs the changed field: the surface, the mode of OnFindRecord and the state OnOpenPage leaves. 'FILTER' and
+    // 'RFILTER' are the temporary and the normal-table List on the view R2 to R4 of five rows.
+    local procedure ValuesCell(Surface: Code[10]; Mode: Code[10]; State: Code[10])
+    var
+        Row: Record "LT OFS Row";
+    begin
+        if Surface in ['FILTER', 'RFILTER'] then
+            Arrange(Mode, State, 5, true)
+        else
+            Arrange(Mode, State, 3, false);
+        Log.WithValues();
+        if State = 'CALCKEY' then
+            Log.InsertKeyOthers();
+        case Surface of
+            'LIST', 'FILTER':
+                ObserveValuesList();
+            'ONE':
+                ObserveValuesOne();
+            'RFILTER':
+                begin
+                    Log.InsertRows(Row);
+                    ObserveValuesReal();
+                end;
+            else
+                Error('unknown surface %1', Surface);
+        end;
+    end;
+
+    [Test]
+    procedure List_CalcKey_Find()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'A', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_False()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'B', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_True()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'D', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_FindSet()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'G1', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_FindPlus()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'G2', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_IsR1()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'H1', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_IsR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'H2', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_Find()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'A', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_False()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'B', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_True()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'D', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_FindSet()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'G1', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_FindPlus()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'G2', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_IsR1()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'H1', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_IsR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'H2', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SysId_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'K', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SysId_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'M', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SetAlt_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'K', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SetAlt_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'M', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcAlt_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'K', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcAlt_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'M', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_DateFilter_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'K', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_DateFilter_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'M', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'K', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'M', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_Plain_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'PLAIN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SysId_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_SetAlt_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcAlt_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_DateFilter_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_CalcKey_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('LIST', 'MZ', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'K', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'M', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetAlt_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'K', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetAlt_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'M', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcAlt_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'K', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcAlt_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'M', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'K', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'M', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_FalseThenFindLast()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'K', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_FalseThenGetR2()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'M', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_Plain_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'PLAIN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'SYSID');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetAlt_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'SETALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcAlt_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'CALCALT');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'DATE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcKey_FalseThenGetNone()
+    begin
+        Initialize();
+        ValuesCell('ONE', 'MZ', 'CALCKEY');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Filtered_Plain_FalseThenGetR1()
+    begin
+        Initialize();
+        ValuesCell('FILTER', 'MF', 'PLAIN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Filtered_Plain_FalseThenGetR5()
+    begin
+        Initialize();
+        ValuesCell('FILTER', 'MO', 'PLAIN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealFiltered_Plain_FalseThenGetR1()
+    begin
+        Initialize();
+        ValuesCell('RFILTER', 'MF', 'PLAIN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealFiltered_Plain_FalseThenGetR5()
+    begin
+        Initialize();
+        ValuesCell('RFILTER', 'MO', 'PLAIN');
+        Observer.Finish();
     end;
 }
