@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-provider-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65255
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65256
 // A Provider part that loaded no row: rows stored behind it, writes on the linked part, stored blank values, host page types.
 // BC versions: 27, 28, 29
 
@@ -93,59 +93,64 @@ page 65246 "OBJ PLR CardCTRORW" { PageType = Card; SourceTable = "OBJ PLR Head";
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-page 65247 "OBJ PLR CardXCRORW" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65247 "OBJ PLR CardCFRORO" { PageType = Card; SourceTable = "OBJ PLR Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } } area(FactBoxes) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } }
+    trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
+    trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
+
+page 65248 "OBJ PLR CardXCRORW" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } }  }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65247 "OBJ PLR CardXCRORW X" extends "OBJ PLR CardXCRORW" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65248 "OBJ PLR CardXCRORW X" extends "OBJ PLR CardXCRORW" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
 
-page 65248 "OBJ PLR CardXCRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65249 "OBJ PLR CardXCRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "OBJ PLR LinesRW") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } }  }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65248 "OBJ PLR CardXCRWRW X" extends "OBJ PLR CardXCRWRW" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65249 "OBJ PLR CardXCRWRW X" extends "OBJ PLR CardXCRWRW" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
 
-page 65249 "OBJ PLR CardBFRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65250 "OBJ PLR CardBFRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) {  } }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65249 "OBJ PLR CardBFRWRW X" extends "OBJ PLR CardBFRWRW" { layout { addlast(FactBoxes) { part(Lines; "OBJ PLR LinesRW") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65250 "OBJ PLR CardBFRWRW X" extends "OBJ PLR CardBFRWRW" { layout { addlast(FactBoxes) { part(Lines; "OBJ PLR LinesRW") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
 
-page 65250 "OBJ PLR CardBXRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65251 "OBJ PLR CardBXRWRW" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  }  }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65250 "OBJ PLR CardBXRWRW X" extends "OBJ PLR CardBXRWRW" { layout { addlast(Content) { part(Lines; "OBJ PLR LinesRW") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65251 "OBJ PLR CardBXRWRW X" extends "OBJ PLR CardBXRWRW" { layout { addlast(Content) { part(Lines; "OBJ PLR LinesRW") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRW") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
 
-page 65251 "OBJ PLR CardOneRORO" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65252 "OBJ PLR CardOneRORO" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } } }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-page 65252 "OBJ PLR CardOneCPRO" { PageType = Card; SourceTable = "OBJ PLR Head";
+page 65253 "OBJ PLR CardOneCPRO" { PageType = Card; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesCP") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } } }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-page 65253 "OBJ PLR DocFBRORO" { PageType = Document; SourceTable = "OBJ PLR Head";
+page 65254 "OBJ PLR DocFBRORO" { PageType = Document; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; }  } area(FactBoxes) { part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-page 65254 "OBJ PLR DocXCRORO" { PageType = Document; SourceTable = "OBJ PLR Head";
+page 65255 "OBJ PLR DocXCRORO" { PageType = Document; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } }  }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65254 "OBJ PLR DocXCRORO X" extends "OBJ PLR DocXCRORO" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65255 "OBJ PLR DocXCRORO X" extends "OBJ PLR DocXCRORO" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
 
-page 65255 "OBJ PLR LPXCRORO" { PageType = ListPlus; SourceTable = "OBJ PLR Head";
+page 65256 "OBJ PLR LPXCRORO" { PageType = ListPlus; SourceTable = "OBJ PLR Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "OBJ PLR LinesRO") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); } }  }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('host-row(' + Rec."No." + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('h-insrec(' + Rec."No." + ')'); exit(true); end; }
 
-pageextension 65255 "OBJ PLR LPXCRORO X" extends "OBJ PLR LPXCRORO" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }
+pageextension 65256 "OBJ PLR LPXCRORO X" extends "OBJ PLR LPXCRORO" { layout { addlast(Content) { part(Detail; "OBJ PLR DetRO") { ApplicationArea = All; Provider = Lines; SubPageLink = "Line Ref" = field("Line No."); } } } }

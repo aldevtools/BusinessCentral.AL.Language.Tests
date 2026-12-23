@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-provider-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65255
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables, log, part pages, host pages and page extensions 65230..65256
 // A Provider part that loaded no row: rows stored behind it, writes on the linked part, stored blank values, host page types.
 // BC versions: 27, 28, 29
-codeunit 65256 "OBJ PLR Provider Tests"
+codeunit 65257 "OBJ PLR Provider Tests"
 {
     Subtype = Test;
 
@@ -390,6 +390,158 @@ codeunit 65256 "OBJ PLR Provider Tests"
         Seed(true, false, false); H.Get('H2'); Page.RunModal(Page::"OBJ PLR CardFBRORO", H); S := Lg.Obs();
         Observer.Observe('R_CardFB_Modal', S);
         Observer.Expect('R_CardFB_Modal', 'open=host-row(H2) | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  line= det= ref= log=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBox_PartVisible()
+    // CLAIM: Visible on a single FactBox part after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardOneRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Lines.Visible()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardOneRO_Lines_PVis', S);
+        Observer.Expect('N_CardOneRO_Lines_PVis', 'open=host-row() | lnew(0) | lr(0) |  v=Yes call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBox_PartEditable()
+    // CLAIM: Editable on a single FactBox part after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardOneRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Lines.Editable()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardOneRO_Lines_PEd', S);
+        Observer.Expect('N_CardOneRO_Lines_PEd', 'open=host-row() | lnew(0) | lr(0) |  v=No call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBox_FieldVisible()
+    // CLAIM: Visible of a field of a single FactBox part after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardOneRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Lines.LineNo.Visible()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardOneRO_Lines_CVis', S);
+        Observer.Expect('N_CardOneRO_Lines_CVis', 'open=host-row() | lnew(0) | lr(0) |  v=Yes call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBox_FieldEditable()
+    // CLAIM: Editable of a field of a single FactBox part after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardOneRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Lines.LineNo.Editable()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardOneRO_Lines_CEd', S);
+        Observer.Expect('N_CardOneRO_Lines_CEd', 'open=host-row() | lnew(0) | lr(0) |  v=No call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBoxLinkedToContentProvider_PartVisible()
+    // CLAIM: Visible on a FactBoxes part linked through a Content Provider after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardCFRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Detail.Visible()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardCFRO_Detail_PVis', S);
+        Observer.Expect('N_CardCFRO_Detail_PVis', 'open=host-row() | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  v=Yes call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBoxLinkedToContentProvider_PartEditable()
+    // CLAIM: Editable on a FactBoxes part linked through a Content Provider after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardCFRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Detail.Editable()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardCFRO_Detail_PEd', S);
+        Observer.Expect('N_CardCFRO_Detail_PEd', 'open=host-row() | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  v=No call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBoxLinkedToContentProvider_FieldVisible()
+    // CLAIM: Visible of a field of a FactBoxes part linked through a Content Provider after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardCFRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Detail.Info.Visible()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardCFRO_Detail_CVis', S);
+        Observer.Expect('N_CardCFRO_Detail_CVis', 'open=host-row() | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  v=Yes call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewCard_FactBoxLinkedToContentProvider_FieldEditable()
+    // CLAIM: Editable of a field of a FactBoxes part linked through a Content Provider after OpenNew: whether the host is inserted by the call, after the key is typed and at Close.
+    var
+        P: TestPage "OBJ PLR CardCFRORO";
+        H: Record "OBJ PLR Head";
+        Lg: Codeunit "OBJ PLR Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed(true, false, false); P.OpenNew(); S := 'open=' + Lg.Dump();
+        S += ' v=' + Format(P.Detail.Info.Editable()); S += ' call=' + Lg.Dump() + ' blank=' + Format(H.Get(''));
+        P."No.".SetValue('H3'); S += ' typed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3'));
+        P.Close(); S += ' closed=' + Lg.Dump() + ' stored=' + Format(H.Get('H3')) + ' blank=' + Format(H.Get(''));
+        Observer.Observe('N_CardCFRO_Detail_CEd', S);
+        Observer.Expect('N_CardCFRO_Detail_CEd', 'open=host-row() | lnew(0) | lr(0) | dnew(0;) | dr(;0;) |  v=No call= blank=No typed=lnew(0) | lr(0) |  stored=No closed=h-insrec(H3) | t-ins(H3) |  stored=Yes blank=No');
         Observer.Verify();
     end;
 
