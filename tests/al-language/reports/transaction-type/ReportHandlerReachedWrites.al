@@ -7,8 +7,10 @@
 // Every cell starts with row 1 'stored', committed. The request page handler makes the call and closes with OK.
 // Readings: one value per cell: whether the run raised, the error code and text, every row (Id:Tag), and for T the TryFunction's value with
 //   its error code and text ("-" where it is not used).
-// PREDICTED, not measured yet: every cell. T1 to T4 keep the subscriber's write (T5 does not, a TryFunctionWrite swallowed by the
-//   isolation); N1 to N6 raise DB:BWTMissing and write nothing.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. T1, T2, T3 and T5: the used TryFunction
+//   refuses the subscriber's write as outside a report, the isolation swallows the error (the TryFunction returns true, TryFunctionWrite stays
+//   readable), and the name in the text is the caller of the procedure that uses the TryFunction. T4 keeps the row. N1 to N6 raise
+//   DB:BWTMissing and write nothing.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -160,41 +162,41 @@ codeunit 67940 "RPT HRW Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Report_Run_HandlerUsedTryIsolatedInsert_KeepsRow()
+    procedure Report_Run_HandlerUsedTryIsolatedInsert_WritesNothing()
     // CLAIM: (T1) Report.Run: the handler uses the result of its own TryFunction, which raises an isolated event whose subscriber inserts:
-    //   the TryFunction returns true and the row is kept.
+    //   the TryFunction returns true, nothing is written, and the swallowed TryFunctionWrite stays readable, naming PlainHandler.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TryInsert');
         Run('Run', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored,2:subscriber; try=Yes; try code=; try text=');
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=TryFunctionWrite; try text=Call to the function ''INSERT'' is not allowed inside the call to ''PlainHandler'' when it is used as a TryFunction.');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Report_RunRequestPage_HandlerUsedTryIsolatedInsert_KeepsRow()
+    procedure Report_RunRequestPage_HandlerUsedTryIsolatedInsert_WritesNothing()
     // CLAIM: (T2) The same under Report.RunRequestPage.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TryInsert');
         Run('RequestPage', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored,2:subscriber; try=Yes; try code=; try text=');
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=TryFunctionWrite; try text=Call to the function ''INSERT'' is not allowed inside the call to ''PlainHandler'' when it is used as a TryFunction.');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Report_Run_HandlerUsedTryIsolatedModify_ModifiesRow()
-    // CLAIM: (T3) The same as T1 with a Modify of the row the test committed: the TryFunction returns true and the row is changed.
+    procedure Report_Run_HandlerUsedTryIsolatedModify_WritesNothing()
+    // CLAIM: (T3) The same as T1 with a Modify of the row the test committed: the TryFunction returns true and the row is unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TryModify');
         Run('Run', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:modified; try=Yes; try code=; try text=');
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=TryFunctionWrite; try text=Call to the function ''MODIFY'' is not allowed inside the call to ''PlainHandler'' when it is used as a TryFunction.');
         Observer.Verify();
     end;
 
@@ -213,14 +215,14 @@ codeunit 67940 "RPT HRW Tests"
 
     [Test]
     procedure Test_UsedTryIsolatedInsert_WritesNothing()
-    // CLAIM: (T5) Control: the same used TryFunction and isolated event called in the test, no report: the TryFunction returns true and
-    //   nothing is written.
+    // CLAIM: (T5) Control: the same used TryFunction and isolated event called in the test, no report: the TryFunction returns true,
+    //   nothing is written; the name in the text is Start, the caller of the procedure that uses the TryFunction.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TryInsert');
         Run('Direct', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=; try text=');
+        Observer.Expect('reading', 'raised=No; code=; text=; rows=1:stored; try=Yes; try code=TryFunctionWrite; try text=Call to the function ''INSERT'' is not allowed inside the call to ''Start'' when it is used as a TryFunction.');
         Observer.Verify();
     end;
 
