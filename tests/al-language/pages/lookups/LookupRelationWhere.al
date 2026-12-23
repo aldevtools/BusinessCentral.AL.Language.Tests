@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope (Cloud). TestField.Lookup with a ModalPageHandler.
 // Fixtures used: Probe Observer (codeunit 69160); own tables 91570 and 91573, log codeunit 91572, pages 91571 and 91574 to 91577,
-//   test codeunit 91578
+//   test codeunit 91578; appended cells: tables 51457 and 51458, pages 51457 to 51461
 // local object: the TableRelation with a where() clause, on a table field and on a page control, and the pages are what is under test
 // Area: the lookup list a TableRelation "LKW Child".Code where(...) opens: the rows it shows, the filters OnOpenPage reads on Rec in
 //   filter groups 0 to 9, what TestPage.Filter.GetFilter of the filtered field answers, and the value the control shows after OK or Cancel.
@@ -19,7 +19,7 @@
 //   - TestPage.Filter.GetFilter of the filtered field answers the value of a field() relation: LTCFPageLeads.Codeunit.al
 //     (FlowFieldRelation_LookupFilter, "filter=V1");
 //   - OK writes the row the handler stands on, Cancel leaves the value: TRLTests.Codeunit.al.
-// Not derived, measured by the corpus CI run of this file (run 51413845619), all as first guessed: filter group 0 for a table-field relation
+// Not derived, measured by corpus CI on the cells as of commit f256540a43, all as first guessed: filter group 0 for a table-field relation
 //   and for field() and filter() on a control; the blank host field filters for the blank value (only /N1 shows); a filter() relation reads as
 //   written (P2|''); a control of a page without a source table behaves the same; New() on a StandardDialog after OpenNew works.
 // Guesses of the cells appended at the end of the file ("More shapes"): the CI run decides them; they are listed there.
