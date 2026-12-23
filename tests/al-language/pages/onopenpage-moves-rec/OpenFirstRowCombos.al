@@ -18,10 +18,12 @@
 //   which OpenFirstRowAnswers.al holds); B, E, J in a ListPart followed by a second unlinked ListPart; K, M on a List and a ListPart.
 // Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
 //   true is not followed by a second ask; an answer of false is followed by one more, '=><', and what that ask answers and where it
-//   leaves Rec decide the reads (K: the last row; M: from R2; J: no row). The answers read the same on every surface and in every
-//   state listed under Cells; each test asserts its whole log.
-// Not measured: the states other than plain outside OpenView over the temporary table; other row counts; modes other than B, E
-//   and J next to a later part; page types other than List and ListPart.
+//   leaves Rec decide the reads (K: the last row; M: from R2; J: no row). The number of asks, their
+//   answers and the row shown are the same on every surface and in every state listed under Cells (in the filtered view one row
+//   later); the whole logs differ by surface and state (SystemId kind, L:, D:, rows read), and each test asserts its own.
+// Not measured: B, C, D, E, K and M in the states other than plain (OpenFirstRowAnswers.al holds B to E there); any state other
+//   than plain outside OpenView over the temporary table; K and M outside an OpenView List and ListPart; other row counts; modes
+//   other than B, E and J next to a later part; page types other than List and ListPart.
 // BC versions: 27, 28, 29
 
 table 72190 "LT OFN Row"
