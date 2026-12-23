@@ -4,7 +4,8 @@
 // The trigger log of every case of "BLPR Tests" that reaches First(). Letters: G/C/N = OnAfterGetRecord/OnAfterGetCurrRecord/OnNewRecord of the
 // host page (g/c/n of the part), F<Which><answer> = OnFindRecord, X<Steps>><moved> = OnNextRecord, each followed by the row's Id;
 // '|' marks the start of the steps and the start of First().
-// Probe: al-runner issue 11168; measured on BC 28.5 with a standalone app; the corpus CI matrix (27.5, 28.5, 29.0) confirms every literal.
+// Probe: al-runner issue 11168; measured on BC 28.5 with a standalone app and by the corpus CI matrix (27.5, 28.5, 29.0).
+// Seven logs differ by version: 27.5 and 29.0 run OnNewRecord and OnAfterGetCurrRecord of the blank record once more than 28.5.
 codeunit 52615 "BLPR Log Tests"
 {
     Subtype = Test;
@@ -257,7 +258,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('Ae');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 | N0 C0', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -266,7 +272,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('Af');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 G3 | N0 C0', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 G3 | N0 C0 N0 C0', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -347,7 +358,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('VDO');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G1 C1 G1 C1 G2 G2 C2 G3 G3 C3 N0 C0 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G1 C1 G1 C1 G2 G2 C2 G3 G3 C3 N0 C0 N0 C0 |', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -356,7 +372,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('ADO');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 N0 C0 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 N0 C0 N0 C0 |', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -365,7 +386,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('VDOT');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G1 C1 G1 C1 G2 G2 C2 G3 G3 C3 N0 C0 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G1 C1 G1 C1 G2 G2 C2 G3 G3 C3 N0 C0 N0 C0 |', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -374,7 +400,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('ADOT');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 N0 C0 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 N0 C0 N0 C0 |', Trail, 'log');
+#endif
     end;
 
     [Test]
@@ -414,7 +445,12 @@ codeunit 52615 "BLPR Log Tests"
     begin
         Initialize();
         RunCalls('ADr');
+#if BC28PLUS and not BC29PLUS
+        // Version difference (corpus CI): 28.5 builds the blank record (N0 C0) once less here than 27.5 and 29.0.
         Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 |', Trail, 'log');
+#else
+        Assert.AreEqual('N0 C0 | G3 G3 G2 G1 G3 G3 C3 | N0 C0', Trail, 'log');
+#endif
     end;
 
     [Test]
