@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert--method
 // Probe (al-runner 10948): which duplicate error a database or temporary Insert reports when a row with its primary key
 // and a row with its SystemId exist. Sites: T table OnInsert, E table extension OnInsert, S OnBeforeInsertEvent subscriber,
 // X a plain Insert with the SystemId assigned. Writer: 1 Rec.Insert(false), 2 Rec.Insert(true), 3 another variable inserts,
@@ -62,6 +63,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -79,6 +81,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -96,6 +99,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,11 +112,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('T', 1, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('T', 1, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('T', 1, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -130,6 +135,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -147,6 +153,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,6 +171,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -181,6 +189,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -198,6 +207,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,11 +220,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('T', 2, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('T', 2, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('T', 2, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,6 +243,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -249,6 +261,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -266,6 +279,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,6 +297,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/o;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -300,6 +315,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,11 +328,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('T', 3, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('T', 3, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('T', 3, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/o;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,6 +351,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,6 +369,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/o;|db K1/a1;K9/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/o;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/o;|db K1/a1;K9/a9;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,6 +387,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -385,6 +405,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -402,6 +423,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -414,11 +436,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('T', 4, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('T', 4, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('T', 4, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,6 +459,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -453,6 +477,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -470,6 +495,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -487,6 +513,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,6 +531,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -516,11 +544,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('E', 1, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('E', 1, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('E', 1, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -538,6 +567,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -555,6 +585,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -572,6 +603,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -589,6 +621,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -606,6 +639,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,11 +652,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('E', 2, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('E', 2, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('E', 2, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,6 +675,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,6 +693,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -674,6 +711,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -691,6 +729,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/o;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -708,6 +747,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -720,11 +760,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('E', 3, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('E', 3, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('E', 3, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/o;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -742,6 +783,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -759,6 +801,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/o;|db K1/a1;K9/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;KX/o;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/o;|db K1/a1;K9/a9;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -776,6 +819,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -793,6 +837,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,6 +855,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -822,11 +868,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('E', 4, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('E', 4, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('E', 4, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -844,6 +891,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -861,6 +909,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -878,6 +927,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -895,6 +945,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'No||db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -912,6 +963,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,11 +976,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('S', 1, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('S', 1, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('S', 1, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -946,6 +999,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -963,6 +1017,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||*K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -980,6 +1035,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -997,6 +1053,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'No||db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1014,6 +1071,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1026,11 +1084,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('S', 2, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('S', 2, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('S', 2, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1048,6 +1107,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1065,6 +1125,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/a1;|db K1/a1;K9/a1;KX/a1;');
         Observer.Expect('state 4', 'Yes|||*K1/a1;*K9/a1;KX/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/a9;|db K1/a1;K9/a9;KX/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1082,6 +1143,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,6 +1161,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;K9/o;');
         Observer.Expect('state 4', 'No||db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;K9/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1116,6 +1179,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K9''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1128,11 +1192,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('S', 3, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('S', 3, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('S', 3, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;*KX/o;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1150,6 +1215,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1167,6 +1233,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;KX/o;|db K1/a1;K9/a1;KX/o;');
         Observer.Expect('state 4', 'Yes|||*K1/a1;*K9/a1;KX/o;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;KX/o;|db K1/a1;K9/a9;KX/o;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1182,8 +1249,9 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 1', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 2', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
-        Observer.Expect('state 4', 'No|DB:RecordNotFound|The D Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
+        Observer.Expect('state 4', 'No|DB:RecordNotFound|The LT DKO Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1201,6 +1269,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'No||db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1216,8 +1285,9 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 1', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 2', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
-        Observer.Expect('state 4', 'No|DB:RecordNotFound|The D Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
+        Observer.Expect('state 4', 'No|DB:RecordNotFound|The LT DKO Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1230,11 +1300,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('S', 4, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('S', 4, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('S', 4, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 4', 'No|DB:RecordNotFound|The D Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 4', 'No|DB:RecordNotFound|The LT DKO Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1252,6 +1323,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'No||db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,8 +1339,9 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 1', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 2', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
-        Observer.Expect('state 4', 'No|DB:RecordNotFound|The D Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
+        Observer.Expect('state 4', 'No|DB:RecordNotFound|The LT DKO Row does not exist. Identification fields and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1286,6 +1359,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1303,6 +1377,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1320,6 +1395,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1337,6 +1413,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 4', 'Yes|ins=No|db K1/a1;');
         Observer.Expect('state 5', 'Yes|ins=No|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1354,6 +1431,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1371,6 +1449,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1388,6 +1467,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1405,6 +1485,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1422,6 +1503,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1439,6 +1521,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 4', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
         Observer.Expect('state 5', 'No|DB:RecordExists|KEY ds and values: K=''K1''||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1451,11 +1534,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('X', 0, false, 1, 3, false, false));
         Observer.Observe('state 4', Go('X', 0, false, 1, 4, false, false));
         Observer.Observe('state 5', Go('X', 0, false, 1, 5, false, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1465,6 +1549,7 @@ codeunit 64985 "LT DKO Tests"
     begin
         Observer.Observe('state 4', Go('X', 0, false, 1, 4, false, true));
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1477,11 +1562,12 @@ codeunit 64985 "LT DKO Tests"
         Observer.Observe('state 3', Go('X', 0, false, 1, 3, true, false));
         Observer.Observe('state 4', Go('X', 0, false, 1, 4, true, false));
         Observer.Observe('state 5', Go('X', 0, false, 1, 5, true, false));
-        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
-        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 1', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 2', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Expect('state 3', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
-        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table D Row||db K1/a1;');
+        Observer.Expect('state 5', 'No|DB:RecordExists|SYSID There is already a record in table LT DK||db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1491,6 +1577,7 @@ codeunit 64985 "LT DKO Tests"
     begin
         Observer.Observe('state 4', Go('X', 0, false, 1, 4, true, true));
         Observer.Expect('state 4', 'Yes|ins=Yes|db K1/a1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1508,6 +1595,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1525,6 +1613,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1542,6 +1631,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1559,6 +1649,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1576,6 +1667,7 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1593,5 +1685,6 @@ codeunit 64985 "LT DKO Tests"
         Observer.Expect('state 3', 'Yes|||K1/a1;*K9/a1;|db K1/a1;K9/a1;');
         Observer.Expect('state 4', 'Yes|||sid=null;*K1/a1;*K9/a1;|db K1/a1;');
         Observer.Expect('state 5', 'Yes|||K1/a1;*K9/a9;|db K1/a1;K9/a9;');
+        Observer.Verify();
     end;
 }

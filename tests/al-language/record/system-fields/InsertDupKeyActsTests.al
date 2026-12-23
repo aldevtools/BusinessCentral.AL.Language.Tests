@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert--method
 // Probe (al-runner 10948): one act on Rec in insert and delete triggers of a table and its extension.
 // BC versions: 27, 28, 29
 
@@ -38,6 +39,7 @@ codeunit 64918 "LT DKC Tests"
             until T.Next() = 0;
         Observer.Observe('cell', Out);
         Observer.Expect('cell', Bc);
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,21 +336,21 @@ codeunit 64918 "LT DKC Tests"
     procedure C_S2D_ED_14()
     begin
         Go(2, false, 'E.D', 14,
-            'No|DB:RecordNotFound|The P Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
+            'No|DB:RecordNotFound|The LT DKC Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
     end;
 
     [Test]
     procedure C_S1D_ED_14()
     begin
         Go(1, false, 'E.D', 14,
-            'No|DB:RecordNotFound|The P Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
+            'No|DB:RecordNotFound|The LT DKC Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
     end;
 
     [Test]
     procedure C_S3D_ED_14()
     begin
         Go(3, false, 'E.D', 14,
-            'No|DB:RecordNotFound|The P Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
+            'No|DB:RecordNotFound|The LT DKC Row does not exist. Identification fields and values: K=''K1''|E.BD x=K1/a1/b1 r=K1/a1/b1;T.D x=K1/a1/b1 r=K1/a1/b1;N ok;E.D x=K1/a1/b1 r=K1/a1/b1;|rows K1/a1/b1;K2/a2/b2;');
     end;
 
     [Test]
