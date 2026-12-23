@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects in QrMovedObjects.al (87260 - 87265); writer QS: QsViewObjects.al (87365 - 87375, tests QS_*)
+// Fixtures used: Probe Observer (69160); objects in QrMovedObjects.al (87261 - 87265, 89094); writer QS: QsViewObjects.al (87365 - 87375, tests QS_*)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: a page opened WITHOUT a record (TestPage OpenView / OpenEdit, Page.Run, Page.RunModal) whose OnOpenPage moves Rec (Get, FindLast,
 //   FindFirst + Next, SetRange + FindLast, SetCurrentKey + Get, a key assigned without a read, Get then a filter that excludes the row):
@@ -33,7 +33,7 @@ codeunit 87266 "LT QR Moved Tests"
 
     local procedure Seed(Mode: Integer)
     var
-        Row: Record "LT QR Page Row";
+        Row: Record "LT SG Key Row";
     begin
         Row.DeleteAll();
         Log.Fill(Row);
@@ -652,7 +652,7 @@ codeunit 87266 "LT QR Moved Tests"
     // Writer QS: pages with a SourceTableView (QsViewObjects.al), opened without a record; OnOpenPage moves Rec as QsLog's mode says.
     local procedure QsSeed(Mode: Integer)
     var
-        Row: Record "LT QR Page Row";
+        Row: Record "LT SG Key Row";
     begin
         Row.DeleteAll();
         Log.Fill(Row);

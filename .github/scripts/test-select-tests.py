@@ -1053,6 +1053,16 @@ def main():
     check('real ci.yml job test-testlibraries runs 81550..81649 in full', len(tl) == 1
           and tl[0]['key'] == 'tests/al-language-testlibraries' and st.spans(tl[0]['range']) == [(81550, 81649)], tl)
 
+    # a new file whose path has a space: the base does not have it, so git answers "<rev>:<path> missing"
+    new = {'tests/onprem/New File.al': ('codeunit 60012 "OnPrem New"\n{\n    Subtype = Test;\n    [Test]\n'
+                                        '    procedure A() begin end;\n}\n')}
+    try:
+        r = make(new)
+        check('a new file with a space in its path is read, and selects its own codeunit', r['mode'] == 'subset'
+              and ids(r, 'tests/onprem') == [60012] and ids(r, 'tests/main') == [], r)
+    except Exception as e:
+        check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
+
     blind_cases()
     ws_edit_cases()
     dependency_cases()
