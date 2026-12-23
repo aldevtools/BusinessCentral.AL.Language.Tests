@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud)
 // local object: the page shapes (with and without an Editable expression) and what their OnAfterGetRecord writes or reads are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 54365 to 54367, codeunits 54368 and 54369, pages 54370 to 54380,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 54365 to 54367, codeunits 54368 and 54369, pages 54370 to 54379,
 //   test codeunit 54381
 // Probe (al-runner issue 5808): a TestPage opens a Worksheet over a stored table whose repeater has a control with
 //   Editable = Rec.Kind = Rec.Kind::Order, so the client reads past its window of 20 rows (EditableExpressionReadOnEdges.al).
@@ -15,14 +15,29 @@
 //     Delete    delete the marker row of Rec's Line No. (if Delete() then, a row read twice is deleted once);
 //     DeleteAll SetRange on Rec's Line No., then DeleteAll on the marker table.
 //   Also: the direct Insert with 30 rows; the direct Insert on the page without the Editable expression, 30 and 60 rows;
-//   the page of the Get cells with no marker missing (its trigger only reads another table); and
-//   OnAfterGetRecord doing Get on the marker table where only the marker of row 25 is missing, with and without the Editable
-//   expression (the rows the trigger ran for are kept in memory there, codeunit 54369).
+//   and, with 30 rows and a marker for every row, a page whose OnAfterGetRecord only reads another table (Get on the marker
+//   table; the rows the trigger ran for are kept in memory there, codeunit 54369).
 //   Reading the observations: a list of numbers is Line No. values, a-b is a run of following values. <name> log = <count>|<runs
 //   logged since the previous step>; marks = <marker rows left>|<those rows>; runs = <marker rows>|<rows>x<Runs value>.
 //   A page read is <Line No. of the row the page stands on>/<Editable of Quantity>.
-// Not measured: OnAfterGetCurrRecord on the page; Rename and ModifyAll; RunTrigger = true and subscribers of the written table;
-//   a Delete() whose result is not read; a temporary source table, a tree, a List page, OpenView; a write that raises.
+//   OpenEdit, Last() and Close() are called bare in the write cells: the corpus host disables writes inside TryFunctions.
+// Result (observed on 27.5, 28.5 and 29.0, the values alike on the three):
+//   - with the expression, the open leaves the page on row 1 (Quantity not editable) after the trigger ran for rows 1-20, row 1
+//     again, then rows 20 to 40 of 60, or 20 to 30 of 30; Last() moves to the last row, after row 1 and rows 40-60 of 60, and
+//     after no further row of 30; Close() runs it for none;
+//   - without the expression, the open runs it for rows 1-20 and row 1 again (Quantity editable), Last() for rows 20 to the last;
+//   - what the trigger wrote to the other table is there after the open and after Last(): every run's inserted row, the added Runs
+//     of each run, the deleted markers (rows 41-60 left after the open, none after Last()); the writes through a codeunit
+//     procedure show the same as the direct ones;
+//   - the page whose trigger only reads another table runs it for the same rows as the Insert cell of 30 rows.
+// Not measured: any move other than Last(); OpenView, OpenNew, TestPage.Trap, RunModal and Page.Run; writes from page
+//   extensions or event subscribers; several writes per trigger; OnAfterGetCurrRecord on the page; Rename and ModifyAll;
+//   RunTrigger = true and subscribers of the written table; a Delete() whose result is not read; a temporary source table, a
+//   tree, a List page or another page type; other Editable expressions; filters; other row counts than 30 and 60 (the
+//   codeunit, Modify, Delete and DeleteAll cells have 60 rows only); without the expression any write but the direct Insert;
+//   a write that raises. A Get that finds no record in OnAfterGetRecord (marker of row 25 missing, 30 rows, with and without the
+//   expression) has no test: the test stopped with an uncatchable FormAbortException "Page <page name> has to close." on 27.5,
+//   28.5 and 29.0.
 // BC versions: 27, 28, 29
 
 table 54365 "TP RW Row"
@@ -110,7 +125,7 @@ codeunit 54368 "TP RW Writer"
     end;
 }
 
-// The rows OnAfterGetRecord of the two Get pages ran for, in order, without a database write.
+// The rows OnAfterGetRecord of the Get page ran for, in order, without a database write.
 // Not the shared "SH Trace": that codeunit can insert into its own table, a write these cells must not have in their trigger.
 codeunit 54369 "TP RW Trace"
 {
@@ -477,37 +492,6 @@ page 54379 "TP RW Get"
         MarkRow: Record "TP RW Mark";
 }
 
-page 54380 "TP RW Get NoExpr"
-{
-    PageType = Worksheet;
-    SourceTable = "TP RW Row";
-    InsertAllowed = false;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Rows)
-            {
-                field(LineCtl; Rec."Line No.") { ApplicationArea = All; }
-                field(QtyCtl; Rec.Quantity) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    begin
-        Trace.Add(Rec."Line No.");
-        MarkRow.Get(Rec."Line No.");
-    end;
-
-    var
-        Trace: Codeunit "TP RW Trace";
-        MarkRow: Record "TP RW Mark";
-}
-
 codeunit 54381 "TP RW Other Table Write"
 {
     Subtype = Test;
@@ -518,7 +502,7 @@ codeunit 54381 "TP RW Other Table Write"
         Trace: Codeunit "TP RW Trace";
         SeenEntryNo: Integer;
 
-    local procedure Initialize(RowCount: Integer; MissingMark: Integer)
+    local procedure Initialize(RowCount: Integer)
     var
         Row: Record "TP RW Row";
         InsertLog: Record "TP RW Insert Log";
@@ -535,10 +519,8 @@ codeunit 54381 "TP RW Other Table Write"
             Row.Kind := (i - 1) mod 3;
             Row.Quantity := i;
             Row.Insert();
-            if i <> MissingMark then begin
-                Mark."Line No." := i;
-                Mark.Insert();
-            end;
+            Mark."Line No." := i;
+            Mark.Insert();
         end;
     end;
 
@@ -657,38 +639,13 @@ codeunit 54381 "TP RW Other Table Write"
         P.Close();
     end;
 
-    [TryFunction]
-    local procedure TryOpenNoExpr(var P: TestPage "TP RW Get NoExpr")
-    begin
-        P.OpenEdit();
-    end;
-
-    [TryFunction]
-    local procedure TryReadNoExpr(var P: TestPage "TP RW Get NoExpr")
-    var
-        Value: Text;
-    begin
-        Value := P.LineCtl.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryLastNoExpr(var P: TestPage "TP RW Get NoExpr")
-    begin
-        P.Last();
-    end;
-
-    [TryFunction]
-    local procedure TryCloseNoExpr(var P: TestPage "TP RW Get NoExpr")
-    begin
-        P.Close();
-    end;
-
     [Test]
     procedure OtherTable_Insert_Direct30()
     var
         P: TestPage "TP RW Insert";
     begin
-        Initialize(30, 0);
+        Initialize(30);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -697,7 +654,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('log open', '32|1-20,1,20-30');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '30/No');
+        Observer.Expect('log last', '0|');
+        Observer.Expect('log close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -705,7 +668,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Insert Callee";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -714,7 +678,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('log open', '42|1-20,1,20-40');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('log last', '22|1,40-60');
+        Observer.Expect('log close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -722,7 +692,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Modify";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('runs open', MarkRuns());
@@ -731,7 +702,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('runs last', MarkRuns());
         P.Close();
         Observer.Observe('runs close', MarkRuns());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('runs open', '60|1x2;2-19x1;20x2;21-40x1;41-60x0;');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('runs last', '60|1x3;2-19x1;20x2;21-39x1;40x2;41-60x1;');
+        Observer.Expect('runs close', '60|1x3;2-19x1;20x2;21-39x1;40x2;41-60x1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -739,7 +716,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Modify Callee";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('runs open', MarkRuns());
@@ -748,7 +726,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('runs last', MarkRuns());
         P.Close();
         Observer.Observe('runs close', MarkRuns());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('runs open', '60|1x2;2-19x1;20x2;21-40x1;41-60x0;');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('runs last', '60|1x3;2-19x1;20x2;21-39x1;40x2;41-60x1;');
+        Observer.Expect('runs close', '60|1x3;2-19x1;20x2;21-39x1;40x2;41-60x1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -756,7 +740,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Delete";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -765,7 +750,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('marks last', MarksLeft());
         P.Close();
         Observer.Observe('marks close', MarksLeft());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('marks open', '20|41-60');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('marks last', '0|');
+        Observer.Expect('marks close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -773,7 +764,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Delete Callee";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -782,7 +774,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('marks last', MarksLeft());
         P.Close();
         Observer.Observe('marks close', MarksLeft());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('marks open', '20|41-60');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('marks last', '0|');
+        Observer.Expect('marks close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -790,7 +788,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW DeleteAll";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -799,7 +798,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('marks last', MarksLeft());
         P.Close();
         Observer.Observe('marks close', MarksLeft());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('marks open', '20|41-60');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('marks last', '0|');
+        Observer.Expect('marks close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -807,7 +812,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW DeleteAll Callee";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -816,7 +822,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('marks last', MarksLeft());
         P.Close();
         Observer.Observe('marks close', MarksLeft());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('marks open', '20|41-60');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('marks last', '0|');
+        Observer.Expect('marks close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -824,7 +836,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Insert";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -833,7 +846,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
-        Observer.Finish();
+        Observer.Expect('open', '1/No');
+        Observer.Expect('log open', '42|1-20,1,20-40');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/No');
+        Observer.Expect('log last', '22|1,40-60');
+        Observer.Expect('log close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -841,7 +860,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Insert NoExpr";
     begin
-        Initialize(30, 0);
+        Initialize(30);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -850,7 +870,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
-        Observer.Finish();
+        Observer.Expect('open', '1/Yes');
+        Observer.Expect('log open', '21|1-20,1');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '30/Yes');
+        Observer.Expect('log last', '11|20-30');
+        Observer.Expect('log close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -858,7 +884,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Insert NoExpr";
     begin
-        Initialize(60, 0);
+        Initialize(60);
+        Clear(Observer);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -867,7 +894,13 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
-        Observer.Finish();
+        Observer.Expect('open', '1/Yes');
+        Observer.Expect('log open', '21|1-20,1');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('on last', '60/Yes');
+        Observer.Expect('log last', '41|20-60');
+        Observer.Expect('log close', '0|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -875,7 +908,8 @@ codeunit 54381 "TP RW Other Table Write"
     var
         P: TestPage "TP RW Get";
     begin
-        Initialize(30, 0);
+        Initialize(30);
+        Clear(Observer);
         ClearLastError();
         if TryOpen(P) then
             Observer.Observe('open', 'no error')
@@ -899,70 +933,13 @@ codeunit 54381 "TP RW Other Table Write"
             Observer.Observe('close', 'no error')
         else
             Observer.ObserveError('close');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OtherTable_Get_Missing25()
-    var
-        P: TestPage "TP RW Get";
-    begin
-        Initialize(30, 25);
-        ClearLastError();
-        if TryOpen(P) then
-            Observer.Observe('open', 'no error')
-        else
-            Observer.ObserveError('open');
-        Observer.Observe('ran open', Traced());
-        if TryRead(P) then
-            Observer.Observe('on open', P.LineCtl.Value())
-        else
-            Observer.ObserveError('on open');
-        if TryLast(P) then
-            Observer.Observe('last', 'no error')
-        else
-            Observer.ObserveError('last');
-        Observer.Observe('ran last', Traced());
-        if TryRead(P) then
-            Observer.Observe('on last', P.LineCtl.Value())
-        else
-            Observer.ObserveError('on last');
-        if TryClose(P) then
-            Observer.Observe('close', 'no error')
-        else
-            Observer.ObserveError('close');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OtherTable_Get_Missing25_NoExpression()
-    var
-        P: TestPage "TP RW Get NoExpr";
-    begin
-        Initialize(30, 25);
-        ClearLastError();
-        if TryOpenNoExpr(P) then
-            Observer.Observe('open', 'no error')
-        else
-            Observer.ObserveError('open');
-        Observer.Observe('ran open', Traced());
-        if TryReadNoExpr(P) then
-            Observer.Observe('on open', P.LineCtl.Value())
-        else
-            Observer.ObserveError('on open');
-        if TryLastNoExpr(P) then
-            Observer.Observe('last', 'no error')
-        else
-            Observer.ObserveError('last');
-        Observer.Observe('ran last', Traced());
-        if TryReadNoExpr(P) then
-            Observer.Observe('on last', P.LineCtl.Value())
-        else
-            Observer.ObserveError('on last');
-        if TryCloseNoExpr(P) then
-            Observer.Observe('close', 'no error')
-        else
-            Observer.ObserveError('close');
-        Observer.Finish();
+        Observer.Expect('open', 'no error');
+        Observer.Expect('ran open', '32|1-20,1,20-30');
+        Observer.Expect('on open', '1');
+        Observer.Expect('last', 'no error');
+        Observer.Expect('ran last', '0|');
+        Observer.Expect('on last', '30');
+        Observer.Expect('close', 'no error');
+        Observer.Verify();
     end;
 }
