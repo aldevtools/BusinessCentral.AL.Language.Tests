@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: none; own objects 79270..79274 (BVC Crm, BVC Log, BVC Pub, BVC Sub, BVC Crm By Value Tests)
+// Fixtures used: none; own objects 79680..79684 (BVC Crm, BVC Log, BVC Pub, BVC Sub, BVC Crm By Value Tests)
 // local object: the view a by-value subscriber parameter of a TableType = CRM record holds is what is under test.
 // Follow-up of ByValueSubscriberView.al (al-runner issue 10586): the publisher's parameter by value or var, the subscriber's
 // parameter temporary or not, one view fact of the caller per test (a filter in group 0, a filter in group 2, SetCurrentKey,
@@ -10,7 +10,7 @@
 // group 0 in every test. A parameter not declared temporary is not temporary, also for a temporary caller record; a parameter
 // declared temporary gives an empty temporary record.
 
-table 79270 "BVC Crm"
+table 79680 "BVC Crm"
 {
     TableType = CRM;
     ExternalName = 'bvc_crm';
@@ -46,7 +46,7 @@ table 79270 "BVC Crm"
     }
 }
 
-codeunit 79271 "BVC Log"
+codeunit 79681 "BVC Log"
 {
     SingleInstance = true;
 
@@ -65,7 +65,7 @@ codeunit 79271 "BVC Log"
     end;
 }
 
-codeunit 79272 "BVC Pub"
+codeunit 79682 "BVC Pub"
 {
     procedure RaiseByValuePlain(var R: Record "BVC Crm" temporary)
     begin
@@ -119,7 +119,7 @@ codeunit 79272 "BVC Pub"
 
 }
 
-codeunit 79273 "BVC Sub"
+codeunit 79683 "BVC Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVC Pub", 'OnByValuePlain', '', false, false)]
     local procedure HByValuePlain(R: Record "BVC Crm")
@@ -211,7 +211,7 @@ codeunit 79273 "BVC Sub"
         Log: Codeunit "BVC Log";
 }
 
-codeunit 79274 "BVC Crm By Value Tests"
+codeunit 79684 "BVC Crm By Value Tests"
 {
     Subtype = Test;
 

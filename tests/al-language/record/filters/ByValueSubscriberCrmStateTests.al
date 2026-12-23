@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Assert; own objects 79275..79279 (BVW Crm, BVW Side, BVW Head, BVW Log, BVW Pub, BVW Sub, BVW Card and parts)
+// Fixtures used: Assert; own objects 79685..79689 (BVW Crm, BVW Side, BVW Head, BVW Log, BVW Pub, BVW Sub, BVW Card and parts)
 // local object: the view a by-value subscriber parameter of a TableType = CRM record holds is what is under test.
 // Follow-up of ByValueSubscriberCrmTests.al (al-runner issue 10586): one state of the caller's record per test (none,
 // a filter in filter group 1, SetAutoCalcFields, ReadIsolation, a SubPageLink, ChangeCompany), the publisher's parameter by
@@ -8,7 +8,7 @@
 // ('@@test@@').
 // Facts (measured on BC 28.5): the subscriber's record has no filters in groups 0, 2 and 4, the primary key ascending, the
 // session company, ReadIsolation Default, no calculated FlowField and no page link. A filter in group 1 stays.
-table 79275 "BVW Crm"
+table 79685 "BVW Crm"
 {
     TableType = CRM;
     ExternalName = 'bvw_crm';
@@ -50,7 +50,7 @@ table 79275 "BVW Crm"
     }
 }
 
-table 79276 "BVW Side"
+table 79686 "BVW Side"
 {
     DataClassification = SystemMetadata;
 
@@ -66,7 +66,7 @@ table 79276 "BVW Side"
     }
 }
 
-table 79277 "BVW Head"
+table 79687 "BVW Head"
 {
     DataClassification = SystemMetadata;
 
@@ -81,7 +81,7 @@ table 79277 "BVW Head"
     }
 }
 
-codeunit 79275 "BVW Log"
+codeunit 79685 "BVW Log"
 {
     SingleInstance = true;
 
@@ -100,7 +100,7 @@ codeunit 79275 "BVW Log"
     end;
 }
 
-codeunit 79276 "BVW Pub"
+codeunit 79686 "BVW Pub"
 {
     procedure RaiseByValuePlain(var R: Record "BVW Crm" temporary)
     begin
@@ -153,7 +153,7 @@ codeunit 79276 "BVW Pub"
     end;
 }
 
-codeunit 79277 "BVW Sub"
+codeunit 79687 "BVW Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVW Pub", 'OnByValuePlain', '', false, false)]
     local procedure HByValuePlain(R: Record "BVW Crm")
@@ -296,7 +296,7 @@ codeunit 79277 "BVW Sub"
         Log: Codeunit "BVW Log";
 }
 
-page 79275 "BVW Card"
+page 79685 "BVW Card"
 {
     PageType = Card;
     SourceTable = "BVW Head";
@@ -320,7 +320,7 @@ page 79275 "BVW Card"
     }
 }
 
-page 79276 "BVW Stored Part"
+page 79686 "BVW Stored Part"
 {
     PageType = ListPart;
     SourceTable = "BVW Crm";
@@ -367,7 +367,7 @@ page 79276 "BVW Stored Part"
     }
 }
 
-page 79277 "BVW Temp Part"
+page 79687 "BVW Temp Part"
 {
     PageType = ListPart;
     SourceTable = "BVW Crm";
@@ -453,7 +453,7 @@ page 79277 "BVW Temp Part"
     end;
 }
 
-codeunit 79278 "BVW Fixture"
+codeunit 79688 "BVW Fixture"
 {
     var
         Log: Codeunit "BVW Log";
@@ -548,7 +548,7 @@ codeunit 79278 "BVW Fixture"
     end;
 }
 
-codeunit 79279 "BVW Crm State Tests"
+codeunit 79689 "BVW Crm State Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
