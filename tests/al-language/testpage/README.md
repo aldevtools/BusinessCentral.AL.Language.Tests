@@ -49,3 +49,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `empty-standard-host/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `open-modes/`: what a page shows and allows per open mode (OpenNew, OpenEdit, OpenView, Run, RunPageMode), page type, page properties and `Editable` on the page variable; table tests, one `Assert` per row.
