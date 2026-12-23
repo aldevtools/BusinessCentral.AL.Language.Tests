@@ -8,8 +8,10 @@
 // Every cell starts with row 1 'stored', committed.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" without one), the error code and text read right after,
 //   and every row (Id:Tag).
-// MEASURED in run 51241410351, the same on BC 27.5, 28.5 and 29.0: every cell as written here. W1 to W4 keep the row: the used TryFunction
-//   changes nothing for the isolated subscriber's write. W5 writes nothing: the TryFunction returns false with DB:BWTMissing.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every 'reading'. W1 to W4 keep the row: the used
+//   TryFunction changes nothing for the isolated subscriber's write. W5 writes nothing: the TryFunction returns false with DB:BWTMissing.
+// PREDICTED, not measured yet: every 'after', the rows once the asserterror block has rolled back. W1 to W4 keep 1:stored,2:subscriber (the
+//   isolated subscriber's own transaction is committed); W5 keeps 1:stored.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the cells write.
@@ -138,52 +140,57 @@ codeunit 81740 "LT TW Event Tests"
     [TransactionModel(TransactionModel::None)]
     procedure NoTransaction_UsedTryIsolatedInsert_KeepsRow()
     // CLAIM: (W1) TransactionModel::None, a used TryFunction raises an isolated event whose subscriber inserts: the TryFunction returns
-    //   true, the row is kept and no error is left.
+    //   true and no error is left (reading); the row is still there after the rollback (after).
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Try');
         Run('Direct', Observer);
         Observer.Expect('reading', 'raised=No; result=Yes; code=; text=; rows=1:stored,2:subscriber');
+        Observer.Expect('after', 'rows=1:stored,2:subscriber');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('EventHandler')]
     procedure Handler_UsedTryIsolatedInsert_KeepsRow()
-    // CLAIM: (W2) The same in a request page handler of a report the test runs: the row is kept.
+    // CLAIM: (W2) The same in a request page handler of a report the test runs: the row is read (reading) and still there after the
+    //   rollback (after).
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Try');
         Run('Report', Observer);
         Observer.Expect('reading', 'raised=No; result=Yes; code=; text=; rows=1:stored,2:subscriber');
+        Observer.Expect('after', 'rows=1:stored,2:subscriber');
         Observer.Verify();
     end;
 
     [Test]
     [TransactionModel(TransactionModel::None)]
     procedure NoTransaction_IsolatedInsertWithoutTry_KeepsRow()
-    // CLAIM: (W3) Control: W1 without the TryFunction: the row is kept.
+    // CLAIM: (W3) Control: W1 without the TryFunction: the row is read (reading) and still there after the rollback (after).
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Plain');
         Run('Direct', Observer);
         Observer.Expect('reading', 'raised=No; result=-; code=; text=; rows=1:stored,2:subscriber');
+        Observer.Expect('after', 'rows=1:stored,2:subscriber');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('EventHandler')]
     procedure Handler_IsolatedInsertWithoutTry_KeepsRow()
-    // CLAIM: (W4) Control: W2 without the TryFunction: the row is kept.
+    // CLAIM: (W4) Control: W2 without the TryFunction: the row is read (reading) and still there after the rollback (after).
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Plain');
         Run('Report', Observer);
         Observer.Expect('reading', 'raised=No; result=-; code=; text=; rows=1:stored,2:subscriber');
+        Observer.Expect('after', 'rows=1:stored,2:subscriber');
         Observer.Verify();
     end;
 
@@ -191,13 +198,14 @@ codeunit 81740 "LT TW Event Tests"
     [HandlerFunctions('EventHandler')]
     procedure Handler_UsedTryOwnInsert_WritesNothing()
     // CLAIM: (W5) A request page handler inserts in a used TryFunction of its own, no event: the TryFunction returns false with
-    //   DB:BWTMissing and nothing is written.
+    //   DB:BWTMissing (reading); only the stored row is there after the rollback (after).
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('OwnTry');
         Run('Report', Observer);
         Observer.Expect('reading', 'raised=No; result=No; code=DB:BWTMissing; text=A transaction must be started before changes can be made to the database.; rows=1:stored');
+        Observer.Expect('after', 'rows=1:stored');
         Observer.Verify();
     end;
 
@@ -213,7 +221,8 @@ codeunit 81740 "LT TW Event Tests"
         ClearLastError();
     end;
 
-    // The call inside asserterror, ended by an Error when it returns, so that both ways are read the same.
+    // The call inside asserterror, ended by an Error when it returns, so that both ways are read the same. 'after' reads the rows again
+    // once that block has rolled back: only committed rows are left.
     local procedure Run(Mode: Text; var Observer: Codeunit "Probe Observer")
     var
         Returned: Text;
@@ -229,6 +238,7 @@ codeunit 81740 "LT TW Event Tests"
         if GetLastErrorText() <> 'cell done' then
             Returned := 'raised=Yes; result=-; code=' + GetLastErrorCode() + '; text=' + GetLastErrorText() + '; rows=' + Listed();
         Observer.Observe('reading', Returned);
+        Observer.Observe('after', 'rows=' + Listed());
     end;
 
     // What the cell does: raise the isolated event, through a used TryFunction or directly, or insert in a used TryFunction.
