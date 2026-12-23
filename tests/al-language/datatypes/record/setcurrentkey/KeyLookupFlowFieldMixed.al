@@ -10,7 +10,7 @@
 //   Seed: 10 parts over three setup rows and one setup code that does not exist. One part has the lowest value, two parts share the middle value, four parts
 //   share the highest value, three parts find no setup row (lookup default: 0 and 0DT); the part ids run against the lookup order.
 //   Also: SetAutoCalcFields before SetCurrentKey, a second SetCurrentKey on another lookup, Reset after SetCurrentKey.
-// Existing pins: keys-sorting/KeyLookupFlowFieldFirst.al (Boolean, Integer, Text, Date lookup first), keys-sorting/SetCurrentKeyFlowFieldOrder.al and
+// Existing pins: datatypes/record/setcurrentkey/KeyLookupFlowFieldFirst.al (Boolean, Integer, Text, Date lookup first), datatypes/record/setcurrentkey/SetCurrentKeyFlowFieldOrder.al and
 //   keys-sorting/PwFlowFieldKeyRule.al (count, sum, max, min, exist and a Decimal lookup). No pin had a DateTime lookup or an Integer lookup after a stored field.
 // BC versions: 27.5, 28.5, 29.0 (local standalone observation read the same on all three; the corpus CI matrix confirms)
 

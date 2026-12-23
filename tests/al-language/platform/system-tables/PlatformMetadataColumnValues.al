@@ -316,7 +316,7 @@ codeunit 71394 "LT PM Values Tests"
     // extension's app (the AllObj row of the table extension), not the table's, after Get, after FindFirst on the key and in a scan of
     // the table's fields. Fields: the one cross-app fixture B's extension 61110 adds to cross-app fixture A's table 61101, the one this
     // app's extension 83950 adds to that table (table-objects/extensions/BwCrossAppObjects.al), and the one this app's extension 96160
-    // adds to Base Application's Item (localization/app-xliff/lt-r7144-ext-caption/R7184BaseAppCaption.al). Measured with the same
+    // adds to Base Application's Item (datatypes/record/data-type/R7184BaseAppCaption.al). Measured with the same
     // shapes on a local BC 29.1.57326.57497 (OnPrem w1); BC 27 and 28 by CI.
     local procedure ExtFieldPackageIds(var F: Record Field; TableId: Integer; ExtensionId: Integer): Text
     var

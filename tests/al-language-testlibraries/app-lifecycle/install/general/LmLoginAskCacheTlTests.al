@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160) and the reader "LT LA Reader" (75901) of the corpus app
-//   (tests/al-language/events/platform-triggers/LmLoginAskCacheTests.al); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al.
+//   (tests/al-language/events/eventsubscriber/LmLoginAskCacheTests.al); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al.
 // Probe (al-runner 9028, partner login caches): the cells of LmLoginAskCacheTests.al when the test app has no install codeunit
 //   (this app has none), in the job that installs Tests-TestLibraries (its codeunit 130011 "Backup Management" sets all four flags of
 //   every table's trigger setup).

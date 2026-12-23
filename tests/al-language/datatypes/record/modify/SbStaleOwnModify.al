@@ -4,7 +4,7 @@
 // BC versions: 27+
 
 /// <summary>
-/// AL Runner issue 5823 (writer SB), a follow-up to 5805 (record/TestRecordStaleBufferWrite.al, RU_* tests): a record buffer that
+/// AL Runner issue 5823 (writer SB), a follow-up to 5805 (datatypes/record/modify/TestRecordStaleBufferWrite.al, RU_* tests): a record buffer that
 /// did its OWN Insert and then its own write (Modify, a second Modify, Rename) in the transaction a Commit closes, after another
 /// variable changed the row in that transaction. The buffer is then stale. What happens when it writes after the Commit depends
 /// on what the new transaction did to the row first.

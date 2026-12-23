@@ -7,7 +7,7 @@
 //        GetFilters, GetView and the ids FindSet visits (State), the field value right after Copy, the row count of the real table.
 //        Copy runs in a TryFunction (no write inside it); Insert runs outside.
 //        Already pinned nearby: misc/lt-probes-needed-6/PnF27RecordRefCopy.al (Record into a non-temporary RecordRef),
-//        types/PWMisc.al (temporary RecordRef into a temporary RecordRef), record/TestCopyOntoTemporaryRecord.al (Record.Copy onto a temporary Record).
+//        datatypes/recordref/copy/PWMisc.al (temporary RecordRef into a temporary RecordRef), datatypes/record/copy/TestCopyOntoTemporaryRecord.al (Record.Copy onto a temporary Record).
 // Values: every literal asserted is what BC 27.5, 28.5 and 29.0 (Linux CI containers) produced; #if BC29PLUS where 29.0 differs.
 //         SetView and RecordRef.Copy values (not the FilterPageHandler test) also match the SaaS sandbox BC 29.
 // BC versions: 27, 28, 29

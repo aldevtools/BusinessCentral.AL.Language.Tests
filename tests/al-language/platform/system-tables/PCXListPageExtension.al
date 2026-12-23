@@ -1,4 +1,4 @@
-// Fixtures for record/TestPageControlFieldPageExtension.al — a page whose control set is
+// Fixtures for platform/system-tables/TestPageControlFieldPageExtension.al — a page whose control set is
 // only complete once a PAGEEXTENSION has been merged into it.
 //
 // Deliberately self-contained rather than an extension of "ALT Control Tree Page" (60427):

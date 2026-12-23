@@ -2,9 +2,9 @@
 // Scope: in-scope
 // Fixtures used: Assert (60021); own objects 96060 - 96062 (TP R6977B *)
 // local object: a List with no CardPageId, so the built-in View switches the list itself
-// Probe: follow-up of al-runner issue 6977 (testpage/R6977ListViewNext.al pins the First/Next walk). An editable List with no card page over
+// Probe: follow-up of al-runner issue 6977 (datatypes/page/run/R6977ListViewNext.al pins the First/Next walk). An editable List with no card page over
 //   2 rows, opened by TestPage.OpenEdit on the first row, then View().Invoke(). Measured after the switch: Editable of a field (and of the
-//   page), SetValue on a field (typed without asserterror, as testpage/TestPageReadOnlySetValue.al does: the error text, the validation
+//   page), SetValue on a field (typed without asserterror, as datatypes/testfield/setvalue/TestPageReadOnlySetValue.al does: the error text, the validation
 //   error count, what the field shows, what is stored), Visible and Enabled of the built-in Edit and View actions, and Edit().Invoke() back
 //   (Editable and SetValue after it). Each test also observes the same reads before View as the contrast.
 // Result (BC 27.5, 28.5 and 29.0 alike): after View().Invoke() the page and its fields are not Editable (Yes before), yet SetValue on

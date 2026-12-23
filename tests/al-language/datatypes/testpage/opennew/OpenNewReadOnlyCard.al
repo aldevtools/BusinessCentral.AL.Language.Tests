@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own table 92810, pages 80801 to 80806, test codeunit 80807
 // local object: the pages under test (their page types and properties are what the cells measure) and the table they show.
 // Probe: TestPage.OpenNew() of a page over a database table that says Editable = false. Probe
-//   pages/parts/ReadOnlyHostPartCells.al (OpenNew_RoSrcHost) saw such a Card show a stored row's linked lines, where the same
+//   objects/page/properties/editable/ReadOnlyHostPartCells.al (OpenNew_RoSrcHost) saw such a Card show a stored row's linked lines, where the same
 //   Card without Editable = false shows none. This file measures the page itself, one fact at a time: Editable = false,
 //   InsertAllowed = false, ModifyAllowed = false, no property (the control); a Card, a Document, a List; two stored rows
 //   (R2 inserted before R1) and an empty table; OpenEdit of the read-only Card as a second control. Each test opens the page,

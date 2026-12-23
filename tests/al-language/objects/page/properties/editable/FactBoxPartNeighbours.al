@@ -5,7 +5,7 @@
 // local object: the area the part control is declared in, the part control's link and properties, the part page's type,
 //   fields and triggers, the host's page type, source table and Editable, the route and the mode actions are what the
 //   tests measure.
-// Probe (al-runner issue 10797): corpus pages/parts/FactBoxPartEditable.al measures that a CardPart or a ListPart with a
+// Probe (al-runner issue 10797): corpus objects/page/properties/editable/FactBoxPartEditable.al measures that a CardPart or a ListPart with a
 //   source table, linked by SubPageLink = Head = field("No.") and declared in the FactBoxes area of a Card or a List with a
 //   source table, reads Editable() No for a field of its record and TestPart.Editable() No, after OpenEdit, OpenView,
 //   OpenNew and Page.Run; a page-variable field reads No after OpenEdit and Page.Run, and after OpenView and OpenNew Yes on
@@ -16,7 +16,7 @@
 //       FbListFields), an OnOpenPage and an OnAfterGetRecord trigger that set the page variable (FbCardCode);
 //     the host: a Document, a ListPlus, a Card with Editable = false, a Card without a source table;
 //     the route: RunModal read in a ModalPageHandler, OpenView then the Edit action, OpenEdit then the View action.
-//   (corpus pages/parts/CardPartNoRowNeighbours.al measures a FactBox CardPart's fields with their own Editable; the
+//   (corpus objects/page/properties/editable/CardPartNoRowNeighbours.al measures a FactBox CardPart's fields with their own Editable; the
 //   Fields pages add the ListPart and the Code and Boolean types.) A ListPart in the content area of the Card (MainList)
 //   is the control for the ListPart's page variable.
 //   Each read writes per part control its name and one letter per value (Y or N), each read in its own TryFunction (an

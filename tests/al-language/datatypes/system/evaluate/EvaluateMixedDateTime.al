@@ -8,7 +8,7 @@
 //   ret = the Boolean-return form (the return value, then the variable written with Format(V, 0, 9); the variable starts as CreateDateTime(20010302D, 040506T)),
 //   stm = the statement form (result unused, inside a TryFunction: ok and the value, or the error text, the error code and the variable),
 //   ret9 and stm9 = the same two with format number 9.
-// Existing pins this file does not repeat: format-evaluate/EvalLastError.al (x, garbage), format-evaluate/EvalShortUsDate.al (US short dates).
+// Existing pins this file does not repeat: datatypes/system/evaluate/EvalLastError.al (x, garbage), datatypes/datetime/data-type/EvalShortUsDate.al (US short dates).
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 74480 "LT Eval Mixed DateTime"

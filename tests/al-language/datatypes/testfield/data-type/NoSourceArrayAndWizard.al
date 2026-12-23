@@ -10,9 +10,9 @@
 //   7432: a NavigatePage whose controls are bound to a field of a global record and to a global variable; the Next action reads them, gets a
 //   record and flips the Visible and Enabled variables. The reading is Enabled() of both actions and Visible() and the values of the controls
 //   before the action, after it, and after an action that raises an error.
-//   Already pinned: testpage/P146PageExprSetValue.al (SetValue and an action on a card with no source table: a variable and Buffer[1].Name),
-//   testpage/no-source-controls/NoSourceGlobalRecordSetValue.al (SetValue of every field kind of a global record),
-//   testpage/Y5PartArrayElementControl.al (array elements shown by a ListPart).
+//   Already pinned: datatypes/jsonvalue/setvalue/P146PageExprSetValue.al (SetValue and an action on a card with no source table: a variable and Buffer[1].Name),
+//   datatypes/testfield/setvalue/NoSourceGlobalRecordSetValue.al (SetValue of every field kind of a global record),
+//   datatypes/testpage/data-type/Y5PartArrayElementControl.al (array elements shown by a ListPart).
 // BC versions: 27, 28, 29
 
 page 63481 "PNL NS Input Dialog"

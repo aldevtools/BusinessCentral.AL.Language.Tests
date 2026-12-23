@@ -1,4 +1,4 @@
-// Fixture for record/TestPageControlFieldControlTree.al — the shapes the "Page Control Field"
+// Fixture for platform/system-tables/TestPageControlFieldControlTree.al — the shapes the "Page Control Field"
 // (2000000192) virtual table must answer for that "ALT List Page" (60016) does not exercise.
 //
 // Three properties this page has and the existing fixtures do not:

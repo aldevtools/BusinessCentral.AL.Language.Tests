@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own codeunit 69924 (the walker and log of pages/parts/PartOpenReadsTwiceShapes.al, copied) and
+//   "LT SF Day Host" (89311); own codeunit 69924 (the walker and log of datatypes/testpage/openedit/PartOpenReadsTwiceShapes.al, copied) and
 //   page 69925 (that file's find part), pages 69910 to 69919 and 69923, codeunit 69921 (a once-flag for the host's own
 //   Update), test codeunit 69922
 // local object: the part's OnOpenPage (where it leaves Rec) and the host's own CurrPage.Update are what the tests measure.

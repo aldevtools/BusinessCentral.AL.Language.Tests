@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects tables 72150-72155, codeunits 72650-72651
 // Probe: a second Record variable sets a filter in filter group 1 on a table whose group 1 filter another variable of the same table already
 //   set, in the same session (the shape of an app's Company Triggers that run in the second company of an install session; see
-//   install-upgrade/G1sSecondSetInstall.al). Next to FilterGroupOtherVariable.al, which measured what a variable that never set a filter reads.
+//   datatypes/record/filtergroup/G1sSecondSetInstall.al). Next to FilterGroupOtherVariable.al, which measured what a variable that never set a filter reads.
 //   Variable A sets Qty >= 3 (FilterGroup(1); SetFilter; FilterGroup(0)). Then a new variable B of the table sets, in group 1, the same filter,
 //   or Qty >= 5, or Qty <= 4. Six rows (Qty 1 to 6); a table with DataPerCompany = true and one with DataPerCompany = false; a database
 //   record (not temporary). Every read is: GetFilters and GetFilter(Qty) in group 0 and in group 1, and Count with group 0 and with group 1

@@ -6,7 +6,7 @@
 //   test codeunit sees of the login after a Disabled codeunit changed the login's rows, when the later codeunit runs under
 //   "Test Runner - Isol. Codeunit" (130450) with and without handler functions, when it is a hub codeunit under Function
 //   isolation, and which state the session's one login leaves in a SingleInstance memo.
-// Harness (see codeunits/run-onrun/RqIsolationModes.al): on BC 28+ legs a codeunit without handlers and with TestPermissions =
+// Harness (see testing/requiredtestisolation/RqIsolationModes.al): on BC 28+ legs a codeunit without handlers and with TestPermissions =
 //   Disabled runs through the TestRunnerHub with its RequiredTestIsolation, in ascending id order; every other codeunit runs
 //   afterwards under 130450 through the websocket test runner. BC 27 legs run every codeunit under 130450; the observing tests
 //   are compiled only on BC 28+ (#if BC28PLUS around each observing test or codeunit), so BC 27 is not measured.

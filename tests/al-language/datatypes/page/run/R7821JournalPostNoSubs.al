@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 67223-67224, 67226, 53001 (TP R7821N *); SH Trace (codeunit 53001)
 // local object: the page's Post action is what the test checks
-// Probe: from al-runner issue 7821, follow-up of testpage/R7821JournalPostVariants.al. That file measured the base-page variants in a page
+// Probe: from al-runner issue 7821, follow-up of datatypes/page/run/R7821JournalPostVariants.al. That file measured the base-page variants in a page
 //   that two manual subscriber codeunits subscribe to (OnBeforeActionEvent and OnAfterActionEvent of Post). The reporter's app has no
 //   such codeunit. This file has the same table, page body and Post action under own objects, and no codeunit subscribes to this page.
 //   The Post action copies Rec, deletes every line in Rec's view and, when Find('=><') answers false, resets the copy, sets the batch

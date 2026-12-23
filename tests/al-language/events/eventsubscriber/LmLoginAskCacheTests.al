@@ -3,8 +3,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al (tables 98540-98542, codeunits
 //   98543-98549, 98551-98557); codeunits 75898-75903 of this app (below). The reader 75901 also serves the OnPrem test app
-//   (tests/al-language-onprem/events/platform-triggers/LmLoginAskCacheInstallTests.al) and the Tests-TestLibraries test app
-//   (tests/al-language-testlibraries/test-framework/login-caches/LmLoginAskCacheTlTests.al).
+//   (tests/al-language-onprem/app-lifecycle/install/general/LmLoginAskCacheInstallTests.al) and the Tests-TestLibraries test app
+//   (tests/al-language-testlibraries/app-lifecycle/install/general/LmLoginAskCacheTlTests.al).
 // Probe (al-runner 9028, partner login caches): SingleInstance codeunits that a "Global Triggers".GetDatabaseTableTriggerSetup
 //   subscriber changes while the session's login subscribers write, and what the tests read afterwards. Cells:
 //   A. "LT LA XA Ask Cache" (Code[20], Boolean, Integer, Dictionary, temporary Record and Record globals), changed only by its own

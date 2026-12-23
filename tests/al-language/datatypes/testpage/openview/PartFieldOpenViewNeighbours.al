@@ -3,9 +3,9 @@
 // Fixtures used: Probe Observer (69160); own tables 80358 and 80359, pages 80358 to 80367, test codeunit 80368
 // local object: the host's page type, source table, Editable property and OnOpenPage, the part page's properties,
 //   bindings and rows, and the route that opens the host are what the tests measure.
-// Probe (al-runner issue 10745, the item from 10744): corpus pages/parts/PartFieldOpenViewHostShapes.al measured that a
+// Probe (al-runner issue 10745, the item from 10744): corpus datatypes/testpage/openview/PartFieldOpenViewHostShapes.al measured that a
 //   field of a part reads Editable() Yes on a host without a source table opened with OpenView, and No on a host with a
-//   source table; corpus pages/parts/PartEditableFlips.al measured No after OpenEdit and the View action on the same
+//   source table; corpus objects/page/properties/editable/PartEditableFlips.al measured No after OpenEdit and the View action on the same
 //   hosts. This file varies the facts those files keep fixed, one at a time from the Card of PartFieldOpenViewHostShapes.al:
 //     the part page: a page-variable field and a field with an Editable expression that is true (Lines), a part page
 //       with Editable = false (Locked), a part page over a temporary table (Temp), a CardPart (CardP), a link

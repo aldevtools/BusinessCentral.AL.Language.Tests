@@ -1,5 +1,5 @@
 // Probe: CaptionClass on page controls whose area is not a number or that has no comma. What reaches the Caption Class codeunit's OnResolveCaptionClass, with which language, how often (at open and at every Caption() read), and what the caption is when nobody resolves it.
-// Settles: md:284. md:677 (CaptionClassTranslate) is already measured by tests/al-language/types/PSCaptionClass.al, see the manifest.
+// Settles: md:284. md:677 (CaptionClassTranslate) is already measured by tests/al-language/datatypes/system/captionclasstranslate/PSCaptionClass.al, see the manifest.
 
 codeunit 68719 "W2 Caption Subscriber"
 {

@@ -24,7 +24,7 @@
 //     is not supported."; neither asserterror nor a TryFunction catches it.
 // How to run: the job "BC WebService" of ci.yml (.github/scripts/run-webservice-tests.sh). The main legs and the Windows nightly
 //   cannot run it: they run every test in a session with a client, and a test cannot start a web-service session
-//   (pages/background-tasks/BjNoClientDialogs.al:7-8).
+//   (tests/al-language/datatypes/testpage/runpagebackgroundtask/BjNoClientDialogs.al:7-8).
 // The report is the reporter's report 51440 of al-runner issue 8028 member for member (ProcessingOnly = true, one data item with
 //   nothing in it, an empty Content area, nothing else). Neighbors of these cells: WsSessionNeighbors.al.
 // BC versions: 27, 28, 29

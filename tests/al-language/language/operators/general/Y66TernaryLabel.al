@@ -7,7 +7,7 @@
 // Variant; an error is [E text|code]. A Guid pair is read into a Text and a Text[100] only (a shorter target is AL0777).
 // Char : Label does not compile (AL0122, compile-matrix.csv). Also the reporter's table procedure (field empty and filled).
 // Pinned elsewhere: Text/Text10/Code10/Guid/Char variables against a Label (types/lt-y31-conversion-matrix/Y31ConvCd.al), Code20/Text10/
-// Label/literal pairs (types/TestTernaryContracts.al TI_*), Locked/MaxLength/TextConst (TestTernaryContracts.al QW_*); which type pairs
+// Label/literal pairs (language/types/TestTernaryContracts.al TI_*), Locked/MaxLength/TextConst (TestTernaryContracts.al QW_*); which type pairs
 // compile: scripts/conversion-matrix/compile-matrix.csv row cond_branches,Label (a Label against a Variant is AL0122).
 // BC versions: 27, 28, 29
 

@@ -10,9 +10,9 @@
 //   other letter case, brackets left out).
 //   Each round trip is observed as '<result> <table number> same' when the RecordId read back equals the one formatted, else with the
 //   format 9 text of what came back.
-// Next to: language/namespaces/R7003RecordIdFormat9.al (the Format side of every name shape, no Evaluate),
-//   format-evaluate/P128EvalRecordId.al (Evaluate of the format 0 text and of format 9 for tables without a namespace),
-//   format-evaluate/N582RecordIdText.al (key parts), format-evaluate/Y49RecordIdFormat10.al (format 10).
+// Next to: datatypes/system/format/R7003RecordIdFormat9.al (the Format side of every name shape, no Evaluate),
+//   datatypes/system/evaluate/P128EvalRecordId.al (Evaluate of the format 0 text and of format 9 for tables without a namespace),
+//   datatypes/system/evaluate/N582RecordIdText.al (key parts), datatypes/system/evaluate/Y49RecordIdFormat10.al (format 10).
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
 

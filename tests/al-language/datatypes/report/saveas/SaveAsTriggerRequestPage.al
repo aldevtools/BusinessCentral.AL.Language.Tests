@@ -26,7 +26,7 @@
 //   Report.RunRequestPage(Report::"RPT SaveAsReqPage Other Rpt") from OnPreReport, with the handler raising Error('H1') (kind 5) or
 //   a SetupPrinters subscriber of Reporting Triggers raising Error('P1') while that call runs (kind 6, codeunit 77425); and the
 //   control of kind 6, the same static call from the test itself (SaveAsReqPage_StaticTopLevel_SetupPrintersError).
-//   SetupPrinters on Report.RunRequestPage depends on the session kind (events/platform-triggers/PeVTests.al:464: client-services
+//   SetupPrinters on Report.RunRequestPage depends on the session kind (datatypes/report/data-type/PeVTests.al:464: client-services
 //   sessions raise it once, web client sessions do not). The corpus CI legs raise it once per static call, so the review cells assert
 //   the CI readings: 'setupprinters calls in static' is 6 (StaticHandlerError, StaticSetupPrintersError) and 1 (StaticTopLevel), and
 //   the subscriber's Error('P1') reaches the caller wrapped as 'TestWrapped/One or more errors occurred while closing the page.\\P1'

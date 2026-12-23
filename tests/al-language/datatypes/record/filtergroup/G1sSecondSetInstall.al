@@ -4,7 +4,7 @@
 // Probe: the second company of an install session. The install code of an app runs once per company (OnInstallAppPerCompany), and the
 //   Company Triggers of each company raise "System Initialization".OnAfterLogin first. Table items: Qty 1 to 6, DataPerCompany = true and false;
 //   three variants of the second set: the same filter (Qty >= 3 both times), a different one (Qty >= 3, then Qty >= 5) and a disjoint one
-//   (Qty >= 3, then Qty <= 4). Next to G1sInstallSessionTests.al (one company) and record/filters/FilterGroupSecondSet.al (the test session).
+//   (Qty >= 3, then Qty <= 4). Next to G1sInstallSessionTests.al (one company) and datatypes/record/filtergroup/FilterGroupSecondSet.al (the test session).
 //   - InstallCode_*: the install code of the first company sets the group 1 filter through its own record variable; the install code of the
 //     second company reads it with a new variable (pre), sets again through another new variable, and reads again (post).
 //   - LoginSubscriber_*: an OnAfterLogin subscriber sets the group 1 filter through a record variable of its own in each company (the
@@ -14,7 +14,7 @@
 // Result (BC 27.5, 28.5, 29.0 give the same; the Expect lines are what BC did):
 //   - the filter the first company set in group 1 is still there for a new variable in the second company, in the install code
 //     and in the Company Triggers, for DataPerCompany = true and false (the company does not matter to a group 1 filter);
-//   - the second company's SetFilter in group 1 replaces it (same as record/filters/FilterGroupSecondSet.al: no intersection); the same
+//   - the second company's SetFilter in group 1 replaces it (same as datatypes/record/filtergroup/FilterGroupSecondSet.al: no intersection); the same
 //     filter leaves it as it is;
 //   - the test session starts with none of the install code's filters (the table reads in full), but the subscriber's filter is set again by
 //     its login: Qty >= 3 for the same variant, and the second company's value for the other two.

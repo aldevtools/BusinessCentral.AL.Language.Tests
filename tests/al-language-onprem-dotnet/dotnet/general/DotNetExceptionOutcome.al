@@ -13,7 +13,7 @@
 //   GetLastErrorCallStack and the GetLastErrorObject exception (type, message, inner exception); (e) a [TryFunction] of another
 //   codeunit that keeps the DotNet variables as globals, called in an if.
 // Already pinned elsewhere, not repeated: new System.Uri('12345') and XmlDocument.LoadXml('') in a TryFunction and in Codeunit.Run
-//   (WdTryFunctionDotNetException.al); GetLastErrorObject of AL errors (dotnet-interop/GetLastErrorObject.al, AzLastErrorObject.al).
+//   (WdTryFunctionDotNetException.al); GetLastErrorObject of AL errors (datatypes/system/getlasterrorobject/GetLastErrorObject.al, AzLastErrorObject.al).
 // Not measurable: ErrorInfo of a .NET exception (AL has no reader of the last error as an ErrorInfo; GetLastErrorObject is the object).
 //   The literal outcome of a test that makes the plain call (it fails; a corpus test cannot fail): cell (a) shows the error instead.
 // Facts (measured by the corpus CI on 27.5, 28.5 and 29.0, the same on all three):

@@ -16,8 +16,8 @@
 //   The literal of issue 7410 on a Card: the open, Caption() twice, a SetValue, Caption() again, Close, a second open, FieldCaption and
 //   CaptionClassTranslate of the same text afterwards.
 // Neighbours (not repeated here): R6985FieldCaptionArea.al (FieldCaption and FieldRef.Caption of a LITERAL own area, claimed and unclaimed, second
-//   read), testpage/W2CaptionClass.al (a PAGE CONTROL's own CaptionClass in an own area), CaptionExpressionPlainText.al (an own area with no
-//   subscriber), types/PSCaptionClass.al (CaptionClassTranslate), WcExtFieldAfterResolve.al (OnAfterCaptionClassResolve).
+//   read), objects/page/properties/caption/W2CaptionClass.al (a PAGE CONTROL's own CaptionClass in an own area), CaptionExpressionPlainText.al (an own area with no
+//   subscriber), datatypes/system/captionclasstranslate/PSCaptionClass.al (CaptionClassTranslate), WcExtFieldAfterResolve.al (OnAfterCaptionClassResolve).
 // BC resolves a caption class text once per session, so every reader uses its own texts: '#' in a template becomes the reader's letter.
 // Observe form: every test ends with Finish(), which reports the observed values.
 // BC versions: 27, 28, 29 (corpus CI)

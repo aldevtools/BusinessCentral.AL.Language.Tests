@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); test codeunit 71885
 // Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced.
 // Facts: a Text passed where a SecretText is expected: as an argument of SecretStrSubstNo, as a Text variable and as a Text literal passed
-//   to a SecretText parameter. Only IsEmpty() is observable in a Cloud app. Already pinned in types/TestSecretText.al: assignment of a
+//   to a SecretText parameter. Only IsEmpty() is observable in a Cloud app. Already pinned in datatypes/secrettext/data-type/TestSecretText.al: assignment of a
 //   Text variable to a SecretText variable and SecretStrSubstNo with SecretText arguments.
 // BC versions: 27, 28, 29
 codeunit 71885 "LT SecretText From Text"

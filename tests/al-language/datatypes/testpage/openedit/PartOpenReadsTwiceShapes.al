@@ -5,7 +5,7 @@
 //   (corpus PR 2038 changed PnF06FindListMoves.al and kept both tables as they are; a change to them changes this file's cells)
 // local object: the part's trigger shape (OnFindRecord, OnNextRecord and OnAfterGetRecord over a temporary table, a procedure
 //   that empties it and calls CurrPage.Update) and the host trigger that calls that procedure are what the tests measure.
-// Probe (al-runner issue 10489): corpus PR 2007 (pages/parts/PartRefillFromHostVariable.al OpenEdit_Open_PartReadsTwice) showed
+// Probe (al-runner issue 10489): corpus PR 2007 (datatypes/page/runmodal/PartRefillFromHostVariable.al OpenEdit_Open_PartReadsTwice) showed
 //   that when the OnAfterGetRecord of a ListPlus host calls a procedure of its ListPart that ends with CurrPage.Update(false),
 //   TestPage.OpenEdit reads the part twice: the open read, then the row it stands on, OnFindRecord('=>') and the same window
 //   again. Page.RunModal(Id, Rec) and a host with OnAfterGetCurrRecord read it once. This file measures the shapes next to that

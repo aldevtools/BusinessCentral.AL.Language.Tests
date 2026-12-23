@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table 93630 "LT Y67 FV Row" and enum 93632 "LT Y67 FV Kind" of
-//   recordref-fieldref/fieldref/Y67FieldRefValidateVariant.al (one field of each type, each OnValidate counts Hits)
+//   datatypes/fieldref/validate/Y67FieldRefValidateVariant.al (one field of each type, each OnValidate counts Hits)
 // Probe: Record.Validate(Field, V) and Rec.Field := V with a Variant V that holds an Integer, a Decimal, a BigInteger, a Boolean, a Date,
 //   a Time, a DateTime, a Text (a number, other text, empty), a Code, an Option, an Enum, a Guid or a Duration, into a field of each type
 //   (Text, Code, Integer, Decimal, BigInteger, Boolean, Date, Time, DateTime, Option, Guid, Duration). An Enum field

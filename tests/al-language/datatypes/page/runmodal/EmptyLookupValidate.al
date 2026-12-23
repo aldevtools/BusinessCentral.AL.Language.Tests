@@ -5,7 +5,7 @@
 //   ELK Rev List (76587), ELK Log (76580), ELK Subscribers (76581); all in EmptyLookupValidateObjects.al.
 // local object: page types, page properties and page triggers are what these tests check, so every page and its
 //   source table is an own object.
-// Related pins: pages/run-modal/Y9LookupNoRow.al (lookup over an empty table, no validation log) and
+// Related pins: datatypes/page/runmodal/Y9LookupNoRow.al (lookup over an empty table, no validation log) and
 //   pages/run-modal/PageVarOpenRow.al.
 //
 // What a page does when it opens over a view with no rows (runner issue 10118). Every trigger appends to a log:

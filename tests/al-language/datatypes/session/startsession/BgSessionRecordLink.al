@@ -1615,7 +1615,7 @@ codeunit 67929 "SES BgLink Tests"
         Session.StartSession(SessionId, Codeunit::"SES BgLink Worker", CompanyName(), Row);
     end;
 
-    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
+    // RQ_D03 (testing/requiredtestisolation/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
     local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'Yes');

@@ -3829,7 +3829,7 @@ codeunit 99613 "LT SO Eval FieldClass"
         Observer: Codeunit "Probe Observer";
         FieldRec: Record Field;
     begin
-        // The Field rows come from table 67307 "W6 FK Types" (metadata/W6FieldKeyRows.al): field 2 FText Normal, 17 FNormalSum FlowField, 18 FFilter FlowFilter
+        // The Field rows come from table 67307 "W6 FK Types" (datatypes/recordref/field/W6FieldKeyRows.al): field 2 FText Normal, 17 FNormalSum FlowField, 18 FFilter FlowFilter
         FieldRec.Get(67307, 2);
         Observer.Observe('Normal', ShowClass(FieldRec));
         FieldRec.Get(67307, 17);

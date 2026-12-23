@@ -5,7 +5,7 @@
 //   (SaaS sandbox BC 29 first, then the corpus CI legs).
 // Facts: XmlAttributeCollection.Get(Name, NamespaceUri, Attr) with an empty namespace when the attribute is missing, when it exists only in a namespace, and
 //   with a namespace when it exists only without one: the Boolean result, what the Attr variable holds afterwards (a fresh one and one that already held an
-//   attribute), and the same calls as statements (result unused): no error or the error text and code. xml/XmlAttributes.al:187 pins the two-argument Get
+//   attribute), and the same calls as statements (result unused): no error or the error text and code. datatypes/xmlelement/attributes/XmlAttributes.al:187 pins the two-argument Get
 //   of a missing attribute used as an expression.
 // BC versions: 27, 28, 29
 

@@ -8,7 +8,7 @@
 //   one where-condition on a field, -sum with a field condition and a const condition, and sum for contrast. Values: larger than the sum,
 //   smaller, of the other sign, equal to the sum, and a sum below 0. Read: whether Validate raises, the value right after it, the OnValidate
 //   log, the value CalcFields gives afterwards, and every row of the source table (entry number, owner, kind, amount).
-// Existing pins: record/flowfields/FfmOperations.al:381-399 and :433-441 (-sum with the sum at 0, and Validate without a value), DiFwWriteTests
+// Existing pins: datatypes/record/data-type/FfmOperations.al:381-399 and :433-441 (-sum with the sum at 0, and Validate without a value), DiFwWriteTests
 //   (sum, the new entry number after the last row).
 // BC versions: 27, 28, 29 by CI
 

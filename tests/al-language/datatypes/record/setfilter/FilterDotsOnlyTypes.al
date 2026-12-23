@@ -1,5 +1,5 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-entering-criteria-in-filters
-// Scope: in-scope. SetFilter and FieldRef.SetFilter with a lone '..' (and '..|x', ' .. ') on Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid fields (the Text field is pinned in record/crud/RcAFilters.al).
+// Scope: in-scope. SetFilter and FieldRef.SetFilter with a lone '..' (and '..|x', ' .. ') on Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid fields (the Text field is pinned in datatypes/record/setfilter/RcAFilters.al).
 // Fixtures used: Probe Observer (codeunit 69160); own objects 77811-77812 (FC Dots Row, Filter Dots Only Types)
 // Probe: from al-runner issue 8213, part 1 (SetFilter '..'). Observed on
 //   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.

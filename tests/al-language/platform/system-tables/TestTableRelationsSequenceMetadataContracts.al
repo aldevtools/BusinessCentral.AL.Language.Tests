@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope
 // Fixtures used: shared Assert (60021); "Probe MD Target" (69040), "Probe MD NoDrill" (69041), "Probe MD Kind" (69043) from
-//                record/TestPlatformMetadataDeclarationContracts.al; self-contained table 69050, page 69051, codeunit 69052
+//                platform/system-tables/TestPlatformMetadataDeclarationContracts.al; self-contained table 69050, page 69051, codeunit 69052
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //

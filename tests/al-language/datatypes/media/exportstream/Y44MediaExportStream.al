@@ -4,8 +4,8 @@
 //        four-argument Media.ImportStream with a file name compiles only inside Microsoft's apps); self-contained objects 92865, 73239
 // Probe: gap cycle 4, spec G4-18. The bytes Media.ExportStream gives for UTF-8 text imported with a file name (.txt, no extension,
 //        .pdf), non-ASCII text, a re-import of the export, text imported with a MIME type, a PNG picture and binary non-picture bytes.
-//        Already pinned nearby: streams/StTMedia.al TR_MediaImportStream_TextContent_ExportStream (two-argument import of text),
-//        types/W7Media.al ExportStream_OfAnImportedPicture (PNG length 99, first bytes on BC 29).
+//        Already pinned nearby: datatypes/media/data-type/StTMedia.al TR_MediaImportStream_TextContent_ExportStream (two-argument import of text),
+//        language/types/W7Media.al ExportStream_OfAnImportedPicture (PNG length 99, first bytes on BC 29).
 //        Every value asserted is what BC 27.5, 28.5, 29.0 (CI containers) and a SaaS sandbox BC 29 produced, all the same: text and binary
 //        bytes come back unchanged whatever the file name or MIME type; the 68-byte PNG comes back as the same 99 bytes on every major.
 // BC versions: 27, 28, 29

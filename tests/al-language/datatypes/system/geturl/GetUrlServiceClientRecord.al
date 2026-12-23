@@ -12,7 +12,7 @@
 //   (Web Service Management.CreateTenantWebService writes the row, the test deletes it again).
 //   The server address is written as <host>/<instance> (the masking of TGetUrl.al); Probe Observer writes the company as <Company>.
 // Already pinned elsewhere, not repeated: the six-argument form with UseFilters false on page 21, with 'My Company' and '' as company
-//   (metadata/session-system/TGetUrl.al, TV_GetUrl_ClientSOAP, TV_GetUrl_ClientOData, TV_GetUrl_ClientODataV4, TV_GetUrl_ClientApi);
+//   (datatypes/system/geturl/TGetUrl.al, TV_GetUrl_ClientSOAP, TV_GetUrl_ClientOData, TV_GetUrl_ClientODataV4, TV_GetUrl_ClientApi);
 //   the Web client forms with a record (GetUrlRecord.al, PGetUrl.al).
 // Observation form: every test ends in Finish(); the values are what BC produced.
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)

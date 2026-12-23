@@ -4,7 +4,7 @@
 // local object: the pages under test (their page types, captions, caption properties and triggers are what the cells measure),
 //   the tables they show and a page extension that sets InsertAllowed.
 // Probe (al-runner issue 10821): the error of a TestPage.New() that the page denies (InsertAllowed = false) names the page by
-//   its caption. Corpus PR 2236 (testpage/NewDeniedCaption.al) measured a Card, a Document and a List, the row (first, after
+//   its caption. Corpus PR 2236 (datatypes/testpage/openedit/NewDeniedCaption.al) measured a Card, a Document and a List, the row (first, after
 //   Next(), none), the Caption property, the table's DataCaptionFields and OpenView. This file measures the rest of the area,
 //   one fact at a time from a Card on R1 of a table that holds R2 and R1:
 //   - the page type: a Worksheet, a ListPlus, a CardPart and a ListPart of a Card, a ListPart of a Document (TestPart.New);

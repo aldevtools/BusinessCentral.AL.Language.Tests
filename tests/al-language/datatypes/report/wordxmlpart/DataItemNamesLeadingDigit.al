@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own report 96780 and codeunit 96785.
 // Probe: al-runner 7608 (f): a data item name that starts with a digit other than 1 or 2. Names that start with 1 and 2 are pinned
-//   (reports/W3ReportDataset.al:395 `_x0032_nd_item`, reports/WordXmlPartNames.al:450). This file measures data items whose
+//   (objects/report/general/W3ReportDataset.al:395 `_x0032_nd_item`, reports/WordXmlPartNames.al:450). This file measures data items whose
 //   names start with 0, 3 and 9 (a column name may not start with a digit: AL0379), in the Xml dataset of SaveAs and in Report.WordXmlPart (plain and extended).
 // Area: report dataset and Word XML part names.
 // BC versions: 27.5, 28.5, 29.0. The expected values are what the corpus CI legs returned (BC28PLUS where 27.5 differs).

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openedit-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 75640, page 75641, log codeunit 53001, test codeunit 75643; SH Trace (codeunit 53001)
-// local object: an editable List with no CardPageId, so the built-in View and Edit switch the list itself (as testpage/R6977ListAfterView.al)
+// local object: an editable List with no CardPageId, so the built-in View and Edit switch the list itself (as datatypes/testpage/view/R6977ListAfterView.al)
 // Probe (al-runner 8501): one TestPage variable opens the list, switches it with the built-in View (and Edit back), closes it and opens
 //   it again with OpenEdit, OpenView or OpenNew. Neighbors: View only before Close, Edit on a list opened for view, a plain
 //   Close/OpenEdit as the contrast, a second switch on the reopened page, a value typed before Close, OpenEdit on a page still open.

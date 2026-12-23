@@ -7,7 +7,7 @@
 // session (Session.StartSession) that fails with an error, next to one that ends cleanly. The starter test commits its own setup,
 // starts the session, waits up to 30 seconds for it to end and then reads the table.
 //
-// Lever and harness: the same as codeunits/run-onrun/RqIsolationModes.al ("LT RQ Disabled A", RQ_D03). Session.StartSession inside a
+// Lever and harness: the same as testing/requiredtestisolation/RqIsolationModes.al ("LT RQ Disabled A", RQ_D03). Session.StartSession inside a
 // test is allowed only under TestIsolation = Disabled. On BC 28 and later the Linux legs run a test codeunit without
 // [HandlerFunctions] and with TestPermissions = Disabled through the TestRunnerHub, which takes the isolation from
 // RequiredTestIsolation; on BC 27 every codeunit runs under "Test Runner - Isol. Codeunit" (130450), which refuses StartSession
@@ -288,7 +288,7 @@ codeunit 67912 "SES BgRollback Tests"
         Session.StartSession(SessionId, Codeunit::"SES BgRollback Worker", CompanyName(), Row);
     end;
 
-    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
+    // RQ_D03 (testing/requiredtestisolation/RqIsolationModes.al), BC 28+: the session starts and ends within the wait.
     local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'Yes');
@@ -298,7 +298,7 @@ codeunit 67912 "SES BgRollback Tests"
         Observer.Expect('session_ended', 'Yes');
     end;
 
-    // RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al), BC 27 under 130450: StartSession is refused.
+    // RQ_D03's #else branch (testing/requiredtestisolation/RqIsolationModes.al), BC 27 under 130450: StartSession is refused.
     local procedure ExpectRefused(var Observer: Codeunit "Probe Observer")
     begin
         Observer.Expect('start_ok', 'No');

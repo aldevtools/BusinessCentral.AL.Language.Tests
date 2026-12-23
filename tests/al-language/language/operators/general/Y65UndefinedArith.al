@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); table 93351, test codeunit 93349; System Application retention policy codeunits
 // Probe (al-runner issue 6678; 0DT - 0DT = 0 and the system fields of a record never inserted are
 //   types/lt-y62-undefined-date/Y62UndefinedDate.al, Date - 0D, 0D - Date, 0D + 0, 0D + 1 and 0D - 1 are types/lt-datetime/Arithmetic.al,
-//   0T - 0T is misc/lt-cq-odd-leads/CqOddLeads.al, 0T - Time is types/PUTimeArithmetic.al): the rest of the arithmetic, comparison and
+//   0T - 0T is misc/lt-cq-odd-leads/CqOddLeads.al, 0T - Time is language/operators/arithmetic/PUTimeArithmetic.al): the rest of the arithmetic, comparison and
 //   conversion of undefined Date (0D), Time (0T) and DateTime (0DT) values held in variables: 0D - 0D, 0T + n, 0T - n, Time - 0T, 0DT + n,
 //   0DT - n, 0DT + 0, DateTime + 0, the Duration of 0DT - 0DT into Integer, BigInteger, Decimal and Duration, comparisons with a defined
 //   value, CreateDateTime and DT2Date/DT2Time with undefined parts. And the reporter's Apply Retention Policy with a setup record that was

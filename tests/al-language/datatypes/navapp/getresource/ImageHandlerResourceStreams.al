@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-dotnet-introduction
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); System Application "Temp Blob"; Base Application "Image Handler Management" (5080); packaged resources under session/res;
-//   the report "RXD Decl Word" (80040, reports/html-email-body/RxdDeclFixtures.al)
+//   the report "RXD Decl Word" (80040, datatypes/report/saveas/RxdDeclFixtures.al)
 // Probe (al-runner issue 10021, round 2 of the runner review): the Image Handler Management GetImageSize (the ImageHandler constructor) on
 // a stream that is not a Blob: a NavApp.GetResource stream (a text, a binary file, a Word document; with and without an encoding), and the
 // streams of Report.RdlcLayout and Report.WordLayout. Observed: Position and EOS before, the result of GetImageSize, Position and EOS after

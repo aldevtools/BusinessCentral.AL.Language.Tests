@@ -3,7 +3,7 @@
 // local object: the table field's OnValidate that inserts the page's new line, and the page triggers that log, are what is under test
 // Fixtures used: Probe Observer (69160); own table 97067, log codeunit 97068, pages 97069 to 97072, opener codeunits 97077 and 97075,
 //   test codeunit 97074
-// Probe (al-runner issue 8186, the reporter's open path): the same new-line steps as pages/currpage/ListNewLineCodeInsertUpdate.al, but the
+// Probe (al-runner issue 8186, the reporter's open path): the same new-line steps as datatypes/page/update/ListNewLineCodeInsertUpdate.al, but the
 //   page is opened through Page.RunModal on a record filtered to one group, as the reporter's repro does. A List page stands on its new
 //   line (New()). SetValue on Name runs the table field's OnValidate, which inserts Rec itself (Insert(true), with an AutoIncrement key
 //   field), and then the control's OnValidate, which calls CurrPage.Update() or CurrPage.Update(false). Readings: the page and table

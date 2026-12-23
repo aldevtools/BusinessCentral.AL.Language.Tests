@@ -1219,7 +1219,7 @@ codeunit 67750 "LT RSW Tests"
     [HandlerFunctions('PlainWritingHandler')]
     procedure Plain_RequestPageHandler_Insert_RaisesNoTransaction()
     // CLAIM: Control of F without a TransactionType: the Insert in the RequestPageHandler raises the same error.
-    //   RequestPageHandler_InsertBeforeOk in tests/al-language/ui-handlers/AzHandlerTests.al pins the same error; kept here as the control
+    //   RequestPageHandler_InsertBeforeOk in tests/al-language/testing/handlers/general/AzHandlerTests.al pins the same error; kept here as the control
     //   next to the Snapshot cell.
     var
         Observer: Codeunit "Probe Observer";

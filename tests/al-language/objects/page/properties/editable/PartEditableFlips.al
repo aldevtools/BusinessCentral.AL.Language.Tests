@@ -4,7 +4,7 @@
 // local object: the host's page type, source table, part page and link, the host's and a group's Editable and Enabled,
 //   the part controls' Editable and Enabled, the page mode and which rows the host and the part show are what the tests
 //   measure.
-// Probe (al-runner issue 10709, review round 2 of al-runner pull request 10732): corpus pages/parts/PartEditableMatrix.al
+// Probe (al-runner issue 10709, review round 2 of al-runner pull request 10732): corpus objects/page/properties/editable/PartEditableMatrix.al
 //   measures what a part control's Editable and Enabled say about Editable() and Enabled() of the part's fields on twelve
 //   hosts, and flips the host's state one fact at a time only on a Card with a source table and a linked ListPart. This
 //   file flips the state on five hosts (a Card with a source table and a linked ListPart, a Document with a source table

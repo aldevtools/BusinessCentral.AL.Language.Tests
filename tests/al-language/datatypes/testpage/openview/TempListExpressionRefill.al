@@ -12,7 +12,7 @@
 //   (no FindFirst), as in the report. Reads: right after the action, after Filter.SetFilter on "Field No." and First, after Next, with
 //   a filter no row matches, and after the filter is removed. Opened with OpenView and run modally through a ModalPageHandler.
 // Existing pins: testpage/UjTempList.al (the same refills read through field-bound controls only), testpage/RmTempRefill.al (a Worksheet
-//   that refills Rec), pages/expression-refresh/Y17ExprRefresh.al (a function control in a Worksheet after an action inserts one row).
+//   that refills Rec), datatypes/testpart/data-type/Y17ExprRefresh.al (a function control in a Worksheet after an action inserts one row).
 // BC versions: 27, 28, 29 by CI
 
 table 66410 "TP TmpExpr Row"

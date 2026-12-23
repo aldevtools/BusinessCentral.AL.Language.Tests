@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 75650 75651, pages 75652 75653 75654, log codeunit 75655, test codeunit 75656
-// local object: a copy of the testpage/Y15LookupThreeFieldLink.al host (91714) whose OnAfterGetCurrRecord can be told to raise once
-// Probe (al-runner 8503): testpage/Y15LookupThreeFieldLink.al Y80_Y15_Host_* pins the host's move as the first call after
+// local object: a copy of the datatypes/testfield/lookup/Y15LookupThreeFieldLink.al host (91714) whose OnAfterGetCurrRecord can be told to raise once
+// Probe (al-runner 8503): datatypes/testfield/lookup/Y15LookupThreeFieldLink.al Y80_Y15_Host_* pins the host's move as the first call after
 //   TestField.Lookup: the move runs OnAfterGetCurrRecord for the new row, then the refresh of the OnValidate's CurrPage.Update(false)
 //   runs it again (Next: 'agcr R2;agcr R2'). Here the move stops in between: the host's OnAfterGetCurrRecord raises on its first call
 //   after the Lookup (the move's own read) or on its second (the refresh's read). The move runs inside asserterror; the Lookup's write

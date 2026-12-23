@@ -8,7 +8,7 @@
 //   the directions '>' and '<'; a negative number. Also a variable set from the literal 2.50, and a temporary data item's
 //   field set from that literal (by name and times one). al-runner issue 7440.
 // Already pinned elsewhere: Round(1, 0.00001) and Round(1.234567, 0.00001) in the dataset
-//   (reports/dataset/DatasetDecimalPlacesValueOrigins.al), the Round values themselves (types/decimal-integer/Round.al).
+//   (reports/dataset/DatasetDecimalPlacesValueOrigins.al), the Round values themselves (datatypes/system/round/Round.al).
 // BC versions: 27-29
 codeunit 62338 "RPT DecRound Tests"
 {

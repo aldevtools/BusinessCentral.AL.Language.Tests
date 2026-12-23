@@ -64,7 +64,7 @@ codeunit 98000 "LT SUP SetUserPassword"
     end;
 
     // The error names the outermost method of the test runner under asserterror, not this codeunit's test ('RunTests' or
-    // 'RootMethodScope', depending on the runner; see errors/CuTryTests.al): the name is masked so the pin holds under either runner.
+    // 'RootMethodScope', depending on the runner; see tests/al-language/datatypes/record/insert/CuTryTests.al): the name is masked so the pin holds under either runner.
     local procedure MaskRunnerScope(ErrorText: Text): Text
     var
         Marker: Text;

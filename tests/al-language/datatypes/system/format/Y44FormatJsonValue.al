@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); self-contained codeunit 92860
 // Probe: gap cycle 4, spec G4-16. Format of a JsonValue that holds a value, for each kind of value (SetValue overloads), next to WriteTo,
 //        standard formats 0, 1, 2 and 9, the Format text read back through JsonToken.ReadFrom, and values read from JSON text.
-//        Already pinned nearby: json/JsonValueSetters.al ValueAsToken (text, decimal 12.50, boolean at format 0).
+//        Already pinned nearby: datatypes/jsonvalue/data-type/JsonValueSetters.al ValueAsToken (text, decimal 12.50, boolean at format 0).
 //        Every value asserted is what BC 27.5, 28.5, 29.0 (CI containers) and a SaaS sandbox BC 29 produced, all the same. The DateTime values
 //        come from CreateDateTime in a session whose time zone is UTC (all four).
 // BC versions: 27, 28, 29

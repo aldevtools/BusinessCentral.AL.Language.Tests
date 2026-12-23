@@ -6,7 +6,7 @@
 //   SetView, SetFilter and SetRange, GetRangeMin/Max, the reporter's loop over the Field rows of a table that reads GetFilter of every field,
 //   Record.SetRange/SetFilter/GetFilter on the fields, Count and FindSet with such a filter, CalcFields and CalcField. The user name depends on
 //   the environment, so values are compared with UserId() (and the User table's full name), not shown. Already pinned: the Field rows
-//   (platform/lt-y35-username-field-rows), FieldRef Number/Class/Type/Length/Value (system-fields/W6SystemFieldStamps.al:239).
+//   (platform/lt-y35-username-field-rows), FieldRef Number/Class/Type/Length/Value (datatypes/record/rename/W6SystemFieldStamps.al:239).
 // BC versions: 29 (the fields do not exist before BC 29; the tests are BC29PLUS)
 
 table 93334 "LT Y64 UN Filter Row"

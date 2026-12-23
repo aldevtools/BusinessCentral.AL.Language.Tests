@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained enums 74856 and 74857, table 74858, codeunit 74859
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: GetLastErrorText(true) (ExcludeCustomerContent) against GetLastErrorText(false) and GetLastErrorCode for TestField(F) and TestField(F, Value) on Option and Enum fields, with the zero member (blank member and named member) and with another member; a field with a non-zero member passes TestField(F) without error. The message texts without the flag are pinned in record/TestTestFieldOptionEnumContracts.al.
+// Facts: GetLastErrorText(true) (ExcludeCustomerContent) against GetLastErrorText(false) and GetLastErrorCode for TestField(F) and TestField(F, Value) on Option and Enum fields, with the zero member (blank member and named member) and with another member; a field with a non-zero member passes TestField(F) without error. The message texts without the flag are pinned in datatypes/record/testfield/TestTestFieldOptionEnumContracts.al.
 // BC versions: 29 (27 and 28 by CI)
 
 enum 74856 "LT TFE Blank"

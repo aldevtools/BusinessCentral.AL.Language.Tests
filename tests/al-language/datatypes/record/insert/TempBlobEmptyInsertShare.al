@@ -3,8 +3,8 @@
 // Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 97752, 97742,
 //   helper codeunit 75232; test codeunits 75235 to 75238
 // Probe: written against real BC for al-runner issue 6924 (an outside reporter's Excel import that failed only on the
-//   runner). Related pins: streams/TestBlobUncommittedWriteIsolation.al (same key, write after Insert),
-//   streams/TestBlobCalcFieldsUncommittedWrite.al (Clear then Get, same key), streams/BlobCopyNeighbors.al.
+//   runner). Related pins: datatypes/outstream/write/TestBlobUncommittedWriteIsolation.al (same key, write after Insert),
+//   datatypes/record/calcfields/TestBlobCalcFieldsUncommittedWrite.al (Clear then Get, same key), streams/BlobCopyNeighbors.al.
 // Facts: a temporary row inserted while its Blob is empty, then the same record variable moves to another key
 //   (:= or Validate, with or without Init), Clear(Blob) or not, writes text into its Blob and inserts again or not.
 //   What the earlier rows hold afterwards, read through the same variable (Get, SetRange + FindFirst) or a second

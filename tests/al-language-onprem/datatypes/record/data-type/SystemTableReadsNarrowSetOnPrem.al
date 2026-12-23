@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-permissions
 // Scope: in-scope (OnPrem app: these tables are Scope = OnPrem)
 // Fixtures used: Probe Observer (69160); SFP Mock Switch (76740, tests/al-language/permissions/SysFlowPermMock.al) over Permissions
-//   Mock; "LT SR Row" (75450) and "LT SR Own Only" (75451) of tests/al-language/metadata/SystemTableReadsNarrowSet.al; own objects
+//   Mock; "LT SR Row" (75450) and "LT SR Own Only" (75451) of tests/al-language/datatypes/record/data-type/SystemTableReadsNarrowSet.al; own objects
 //   98002-98003.
 // Probe (al-runner issue 7854): reads of system tables under a narrow permission set. Permissions Mock sets a permission set that
 //   names none of these tables (only the own table "LT SR Row", "LT SR Own Only") or one that grants Read on each of them; under it,

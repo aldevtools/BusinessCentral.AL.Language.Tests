@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own codeunit 69926 (the walker and log of pages/parts/PartOpenReadsTwiceShapes.al, copied),
+//   "LT SF Day Host" (89311); own codeunit 69926 (the walker and log of datatypes/testpage/openedit/PartOpenReadsTwiceShapes.al, copied),
 //   page 69927 (that file's find part) and page 69928 (that file's ListPlus host), test codeunit 69929
 // local object: the moves of the test after the part's second read at the open are what the tests measure.
 // Probe (al-runner issue 10489, review of runner PR 10509, round 3): PartOpenReadsTwiceShapes.al showed that when the

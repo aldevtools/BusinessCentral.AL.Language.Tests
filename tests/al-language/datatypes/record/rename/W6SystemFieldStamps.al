@@ -1,4 +1,4 @@
-// Batch 6, md:86 [System fields]: what is open after record/TestSystemFieldStampsContracts.al is
+// Batch 6, md:86 [System fields]: what is open after datatypes/record/data-type/TestSystemFieldStampsContracts.al is
 //  (a) rows that a rename of ANOTHER table re-keys (propagation): is the modified pair stamped, with what, and is the created pair kept;
 //  (b) the "strictly later than the previous stamp" rule: two writes in a row, with and without a pause.
 // Observe-only. Own tables 67303 (parent), 67304 (child with the parent code in its primary key), 67305 (child with the parent code outside the key).
@@ -179,7 +179,7 @@ codeunit 67306 "W6 System Field Stamps"
         Observer.Verify();
     end;
 
-#if BC29PLUS // the four user-name system fields exist from BC 29 (metadata/W6FieldKeyRows.al pins the field lists per version)
+#if BC29PLUS // the four user-name system fields exist from BC 29 (datatypes/recordref/field/W6FieldKeyRows.al pins the field lists per version)
     // ---- Added by writer bs (corpus issue #668, item 80): table 83157 "LT BS Opt Row" in tableextension/lt-bs-tableext-leads/BsObjects.al ----
 
     local procedure BsSystemNameFields(var RecRef: RecordRef; Prefix: Text; var Observer: Codeunit "Probe Observer")

@@ -14,7 +14,7 @@
 //   to one, minus one and zero (Round, literals, a difference), against Round(2, 0.01) and the literals 10.0 and 2.00.
 // Already pinned elsewhere: a variable set to 1.00000 in OnPreReport, by name without own DecimalPlaces, writes 1
 //   (reports/dataset/DatasetDecimalPlacesValueOrigins.al:397); the other Round shapes are measured by
-//   reports/dataset/DatasetDecimalRoundScale.al (open pull request 1337).
+//   datatypes/system/round/DatasetDecimalRoundScale.al (open pull request 1337).
 // BC versions: 27-29
 codeunit 62348 "RPT DecRound Source Tests"
 {

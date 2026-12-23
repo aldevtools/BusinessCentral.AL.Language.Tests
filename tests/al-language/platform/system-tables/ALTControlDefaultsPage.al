@@ -1,4 +1,4 @@
-// Fixture for record/TestPageControlFieldDefaults.al — the two "Page Control Field"
+// Fixture for platform/system-tables/TestPageControlFieldDefaults.al — the two "Page Control Field"
 // (2000000192) columns that "ALT Control Tree Page" (60427) and "ALT List Page" (60016)
 // leave unmeasured.
 //

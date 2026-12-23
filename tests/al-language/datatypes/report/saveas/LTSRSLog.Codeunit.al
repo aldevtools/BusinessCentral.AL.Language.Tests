@@ -11,7 +11,7 @@
 //   layout errors). The variable SaveAs raises no SubstituteReport. OnDocumentReady follows a dataset or a rendered document; a SaveAs that
 //   fails (no valid layout, format not supported by the layout, processing-only) raises no runtime error: it returns false, its text is the
 //   last error, and OnDocumentReady is not raised. Report.Execute of a report without a layout raises the no-valid-layout error.
-//   Related pins: reports/Y14ReportSubstitute.al, events/platform-triggers/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
+//   Related pins: reports/Y14ReportSubstitute.al, datatypes/report/data-type/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
 // BC versions: 27, 28, 29
 
 report 99588 "LT SRS NoLayout A"

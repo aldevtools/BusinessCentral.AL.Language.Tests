@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 63400, pages 63451 to 63455, test codeunit 63459
 // Probe (al-runner issue 5029): what TestPage.Editable(), a Rec-bound control's Editable() and a page-variable control's Editable() answer on a
 //   page run modally from a Page variable with LookupMode(true) and with LookupMode(false), for the page types codeunit 68024 "CER Tests"
-//   (testpage/TestPageControlEditableRoutes.al: List, Card, Worksheet, Document, ListPlus) did not measure: ListPart, CardPart, StandardDialog,
+//   (datatypes/testfield/editable/TestPageControlEditableRoutes.al: List, Card, Worksheet, Document, ListPlus) did not measure: ListPart, CardPart, StandardDialog,
 //   NavigatePage and ConfirmationDialog.
 // BC versions: 27, 28, 29
 

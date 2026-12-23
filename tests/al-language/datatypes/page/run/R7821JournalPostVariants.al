@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 67204-67210 (TP R7821V *)
 // local object: the page's Post action is what the test checks
-// Probe: from al-runner issue 7821 (follow-up of 6027, 6292, 7197; the repro itself is testpage/R7821JournalPostNewLine.al). The reporter
+// Probe: from al-runner issue 7821 (follow-up of 6027, 6292, 7197; the repro itself is datatypes/testpage/openedit/R7821JournalPostNewLine.al). The reporter
 //   changed one fact of the repro at a time and ran each variant on BC 29.0. This file has the same variants with own objects. The base
 //   case: a Worksheet with the new-row line (AutoSplitKey, DelayedInsert), filtered to batch B1 in FilterGroup(2) in OnOpenPage, with
 //   OnAfterGetRecord, OnNewRecord and OnAfterGetCurrRecord logging the line number. Its Post action copies Rec, deletes every line of

@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (69160)
 // Probe (AL Runner issue 9538, follow-up of corpus PR 1657 / LgnRunnerSessions.al): what a runner codeunit (130450) sees of the rows
 //   that the OnRun of earlier codeunits wrote.
-// Harness (see codeunits/run-onrun/RqIsolationModes.al and LgnRunnerSessions.al): a Disabled codeunit without handlers runs through the
+// Harness (see testing/requiredtestisolation/RqIsolationModes.al and LgnRunnerSessions.al): a Disabled codeunit without handlers runs through the
 //   TestRunnerHub first; every other codeunit runs afterwards under 130450 through Test Suite Mgt. (page 130455 RunNextTest), after
 //   a discovery pass that runs each OnRun once in ANOTHER session (corpus issue 1817: the route decides what a later codeunit sees; the
 //   route of the other kinds, discovery in the same session and the plain hub for every codeunit, is not measured here).

@@ -14,10 +14,10 @@
 //   numbers it shows and the filters TestPage Filter.GetFilter answers for the fields of the view.
 //   Rows: 1 Order/blank/blank/Item, 2 Order/P1/X/Item, 3 Quote/blank/blank/Item, 4 Order/blank/X/Resource, 5 Order/P2/blank/Item,
 //   6 Order/blank/blank/Item; "Table Id" is the table's own number on rows 1, 3 and 4, 0 on rows 2 and 6, and Customer on row 5.
-// Existing pins: testpage/CdObjects.al page "LT CD ConstOthers List" (const('') on a Text field), testpage/CdConst0D.al (filter('') on a
+// Existing pins: datatypes/testpage/data-type/CdObjects.al page "LT CD ConstOthers List" (const('') on a Text field), datatypes/testpage/data-type/CdConst0D.al (filter('') on a
 //   Date field), pages/subpagelink-empty-term/SubPageLinkEmptyTerm.al (SubPageLink const('') and filter('')),
 //   record/qualified-enum-filters/TestQualifiedEnumFilters.al (an enum-qualified const in SourceTableView and SubPageView),
-//   testpage/TsplCard.Page.al (SubPageLink with const(Database::X)).
+//   objects/page/properties/subpagelink/TsplCard.Page.al (SubPageLink with const(Database::X)).
 // BC versions: 27, 28, 29 by CI
 
 enum 66370 "PG VwBlank Type"

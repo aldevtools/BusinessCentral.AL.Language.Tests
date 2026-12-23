@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own tables 80085 and 80086, pages 80085 to 80088, codeunit 80089 (the tests)
 // local object: the part page type (CardPart or ListPart), the host's source table and link, and which rows the part
 //   shows are what the tests measure.
-// Probe (found by corpus pages/parts/PartEditableFlips.al, al-runner issue 10709): TestField.Editable() and Enabled() of a
+// Probe (found by corpus objects/page/properties/editable/PartEditableFlips.al, al-runner issue 10709): TestField.Editable() and Enabled() of a
 //   field of a part that shows no row, a CardPart beside a ListPart, no Editable or Enabled on the part controls:
 //     a Card with a source table whose parts are linked by SubPageLink = Head = field("No."), on a row with lines, on a row
 //       without lines, and back (CardLnk_Moves); the same host on no row (CardLnk_HostOnNoRow);

@@ -13,7 +13,7 @@
 // its own table globals (assignment does not copy them); Format(Record) lists normal fields, then FlowFilter fields, then FlowFields; a Record
 // assigned from a Variant holding a filtered RecordRef gets the current row and position but not the filters.
 // Already pinned elsewhere: SetView on an unknown control (filterpage/W3FilterPageBuilder.al), MediaSet.Item(0) / Item(Count + 1) and
-// ExportStream of an empty Media (streams/StTMedia.al), SetCurrentKey on a FlowField, FlowFilter and Blob (record/ProbeClearAllSetKeyHyperlink.al).
+// ExportStream of an empty Media (datatypes/media/data-type/StTMedia.al), SetCurrentKey on a FlowField, FlowFilter and Blob (datatypes/system/clearall/ProbeClearAllSetKeyHyperlink.al).
 // BC versions: 27, 28, 29
 
 codeunit 79850 "LT AR Record Probes"

@@ -4,7 +4,7 @@
 //   codeunit 82936 "LT UHC Unset Handle Calls"
 // Probe: five calls on a value that was never set, which the files that pin their neighbors do not cover (AL Runner issues 7760
 // and 8486). Writes nothing.
-//   - XmlElement.HasAttributes() on an unassigned XmlElement (xml/UhUnassignedXmlElement.al pins Attributes().Count(), not
+//   - XmlElement.HasAttributes() on an unassigned XmlElement (datatypes/xmlelement/data-type/UhUnassignedXmlElement.al pins Attributes().Count(), not
 //     HasAttributes).
 //   - FieldRef.Class() on a FieldRef that no RecordRef.Field call filled (types/PSUnassignedFieldRef.al pins Name, Number,
 //     Value, Type, Length, Record).
@@ -12,7 +12,7 @@
 //     StreamUncreatedUse.al pins Read(Text)).
 //   - Data Compression AddEntry from an InStream never created, after CreateZipArchive; control: a created, empty InStream.
 //   - XmlAttributeCollection.Get(Name, Attr) on a collection never assigned, its result used in an if (AL Runner issue 8486
-//     item 2; xml/UhUnassignedXmlElement.al pins Attributes() of an unassigned element, not a method of an unassigned
+//     item 2; datatypes/xmlelement/data-type/UhUnassignedXmlElement.al pins Attributes() of an unassigned element, not a method of an unassigned
 //     collection).
 // Facts: every expectation below was measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three.
 // BC versions: 27, 28, 29 by CI

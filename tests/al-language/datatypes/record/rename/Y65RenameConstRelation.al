@@ -2,7 +2,7 @@
 // Scope: in-scope (Cloud)
 // Fixtures used: Probe Observer (codeunit 69160); enum 93348, tables 93348-93350, test codeunit 93348; Base Application tables Item and
 //   "Item Attribute"
-// Probe (al-runner issue 6677; conditional relations with the unqualified const(X) are record/TestRenamePropagationConditional.al): Rename of a
+// Probe (al-runner issue 6677; conditional relations with the unqualified const(X) are datatypes/record/rename/TestRenamePropagationConditional.al): Rename of a
 //   parent row when a child table relates to it through `if (Field = const(...))` with the QUALIFIED value form (const(Type::Parent) on an
 //   Enum field, const(Kind::Parent) on an Option field), next to the unqualified form, and a conditional relation to a NON-key field of the
 //   parent (the reporter's "Item Attribute".Name). Which child fields follow the rename, for a child row whose condition matches and one

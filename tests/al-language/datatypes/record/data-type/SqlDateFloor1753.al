@@ -3,7 +3,7 @@
 // Fixtures used: own tables 70031 to 70036, own log and subscriber codeunits 53001 and 70038, Probe Observer 69160; SH Trace (codeunit 53001)
 // Probe: measured on Business Central 27.5, 28.5 and 29.0 (the corpus CI legs); the three agree on every cell, so no version guard. Every literal asserted below is what those tiers produced.
 // Facts: a Date or DateTime in the year 1753 written to a field of a database table. The SQL datetime column cannot hold it; the corpus already pins
-//   the error text and code of an Insert of 1753-01-01 (record/filters/P130DateFilters.al, BT_DateAndDateTime_SqlRangeOnInsert). These tests measure
+//   the error text and code of an Insert of 1753-01-01 (datatypes/record/data-type/P130DateFilters.al, BT_DateAndDateTime_SqlRangeOnInsert). These tests measure
 //   the other dates of 1753, 1752-12-31, 1754-01-01 (the first year after: accepted), closing dates, DateTimes on a one-digit and a two-digit 12-hour
 //   clock hour (the error text pads the hour to two digits: 01:00 AM, 12:00 AM for 00:00:01) and at the edge of the year
 //   (1753-12-31 23:59:59.999 is refused like every other 1753 value, it is not rounded into 1754; 1754-01-01 00:00:00.001 is accepted), for Insert,
