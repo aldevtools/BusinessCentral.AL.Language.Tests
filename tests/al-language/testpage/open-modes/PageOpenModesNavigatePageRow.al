@@ -216,7 +216,10 @@ codeunit 75004 "PAG OMn NavigatePageRow"
         P.OpenNew();
         S('pe', P.Editable()); S('ce', P.Label.Editable()); S('v', P.Label.Value());
         Assert.AreEqual('pe=Yes;ce=No;v=;', Saw, 'NoMod open');
-        asserterror P.Label.SetValue('Draft');
+        // SetValue succeeds on the non-editable control; the Close that follows raises.
+        P.Label.SetValue('Draft');
+        Assert.AreEqual('Draft', P.Label.Value(), 'NoMod set');
+        asserterror P.Close();
         Assert.ExpectedError('Page cannot be saved.');
     end;
 
