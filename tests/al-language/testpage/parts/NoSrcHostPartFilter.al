@@ -7,16 +7,17 @@
 // with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
 // Result: the same values on BC 27.5, 28.5 and 29.0 (CI), no version guard. Every filter, key and order call succeeds. After
 //   a refill a filter on 'WHEEL' finds WHEEL, also after a filter on 'SADDLE' before it, with OpenEdit or OpenView and with
-//   or without the Update. After the filter is cleared, or with a 'SADDLE' filter still set before the second action,
-//   SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next. Before the first refill the part is
-//   empty and First and Next answer No; a SetCurrentKey made then does not survive the refill's Rec.Reset (WHEEL first).
-//   Next on the only row a filter leaves answers Yes and shows an empty value.
-// Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
-// and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and SADDLE, a filter on
-// another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order,
-// Ascending(false) after SetCurrentKey, a key or order after a second SetFilter other than the clearing one, Ascending or
-// OpenEdit without an action before, a filter that matches no row of a refilled part, WHEEL filtered before SADDLE, a part no
-// test call read before the second action, and a host with a second part.
+//   or without the Update. SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next: after the
+//   filter is cleared (OpenEdit and OpenView), and with the 'SADDLE' filter still set before the second action (OpenEdit).
+//   Before the first refill the part is empty and First and Next answer No; a SetCurrentKey made then does not show after the
+//   first refill (WHEEL first). Next on the only row a filter leaves answers Yes and shows an empty value.
+// Not measured: a CardPart, a part over a stored table, a part with a SubPageLink, a host without a source table that is not a
+// Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and
+// SADDLE, a filter on another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key
+// or order, a key or order with the 'SADDLE' filter still set through OpenView, Ascending(false) after SetCurrentKey, a key or
+// order after a second SetFilter other than the clearing one, before the first action Ascending at all and a key through
+// OpenEdit, a filter that matches no row of a refilled part, WHEEL filtered before SADDLE, a part no test call read before
+// the second action, and a host with a second part.
 
 // local object: the part's temporary rows.
 table 67489 "LT NSPF Row"
@@ -140,7 +141,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterAfterAction_PartRows()
+    procedure EditHost_FilterAfterAction_PartShowsFilteredRow()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -158,7 +159,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterTwiceAroundSecondAction_PartRows()
+    procedure EditHost_FilterTwiceAroundSecondAction_PartShowsFilteredRow()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -183,7 +184,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_FilterTwiceAroundSecondAction_PartRows()
+    procedure ViewHost_FilterTwiceAroundSecondAction_PartShowsFilteredRow()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -208,7 +209,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_KeyAfterSecondAction_PartRows()
+    procedure EditHost_KeyAfterSecondAction_PartSortsByComponent()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -234,7 +235,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_KeyAfterSecondAction_PartRows()
+    procedure ViewHost_KeyAfterSecondAction_PartSortsByComponent()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -260,7 +261,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_DescendingAfterSecondAction_PartRows()
+    procedure EditHost_DescendingAfterSecondAction_PartSortsDescending()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -286,7 +287,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_DescendingAfterSecondAction_PartRows()
+    procedure ViewHost_DescendingAfterSecondAction_PartSortsDescending()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -312,7 +313,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterTwiceAroundQuietRefill_PartRows()
+    procedure EditHost_FilterTwiceAroundQuietRefill_PartShowsFilteredRow()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -337,7 +338,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterWithoutActionBefore_PartRows()
+    procedure EditHost_FilterWithoutActionBefore_PartEmptyUntilRefill()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -361,7 +362,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_FilterWithoutActionBefore_PartRows()
+    procedure ViewHost_FilterWithoutActionBefore_PartEmptyUntilRefill()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -385,7 +386,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_KeyWithoutActionBefore_PartRows()
+    procedure ViewHost_KeyWithoutActionBefore_RefillShowsPrimaryKeyOrder()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -414,7 +415,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_KeyRightAfterSecondAction_PartRows()
+    procedure EditHost_KeyRightAfterSecondAction_PartSortsByComponent()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -439,7 +440,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_DescendingRightAfterSecondAction_PartRows()
+    procedure EditHost_DescendingRightAfterSecondAction_PartSortsDescending()
     var
         Host: TestPage "LT NSPF Host";
     begin
