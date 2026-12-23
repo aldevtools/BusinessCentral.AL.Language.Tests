@@ -8,7 +8,8 @@
 // Every cell starts with row 1 'stored', committed.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" without one), the error code and text read right after,
 //   and every row (Id:Tag).
-// PREDICTED, not measured yet: every cell. W1 and W5 write nothing (DB:BWTMissing, swallowed by the isolation in W1); W2 to W4 keep the row.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. W1 to W4 keep the row: the used
+//   TryFunction changes nothing for the isolated subscriber's write. W5 writes nothing: the TryFunction returns false with DB:BWTMissing.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the cells write.
@@ -135,15 +136,15 @@ codeunit 81740 "LT TW Event Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure NoTransaction_UsedTryIsolatedInsert_WritesNothing()
+    procedure NoTransaction_UsedTryIsolatedInsert_KeepsRow()
     // CLAIM: (W1) TransactionModel::None, a used TryFunction raises an isolated event whose subscriber inserts: the TryFunction returns
-    //   true, nothing is written and the swallowed DB:BWTMissing stays readable.
+    //   true, the row is kept and no error is left.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Try');
         Run('Direct', Observer);
-        Observer.Expect('reading', 'raised=No; result=Yes; code=DB:BWTMissing; text=A transaction must be started before changes can be made to the database.; rows=1:stored');
+        Observer.Expect('reading', 'raised=No; result=Yes; code=; text=; rows=1:stored,2:subscriber');
         Observer.Verify();
     end;
 
