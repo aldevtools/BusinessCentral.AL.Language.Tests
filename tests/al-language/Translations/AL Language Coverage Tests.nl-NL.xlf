@@ -162,6 +162,240 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">cross-app: the unit id of Base Application's own Internal Movement Line table caption</note>
         </trans-unit>
+        <trans-unit id="Table 382461712 - Method 2481600354 - NamedType 2216944598" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Label text</source>
+          <target>Label text [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Method LabelCc - NamedType CcLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 834156358 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cc2 cap</source>
+          <target>Cc2 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Cc2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 196459741 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cc3 cap</source>
+          <target>Cc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Cc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 950829039 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcEmpty cap</source>
+          <target>CcEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1697207546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcEmpty3 cap</source>
+          <target>CcEmpty3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcEmpty3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2439845918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcField cap</source>
+          <target>CcField cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2790321250 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcLabel cap</source>
+          <target>CcLabel cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcLabel - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 596584346 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcNoArea cap</source>
+          <target>CcNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3531327944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcSub cap</source>
+          <target>CcSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 955415882 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcSubBlank cap</source>
+          <target>CcSubBlank cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcSubBlank - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2959435744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MAdd cap</source>
+          <target>MAdd cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MAdd - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1497622016 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MBoth cap</source>
+          <target>MBoth cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MBoth - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3978584586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MCc3 cap</source>
+          <target>MCc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 843047459 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MChg cap</source>
+          <target>MChg cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MChg - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2910481644 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MEmpty cap</source>
+          <target>MEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 992635597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MNoArea cap</source>
+          <target>MNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2270308137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MPlain cap</source>
+          <target>MPlain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1922392147 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MSub cap</source>
+          <target>MSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapLang Row No</source>
+          <target>CapLang Row No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1296011204 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCapCc3</source>
+          <target>NoCapCc3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field NoCapCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 139532975 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCapNoArea</source>
+          <target>NoCapNoArea [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field NoCapNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3162470011 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapLang Other</source>
+          <target>CapLang Other [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Other Text - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1962274414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Plain cap</source>
+          <target>Plain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Plain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 2166181827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Content</source>
+          <target>Content [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Content - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 883711285 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry No.</source>
+          <target>Entry No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Entry No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3822985664 - Method 3872855983 - NamedType 2522113546" size-unit="char" translate="yes" xml:space="preserve">
+          <source>sublabel</source>
+          <target>sublabel [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT CapLang Subscriber - Method OnResolve - NamedType SubLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Method 1389335841 - NamedType 27560557" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 347517071">
+          <source>Ext label text</source>
+          <target>Ext label text [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Method ExtLabelCc - NamedType ExtLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 830045181 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XCc3 cap</source>
+          <target>XCc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 404010871 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XEmpty cap</source>
+          <target>XEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 495789738 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XLabel cap</source>
+          <target>XLabel cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XLabel - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2106427106 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XNoArea cap</source>
+          <target>XNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1743340046 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XPlain cap</source>
+          <target>XPlain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1032984080 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XSub cap</source>
+          <target>XSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 1497622016 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MBoth modcap</source>
+          <target>MBoth modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MBoth - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 3978584586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MCc3 modcap</source>
+          <target>MCc3 modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 2910481644 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MEmpty modcap</source>
+          <target>MEmpty modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 992635597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MNoArea modcap</source>
+          <target>MNoArea modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 2270308137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MPlain modcap</source>
+          <target>MPlain modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 1922392147 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MSub modcap</source>
+          <target>MSub modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MSub - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
