@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 63351..63358, "TP NSS Log" (63359) and "TP NSS Mode" (63360)
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 64181..64188, "TP NSS Log" (64189) and "TP NSS Mode" (64190)
 //   (all in NoSrcPartStaleTextPages.al)
 //
 // When a part WITHOUT a SourceTable shows a page global that a host row trigger set without the part's CurrPage.Update
@@ -13,7 +13,7 @@
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types.
 // BC versions: 27, 28, 29 by CI
 
-codeunit 63350 "TP NSS Tests"
+codeunit 64180 "TP NSS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

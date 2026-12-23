@@ -1,7 +1,7 @@
 // Pages and codeunits of NoSrcPartStaleText.al (al-runner issue 11165).
 
 // local object: a part without a SourceTable that shows globals a procedure sets without CurrPage.Update is the shape under test.
-page 63351 "TP NSS Part"
+page 64181 "TP NSS Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -58,7 +58,7 @@ page 63351 "TP NSS Part"
 }
 
 // local object: the same part as a ListPart, its fields outside any repeater.
-page 63352 "TP NSS ListPart"
+page 64182 "TP NSS ListPart"
 {
     PageType = ListPart;
     Editable = false;
@@ -115,7 +115,7 @@ page 63352 "TP NSS ListPart"
 }
 
 // local object: a sibling part that can ask for its own CurrPage.Update.
-page 63358 "TP NSS Other Part"
+page 64188 "TP NSS Other Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -180,7 +180,7 @@ page 63358 "TP NSS Other Part"
 }
 
 // local object: a Document host over a table whose row triggers hand the row to its parts.
-page 63353 "TP NSS Doc"
+page 64183 "TP NSS Doc"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -285,7 +285,7 @@ page 63353 "TP NSS Doc"
 }
 
 // local object: a Card host over a table whose row triggers hand the row to its parts.
-page 63354 "TP NSS Card"
+page 64184 "TP NSS Card"
 {
     PageType = Card;
     SourceTable = "ALT Universal";
@@ -358,7 +358,7 @@ page 63354 "TP NSS Card"
 }
 
 // local object: a List host over a table whose row triggers hand the row to its parts.
-page 63355 "TP NSS List"
+page 64185 "TP NSS List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -431,7 +431,7 @@ page 63355 "TP NSS List"
 }
 
 // local object: a ListPlus host over a table whose row triggers hand the row to its parts.
-page 63356 "TP NSS ListPlus"
+page 64186 "TP NSS ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "ALT Universal";
@@ -504,7 +504,7 @@ page 63356 "TP NSS ListPlus"
 }
 
 // local object: a Worksheet host over a table whose row triggers hand the row to its parts.
-page 63357 "TP NSS Worksheet"
+page 64187 "TP NSS Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "ALT Universal";
@@ -577,7 +577,7 @@ page 63357 "TP NSS Worksheet"
 }
 
 // local object: the trigger order each step observes; a log of this codeunit's own, so no SingleInstance state is shared.
-codeunit 63359 "TP NSS Log"
+codeunit 64189 "TP NSS Log"
 {
     SingleInstance = true;
 
@@ -602,7 +602,7 @@ codeunit 63359 "TP NSS Log"
 }
 
 // local object: which row trigger hands the row to the parts, and how; this codeunit's own, as the log is.
-codeunit 63360 "TP NSS Mode"
+codeunit 64190 "TP NSS Mode"
 {
     SingleInstance = true;
 
