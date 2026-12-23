@@ -5,23 +5,26 @@
 // local object: the row count against the client's window of rows, the tree repeater indented by a page variable, the row trigger and
 //   the part are what is under test
 // Area: a List with ShowAsTree = true, TreeInitialState = CollapseAll and IndentationColumn = a page variable that OnAfterGetRecord
-//   sets, over 49, 50, 51, 60 and 200 rows, with a CardPart linked by SubPageLink. Steps: OpenView, Filter.SetFilter on each of the two
+//   sets, over 49, 50, 51, 53, 60 and 200 rows, with a CardPart linked by SubPageLink. Steps: OpenView, Filter.SetFilter on each of the two
 //   key fields, GoToRecord of the last parent that has a child, GoToRecord of its first child while the parent is collapsed,
 //   GoToRecord of the parent, Expand(true), GoToRecord of the child, GoToRecord of the parent. One further test opens 70 rows in two
 //   groups and filters to each group.
 // Rows: entry 1, 6, 11, ... at indentation 0, the four after each at indentation 1. A reads value is the "Entry No." of every
 //   OnAfterGetRecord of one step as runs, with the number of reads in front ("62: 1..20,1,20..60"). A rows value is, per step,
 //   <result of GoToRecord>/<current "Entry No.">/<Name shown by the part>.
-// Derived, from pinned tests:
-//   - GoToRecord of a row under a collapsed parent answers false without an error, and the walk over a collapsed tree:
-//     LTY28CollapsedTreeTests.Codeunit.al (Indent field); LTY72TreeDefaultState.Codeunit.al (page variable, 6 rows);
-//   - Expand(true) keeps the row and reads nothing on a page with OnAfterGetRecord only: LTY72TreeDefaultState.Codeunit.al;
-//   - the reads of the open of a tree over 60 temporary rows indented by a field, "62: 1..20,1,20..60": LastOnLongList.al
-//     (Tree_TempSource_60Rows_OpenView_Walk).
-// Not derived, the CI run decides:
-//   - every reads value here: the open over a page variable and a stored table beyond 6 rows, at 49, 50, 51 and 200 rows (read as the
-//     60-row series continued, all rows), after SetFilter (read as the open), and of every GoToRecord (read as all rows again, after
-//     LTY72TreeDefaultState.Codeunit.al's GoToKey over 6 rows; none for Expand).
+// Leans on pinned tests: GoToRecord of a row under a collapsed parent answers false without an error (LTY28CollapsedTreeTests.Codeunit.al,
+//   Indent field; LTY72TreeDefaultState.Codeunit.al, page variable, 6 rows), and Expand(true) keeps the row
+//   (LTY72TreeDefaultState.Codeunit.al).
+// Measured by the corpus CI on BC 27.5, 28.5 and 29.0, the same values on all three:
+//   - over a view of 49, 50, 51, 60 or 200 rows, OpenView and each SetFilter (which keeps every row) read the rows 1..20, row 1 again, then 20 to the last one;
+//   - over 70 rows in two groups OpenView reads 1..20, 1, 20..60, 1001..1010; a filter to the group of 10 rows then reads those 10 once,
+//     and a filter to the group of 60 reads 1..20, 1, 20..60;
+//   - GoToRecord (of a row the tree shows, of a row under a collapsed parent, of a child after Expand) and Expand(true) read no row;
+//   - a GoToRecord that answers false leaves the page on the parent it stood on. On 51 rows the part then shows row 51, which is both the last row
+//     the tree shows and the last row of the table; on 49, 50, 60 and 200 rows the last row the tree shows is that parent, and the part
+//     shows it.
+// Derived, not measured: Rows53_Rows. On 53 rows the last row the tree shows is 51 and the last row of the table is 53; it is read
+//   here that the part shows 51, the last row the tree shows, as the 51-row reading suggests.
 // BC versions: 27, 28, 29
 
 table 59410 "VTL Row"
@@ -253,7 +256,7 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows49_GoToAndExpandReads()
     begin
         Run(49, 46);
-        Check('reads', StepReads, 'parent[49: 1..49]hidden[0: ]again[0: ]expand[0: ]child[49: 1..49]back[49: 1..49]');
+        Check('reads', StepReads, 'parent[0: ]hidden[0: ]again[0: ]expand[0: ]child[0: ]back[0: ]');
     end;
 
     [Test]
@@ -274,14 +277,14 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows50_GoToAndExpandReads()
     begin
         Run(50, 46);
-        Check('reads', StepReads, 'parent[50: 1..50]hidden[0: ]again[0: ]expand[0: ]child[50: 1..50]back[50: 1..50]');
+        Check('reads', StepReads, 'parent[0: ]hidden[0: ]again[0: ]expand[0: ]child[0: ]back[0: ]');
     end;
 
     [Test]
     procedure Rows51_Rows()
     begin
         Run(51, 46);
-        Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N46 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
+        Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N51 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
     end;
 
     [Test]
@@ -295,7 +298,14 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows51_GoToAndExpandReads()
     begin
         Run(51, 46);
-        Check('reads', StepReads, 'parent[51: 1..51]hidden[0: ]again[0: ]expand[0: ]child[51: 1..51]back[51: 1..51]');
+        Check('reads', StepReads, 'parent[0: ]hidden[0: ]again[0: ]expand[0: ]child[0: ]back[0: ]');
+    end;
+
+    [Test]
+    procedure Rows53_Rows()
+    begin
+        Run(53, 46);
+        Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N51 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
     end;
 
     [Test]
@@ -316,7 +326,7 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows60_GoToAndExpandReads()
     begin
         Run(60, 56);
-        Check('reads', StepReads, 'parent[60: 1..60]hidden[0: ]again[0: ]expand[0: ]child[60: 1..60]back[60: 1..60]');
+        Check('reads', StepReads, 'parent[0: ]hidden[0: ]again[0: ]expand[0: ]child[0: ]back[0: ]');
     end;
 
     [Test]
@@ -337,7 +347,7 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows200_GoToAndExpandReads()
     begin
         Run(200, 196);
-        Check('reads', StepReads, 'parent[200: 1..200]hidden[0: ]again[0: ]expand[0: ]child[200: 1..200]back[200: 1..200]');
+        Check('reads', StepReads, 'parent[0: ]hidden[0: ]again[0: ]expand[0: ]child[0: ]back[0: ]');
     end;
 
     local procedure RunTwoGroups()
@@ -375,6 +385,6 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure TwoGroups_FilterShorterThenLonger_Reads()
     begin
         RunTwoGroups();
-        Check('reads', OpenReads, 'open[72: 1..20,1,20..60,1001..1010]H[11: 1001..1010,1001]G[62: 1..20,1,20..60]');
+        Check('reads', OpenReads, 'open[72: 1..20,1,20..60,1001..1010]H[10: 1001..1010]G[62: 1..20,1,20..60]');
     end;
 }
