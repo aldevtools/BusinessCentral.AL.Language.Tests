@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-columnfilter-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table "LT QAW Line" (75081, queries/read-lifecycle/QueryAggregatedWriteInLoop.al);
-//   own queries 75098-75101, test codeunit 75102
+//   ALT Parent (60004), ALT Child (60005); own queries 75098-75101 and 71222-71228, test codeunit 75102
 // local object: the ColumnFilter and DataItemTableFilter properties of the queries are what is under test
 // Probe (observe only): al-runner issue 5199. TestQueryColumnFilter.al pins the rows of a query with a static ColumnFilter. This probe asks what
 //   GetFilter(column) and GetFilters() answer for
@@ -11,6 +11,13 @@
 //   itself (does the runtime filter replace the static one or add to it), and after the runtime filter is removed again.
 //   Each step is observed as: GetFilter of the column, GetFilters, and the rows the query returns then.
 //   Rows: header H1 lines 10, 20, 30 of contact C1; line 40 of contact C2; header H2 line 10 of contact C1. Kind is 1 for all but line 30 (kind 2).
+// Area of the Query_SetRangeOrBlankSetFilter_* tests (queries 71222-71228 over "LT QAW Line", ALT Parent (60004) and ALT Child (60005)), written against a local BC 28.5.54976.60419 service tier: what removes a static ColumnFilter. On a fresh
+//   variable each: SetRange(Column) alone, SetFilter(Column, '') alone, both after a SetFilter with a value, SetRange(Column) after a SetRange with a value, and SetRange(Column)
+//   with a filter on another column, for a Code, Integer, Decimal, Text, Sum and FlowField column and an Integer filter() element, for a column of a data item with a
+//   DataItemTableFilter, and for a column of either data item of an inner and a left outer join. Each step is observed as GetFilter of the column, GetFilters and the rows.
+//   Facts: SetRange(Column) and SetFilter(Column, '') each take the static ColumnFilter away, with or without a runtime filter set before: GetFilter is
+//   blank, GetFilters no longer lists the column, and the rows it kept out come back. The ColumnFilter of another column and the DataItemTableFilter still
+//   apply. Clear of the variable brings the ColumnFilter back.
 // BC versions: 27, 28, 29
 
 query 75098 "LT QCF Column Const"
@@ -86,6 +93,157 @@ query 75101 "LT QCF Count Filter"
             {
                 Method = Count;
                 ColumnFilter = Qty = filter(> 1);
+            }
+        }
+    }
+}
+
+query 71222 "LT QCF Decimal Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(HeaderNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(L; "LT QAW Line")
+        {
+            column(HeaderNo; "Header No.") { }
+            column(LineNo; "Line No.") { }
+            column(Amt; Amount)
+            {
+                ColumnFilter = Amt = filter(> 10);
+            }
+        }
+    }
+}
+
+query 71223 "LT QCF Text Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(HeaderNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(L; "LT QAW Line")
+        {
+            column(HeaderNo; "Header No.") { }
+            column(LineNo; "Line No.") { }
+            column(Descr; "Error Description")
+            {
+                ColumnFilter = Descr = const('red');
+            }
+        }
+    }
+}
+
+query 71224 "LT QCF Sum Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(HeaderNo);
+
+    elements
+    {
+        dataitem(L; "LT QAW Line")
+        {
+            column(HeaderNo; "Header No.") { }
+            column(SumAmt; Amount)
+            {
+                Method = Sum;
+                ColumnFilter = SumAmt = filter(> 60);
+            }
+        }
+    }
+}
+
+query 71225 "LT QCF Both Filters"
+{
+    QueryType = Normal;
+    OrderBy = ascending(HeaderNo), ascending(LineNo);
+
+    elements
+    {
+        dataitem(L; "LT QAW Line")
+        {
+            DataItemTableFilter = Kind = const(1);
+            column(HeaderNo; "Header No.") { }
+            column(LineNo; "Line No.") { }
+            column(Amt; Amount)
+            {
+                ColumnFilter = Amt = filter(> 10);
+            }
+        }
+    }
+}
+
+query 71226 "LT QCF FlowField Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(ParentNo);
+
+    elements
+    {
+        dataitem(P; "ALT Parent")
+        {
+            column(ParentNo; "Entry No.") { }
+            column(Total; "Child Amount")
+            {
+                ColumnFilter = Total = filter(> 60);
+            }
+        }
+    }
+}
+
+query 71227 "LT QCF Inner Join"
+{
+    QueryType = Normal;
+    OrderBy = ascending(ParentNo), ascending(ChildNo);
+
+    elements
+    {
+        dataitem(P; "ALT Parent")
+        {
+            column(ParentNo; "Entry No.") { }
+            column(ParentCode; Code)
+            {
+                ColumnFilter = ParentCode = const('BLUE');
+            }
+            dataitem(C; "ALT Child")
+            {
+                DataItemLink = "Parent Entry No." = P."Entry No.";
+                SqlJoinType = InnerJoin;
+                column(ChildNo; "Entry No.") { }
+                column(Amt; Amount)
+                {
+                    ColumnFilter = Amt = filter(> 10);
+                }
+            }
+        }
+    }
+}
+
+query 71228 "LT QCF Left Join"
+{
+    QueryType = Normal;
+    OrderBy = ascending(ParentNo), ascending(ChildNo);
+
+    elements
+    {
+        dataitem(P; "ALT Parent")
+        {
+            column(ParentNo; "Entry No.") { }
+            column(ParentCode; Code)
+            {
+                ColumnFilter = ParentCode = const('BLUE');
+            }
+            dataitem(C; "ALT Child")
+            {
+                DataItemLink = "Parent Entry No." = P."Entry No.";
+                SqlJoinType = LeftOuterJoin;
+                column(ChildNo; "Entry No.") { }
+                column(Amt; Amount)
+                {
+                    ColumnFilter = Amt = filter(> 10);
+                }
             }
         }
     }
@@ -340,6 +498,690 @@ codeunit 75102 "LT QCF ColumnFilter GetFilter"
         Observer.Expect('SetFilter >0 on the column rows', 'H1=4 H2=1 ');
         Observer.Expect('runtime filter removed', 'GetFilter(Qty)=[] GetFilters=[]');
         Observer.Expect('runtime filter removed rows', 'H1=4 H2=1 ');
+        Observer.Verify();
+    end;
+
+    local procedure AddFull(HeaderNo: Code[10]; LineNo: Integer; Kind: Integer; Description: Text[50]; Amount: Decimal)
+    var
+        Line: Record "LT QAW Line";
+    begin
+        Line.Init();
+        Line."Header No." := HeaderNo;
+        Line."Line No." := LineNo;
+        Line."Contact No." := 'C1';
+        Line.Kind := Kind;
+        Line."Error Description" := Description;
+        Line.Amount := Amount;
+        Line.Insert();
+    end;
+
+    local procedure AddParent(EntryNo: Integer; ParentCode: Code[20])
+    var
+        Parent: Record "ALT Parent";
+    begin
+        Parent.Init();
+        Parent."Entry No." := EntryNo;
+        Parent.Code := ParentCode;
+        Parent.Insert();
+    end;
+
+    local procedure AddChild(EntryNo: Integer; ParentNo: Integer; Amount: Decimal)
+    var
+        Child: Record "ALT Child";
+    begin
+        Child.Init();
+        Child."Entry No." := EntryNo;
+        Child."Parent Entry No." := ParentNo;
+        Child.Amount := Amount;
+        Child.Insert();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT QAW Line";
+        Parent: Record "ALT Parent";
+        Child: Record "ALT Child";
+    begin
+        Line.DeleteAll();
+        Parent.DeleteAll();
+        Child.DeleteAll();
+    end;
+
+    // Lines H1/10 kind 1 red 5, H1/20 kind 1 green 20, H1/30 kind 2 red 50 (sum 75), H2/10 kind 1 red 30.
+    local procedure SeedAmounts()
+    begin
+        AddFull('H1', 10, 1, 'red', 5);
+        AddFull('H1', 20, 1, 'green', 20);
+        AddFull('H1', 30, 2, 'red', 50);
+        AddFull('H2', 10, 1, 'red', 30);
+    end;
+
+    // Parent 1 BLUE with children 11 (5), 12 (20) and 13 (50), parent 2 GREY with child 21 (30), parent 3 BLUE with none.
+    local procedure SeedParents()
+    begin
+        AddParent(1, 'BLUE');
+        AddParent(2, 'GREY');
+        AddParent(3, 'BLUE');
+        AddChild(11, 1, 5);
+        AddChild(12, 1, 20);
+        AddChild(13, 1, 50);
+        AddChild(21, 2, 30);
+    end;
+
+    local procedure DecRows(var Q: Query "LT QCF Decimal Filter"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Q.HeaderNo + '/' + Format(Q.LineNo) + '/' + Format(Q.Amt, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure TxtRows(var Q: Query "LT QCF Text Filter"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Q.HeaderNo + '/' + Format(Q.LineNo) + '/' + Q.Descr + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure SumRows(var Q: Query "LT QCF Sum Filter"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Q.HeaderNo + '=' + Format(Q.SumAmt, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure BothRows(var Q: Query "LT QCF Both Filters"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Q.HeaderNo + '/' + Format(Q.LineNo) + '/' + Format(Q.Amt, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure FlowRows(var Q: Query "LT QCF FlowField Filter"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Format(Q.ParentNo) + '=' + Format(Q.Total, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure InnerRows(var Q: Query "LT QCF Inner Join"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Format(Q.ParentNo) + '/' + Q.ParentCode + '/' + Format(Q.ChildNo) + '/' + Format(Q.Amt, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    local procedure LeftRows(var Q: Query "LT QCF Left Join"): Text
+    var
+        Rows: Text;
+    begin
+        Q.Open();
+        while Q.Read() do
+            Rows += Format(Q.ParentNo) + '/' + Q.ParentCode + '/' + Format(Q.ChildNo) + '/' + Format(Q.Amt, 0, 9) + ' ';
+        Q.Close();
+        exit(Rows);
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_CodeColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Column Const";
+    begin
+        Initialize();
+        Seed();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetRange(ContactNo);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetFilter(ContactNo, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetFilter(ContactNo, 'C1|C2');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetFilter(ContactNo, 'C1|C2');
+        Q.SetRange(ContactNo);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetFilter(ContactNo, 'C1|C2');
+        Q.SetFilter(ContactNo, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetRange(ContactNo, 'C2');
+        Q.SetRange(ContactNo);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(ContactNo);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(ContactNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ConstRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[C1] GetFilters=[Contact No.: C1] rows=H1/10/C1 H1/20/C1 H1/30/C1 H2/10/C1 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[C1|C2] GetFilters=[Contact No.: C1|C2] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1] rows=H1/10/C1 H1/20/C1 H1/30/C1 H1/40/C2 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_IntegerColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Column Expr";
+    begin
+        Initialize();
+        Seed();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(LineNo);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(LineNo, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(LineNo, '>=10');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(LineNo, '>=10');
+        Q.SetRange(LineNo);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(LineNo, '>=10');
+        Q.SetFilter(LineNo, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(LineNo, 10);
+        Q.SetRange(LineNo);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(LineNo);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(LineNo) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>10&<40] GetFilters=[Kind: 1, Line No.: >10&<40] rows=H1/20/C1 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Kind: 1] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Kind: 1] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>=10] GetFilters=[Kind: 1, Line No.: >=10] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Kind: 1] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Kind: 1] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Kind: 1] rows=H1/10/C1 H1/20/C1 H1/40/C2 H2/10/C1 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Kind: 1, Header No.: H1] rows=H1/10/C1 H1/20/C1 H1/40/C2 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_IntegerFilterElement_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Column Expr";
+    begin
+        Initialize();
+        Seed();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(KindF);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(KindF, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(KindF, '1|2');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(KindF, '1|2');
+        Q.SetRange(KindF);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetFilter(KindF, '1|2');
+        Q.SetFilter(KindF, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(KindF, 2);
+        Q.SetRange(KindF);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(KindF);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(KindF) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + ExprRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[1] GetFilters=[Kind: 1, Line No.: >10&<40] rows=H1/20/C1 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[1|2] GetFilters=[Kind: 1|2, Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1, Line No.: >10&<40] rows=H1/20/C1 H1/30/C1 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_DecimalColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Decimal Filter";
+    begin
+        Initialize();
+        SeedAmounts();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetRange(Amt);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt, 5);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(Amt);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + DecRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>10] GetFilters=[Amount: >10] rows=H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[Amount: >1] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H1/30/50 H2/10/30 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1] rows=H1/10/5 H1/20/20 H1/30/50 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_TextColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Text Filter";
+    begin
+        Initialize();
+        SeedAmounts();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetRange(Descr);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetFilter(Descr, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetFilter(Descr, 'red|green');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetFilter(Descr, 'red|green');
+        Q.SetRange(Descr);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetFilter(Descr, 'red|green');
+        Q.SetFilter(Descr, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetRange(Descr, 'green');
+        Q.SetRange(Descr);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(Descr);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Descr) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + TxtRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[red] GetFilters=[Error Description: red] rows=H1/10/red H1/30/red H2/10/red ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('SetFilter value', 'GetFilter=[red|green] GetFilters=[Error Description: red|green] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/red H1/20/green H1/30/red H2/10/red ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1] rows=H1/10/red H1/20/green H1/30/red ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_SumColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Sum Filter";
+    begin
+        Initialize();
+        SeedAmounts();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetRange(SumAmt);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetFilter(SumAmt, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetFilter(SumAmt, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetFilter(SumAmt, '>1');
+        Q.SetRange(SumAmt);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetFilter(SumAmt, '>1');
+        Q.SetFilter(SumAmt, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetRange(SumAmt, 30);
+        Q.SetRange(SumAmt);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(SumAmt);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(SumAmt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + SumRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>60] GetFilters=[SumAmt: >60] rows=H1=75 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=H1=75 H2=30 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1=75 H2=30 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[SumAmt: >1] rows=H1=75 H2=30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1=75 H2=30 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1=75 H2=30 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1=75 H2=30 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1] rows=H1=75 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_FlowFieldColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF FlowField Filter";
+    begin
+        Initialize();
+        SeedParents();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetRange(Total);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetFilter(Total, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetFilter(Total, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetFilter(Total, '>1');
+        Q.SetRange(Total);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetFilter(Total, '>1');
+        Q.SetFilter(Total, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetRange(Total, 30);
+        Q.SetRange(Total);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentNo, 1);
+        Q.SetRange(Total);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Total) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + FlowRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>60] GetFilters=[Amount: >60] rows=1=75 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=1=75 2=30 3=0 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=1=75 2=30 3=0 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[Amount: >1] rows=1=75 2=30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=1=75 2=30 3=0 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=1=75 2=30 3=0 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=1=75 2=30 3=0 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Entry No.: 1] rows=1=75 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_ColumnBesideDataItemTableFilter_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Both Filters";
+    begin
+        Initialize();
+        SeedAmounts();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetRange(Amt);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt, 5);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Clear(Q);
+        Q.SetRange(HeaderNo, 'H1');
+        Q.SetRange(Amt);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + BothRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>10] GetFilters=[Amount: >10] rows=H1/20/20 H2/10/30 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[Amount: >1] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[] rows=H1/10/5 H1/20/20 H2/10/30 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Header No.: H1] rows=H1/10/5 H1/20/20 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_InnerJoin_ParentColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Inner Join";
+    begin
+        Initialize();
+        SeedParents();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Q.SetFilter(ParentCode, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentCode, 'GREY');
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(ChildNo, 12, 21);
+        Q.SetRange(ParentCode);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[BLUE] GetFilters=[Code: BLUE, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[BLUE|GREY] GetFilters=[Code: BLUE|GREY, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Entry No.: 12..21, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_InnerJoin_ChildColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Inner Join";
+    begin
+        Initialize();
+        SeedParents();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetRange(Amt);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt, 5);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentNo, 1);
+        Q.SetRange(Amt);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + InnerRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>10] GetFilters=[Code: BLUE, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[Code: BLUE, Amount: >1] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Entry No.: 1, Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_LeftJoin_ParentColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Left Join";
+    begin
+        Initialize();
+        SeedParents();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(ParentCode, 'BLUE|GREY');
+        Q.SetFilter(ParentCode, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentCode, 'GREY');
+        Q.SetRange(ParentCode);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(ChildNo, 12, 21);
+        Q.SetRange(ParentCode);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(ParentCode) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[BLUE] GetFilters=[Code: BLUE, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[BLUE|GREY] GetFilters=[Code: BLUE|GREY, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Entry No.: 12..21, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 2/GREY/21/30 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_SetRangeOrBlankSetFilter_LeftJoin_ChildColumn_RemovesColumnFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Q: Query "LT QCF Left Join";
+    begin
+        Initialize();
+        SeedParents();
+        Observer.Observe('fresh', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Observer.Observe('SetFilter value', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetRange(Amt);
+        Observer.Observe('SetFilter value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetFilter(Amt, '>1');
+        Q.SetFilter(Amt, '');
+        Observer.Observe('SetFilter value, SetFilter blank', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(Amt, 5);
+        Q.SetRange(Amt);
+        Observer.Observe('SetRange value, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Clear(Q);
+        Q.SetRange(ParentNo, 1);
+        Q.SetRange(Amt);
+        Observer.Observe('other column, SetRange()', 'GetFilter=[' + Q.GetFilter(Amt) + '] GetFilters=[' + Q.GetFilters() + '] rows=' + LeftRows(Q));
+        Observer.Expect('fresh', 'GetFilter=[>10] GetFilters=[Code: BLUE, Amount: >10] rows=1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 3/BLUE/0/0 ');
+        Observer.Expect('SetFilter blank', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 3/BLUE/0/0 ');
+        Observer.Expect('SetFilter value', 'GetFilter=[>1] GetFilters=[Code: BLUE, Amount: >1] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
+        Observer.Expect('SetFilter value, SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 3/BLUE/0/0 ');
+        Observer.Expect('SetFilter value, SetFilter blank', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 3/BLUE/0/0 ');
+        Observer.Expect('SetRange value, SetRange()', 'GetFilter=[] GetFilters=[Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 3/BLUE/0/0 ');
+        Observer.Expect('other column, SetRange()', 'GetFilter=[] GetFilters=[Entry No.: 1, Code: BLUE] rows=1/BLUE/11/5 1/BLUE/12/20 1/BLUE/13/50 ');
         Observer.Verify();
     end;
 }
