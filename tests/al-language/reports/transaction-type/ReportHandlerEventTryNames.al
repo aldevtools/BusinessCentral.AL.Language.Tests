@@ -3,13 +3,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-handling-errors-using-try-methods
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 67977 (rows) and 67978 (event source), codeunits 67977 (log), 67978 (seeding), 67979
-//   (subscribers), report 67977, test codeunit 67980
+//   (subscribers), report 67977, page 67977, test codeunit 67980
 // Every cell starts with row 1 'stored', committed. "Uses the TryFunction" means `if not TryInsert() then` stands in that subscriber or
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// PREDICTED, not measured yet: every cell. Each refuses the Insert and names the caller of the subscriber or handler: the routine that did
-//   the Insert or Validate (D1 to D7), the request page handler (C1) or the test method, with the TestWrapped: prefix on the code (C2).
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: D1 to D7, C1 and C2. Each refuses the Insert; a
+//   database event subscriber reads as InjectedEventMethodScope, whoever did the Insert or Validate (D1 to D7), a ConfirmHandler names its
+//   caller (C1, C2), and no code carries a TestWrapped: prefix.
+// PREDICTED, not measured yet: D8 to D13, C3 and C4. The further database events and the page event read as InjectedEventMethodScope, a
+//   procedure the subscriber calls names the subscriber, a direct call names the caller, Message reads as Confirm, and only a plain Error
+//   leaving a handler carries TestWrapped:.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
@@ -119,7 +123,9 @@ codeunit 67979 "RPT HEN Subscriber"
     var
         Log: Codeunit "RPT HEN Log";
     begin
-        if Log.Call() in ['D1', 'D2', 'D3'] then
+        if Log.Call() = 'D12' then
+            FromSubscriber();
+        if Log.Call() in ['D1', 'D2', 'D3', 'D13'] then
             if not TryInsert() then
                 Log.SetTry(false)
             else
@@ -136,6 +142,73 @@ codeunit 67979 "RPT HEN Subscriber"
                 Log.SetTry(false)
             else
                 Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnAfterModifyEvent', '', false, false)]
+    local procedure AfterModify(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D8' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D9' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnAfterRenameEvent', '', false, false)]
+    local procedure AfterRename(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D10' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"RPT HEN Card", 'OnOpenPageEvent', '', false, false)]
+    local procedure OpenCard(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D11' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    // D13: the subscriber procedure called as a normal procedure.
+    procedure CallDirectly()
+    var
+        Source: Record "RPT HEN Trigger";
+    begin
+        AfterInsert(Source);
+    end;
+
+    // D12: the procedure the subscriber calls uses the TryFunction.
+    local procedure FromSubscriber()
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if not TryInsert() then
+            Log.SetTry(false)
+        else
+            Log.SetTry(true);
     end;
 
     [TryFunction]
@@ -170,15 +243,31 @@ report 67977 "RPT HEN Report"
     }
 }
 
+// local object: the page of D11.
+page 67977 "RPT HEN Card"
+{
+    PageType = Card;
+    SourceTable = "RPT HEN Trigger";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { }
+        }
+    }
+}
+
 codeunit 67980 "RPT HEN Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     [Test]
-    procedure Database_AfterInsertByTestMethod_NamesTestMethod()
+    procedure Database_AfterInsertByTestMethod_NamesInjectedEventScope()
     // CLAIM: (D1) The test method inserts a row and an OnAfterInsertEvent subscriber uses a TryFunction that inserts: raises
-    //   TryFunctionWrite naming the test method.
+    //   TryFunctionWrite naming InjectedEventMethodScope.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "RPT HEN Trigger";
@@ -192,13 +281,13 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Database_AfterInsertByTestMethod_NamesTestMethod'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Database_AfterInsertByHelper_NamesHelper()
-    // CLAIM: (D2) The same with the insert in a procedure of the test codeunit: the text names that procedure.
+    procedure Database_AfterInsertByHelper_NamesInjectedEventScope()
+    // CLAIM: (D2) The same with the insert in a procedure of the test codeunit: the same name.
     var
         Observer: Codeunit "Probe Observer";
         Returned: Text;
@@ -210,14 +299,14 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''HelperInserts'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Database_AfterInsertByRequestPageHandler_NamesHandler()
-    // CLAIM: (D3) A request page handler inserts a temporary record with Insert(true): the text names the handler.
+    procedure Database_AfterInsertByRequestPageHandler_NamesInjectedEventScope()
+    // CLAIM: (D3) A request page handler inserts a temporary record with Insert(true): the same name.
     var
         Observer: Codeunit "Probe Observer";
         Returned: Text;
@@ -229,14 +318,13 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''PlainHandler'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Database_AfterValidateByTestMethod_NamesTestMethod()
-    // CLAIM: (D4) The test method validates a field and an OnAfterValidateEvent subscriber uses the TryFunction: the text names the test
-    //   method.
+    procedure Database_AfterValidateByTestMethod_NamesInjectedEventScope()
+    // CLAIM: (D4) The test method validates a field and an OnAfterValidateEvent subscriber uses the TryFunction: the same name.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "RPT HEN Trigger";
@@ -249,13 +337,13 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Database_AfterValidateByTestMethod_NamesTestMethod'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Database_AfterValidateByHelper_NamesHelper()
-    // CLAIM: (D5) The same with the Validate in a procedure of the test codeunit: the text names that procedure.
+    procedure Database_AfterValidateByHelper_NamesInjectedEventScope()
+    // CLAIM: (D5) The same with the Validate in a procedure of the test codeunit: the same name.
     var
         Observer: Codeunit "Probe Observer";
         Returned: Text;
@@ -267,14 +355,14 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''HelperValidates'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Database_AfterValidateByRequestPageHandler_NamesHandler()
-    // CLAIM: (D6) The same Validate on a temporary record in a request page handler: the text names the handler.
+    procedure Database_AfterValidateByRequestPageHandler_NamesInjectedEventScope()
+    // CLAIM: (D6) The same Validate on a temporary record in a request page handler: the same name.
     var
         Observer: Codeunit "Probe Observer";
         Returned: Text;
@@ -286,13 +374,13 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''PlainHandler'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Database_BeforeInsertByHelper_NamesHelper()
-    // CLAIM: (D7) An OnBeforeInsertEvent subscriber, the insert in a procedure of the test codeunit: the text names that procedure.
+    procedure Database_BeforeInsertByHelper_NamesInjectedEventScope()
+    // CLAIM: (D7) An OnBeforeInsertEvent subscriber, the insert in a procedure of the test codeunit: the same name.
     var
         Observer: Codeunit "Probe Observer";
         Returned: Text;
@@ -304,7 +392,7 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''HelperInserts'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
@@ -330,8 +418,8 @@ codeunit 67980 "RPT HEN Tests"
 
     [Test]
     [HandlerFunctions('ConfirmUsesTry')]
-    procedure Handler_ConfirmFromTestMethodUsesTry_RaisesWrapped()
-    // CLAIM: (C2) The test method calls Confirm and the ConfirmHandler uses the TryFunction itself: the code carries the TestWrapped:
+    procedure Handler_ConfirmFromTestMethodUsesTry_KeepsCode()
+    // CLAIM: (C2) The test method calls Confirm and the ConfirmHandler uses the TryFunction itself: the code is TryFunctionWrite without a
     //   prefix and the text names the test method.
     var
         Observer: Codeunit "Probe Observer";
@@ -344,7 +432,160 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TestWrapped:TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Handler_ConfirmFromTestMethodUsesTry_RaisesWrapped'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Handler_ConfirmFromTestMethodUsesTry_KeepsCode'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_AfterModifyByHelper_NamesInjectedEventScope()
+    // CLAIM: (D8) The same for an OnAfterModifyEvent subscriber, the modify in a procedure of the test codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D8');
+        asserterror begin
+            HelperModifies();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_AfterDeleteByHelper_NamesInjectedEventScope()
+    // CLAIM: (D9) The same for an OnAfterDeleteEvent subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D9');
+        asserterror begin
+            HelperDeletes();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_AfterRenameByHelper_NamesInjectedEventScope()
+    // CLAIM: (D10) The same for an OnAfterRenameEvent subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D10');
+        asserterror begin
+            HelperRenames();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_OnOpenPageEvent_NamesInjectedEventScope()
+    // CLAIM: (D11) An OnOpenPageEvent subscriber of an own page the test method opens through a TestPage: the text names
+    //   InjectedEventMethodScope.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "RPT HEN Card";
+        Returned: Text;
+    begin
+        Initialize('D11');
+        asserterror begin
+            Card.OpenView();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_SubscriberProcedureUsesTry_NamesSubscriber()
+    // CLAIM: (D12) An OnAfterInsertEvent subscriber calls a local procedure of its codeunit and that procedure uses the TryFunction: the
+    //   text names the subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D12');
+        asserterror begin
+            HelperInserts();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''AfterInsert'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Subscriber_CalledDirectly_NamesCaller()
+    // CLAIM: (D13) The subscriber procedure that uses the TryFunction, called as a normal procedure by a public procedure of its codeunit:
+    //   the text names that procedure.
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "RPT HEN Subscriber";
+        Returned: Text;
+    begin
+        Initialize('D13');
+        asserterror begin
+            Subscribers.CallDirectly();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''CallDirectly'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageUsesTry')]
+    procedure Handler_MessageFromTestMethodUsesTry_KeepsCode()
+    // CLAIM: (C3) The test method calls Message and the MessageHandler uses the TryFunction itself: the code is TryFunctionWrite without a
+    //   prefix and the text names the test method.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('C3');
+        asserterror begin
+            Message('hen');
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Handler_MessageFromTestMethodUsesTry_KeepsCode'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmRaises')]
+    procedure Handler_ConfirmFromTestMethodRaisesError_WrapsCode()
+    // CLAIM: (C4) Control: the test method calls Confirm and the ConfirmHandler raises a plain Error: the code carries the TestWrapped:
+    //   prefix.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('C4');
+        asserterror begin
+            if Confirm('hen') then;
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TestWrapped:Dialog; text=x; rows=1:stored');
         Observer.Verify();
     end;
 
@@ -378,6 +619,34 @@ codeunit 67980 "RPT HEN Tests"
     begin
         Source.Id := 1;
         Source.Insert();
+    end;
+
+    local procedure HelperModifies()
+    var
+        Source: Record "RPT HEN Trigger";
+    begin
+        Source.Id := 1;
+        Source.Insert();
+        Source.Tag := 'modified';
+        Source.Modify();
+    end;
+
+    local procedure HelperDeletes()
+    var
+        Source: Record "RPT HEN Trigger";
+    begin
+        Source.Id := 1;
+        Source.Insert();
+        Source.Delete();
+    end;
+
+    local procedure HelperRenames()
+    var
+        Source: Record "RPT HEN Trigger";
+    begin
+        Source.Id := 1;
+        Source.Insert();
+        Source.Rename(2);
     end;
 
     local procedure HelperValidates()
@@ -428,6 +697,21 @@ codeunit 67980 "RPT HEN Tests"
                 if Confirm('hen') then;
         end;
         RequestPage.OK().Invoke();
+    end;
+
+    [MessageHandler]
+    procedure MessageUsesTry(Message: Text[1024])
+    begin
+        if not TryInsert() then
+            Log.SetTry(false)
+        else
+            Log.SetTry(true);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmRaises(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Error('x');
     end;
 
     [ConfirmHandler]
