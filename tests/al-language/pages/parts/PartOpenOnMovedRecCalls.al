@@ -44,7 +44,8 @@
 //     then rows 5 down to 1.
 // Round 11 (review of runner PR 10543): the host that asks nothing, with a value typed into the field whose OnValidate calls
 //   CurrPage.Update(false), asks the part's Update(false) or gets row 4 of the part (cells OpenEdit_N<rows>R<row>_HostValidate*)
-//   with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above. These
+//   with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above. Fixed: one
+//   ListPart over a temporary source without a link, a ListPlus host, OpenEdit, primary key ascending. These
 //   writes are not in a TryFunction: they change a stored row, and these containers refuse a write inside one.
 // Result of round 11 (the same on 27.5, 28.5 and 29.0): with the part on row R, CurrPage.Update(false) reads P<R> and the
 //   window from R and the close reads P<R>; asking the part reads U(V), P<R> and the window, and the close P<R>. On row 1 P1 is

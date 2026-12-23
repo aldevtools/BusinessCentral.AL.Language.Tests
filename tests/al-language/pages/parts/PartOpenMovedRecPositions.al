@@ -41,7 +41,8 @@
 // Result of round 11 (the same on 27.5, 28.5 and 29.0): on the last row R, A1 and A3 read P<R>, A and P<R> back to P<R - 20>
 //   (or row 1), A2 reads P<R>, P<R>, B, P<R> and the same rows, and the close reads P<R>. A4 reads P<R>, V<R> and the close
 //   nothing; on row 1 it reads V1 alone. At (60, 58) five runs of the same cell, on each of the three versions, gave one value
-//   for the open, the write and the close, with one O58 at each open, so it is one cell (OpenEdit_N60R58_PartField_ValidatedWrite).
+//   in the observe run 51208471528, so it is one cell (OpenEdit_N60R58_PartField_ValidatedWrite). Its open goes through
+//   OpenLog, so the number of O58 at the open is not asserted.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.

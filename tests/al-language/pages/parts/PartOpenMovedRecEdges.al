@@ -38,8 +38,8 @@
 //   OnOpenPage starts in the primary key ascending (S(No.,Yes)), and the open reads ascending or in the order the OnOpenPage
 //   itself set: without Rec access rows 1 to 7, then 1; with the rows filled by the host, FindFirst, Find('-'), Get(1) and
 //   both SetCurrentKey bodies read rows 1 to 7, then 1 (SetCurrentKey(Seq) leaves E(Seq,Yes)), and SetRange reads 2 to 6,
-//   then 2. With the rows filled by the part, Get(1) reads 1 to 7, then 1; both SetCurrentKey bodies leave Rec on row 7 and
-//   read 7, then 7 down to 1; SetRange reads 6 down to 2. The controls without a host order read the same, without K.
+//   then 2. With the rows filled by the part, Get(1) reads 1 to 7, then 1; both SetCurrentKey bodies leave Rec on row 7:
+//   SetCurrentKey(Seq) reads 7, then 7 down to 1, and SetCurrentKey("No.") reads 7 down to 1; SetRange reads 6 down to 2. The controls without a host order read the same, without K.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
