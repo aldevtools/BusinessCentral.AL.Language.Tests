@@ -3,15 +3,17 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own table 59314, codeunits 59314 (log), 59315 (called procedure and event publisher), 59316
-//   (subscriber), test codeunit 59317
+//   (subscriber), 59318 (implements the own interface of V18), test codeunit 59317
 // "Filled" = the CRM test connection '@@test@@' registered and set as default, V := Row, then the connection unregistered. The other cells run
 //   with no connection registered.
 // Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" when none
 //   ran), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
 //   value; in V3 to V5 the Variant of the test).
-// MEASURED in run 51233888267, the same on BC 27.5, 28.5 and 29.0: every cell as written here. Every move by value of a CRM record into a
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: V1 to V10. Every move by value of a CRM record into a
 //   Variant without a connection raises Argument, from a record or from a filled Variant; only handing the Variant to a var parameter does
 //   not.
+// PREDICTED, not measured yet: V11 to V20. V11 to V19 raise Argument (V19: the TryFunction returns false), V20 (a temporary record) raises
+//   nothing.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the CRM table the cells move.
@@ -71,6 +73,23 @@ codeunit 59316 "REC CrmVar Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"REC CrmVar Callee", 'OnTake', '', false, false)]
     local procedure OnTake(Value: Variant)
+    var
+        Log: Codeunit "REC CrmVar Log";
+    begin
+        Log.Set('Yes');
+    end;
+}
+
+// local object: the interface of V18.
+interface "REC CrmVar ITake"
+{
+    procedure Take(Value: Variant);
+}
+
+// local object: the implementation of V18.
+codeunit 59318 "REC CrmVar Taker" implements "REC CrmVar ITake"
+{
+    procedure Take(Value: Variant)
     var
         Log: Codeunit "REC CrmVar Log";
     begin
@@ -212,6 +231,143 @@ codeunit 59317 "REC CrmVar Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Variant_Assign_FilledLocalToLocalVariant_RaisesArgument()
+    // CLAIM: (V11) A local Variant filled with the default test connection, the connection unregistered, then into another local Variant:
+    //   raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V11', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_ValueParameter_FilledLocal_RaisesArgument()
+    // CLAIM: (V12) A filled local Variant handed to a by-value Variant parameter: raises Argument before the called procedure runs.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V12', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Assign_RecordValueParameterToLocalVariant_RaisesArgument()
+    // CLAIM: (V13) No connection: a by-value record parameter into a local Variant of the called procedure: raises Argument inside it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V13', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=Yes; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Assign_ValueParameterToLocalVariant_RaisesArgument()
+    // CLAIM: (V14) A filled Variant handed by value while the connection is registered, the called procedure unregisters and does W := P:
+    //   raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V14', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=Yes; isrecord=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Exit_RecordAsVariantResult_RaisesArgument()
+    // CLAIM: (V15) No connection: exit(Row) in a procedure that returns a Variant: raises Argument inside it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V15', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=Yes; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Exit_FilledVariantAsResult_RaisesArgument()
+    // CLAIM: (V16) A procedure returns the filled Variant and its result goes into a local Variant: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Fill();
+        Run('V16', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=Yes; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Assign_RecordToArrayElement_RaisesArgument()
+    // CLAIM: (V17) No connection: the record into an element of an array of Variant: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V17', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_InterfaceParameter_Record_RaisesArgument()
+    // CLAIM: (V18) No connection: the record handed to the by-value Variant parameter of an interface method: raises Argument before it
+    //   runs.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V18', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_TryFunctionParameter_Record_ReturnsFalse()
+    // CLAIM: (V19) No connection: the record handed to the by-value Variant parameter of a TryFunction whose result is used: the result is
+    //   false with the Argument error, the TryFunction does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "REC CrmVar Row";
+        Reading: Text;
+        Succeeded: Boolean;
+    begin
+        Initialize();
+        asserterror begin
+            ClearLastError();
+            Succeeded := TryTake(Row);
+            Reading := 'raised=No; result=' + Format(Succeeded) + '; code=' + GetLastErrorCode() + '; text=' + GetLastErrorText();
+            Error('cell done');
+        end;
+        if GetLastErrorText() <> 'cell done' then
+            Reading := 'raised=Yes; result=-; code=' + GetLastErrorCode() + '; text=' + GetLastErrorText();
+        Observer.Observe('reading', Reading + '; ran=' + Log.Get());
+        Observer.Expect('reading', 'raised=No; result=No; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Variant_Assign_TemporaryRecordToVariants_Succeeds()
+    // CLAIM: (V20) Control, no connection: a temporary record of the CRM table into a local Variant and that Variant into another: no
+    //   error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('V20', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; isrecord=Yes');
+        Observer.Verify();
+    end;
+
     var
         Log: Codeunit "REC CrmVar Log";
         GlobalRow: Record "REC CrmVar Row";
@@ -264,6 +420,12 @@ codeunit 59317 "REC CrmVar Tests"
         Row: Record "REC CrmVar Row";
         Callee: Codeunit "REC CrmVar Callee";
         Dest: Variant;
+        TemporaryRow: Record "REC CrmVar Row" temporary;
+        TakerCodeunit: Codeunit "REC CrmVar Taker";
+        Taker: Interface "REC CrmVar ITake";
+        Held: Variant;
+        Other: Variant;
+        Holders: array[2] of Variant;
         Number: Integer;
     begin
         case Cell of
@@ -305,6 +467,51 @@ codeunit 59317 "REC CrmVar Tests"
                 Callee.Take(Row);
             'V10':
                 Callee.OnTake(Row);
+            'V11':
+                begin
+                    FillInto(Held);
+                    Dest := Held;
+                    IsRec := Dest.IsRecord();
+                end;
+            'V12':
+                begin
+                    FillInto(Held);
+                    IsRec := Held.IsRecord();
+                    IgnoreValue(Held);
+                end;
+            'V13':
+                AssignFromValueParameter(Row);
+            'V14':
+                begin
+                    RegisterTableConnection(TableConnectionType::CRM, 'LTCVM', '@@test@@');
+                    SetDefaultTableConnection(TableConnectionType::CRM, 'LTCVM');
+                    Held := Row;
+                    IsRec := Held.IsRecord();
+                    UnregisterThenCopy(Held);
+                end;
+            'V15':
+                Dest := ReturnRow();
+            'V16':
+                begin
+                    Dest := ReturnSource();
+                    IsRec := Dest.IsRecord();
+                end;
+            'V17':
+                begin
+                    Holders[1] := Row;
+                    IsRec := Holders[1].IsRecord();
+                end;
+            'V18':
+                begin
+                    Taker := TakerCodeunit;
+                    Taker.Take(Row);
+                end;
+            'V20':
+                begin
+                    Dest := TemporaryRow;
+                    Other := Dest;
+                    IsRec := Other.IsRecord();
+                end;
         end;
     end;
 
@@ -342,5 +549,53 @@ codeunit 59317 "REC CrmVar Tests"
         Log.Set('Yes');
         Dest := Row;
         IsRec := Dest.IsRecord();
+    end;
+
+    local procedure FillInto(var Value: Variant)
+    var
+        Row: Record "REC CrmVar Row";
+    begin
+        RegisterTableConnection(TableConnectionType::CRM, 'LTCVM', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'LTCVM');
+        Value := Row;
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTCVM');
+    end;
+
+    local procedure AssignFromValueParameter(Row: Record "REC CrmVar Row")
+    var
+        Dest: Variant;
+    begin
+        Log.Set('Yes');
+        Dest := Row;
+        IsRec := Dest.IsRecord();
+    end;
+
+    local procedure UnregisterThenCopy(Value: Variant)
+    var
+        Copied: Variant;
+    begin
+        Log.Set('Yes');
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTCVM');
+        Copied := Value;
+    end;
+
+    local procedure ReturnRow(): Variant
+    var
+        Row: Record "REC CrmVar Row";
+    begin
+        Log.Set('Yes');
+        exit(Row);
+    end;
+
+    local procedure ReturnSource(): Variant
+    begin
+        Log.Set('Yes');
+        exit(Source);
+    end;
+
+    [TryFunction]
+    local procedure TryTake(Value: Variant)
+    begin
+        Log.Set('Yes');
     end;
 }
