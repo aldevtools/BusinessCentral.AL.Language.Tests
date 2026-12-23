@@ -8,7 +8,7 @@
 //   `if TryWrite() then` stands in that procedure; TryWrite is a TryFunction of the same object that inserts row 2.
 // Readings: one value per cell: whether the run or the call raised, the error code and text (in S5, which does not raise, the last error
 //   after the call), and every row (Id:Tag).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. S1 to S9 refuse the Insert, and the name in
+// MEASURED in run 51224372102, the same on BC 27.5, 28.5 and 29.0: every cell as written here. S1 to S9 refuse the Insert, and the name in
 //   the text is the caller of the procedure that uses the TryFunction (a field trigger reads as 'Tag - OnValidate'); S5 swallows the error
 //   through the isolation. H1, H3 and H4 raise DB:BWTMissing and write nothing. An HttpClientHandler (H2) is not here: its scope is OnPrem and
 //   this app targets Cloud.
