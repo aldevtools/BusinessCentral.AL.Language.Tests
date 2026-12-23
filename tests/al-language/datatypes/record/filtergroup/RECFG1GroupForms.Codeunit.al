@@ -7,6 +7,40 @@
 // Each cell has its own table: a filter in group 1 can stay on a table for the session (P145PageRunView.al).
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
 
+codeunit 63129 "REC FG1 LF Log WBoolInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63000 "REC FG1 LF WBoolInsOut"
 {
     DataClassification = SystemMetadata;
@@ -66,40 +100,6 @@ table 63000 "REC FG1 LF WBoolInsOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63129 "REC FG1 LF Log WBoolInsOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -191,6 +191,40 @@ codeunit 63001 "REC FG1 LF WBoolInsOut"
     end;
 }
 
+codeunit 63132 "REC FG1 LF Log WBoolInsFalse"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63005 "REC FG1 LF WBoolInsFalse"
 {
     DataClassification = SystemMetadata;
@@ -250,40 +284,6 @@ table 63005 "REC FG1 LF WBoolInsFalse"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63132 "REC FG1 LF Log WBoolInsFalse"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -375,6 +375,40 @@ codeunit 63002 "REC FG1 LF WBoolInsFalse"
     end;
 }
 
+codeunit 63134 "REC FG1 LF Log WBoolModOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63006 "REC FG1 LF WBoolModOut"
 {
     DataClassification = SystemMetadata;
@@ -434,40 +468,6 @@ table 63006 "REC FG1 LF WBoolModOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63134 "REC FG1 LF Log WBoolModOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -559,6 +559,40 @@ codeunit 63003 "REC FG1 LF WBoolModOut"
     end;
 }
 
+codeunit 63136 "REC FG1 LF Log WBoolDelOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63007 "REC FG1 LF WBoolDelOut"
 {
     DataClassification = SystemMetadata;
@@ -618,40 +652,6 @@ table 63007 "REC FG1 LF WBoolDelOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63136 "REC FG1 LF Log WBoolDelOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -743,6 +743,40 @@ codeunit 63004 "REC FG1 LF WBoolDelOut"
     end;
 }
 
+codeunit 63138 "REC FG1 LF Log WBoolRenOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63008 "REC FG1 LF WBoolRenOut"
 {
     DataClassification = SystemMetadata;
@@ -802,40 +836,6 @@ table 63008 "REC FG1 LF WBoolRenOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63138 "REC FG1 LF Log WBoolRenOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -927,6 +927,40 @@ codeunit 63005 "REC FG1 LF WBoolRenOut"
     end;
 }
 
+codeunit 63140 "REC FG1 LF Log WBoolDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63009 "REC FG1 LF WBoolDelAll"
 {
     DataClassification = SystemMetadata;
@@ -986,40 +1020,6 @@ table 63009 "REC FG1 LF WBoolDelAll"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63140 "REC FG1 LF Log WBoolDelAll"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -1111,6 +1111,40 @@ codeunit 63006 "REC FG1 LF WBoolDelAll"
     end;
 }
 
+codeunit 63142 "REC FG1 LF Log WBoolModAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63010 "REC FG1 LF WBoolModAll"
 {
     DataClassification = SystemMetadata;
@@ -1170,40 +1204,6 @@ table 63010 "REC FG1 LF WBoolModAll"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63142 "REC FG1 LF Log WBoolModAll"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -1295,6 +1295,40 @@ codeunit 63007 "REC FG1 LF WBoolModAll"
     end;
 }
 
+codeunit 63144 "REC FG1 LF Log WKeyWInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63011 "REC FG1 LF WKeyWInsOut"
 {
     DataClassification = SystemMetadata;
@@ -1354,40 +1388,6 @@ table 63011 "REC FG1 LF WKeyWInsOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63144 "REC FG1 LF Log WKeyWInsOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -1479,6 +1479,40 @@ codeunit 63008 "REC FG1 LF WKeyWInsOut"
     end;
 }
 
+codeunit 63146 "REC FG1 LF Log WKeyWDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63012 "REC FG1 LF WKeyWDelAll"
 {
     DataClassification = SystemMetadata;
@@ -1538,40 +1572,6 @@ table 63012 "REC FG1 LF WKeyWDelAll"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63146 "REC FG1 LF Log WKeyWDelAll"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -1663,6 +1663,40 @@ codeunit 63009 "REC FG1 LF WKeyWDelAll"
     end;
 }
 
+codeunit 63148 "REC FG1 LF Log WSubInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63013 "REC FG1 LF WSubInsOut"
 {
     DataClassification = SystemMetadata;
@@ -1743,40 +1777,6 @@ codeunit 63073 "REC FG1 LF Subs WSubInsOut"
     local procedure BeforeDelete(var Rec: Record "REC FG1 LF WSubInsOut")
     begin
         Rec.See('bd');
-    end;
-}
-
-codeunit 63148 "REC FG1 LF Log WSubInsOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -1868,6 +1868,40 @@ codeunit 63010 "REC FG1 LF WSubInsOut"
     end;
 }
 
+codeunit 63150 "REC FG1 LF Log WSubDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63014 "REC FG1 LF WSubDelAll"
 {
     DataClassification = SystemMetadata;
@@ -1948,40 +1982,6 @@ codeunit 63074 "REC FG1 LF Subs WSubDelAll"
     local procedure BeforeDelete(var Rec: Record "REC FG1 LF WSubDelAll")
     begin
         Rec.See('bd');
-    end;
-}
-
-codeunit 63150 "REC FG1 LF Log WSubDelAll"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -2073,6 +2073,40 @@ codeunit 63011 "REC FG1 LF WSubDelAll"
     end;
 }
 
+codeunit 63152 "REC FG1 LF Log WSetterInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63015 "REC FG1 LF WSetterInsOut"
 {
     DataClassification = SystemMetadata;
@@ -2132,40 +2166,6 @@ table 63015 "REC FG1 LF WSetterInsOut"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63152 "REC FG1 LF Log WSetterInsOut"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -2997,6 +2997,40 @@ codeunit 63019 "REC FG1 LF GBoolModifyAll"
     end;
 }
 
+codeunit 63167 "REC FG1 LF Log GBoolTrigger"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63023 "REC FG1 LF GBoolTrigger"
 {
     DataClassification = SystemMetadata;
@@ -3056,40 +3090,6 @@ table 63023 "REC FG1 LF GBoolTrigger"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63167 "REC FG1 LF Log GBoolTrigger"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -3181,6 +3181,40 @@ codeunit 63020 "REC FG1 LF GBoolTrigger"
     end;
 }
 
+codeunit 63169 "REC FG1 LF Log GBoolTrigModify"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63024 "REC FG1 LF GBoolTrigModify"
 {
     DataClassification = SystemMetadata;
@@ -3240,40 +3274,6 @@ table 63024 "REC FG1 LF GBoolTrigModify"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63169 "REC FG1 LF Log GBoolTrigModify"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
@@ -3365,6 +3365,40 @@ codeunit 63021 "REC FG1 LF GBoolTrigModify"
     end;
 }
 
+codeunit 63171 "REC FG1 LF Log GBoolTrigRename"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
 table 63025 "REC FG1 LF GBoolTrigRename"
 {
     DataClassification = SystemMetadata;
@@ -3424,40 +3458,6 @@ table 63025 "REC FG1 LF GBoolTrigRename"
         N := Count();
         Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
             ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
-}
-
-codeunit 63171 "REC FG1 LF Log GBoolTrigRename"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
     end;
 }
 
