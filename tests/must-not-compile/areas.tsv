@@ -1780,6 +1780,7 @@ stem	area
 4029-permissionsetextension-include-named-twice	permissions
 4030-permissionset-include-and-exclude-same-set	permissions
 4022-codeunit-method-and-global-same-name	language
+4023-array-assign-global-and-named-result	collections
 5060-fieldref-value-compare-guid-text	recordref-fieldref
 5061-tenant-media-set-media-id-guid-filter	streams
 4043-record-var-internal-table-user-login	record
