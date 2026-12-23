@@ -2,10 +2,11 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), self-contained objects of this file, the fresh tenant's web service 'Chart of Accounts'
 // Probe: al-runner issue 10004. GetUrl of a web service the test publishes itself: does the page type or query type change the address,
-//   which address does an API page or query give for ClientType::Api, which version of several it names, which of two service names
+//   which address does an API page or query give for ClientType::Api, which version of several (two majors, five, two minors of one major; page and query) it names, which of two service names
 //   with punctuation answers, and the record form of names with punctuation and digits.
 // Facts: SOAP, OData and ODataV4 give the same address for every page type. ClientType::Api gives the empty text, except for a page of
-//   PageType API and a query of QueryType API: .../api/<publisher>/<group>/<version>/companies(<id>)/<EntitySetName>.
+//   PageType API and a query of QueryType API: .../api/<publisher>/<group>/<version>/companies(<id>)/<EntitySetName>. Of several
+//   declared versions it names the highest by major and then minor, compared as numbers, beta below them.
 // BC versions: 27, 28, 29 (observed on 28.5)
 
 codeunit 71515 "OC Sh Codeunit"
@@ -102,6 +103,74 @@ query 71514 "OC Sh Api Query"
 query 71515 "OC Sh Query"
 {
     elements { dataitem(Row; "OC Sh Row") { column(Id; Id) { } } }
+}
+
+page 71525 "OC Sh Api Two"
+{
+    PageType = API; APIPublisher = 'OcPub'; APIGroup = 'ocGrp'; APIVersion = 'v2.0', 'v1.0'; EntityName = 'ocLTwox'; EntitySetName = 'ocLTwo'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row";
+    layout { area(Content) { repeater(R) { field(number; Rec.Id) { } } } }
+}
+
+query 71516 "OC Sh Api Two Query"
+{
+    QueryType = API;
+    APIPublisher = 'OcPub';
+    APIGroup = 'ocGrp';
+    APIVersion = 'v2.0', 'v1.0';
+    EntityName = 'ocLTwoQx';
+    EntitySetName = 'ocLTwoQs';
+    elements { dataitem(Row; "OC Sh Row") { column(number; Id) { } } }
+}
+
+page 71526 "OC Sh Api Five"
+{
+    PageType = API; APIPublisher = 'OcPub'; APIGroup = 'ocGrp'; APIVersion = 'v1.0', 'v1.1', 'v3.0', 'v2.0', 'beta'; EntityName = 'ocLFivex'; EntitySetName = 'ocLFive'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row";
+    layout { area(Content) { repeater(R) { field(number; Rec.Id) { } } } }
+}
+
+query 71517 "OC Sh Api Five Query"
+{
+    QueryType = API;
+    APIPublisher = 'OcPub';
+    APIGroup = 'ocGrp';
+    APIVersion = 'v1.0', 'v1.1', 'v3.0', 'v2.0', 'beta';
+    EntityName = 'ocLFiveQx';
+    EntitySetName = 'ocLFiveQs';
+    elements { dataitem(Row; "OC Sh Row") { column(number; Id) { } } }
+}
+
+page 71527 "OC Sh Api Minors"
+{
+    PageType = API; APIPublisher = 'OcPub'; APIGroup = 'ocGrp'; APIVersion = 'v1.0', 'v1.5'; EntityName = 'ocLMinorsx'; EntitySetName = 'ocLMinors'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row";
+    layout { area(Content) { repeater(R) { field(number; Rec.Id) { } } } }
+}
+
+query 71518 "OC Sh Api Minors Query"
+{
+    QueryType = API;
+    APIPublisher = 'OcPub';
+    APIGroup = 'ocGrp';
+    APIVersion = 'v1.0', 'v1.5';
+    EntityName = 'ocLMinorsQx';
+    EntitySetName = 'ocLMinorsQs';
+    elements { dataitem(Row; "OC Sh Row") { column(number; Id) { } } }
+}
+
+page 71528 "OC Sh Api Ten"
+{
+    PageType = API; APIPublisher = 'OcPub'; APIGroup = 'ocGrp'; APIVersion = 'v1.10', 'v1.2'; EntityName = 'ocLTenx'; EntitySetName = 'ocLTen'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row";
+    layout { area(Content) { repeater(R) { field(number; Rec.Id) { } } } }
+}
+
+query 71519 "OC Sh Api Ten Query"
+{
+    QueryType = API;
+    APIPublisher = 'OcPub';
+    APIGroup = 'ocGrp';
+    APIVersion = 'v1.10', 'v1.2';
+    EntityName = 'ocLTenQx';
+    EntitySetName = 'ocLTenQs';
+    elements { dataitem(Row; "OC Sh Row") { column(number; Id) { } } }
 }
 
 codeunit 71517 "OC Ws Shape Tests"
@@ -210,6 +279,38 @@ codeunit 71517 "OC Ws Shape Tests"
         ExpectForms('Versions', 'OCVersions', ApiUrl('/OcPub/ocGrp/v10.0', 'ocVers'));
         ExpectForms('Plain', 'OCPlain', ApiUrl('/v1.0', 'ocPlains'));
         ExpectForms('NoVersion', 'OCNoVersion', ApiUrl('/OcPub/ocGrp/beta', 'ocNovers'));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ApiPages_VersionLists()
+    begin
+        Clean();
+        Publish(8, Page::"OC Sh Api Two", 'OCListTwo');
+        Observer.Observe('TwoMajors page', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Page, Page::"OC Sh Api Two")));
+        Publish(9, Query::"OC Sh Api Two Query", 'OCListTwoQuery');
+        Observer.Observe('TwoMajors query', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Query, Query::"OC Sh Api Two Query")));
+        Publish(8, Page::"OC Sh Api Five", 'OCListFive');
+        Observer.Observe('Five page', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Page, Page::"OC Sh Api Five")));
+        Publish(9, Query::"OC Sh Api Five Query", 'OCListFiveQuery');
+        Observer.Observe('Five query', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Query, Query::"OC Sh Api Five Query")));
+        Publish(8, Page::"OC Sh Api Minors", 'OCListMinors');
+        Observer.Observe('Minors page', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Page, Page::"OC Sh Api Minors")));
+        Publish(9, Query::"OC Sh Api Minors Query", 'OCListMinorsQuery');
+        Observer.Observe('Minors query', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Query, Query::"OC Sh Api Minors Query")));
+        Publish(8, Page::"OC Sh Api Ten", 'OCListTen');
+        Observer.Observe('MinorTen page', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Page, Page::"OC Sh Api Ten")));
+        Publish(9, Query::"OC Sh Api Ten Query", 'OCListTenQuery');
+        Observer.Observe('MinorTen query', Show(GetUrl(ClientType::Api, CompanyName(), ObjectType::Query, Query::"OC Sh Api Ten Query")));
+        Clean();
+        Observer.Expect('TwoMajors page', ApiUrl('/OcPub/ocGrp/v2.0', 'ocLTwo'));
+        Observer.Expect('TwoMajors query', ApiUrl('/OcPub/ocGrp/v2.0', 'ocLTwoQs'));
+        Observer.Expect('Five page', ApiUrl('/OcPub/ocGrp/v3.0', 'ocLFive'));
+        Observer.Expect('Five query', ApiUrl('/OcPub/ocGrp/v3.0', 'ocLFiveQs'));
+        Observer.Expect('Minors page', ApiUrl('/OcPub/ocGrp/v1.5', 'ocLMinors'));
+        Observer.Expect('Minors query', ApiUrl('/OcPub/ocGrp/v1.5', 'ocLMinorsQs'));
+        Observer.Expect('MinorTen page', ApiUrl('/OcPub/ocGrp/v1.10', 'ocLTen'));
+        Observer.Expect('MinorTen query', ApiUrl('/OcPub/ocGrp/v1.10', 'ocLTenQs'));
         Observer.Verify();
     end;
 
