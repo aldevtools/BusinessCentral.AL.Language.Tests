@@ -3,6 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects 78773..78788 (BVK Line, BVK Log, BVK Reader, BVK Publisher,
 //   BVK Subscriber, BVK Ref Tests, BVK Describer Impl, interface BVK Describer, BVK Line Ext, BVK Describer Page, Report and XmlPort,
 //   BVK Steps, BVK Step Subscriber, BVK Ref Step Tests, BVK Ref Proc Step Tests, BVK Ref Unmarked Step Tests)
+// local object: the event publisher, subscribers, interface and objects that hold the record by value are the shapes under test.
 // What this probe measures: a record handed by value to an integration event (or to a procedure) reaches a RecordRef through
 //   RecordRef.GetTable (from a Variant, or from the Record parameter directly). On that RecordRef: RecordRef.KeyIndex (the
 //   primary key's fields, a secondary key, KeyCount, KeyRef.Record) and FieldRef.CalcField of a Blob field, read back through
