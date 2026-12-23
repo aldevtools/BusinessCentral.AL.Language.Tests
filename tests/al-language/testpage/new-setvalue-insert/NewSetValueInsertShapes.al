@@ -25,7 +25,8 @@
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
 // Result: asserted; the values of the observe round (head 5a6f356f6), the same on 27.5, 28.5 and 29.0; no call raised but
 //   OpenNew of the Worksheet ("The view mode 'Create' is not supported by the page ID ..."), whose cell is dropped.
-//   The *_PartValue cells came after that round: asserted on head 277f0080f, the same on 27.5, 28.5 and 29.0.
+//   The {ListPlus,Card,Document}_{Linked,FactBox}_{OpenNew_New,OpenEdit_HostRow_New}_PartValue cells came after that
+//   round: asserted on head 277f0080f, the same on 27.5, 28.5 and 29.0.
 //   - On a ListPlus, Card or Document page, a SetValue after New() of a field outside the blank key inserts the new row with the field
 //     still blank (`typed_log` = `[H.OnInsert:///0;]`) and keeps the typed value as an edit that the next save stores (Close:
 //     `[H.OnModify:/N1//0;]`). The same with no part, a part linked by SubPageLink and a part in the FactBoxes;
