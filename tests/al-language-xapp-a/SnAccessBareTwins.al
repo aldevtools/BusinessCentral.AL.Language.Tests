@@ -1,4 +1,4 @@
-// Twin publishers for events/subscriber-namespace/SnAccessBare*.al: the internal side, without a namespace.
+// Twin publishers for language/namespaces/general/SnAccessBare*.al: the internal side, without a namespace.
 
 table 54107 "SNA Bare Row"
 {

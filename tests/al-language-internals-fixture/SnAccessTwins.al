@@ -1,6 +1,6 @@
 // Scope: in-scope
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
-// Twin publishers for events/subscriber-namespace/SnAccess*.al: the Granting side.
+// Twin publishers for language/namespaces/general/SnAccess*.al: the Granting side.
 namespace LT.SNA.Granting;
 
 table 61002 "SNA Row"
