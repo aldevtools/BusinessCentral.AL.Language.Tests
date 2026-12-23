@@ -39,6 +39,12 @@ ci-shards.py then starts no shard for it. An input that cannot be read, or that 
 A change to ci.yml that edits nothing but the values of codeunit_range lines (a "CI range edit") is no reason for a
 full run: the selection is made as usual, plus every test codeunit the edit brings into its job's range.
 
+A change that only adds, removes or edits the isolation probe lines of the job test-webservice in ci.yml (WS_JOB,
+ISOLATION_LINE), alone or with a CI range edit, is selected as usual too. A change of files that no BC leg reads
+(leg_blind: must-not-compile cases, Markdown, an app no keyed job builds), a check-only script, such a ci.yml edit or an
+added id range of a dependency app runs the sentinels only. A dependency app that only adds plain objects (DEPENDENCY_NEW_KINDS,
+no subscriber) is selected by reference like the support app.
+
 A full run is chosen instead when the change touches something a reference scan cannot follow (the rules are in
 FULL_RULES below and in CONTRIBUTING.md, "Test selection in CI"). Any error in this script also means a full run.
 Every full-run reason has a kind (reason_kinds in --json, same order as reasons); readers match the kind, not the text.
@@ -103,6 +109,26 @@ CHECK_ONLY_SCRIPTS = (
     'compare-results.py',  # the comparison of a full master run (job "Nightly comparison"), never a pull request's legs
     'bc-test-results.py', 'isolation-probe-results.py', 'merge-nightly-results.py', 'codeunit-coverage.py',  # the Windows nightly only
 )
+# Files no BC leg of a job with a test selection reads or builds, so a change of nothing else runs the sentinels only
+# (every leg still runs and reports; the leg without a shard reports success without starting BC, as for a check-only
+# script): the must-not-compile cases (read by the job coverage-facts and the self-tests only; slim-app.py leaves the folder
+# out), Markdown files, and a file of an app under tests/ that no such job builds (the web-service apps and the isolation
+# probe: the job test-webservice has its own `affected` step and runs for every change to them). One predicate, `leg_blind`.
+MUST_NOT_COMPILE = re.compile(r'^tests/must-not-compile/')
+# The job test-webservice runs one RunTests call per line of WS_TEST_APPS (run-webservice-tests.sh), so an isolation probe
+# line is independent of the others; its step `affected` runs the job for every change to ci.yml. No other job reads the
+# probe app (test-select-tests.py checks it on the real ci.yml). A change that only adds, removes or edits such lines
+# changes nothing a selection can follow, whatever the ranges are: the job runs them.
+WS_JOB = re.compile(r'^  test-webservice:\s*$')
+JOB_HEADER = re.compile(r'^  [A-Za-z0-9_-]+:\s*$')
+ISOLATION_LINE = re.compile(r'^            tests/al-language-isolation-probe [0-9.|,]+(?: [0-9]+)?\s*$')
+# The keys of the app.json of a dependency app that a change may touch without a full run: idRanges, and only by adding a
+# range. The compiler reads idRanges to check object ids (the object-ids jobs check them too); nothing at run time reads it.
+DEPENDENCY_ADDITIVE_KEYS = ('idRanges',)
+# The kinds of object that a dependency app may ADD without a full run (the reference scan then selects the users, as for
+# the support app). Not: an extension (it changes another object), a permission set or entitlement, a profile, a
+# control add-in; a codeunit only with no Subtype (install, upgrade, test runner and test codeunits stay a full run).
+DEPENDENCY_NEW_KINDS = ('codeunit', 'table', 'page', 'report', 'query', 'xmlport', 'enum', 'interface')
 # Files inside a CI app that the compile does not read.
 IGNORED_INSIDE_APP = re.compile(r'(\.md|\.py|/bc-full-results\.json|/\.dev/.*)$')
 
@@ -148,6 +174,20 @@ GLOBAL_EVENT = re.compile(r'install|upgrade', re.I)
 # through "ALTFixtureCleanup". 40 is three times the largest narrow one and far below the shared ones.
 MAX_PUBLISHER_USERS = 40
 PREPROCESSOR_IF = re.compile(r'^\s*#if\b', re.I | re.M)
+PREPROCESSOR_END = re.compile(r'^\s*#endif\b', re.I)
+
+
+def if_blocks(text):
+    """(the lines of text outside every #if block, how many #if blocks are still open at its end)."""
+    depth, outside = 0, []
+    for line in text.splitlines():
+        if PREPROCESSOR_IF.match(line):
+            depth += 1
+        elif PREPROCESSOR_END.match(line):
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            outside.append(line)
+    return '\n'.join(outside), depth
 
 
 KIND_WORD = re.compile(r'\b(?:%s)\b' % '|'.join(KINDS), re.I)
@@ -211,12 +251,12 @@ class Obj:
 
 def parse_al(path, text):
     """The top-level objects of one .al file. An object's tokens are the identifiers, quoted identifiers, numbers and
-    string literals of its header and body, lower-cased, comments left out."""
+    string literals of its header and body, lower-cased, comments left out. `conditional`: a BC version may compile the
+    object out, or all its [Test] procedures (its declaration, or every [Test], is inside an #if)."""
     objs = []
     depth = 0
     header = []
     body = []
-    conditional = bool(PREPROCESSOR_IF.search(text))
     for m in LEX.finditer(text):
         t = m.group(0)
         if t.startswith('//') or t.startswith('/*'):
@@ -230,7 +270,8 @@ def parse_al(path, text):
                 header = []
                 hm = declaration(head_text)
                 o = Obj()
-                o.path, o.aliases, o.conditional = path, set(), conditional
+                o.path, o.aliases = path, set()
+                o.conditional = if_blocks(text[:m.start()])[1] > 0 or bool(PREPROCESSOR_IF.search(head_text))
                 if hm is not None:
                     o.kind, o.id, o.name = hm.group(1).lower(), hm.group(2), unquote(hm.group(3))
                     o.display = hm.group(3).strip().strip('"')
@@ -281,6 +322,7 @@ def finish(o, body):
     sm = SUBTYPE.search(text)
     o.subtype = sm.group(1).lower() if (sm and o.kind == 'codeunit') else None
     o.tests = len(TEST_ATTR.findall(text)) if o.subtype == 'test' else 0
+    o.conditional = o.conditional or (o.tests > 0 and not TEST_ATTR.search(if_blocks(text)[0]))
     o.handlers = bool(HANDLER_ATTR.search(text))
     o.subscriber = bool(SUBSCRIBER_ATTR.search(text))
     # one (publisher kind, publisher name or id, event) per [EventSubscriber]; None for one this scan cannot read
@@ -339,9 +381,10 @@ class Git:
             nl = data.index(b'\n', pos)
             head = data[pos:nl].decode(errors='replace').split(' ')
             pos = nl + 1
-            if len(head) == 2 and head[1] == 'missing':
+            # "<sha> <type> <size>", or "<name as asked> missing", where the name may itself hold spaces
+            if head[-1] == 'missing':
                 continue
-            size = int(head[2])
+            size = int(head[-1])
             out[p] = data[pos:pos + size].decode('utf-8-sig', errors='replace')
             pos += size + 1
         return out
@@ -353,8 +396,9 @@ RANGE_EXPR = re.compile(r"^\$\{\{\s*fromJson\(needs\.prepare\.outputs\.subset\)\
 
 
 def parse_ci(text):
-    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key}]. `key` is the
-    subset key the job's codeunit_range reads, or None when the job always runs its full range."""
+    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key, slim_side}]. `key` is the
+    subset key the job's codeunit_range reads, or None when the job always runs its full range. `slim_side` is true for a
+    side app: its slim_seeds_b64 reads the plan of slim-app.py side, so it runs against a slim al-language in every run."""
     jobs, cur, in_jobs = [], None, False
     lines = text.split('\n')
     i = 0
@@ -366,7 +410,7 @@ def parse_ci(text):
             cur = {'job': line.strip()[:-1], 'with': {}}
             jobs.append(cur)
         elif cur is not None:
-            m = re.match(r'^      ([a-z_]+):\s*(.*?)\s*$', line)
+            m = re.match(r'^      ([a-z0-9_]+):\s*(.*?)\s*$', line)
             if m and lines_in_with(lines, i):
                 key, val = m.group(1), m.group(2)
                 if val in ('|', '|-', '>'):
@@ -383,14 +427,16 @@ def parse_ci(text):
     out = []
     for j in jobs:
         w = j['with']
-        if 'test_app_dirs' not in w or 'codeunit_range' not in w:
+        # The job `base` publishes apps and runs no test (codeunit_range ""): it is not a test job.
+        if 'test_app_dirs' not in w or 'codeunit_range' not in w or 'backup_database' in w:
             continue
         rng, key = w['codeunit_range'], None
         m = RANGE_EXPR.match(rng)
         if m:
             key, rng = m.group(1), m.group(2)
         out.append({'job': j['job'], 'app_dirs': [d for d in w.get('app_dirs', '').split('\n') if d],
-                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key})
+                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key,
+                    'slim_side': 'slim_side' in w.get('slim_seeds_b64', '')})
     return out
 
 
@@ -426,6 +472,45 @@ def ci_range_edit(base_text, head_text):
     diff = [i for i, (x, y) in enumerate(zip(b, h)) if x != y]
     return bool(diff) and all(range_line_key(b, i) is not None and range_line_key(b, i) == range_line_key(h, i)
                               for i in diff)
+
+
+def split_ws_lines(text):
+    """(text without the isolation probe lines of the job test-webservice (ISOLATION_LINE), those lines)."""
+    out, removed, in_job = [], [], False
+    for line in text.split('\n'):
+        if JOB_HEADER.match(line):
+            in_job = bool(WS_JOB.match(line))
+        (removed if in_job and ISOLATION_LINE.match(line) else out).append(line)
+    return '\n'.join(out), removed
+
+
+def ci_edit(base_text, head_text):
+    """(range_edit, ws_edit) for a ci.yml that changed only in codeunit_range values (ci_range_edit) and/or in the
+    isolation probe lines of the job test-webservice (WS_JOB, ISOLATION_LINE); None for any other change. The range
+    part is read on the text without the isolation lines, so a line that is not exactly of that form, or sits in another
+    job, is an ordinary difference and the result is None."""
+    (sb, lb), (sh, lh) = split_ws_lines(base_text), split_ws_lines(head_text)
+    if sb == sh:
+        return (False, True)
+    if ci_range_edit(sb, sh):
+        return (True, lb != lh)
+    return None
+
+
+def additive_manifest(base_text, head_text):
+    """True when the app.json of a dependency app differs from its base only in DEPENDENCY_ADDITIVE_KEYS, and there only
+    by added ranges (every range of the base is still there). Anything unreadable: False."""
+    try:
+        b, h = json.loads(base_text), json.loads(head_text)
+    except ValueError:
+        return False
+    if not isinstance(b, dict) or not isinstance(h, dict):
+        return False
+    for key in DEPENDENCY_ADDITIVE_KEYS:
+        old, new = b.pop(key, None), h.pop(key, None)
+        if not isinstance(old, list) or not isinstance(new, list) or any(r not in new for r in old):
+            return False
+    return b == h
 
 
 def spans(expr):
@@ -517,14 +602,23 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         return full(result, ('no-changed-files', 'no changed files between %s and %s' % (base[:10], head[:10])))
 
     ci_texts = git.read(base, [CI_YML]), git.read(head, [CI_YML])
-    range_edit = CI_YML in changed and ci_range_edit(ci_texts[0].get(CI_YML, ''), ci_texts[1].get(CI_YML, ''))
+    edit = ci_edit(ci_texts[0].get(CI_YML, ''), ci_texts[1].get(CI_YML, '')) if CI_YML in changed else None
+    range_edit, ws_edit = edit or (False, False)
     app_resources = h.app_resources
-    relevant, ignored, check_only_files = [], [], []
+    relevant, ignored, check_only_files, blind = [], [], [], []
     reasons = []
+    # a dependency app's files that the base has: an added file is one it lacks (the diff has no renames)
+    dep_files = [f for f in changed if app_of(f, ci_apps) in dependency_only]
+    dep_base = git.read(base, dep_files)
     for f in changed:
         app = app_of(f, ci_apps)
-        if f == CI_YML and range_edit:
-            result['ci_range_edit'] = [f]  # only codeunit_range values changed: select as usual
+        if f == CI_YML and edit:
+            # only codeunit_range values and/or isolation probe lines changed: select as usual
+            if range_edit:
+                result['ci_range_edit'] = [f]
+            if ws_edit:
+                result['ci_ws_edit'] = [f]
+                blind.append(f)
         elif check_only(f):
             check_only_files.append(f)
         elif f.startswith('.github/') and not any(p.search(f) for p in IGNORED_OUTSIDE_APPS):
@@ -532,23 +626,42 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         elif app is None:
             if any(p.search(f) for p in IGNORED_OUTSIDE_APPS) or test_app_outside_ci(f, all_files, ci_apps):
                 ignored.append(f)
+                if leg_blind(f, all_files, ci_apps):
+                    blind.append(f)
             else:
                 reasons.append(('outside-apps', 'file outside the test apps that CI may read: %s' % f))
         elif app in dependency_only:
-            reasons.append(('dependency-app', 'dependency app changed: %s' % f))
+            if f == app + '/app.json' and f in dep_base and additive_manifest(dep_base[f], git.read(head, [f]).get(f, '')):
+                ignored.append(f)  # only id ranges added: the compiler reads them, no test does (DEPENDENCY_ADDITIVE_KEYS)
+                blind.append(f)
+            elif f not in dep_base and not f.startswith(app + '/.alpackages/') and f != app + '/app.json' \
+                    and not any(f.startswith(r + '/') for r in app_resources.get(app, ())) \
+                    and (f.endswith('.al') or not IGNORED_INSIDE_APP.search(f)):
+                relevant.append(f)  # a new object file: the objects are checked below, then selected by reference
+            else:
+                reasons.append(('dependency-app', 'dependency app changed: %s' % f))
         elif f == app + '/app.json' or f.startswith(app + '/.alpackages/'):
             reasons.append(('manifest', 'app manifest or symbols changed: %s' % f))
         elif any(f.startswith(r + '/') for r in app_resources.get(app, ())):
             reasons.append(('resource', 'app resource changed (NavApp.ListResources sees every resource): %s' % f))
         elif IGNORED_INSIDE_APP.search(f) and not f.endswith('.al'):
             ignored.append(f)
+            if leg_blind(f, all_files, ci_apps):
+                blind.append(f)
         else:
             relevant.append(f)
     result['ignored_files'] = ignored + check_only_files
     if check_only_files:
         result['check_only_files'] = check_only_files
-    # Only check-only scripts and files that no leg reads (but nothing under tests/): every leg still runs its sentinel.
-    sentinels_only = bool(check_only_files) and not relevant and not any(f.startswith('tests/') for f in ignored)
+    # Only check-only scripts and files that no leg reads (leg_blind): every leg still runs its sentinel. Evidence is
+    # needed (a check-only script, or a blind file other than Markdown): a change of docs/ or README.md alone stays
+    # "nothing to select". Every ignored file under tests/ must be blind; the other ones (a .py or .dev file inside an app, an
+    # al-surface file) were never shown to be unread by a leg.
+    # A Markdown file is blind but no evidence: a change of documentation alone keeps its answer ("nothing to select").
+    sentinels_only = bool(check_only_files or [f for f in blind if not f.endswith('.md')]) and not relevant \
+        and all(f in blind for f in ignored if f.startswith('tests/'))
+    if blind:
+        result['blind_files'] = blind
     # shared fixtures (CONTRIBUTING.md, standing rule 3): a fixture file the base already has, changed, deleted or moved
     edited = [f for f in relevant if FIXTURE_FILE.match(f)]
     for f in sorted(git.read(base, edited)) if edited else ():
@@ -586,7 +699,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             changed_here = [n for n in here if sig(objs[n]) not in base_sig]
             changed_base = [o for o in base_objs if sig(o) not in head_sig]
             for o in [objs[n] for n in changed_here] + changed_base:
-                if o.kind is None:
+                if app_of(f, ci_apps) in dependency_only and (o.kind not in DEPENDENCY_NEW_KINDS or o.subtype not in (None, 'normal')
+                                                              or o.subscriber):
+                    reasons.append(('dependency-app', 'dependency app: %s in %s is not a plain new object (DEPENDENCY_NEW_KINDS, no '
+                                    'event subscriber, Subtype not Install, Upgrade, Test or TestRunner)' % (o.label() or 'an object', f)))
+                elif o.kind is None:
                     reasons.append(('unreadable', 'an object in %s could not be read' % f))
                 elif o.subtype in ('install', 'upgrade', 'testrunner'):
                     reasons.append(('subtype', 'Subtype = %s codeunit in %s' % (o.subtype.capitalize(), f)))
@@ -655,16 +772,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         entry = {'codeunits': [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path, 'why': why[n]}
                                for n in picked],
                  'test_codeunits_in_app': sum(1 for n in range(len(objs)) if runnable(n) == app)}
-        # One test codeunit outside any #if always runs too: the test workflow fails a leg that runs no codeunit, and a
-        # selected codeunit can be compiled out on an older BC version.
-        s = sentinel(objs, [n for n in range(len(objs)) if runnable(n) == app and not objs[n].conditional])
-        if s is None:
-            return full(result, ('no-sentinel', 'no test codeunit without #if in %s to keep its leg running' % app))
-        if s not in picked:
-            entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
-                                       'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
-                                       'sentinel': True})
-        entry['sentinel'] = not picked
+        add_sentinel(entry, objs, [n for n in range(len(objs)) if runnable(n) == app], picked)
         result['apps'][app] = entry
     result['unwired_jobs'] = unwired
     return result
@@ -752,14 +860,7 @@ def given(git, head, text, ci_text=None):
         found = {c['id'] for c in entry['codeunits']}
         if sum(hi - lo + 1 for lo, hi in sp) <= 100000:  # a listed id that is no runnable test codeunit: say so
             entry['dropped'] = sorted({i for lo, hi in sp for i in range(lo, hi + 1) if hi == lo} - found)
-        s = sentinel(objs, [n for n in cands if not objs[n].conditional])
-        if s is None:
-            return full(result, ('no-sentinel', 'no test codeunit without #if in %s to keep its leg running' % app))
-        if s not in picked:
-            entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
-                                       'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
-                                       'sentinel': True})
-        entry['sentinel'] = not picked
+        add_sentinel(entry, objs, cands, picked)
         result['apps'][app] = entry
     result['unwired_jobs'] = [j['job'] for j in ci if not j['key']]
     return result
@@ -958,6 +1059,25 @@ def describe(objs, via, seed):
     return 'uses %s; %s' % (o.label(), seed)
 
 
+def add_sentinel(entry, objs, in_app, picked):
+    """Add the app's sentinel to its entry. One test codeunit that every BC version builds always runs too: the test
+    workflow fails a leg that runs no codeunit, and a selected codeunit can be compiled out on an older BC version.
+    An app without one runs all its test codeunits. Only that app: a full run of every app because of it cost each
+    pull request about 1,600 job minutes from 2026-12-19 to 2026-12-21."""
+    s = sentinel(objs, [n for n in in_app if not objs[n].conditional])
+    if s is None:
+        entry['codeunits'] += [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path,
+                                'why': 'the app has no test codeunit that every BC version builds: all of it runs'}
+                               for n in sorted(set(in_app) - set(picked), key=lambda n: int(objs[n].id))]
+        entry['sentinel'] = False
+        return
+    if s not in picked:
+        entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
+                                   'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
+                                   'sentinel': True})
+    entry['sentinel'] = not picked
+
+
 def sentinel(objs, candidates):
     """The cheapest-looking test codeunit: no handler functions, fewest tests, least code, lowest id."""
     if not candidates:
@@ -982,6 +1102,11 @@ def test_app_outside_ci(f, all_files, ci_apps):
     parts = f.split('/')
     return len(parts) > 2 and parts[0] == 'tests' and ('tests/%s/app.json' % parts[1]) in all_files \
         and ('tests/' + parts[1]) not in ci_apps
+
+
+def leg_blind(f, all_files, ci_apps):
+    """True for an ignored file that no BC leg of a job with a test selection reads or builds (see MUST_NOT_COMPILE)."""
+    return bool(MUST_NOT_COMPILE.search(f)) or f.endswith('.md') or test_app_outside_ci(f, all_files, ci_apps)
 
 
 def full(result, *reasons):
@@ -1029,6 +1154,11 @@ def summary(result):
         if result.get('check_only_files'):
             out.append('- only check or report scripts changed (%s), so no test is affected; every leg runs its sentinel '
                        'and the script self-tests and checks run in their own jobs' % ', '.join('`%s`' % f for f in result['check_only_files']))
+        if result.get('blind_files'):
+            out.append('- changed files that no BC leg reads (%s), so no test is affected; every leg runs its sentinel' %
+                       ', '.join('`%s`' % f for f in result['blind_files']))
+        if result.get('ci_ws_edit'):
+            out.append('- `%s`: only isolation probe lines of the job `test-webservice` changed; that job runs them' % CI_YML)
         if result.get('ci_range_edit'):
             out.append('- `%s`: only `codeunit_range` values changed (CI range edit), so no full run' % CI_YML)
         if result.get('unwired_jobs'):

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 89980-89981, report 89980, log codeunit 89980, test codeunit 89981
+// Fixtures used: Probe Observer (69160); own tables 89980-89981, report 89980, log codeunit 89980, test codeunit 89981; SH Trace (codeunit 53001)
 // Probe: observed on a BC 29.0 SaaS sandbox (hub test runner); other BC versions are checked by the corpus CI matrix (al-runner issue 6065).
 // Facts: a report whose request page has SaveValues = true and two nested data items. The child data item's OnPreDataItem sets
 // filters of its own (SetRange/SetFilter on fields that are not request filter fields). What the request page and OnPreReport of
@@ -40,28 +40,6 @@ table 89981 "LT TN SV Child"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 89980 "LT TN SV Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 89980 "LT TN SV Body Filters"
@@ -111,7 +89,7 @@ report 89980 "LT TN SV Body Filters"
     end;
 
     var
-        Log: Codeunit "LT TN SV Log";
+        Log: Codeunit "SH Trace";
         BodyRan: Boolean;
 }
 
@@ -121,7 +99,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT TN SV Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer; // 0 clear both Code filters and OK, 1 set parent Code 'P' and OK, 2 set parent Code 'OTHER' and Cancel, 3 read and OK
 
     local procedure Seed()
@@ -156,6 +134,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         First: Report "LT TN SV Body Filters";
         Second: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         Mode := 0;
         First.RunModal();
@@ -181,6 +160,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Confirm: Report "LT TN SV Body Filters";
         Next: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         ResetSaved();
         Mode := 1;
@@ -204,6 +184,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Cancelled: Report "LT TN SV Body Filters";
         Last: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         ResetSaved();
         Mode := 1;
@@ -230,6 +211,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         Mode := 0;
         Rep.RunModal();
@@ -253,6 +235,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         Mode := 0;
         Rep.RunModal();
@@ -278,6 +261,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         Mode := 0;
         Rep.RunModal();
@@ -294,6 +278,7 @@ codeunit 89981 "LT TN SV Body Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT TN SV Body Filters";
     begin
+        Log.Reset();
         Seed();
         Mode := 0;
         Rep.RunModal();

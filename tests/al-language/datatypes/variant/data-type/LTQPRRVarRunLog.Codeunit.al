@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects below
+// Fixtures used: Probe Observer (69160); own objects below; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: A Record variable assigned a Variant holding a RecordRef (same table, other table, closed RecordRef) (assumption recordref-variant-to-record); types/lt-variant/VaTConvert.al covers scalar Variant conversions only.
 // BC versions: 29 (27 and 28 by CI)
@@ -37,35 +37,13 @@ table 70654 "LT RRVar Other"
 //   for the plain call and the guarded `if Codeunit.Run(...)` form (after Commit), a filtered RecordRef, and a RecordRef of another table
 //   (error 'Record(70654) is not compatible with Codeunit.Run(Record(70653)).', raised even by the guarded form, which does not catch it).
 //   QP_ tests in codeunit 70655; SingleInstance log 87143 is used only by it.
-codeunit 87143 "LT QP RRVar Run Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 87142 "LT QP RRVar Run Target"
 {
     TableNo = "LT RRVar Row";
 
     trigger OnRun()
     var
-        Log: Codeunit "LT QP RRVar Run Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('onrun no=' + Format(Rec."No.") + ' name=' + Rec.Name + ' filters=[' + Rec.GetFilters() + ']');
         Rec.Name := 'changed';
@@ -118,7 +96,9 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         RR.Open(Database::"LT RRVar Row");
         RR.FindFirst();
@@ -152,7 +132,9 @@ codeunit 70655 "LT RRVar To Record"
         V: Variant;
         Row: Record "LT RRVar Row";
         Check: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         RR.Open(Database::"LT RRVar Row");
         RR.FindFirst();
@@ -180,7 +162,9 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         RR.Open(Database::"LT RRVar Other");
         RR.FindFirst();
@@ -199,7 +183,9 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         V := RR;
         Observer.Observe('is_recordref', Format(V.IsRecordRef()));
@@ -216,7 +202,9 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         RR.Open(Database::"LT RRVar Row");
         V := RR;
@@ -241,10 +229,11 @@ codeunit 70655 "LT RRVar To Record"
     procedure QP_CodeunitRun_VariantRecordRef_Plain()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QP RRVar Run Log";
+        Log: Codeunit "SH Trace";
         RR: RecordRef;
         V: Variant;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         RR.Open(Database::"LT RRVar Row");
@@ -270,11 +259,12 @@ codeunit 70655 "LT RRVar To Record"
     procedure QP_CodeunitRun_VariantRecordRef_Guarded()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QP RRVar Run Log";
+        Log: Codeunit "SH Trace";
         RR: RecordRef;
         V: Variant;
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed();
         Commit();
         Log.Take();
@@ -304,10 +294,11 @@ codeunit 70655 "LT RRVar To Record"
     procedure QP_CodeunitRun_VariantRecordRef_Filtered()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QP RRVar Run Log";
+        Log: Codeunit "SH Trace";
         RR: RecordRef;
         V: Variant;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         RR.Open(Database::"LT RRVar Row");
@@ -330,10 +321,11 @@ codeunit 70655 "LT RRVar To Record"
     procedure QP_CodeunitRun_VariantRecordRef_OtherTable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QP RRVar Run Log";
+        Log: Codeunit "SH Trace";
         RR: RecordRef;
         V: Variant;
     begin
+        Log.Reset();
         Seed();
         Commit();
         Log.Take();

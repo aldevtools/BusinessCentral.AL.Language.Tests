@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/query/devenv-onbeforeopen-query-trigger
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68450, codeunit 68451 (log), query 68452,
+// Fixtures used: shared Assert (60021); self-contained table 68450, codeunit 68451 (log), query 68452,; SH Trace (codeunit 53001)
 //                codeunit 68453 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -29,28 +29,6 @@ table 68450 "Probe Query Open Table"
     }
 }
 
-codeunit 68451 "Probe Query Open Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 query 68452 "Probe Query Open"
 {
     QueryType = Normal;
@@ -69,7 +47,7 @@ query 68452 "Probe Query Open"
 
     trigger OnBeforeOpen()
     var
-        OpenLog: Codeunit "Probe Query Open Log";
+        OpenLog: Codeunit "SH Trace";
     begin
         OpenCount += 1;
         OpenLog.Add('OnBeforeOpen#' + Format(OpenCount) + ' filters=[' + CurrQuery.GetFilters() + ']');
@@ -105,9 +83,10 @@ codeunit 68453 "Probe Query Open Variables"
     procedure OnBeforeOpen_SeesTheFilters_CanChangeThem_AndKeepsItsVariables()
     var
         OpenRec: Record "Probe Query Open Table";
-        OpenLog: Codeunit "Probe Query Open Log";
+        OpenLog: Codeunit "SH Trace";
         OpenQuery: Query "Probe Query Open";
     begin
+        OpenLog.Reset();
         OpenRec.DeleteAll();
         OpenRec.Id := 1;
         OpenRec.Txt := 'a';

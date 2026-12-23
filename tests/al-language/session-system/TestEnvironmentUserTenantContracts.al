@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-userid-function
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained tables 68311, 68314, 68315, codeunits 68310 (tests), 68312 (log),
+// Fixtures used: shared Assert (60021); self-contained tables 68311, 68314, 68315, codeunits 68310 (tests), 68312 (log),; SH Trace (codeunit 53001)
 //                68313 (subscriber)
 // Probe: written against a real BC 27.5 service tier started by bc-linux (sandbox, W1 localization,
 // user BCRUNNER, tenant "default"); every literal below is what that tier produced. Other BC versions
@@ -83,34 +83,12 @@ table 68315 "Probe GT Own Table"
     }
 }
 
-codeunit 68312 "Probe GT Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 codeunit 68313 "Probe GT Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
     begin
         if not Watched(TableId) then
             exit;
@@ -122,7 +100,7 @@ codeunit 68313 "Probe GT Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetGlobalTableTriggerMask', '', false, false)]
     local procedure Mask(TableId: Integer; var TableTriggerMask: Integer)
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
     begin
         if not Watched(TableId) then
             exit;
@@ -132,7 +110,7 @@ codeunit 68313 "Probe GT Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseInsert', '', false, false)]
     local procedure DatabaseInsert(RecRef: RecordRef)
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
     begin
         if not Watched(RecRef.Number) then
             exit;
@@ -142,7 +120,7 @@ codeunit 68313 "Probe GT Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnGlobalInsert', '', false, false)]
     local procedure GlobalInsert(RecRef: RecordRef)
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
     begin
         if not Watched(RecRef.Number) then
             exit;
@@ -288,11 +266,12 @@ codeunit 68310 "Probe Environment Contracts"
     procedure GlobalTriggers_PlainTable_FlagsAreSetOnlyBySubscribersOfTheOnAfterEvent()
     // CLAIM: Base Application's own subscribers set no flag for a table that nothing configures (no change log, no Dataverse mapping, no API webhook subscription, no data synchronization). The only subscriber that does is Backup Management of the Tests-TestLibraries app, where that app is installed. GetGlobalTableTriggerMask holds 0. OnDatabaseInsert is raised only when a flag is set, and OnGlobalInsert never.
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
         GtTable: Record "Probe GT Table";
         Flag: Text;
         InsertEvent: Text;
     begin
+        GtLog.Reset();
         Flag := YesNo(TestLibrariesInstalled());
         InsertEvent := '';
         if TestLibrariesInstalled() then
@@ -333,11 +312,12 @@ codeunit 68310 "Probe Environment Contracts"
         ChangeLogSetupTable: Record "Change Log Setup (Table)";
         ChangeLogEntry: Record "Change Log Entry";
         ChangeLogMgt: Codeunit "Change Log Management";
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
         AfterInsert: Text;
         AfterModify: Text;
         AfterDelete: Text;
     begin
+        GtLog.Reset();
         // The original change log setup is put back at the end.
         if not ChangeLogSetup.Get() then begin
             ChangeLogSetup.Init();
@@ -390,10 +370,11 @@ codeunit 68310 "Probe Environment Contracts"
     procedure GlobalTriggers_SubscriberSetsInsertFlag_RaisesOnDatabaseInsertForBothInsertForms()
     // CLAIM: a subscriber of Codeunit "Global Triggers".GetDatabaseTableTriggerSetup that sets OnDatabaseInsert makes the platform raise OnDatabaseInsert for Insert(true) and Insert(false). The flags it was handed are the ones the other subscribers left (see the plain table test).
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
         GtTable: Record "Probe GT Own Table";
         Flag: Text;
     begin
+        GtLog.Reset();
         Flag := YesNo(TestLibrariesInstalled());
 
         GtTable.DeleteAll();
@@ -413,11 +394,12 @@ codeunit 68310 "Probe Environment Contracts"
     procedure GlobalTriggers_TemporaryRecord_RaisesNoDatabaseEventAndAsksNoSetup()
     // CLAIM: writes to a temporary record neither ask for the table's trigger setup nor raise OnDatabaseInsert, also after a write to the real table has asked for the setup and a subscriber enabled the insert flag.
     var
-        GtLog: Codeunit "Probe GT Log";
+        GtLog: Codeunit "SH Trace";
         TempTable: Record "Probe GT Temp Table" temporary;
         RealTable: Record "Probe GT Temp Table";
         Flag: Text;
     begin
+        GtLog.Reset();
         GtLog.Take();
 
         TempTable.DeleteAll();

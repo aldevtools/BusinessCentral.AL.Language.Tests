@@ -8,15 +8,6 @@
 //   an Option field does not compile (must-not-compile 2350).
 // BC versions: 27, 28, 29
 
-enum 92100 "LT Y20 FLOpt Source"
-{
-    Extensible = true;
-    value(0; Zero) { }
-    value(1; One) { }
-    value(2; Two) { }
-    value(5; Five) { }
-}
-
 table 92101 "LT Y20 FLOpt Line"
 {
     DataClassification = SystemMetadata;
@@ -24,7 +15,7 @@ table 92101 "LT Y20 FLOpt Line"
     fields
     {
         field(1; "No."; Code[10]) { }
-        field(2; Status; Enum "LT Y20 FLOpt Source") { }
+        field(2; Status; Enum "LT FLEnum Source") { }
         field(3; Grp; Code[10]) { }
         field(4; Opt; Option) { OptionMembers = Zero,One,Two,Three,Four,Five; }
     }
@@ -83,7 +74,7 @@ codeunit 92103 "LT Y20 FLOpt Lookup"
         AddLine('L3', Line.Status::One, 'G3', 3);
     end;
 
-    local procedure AddLine(No: Code[10]; Status: Enum "LT Y20 FLOpt Source"; Grp: Code[10]; Opt: Integer)
+    local procedure AddLine(No: Code[10]; Status: Enum "LT FLEnum Source"; Grp: Code[10]; Opt: Integer)
     var
         Line: Record "LT Y20 FLOpt Line";
     begin

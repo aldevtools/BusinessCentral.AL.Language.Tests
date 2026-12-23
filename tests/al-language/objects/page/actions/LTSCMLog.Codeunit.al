@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-promoted-actions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 95650, pages 95651-95653, page extensions 95673-95675, SingleInstance log
+// Fixtures used: Probe Observer (codeunit 69160); own table 95650, pages 95651-95653, page extensions 95673-95675, SingleInstance log; SH Trace (codeunit 53001)
 //   95654 (used only by test codeunit 95655)
 // Probe (al-runner issue 6962): a page extension that only modifies a standard promoted category group (Category_New, Category_Process,
 //   Category_Report) with Caption (the form the conversion of PromotedActionCategories writes, with a Comment) or ShowAs, on a base page that
@@ -52,7 +52,7 @@ page 95651 "LT SCM Declared Card"
                 Caption = 'Process Act';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('process');
                 end;
@@ -63,7 +63,7 @@ page 95651 "LT SCM Declared Card"
                 Caption = 'Report Act';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('report');
                 end;
@@ -74,7 +74,7 @@ page 95651 "LT SCM Declared Card"
                 Caption = 'Plain Act';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('plain');
                 end;
@@ -143,7 +143,7 @@ page 95652 "LT SCM Legacy Card"
                 PromotedOnly = true;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('legacy process');
                 end;
@@ -156,7 +156,7 @@ page 95652 "LT SCM Legacy Card"
                 PromotedCategory = Report;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('legacy report');
                 end;
@@ -212,7 +212,7 @@ pageextension 95675 "LT SCM Bare Ext" extends "LT SCM Bare Card"
                 Caption = 'Ext Act';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT SCM Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ext');
                 end;
@@ -233,37 +233,12 @@ pageextension 95675 "LT SCM Bare Ext" extends "LT SCM Bare Card"
     }
 }
 
-codeunit 95654 "LT SCM Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ';';
-        Lines += Line;
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Lines);
-    end;
-}
-
 codeunit 95655 "LT SCM Tests"
 {
     Subtype = Test;
 
     var
-        Log: Codeunit "LT SCM Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Start()
     var
@@ -273,6 +248,7 @@ codeunit 95655 "LT SCM Tests"
         Row.Id := 1;
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
     end;
 
     [Test]
@@ -281,6 +257,8 @@ codeunit 95655 "LT SCM Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT SCM Declared Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Start();
         P.OpenView();
         Observer.Observe('process visible', Format(P.ProcessAct.Visible()));
@@ -308,6 +286,8 @@ codeunit 95655 "LT SCM Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT SCM Legacy Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Start();
         P.OpenView();
         Observer.Observe('process visible', Format(P.ProcessAct.Visible()));
@@ -332,6 +312,8 @@ codeunit 95655 "LT SCM Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT SCM Bare Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Start();
         P.OpenView();
         Observer.Observe('ext visible', Format(P.ExtAct.Visible()));

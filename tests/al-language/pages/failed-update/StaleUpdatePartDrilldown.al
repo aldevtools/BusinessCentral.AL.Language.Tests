@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 73686, pages 73688 - 73689, codeunits 73687, 73690
+// Fixtures used: Probe Observer (69160); own objects table 51736, pages 73688 - 73689, codeunits 73687, 73690
 // Probe: al-runner issue 8523, path P2a. The CardPart drilldown of pages/parts/TestCardPartDrilldownRefresh.al (a Document host, a CardPart
 //   with UpdatePropagation = Both whose drilldown changes the stored header and calls CurrPage.Update(false); the host's next SetValue
 //   validates against the stored header), here after an earlier step on the host: a host control whose OnValidate errors, alone or after
@@ -9,22 +9,10 @@
 //   shows FIRST after the drilldown, the scan uses SECOND (the stored header), and the host shows SECOND after the scan.
 // BC versions: 27, 28, 29
 
-table 73686 "LT FU Packing"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; Id; Code[20]) { }
-        field(2; PackageCode; Code[20]) { }
-        field(3; LastScannedPackage; Code[20]) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 page 73688 "LT FU Package Actions"
 {
     PageType = CardPart;
-    SourceTable = "LT FU Packing";
+    SourceTable = "Probe Packing State";
     ApplicationArea = All;
 
     layout
@@ -39,7 +27,7 @@ page 73688 "LT FU Package Actions"
 
                     trigger OnDrillDown()
                     var
-                        Header: Record "LT FU Packing";
+                        Header: Record "Probe Packing State";
                     begin
                         Rec.FilterGroup(4);
                         Header.Get(Rec.GetRangeMax(Id));
@@ -60,7 +48,7 @@ page 73688 "LT FU Package Actions"
 page 73689 "LT FU Packing Document"
 {
     PageType = Document;
-    SourceTable = "LT FU Packing";
+    SourceTable = "Probe Packing State";
     ApplicationArea = All;
 
     layout
@@ -157,7 +145,7 @@ codeunit 73690 "LT FU Drilldown Tests"
 
     local procedure Stored(): Text
     var
-        Row: Record "LT FU Packing";
+        Row: Record "Probe Packing State";
     begin
         if not Row.Get('ORDER') then
             exit('none');
@@ -166,7 +154,7 @@ codeunit 73690 "LT FU Drilldown Tests"
 
     local procedure Run(WithBoom: Boolean; BoomMode: Integer)
     var
-        Row: Record "LT FU Packing";
+        Row: Record "Probe Packing State";
         Document: TestPage "LT FU Packing Document";
         Ok: Boolean;
     begin

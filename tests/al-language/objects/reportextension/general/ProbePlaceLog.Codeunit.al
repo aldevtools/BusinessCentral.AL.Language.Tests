@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained tables 68810 and 68811, report 68812, report
+// Fixtures used: shared Assert (60021); self-contained tables 68810 and 68811, report 68812, report; SH Trace (codeunit 53001)
 //                extension 68813, codeunits 68814 (log) and 68815 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -43,28 +43,6 @@ table 68811 "Probe Place Child"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68814 "Probe Place Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 report 68812 "Probe Place Base"
@@ -119,7 +97,7 @@ report 68812 "Probe Place Base"
     }
 
     var
-        PlaceLog: Codeunit "Probe Place Log";
+        PlaceLog: Codeunit "SH Trace";
 }
 
 reportextension 68813 "Probe Place Ext" extends "Probe Place Base"
@@ -199,7 +177,7 @@ reportextension 68813 "Probe Place Ext" extends "Probe Place Base"
     }
 
     var
-        PlaceLog: Codeunit "Probe Place Log";
+        PlaceLog: Codeunit "SH Trace";
 }
 
 codeunit 68815 "Probe Report Ext Placement"
@@ -215,7 +193,7 @@ codeunit 68815 "Probe Report Ext Placement"
     var
         PlaceParent: Record "Probe Place Parent";
         PlaceChild: Record "Probe Place Child";
-        PlaceLog: Codeunit "Probe Place Log";
+        PlaceLog: Codeunit "SH Trace";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
         InStr: InStream;
@@ -223,6 +201,7 @@ codeunit 68815 "Probe Report Ext Placement"
         Names: Text;
         Columns: Text;
     begin
+        PlaceLog.Reset();
         PlaceChild.DeleteAll();
         PlaceParent.DeleteAll();
         PlaceParent.Id := 1;
