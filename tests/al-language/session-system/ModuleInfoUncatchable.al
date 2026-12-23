@@ -14,9 +14,16 @@
 //     is not contained. A page background task: Error goes to the task, the NullReferenceException reaches the test. A trapped
 //     statement-form GetModuleInfo (asserterror, Codeunit.Run) leaves a variable whose later read raises it.
 //     These end the test, so they are procedures without [Test] at the end of the codeunit: CI does not run them. Their results are
-//     from a local BC 28.5 on Linux. There too: after a test with TransactionModel AutoCommit fails this way, a number sequence
-//     continues as after a test that fails with Error.
-// Object ids: table 97979, page 97979, codeunits 97968, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
+//     from a local BC 27.5, 28.5 and 29.0 on Linux, the same on all three.
+//   - An isolated event traps the error of a statement-form GetModuleInfo; a ModuleInfo of a SingleInstance codeunit the
+//     subscriber looked up into raises the NullReferenceException on a later read (StatementFormInIsolatedEvent).
+//   - Number sequences, from a test with TransactionModel AutoCommit that fails by the read (same three versions; each is the
+//     same when the test fails by Error instead):
+//     S1 (SequenceDrawnThenNullReference): the test inserts a sequence (start 1, increment 1), draws twice and fails. The next
+//        test's Next is 3.
+//     S2 (SequenceRestartedThenNullReference): an earlier test inserted the sequence, drew three times and committed. The
+//        test restarts it at 10, draws once and fails. The next test's Next is 11.
+// Object ids: table 97979, page 97979, codeunits 97968, 97969, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
 // BC versions: 27, 28, 29
 
 table 97979 "LT MIU Row"
@@ -135,6 +142,16 @@ codeunit 97995 "LT MIU Publisher"
     local procedure OnIsolated(UseRead: Boolean)
     begin
     end;
+
+    procedure RaiseStatement()
+    begin
+        OnIsolatedStatement();
+    end;
+
+    [IntegrationEvent(false, false, true)]
+    local procedure OnIsolatedStatement()
+    begin
+    end;
 }
 
 codeunit 97999 "LT MIU Subscriber"
@@ -148,6 +165,32 @@ codeunit 97999 "LT MIU Subscriber"
         if UseRead then
             Writes.FailedRead();
         Error('plain x');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT MIU Publisher", 'OnIsolatedStatement', '', false, false)]
+    local procedure LookUpInStatementForm()
+    var
+        Holder: Codeunit "LT MIU Holder";
+    begin
+        Holder.Lookup();
+    end;
+}
+
+codeunit 97969 "LT MIU Holder"
+{
+    SingleInstance = true;
+
+    var
+        Info: ModuleInfo;
+
+    procedure Lookup()
+    begin
+        NavApp.GetModuleInfo('{0D6F1E2A-0000-4000-8000-0000000000AB}', Info);
+    end;
+
+    procedure Read()
+    begin
+        if Info.Name() = '' then;
     end;
 }
 
@@ -340,6 +383,37 @@ codeunit 97992 "LT MIU ModuleInfo Error Tests"
     begin
         asserterror NavApp.GetModuleInfo('{0D6F1E2A-0000-4000-8000-0000000000AB}', Info);
         if Info.Name() = '' then;
+    end;
+
+    procedure StatementFormInIsolatedEvent()
+    var
+        Publisher: Codeunit "LT MIU Publisher";
+        Holder: Codeunit "LT MIU Holder";
+    begin
+        Commit();
+        Publisher.RaiseStatement();
+        Holder.Read();
+    end;
+
+    // S1, to be called from a test with TransactionModel AutoCommit.
+    procedure SequenceDrawnThenNullReference()
+    var
+        N: BigInteger;
+    begin
+        NumberSequence.Insert('LTMIU-S1', 1, 1);
+        N := NumberSequence.Next('LTMIU-S1');
+        N := NumberSequence.Next('LTMIU-S1');
+        Writes.FailedRead();
+    end;
+
+    // S2, to be called from a test with TransactionModel AutoCommit, after 'LTMIU-S2' was inserted, drawn three times and committed.
+    procedure SequenceRestartedThenNullReference()
+    var
+        N: BigInteger;
+    begin
+        NumberSequence.Restart('LTMIU-S2', 10);
+        N := NumberSequence.Next('LTMIU-S2');
+        Writes.FailedRead();
     end;
 
     local procedure Clean()
