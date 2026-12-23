@@ -1,0 +1,61 @@
+// Scope: in-scope
+// Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
+// Twins: "SNA Lone Row" and "SNA Lone Cu" (SnAccessTwins.al of AL Language XApp A = Closed, XApp C = Public, the internals fixture = Granting).
+// Cell: a file without a namespace; one twin internal without the grant.
+// Measured on a local BC 28.5 service tier with a standalone app of the same shape.
+
+codeunit 60046 "LT SNA No Namespace Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Text;
+
+    [Test]
+    procedure NoNamespace_TableBindsThePublicTwin()
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Codeunit LT.SNA.Public."SNA Raise Public";
+        Other: Codeunit LT.SNA.Closed."SNA Raise Closed";
+    begin
+        Log := '';
+        BindSubscription(this);
+        Bound.LoneTable();
+        Other.LoneTable();
+        UnbindSubscription(this);
+        Observer.Observe('log', Log);
+        Observer.Expect('log', 'table;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoNamespace_CuBindsThePublicTwin()
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Codeunit LT.SNA.Public."SNA Raise Public";
+        Other: Codeunit LT.SNA.Closed."SNA Raise Closed";
+    begin
+        Log := '';
+        BindSubscription(this);
+        Bound.LoneCu();
+        Other.LoneCu();
+        UnbindSubscription(this);
+        Observer.Observe('log', Log);
+        Observer.Expect('log', 'cu;');
+        Observer.Verify();
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SNA Lone Row", OnPing, '', false, false)]
+    local procedure OnRowPing()
+    begin
+        Log += 'table;';
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SNA Lone Cu", OnPing, '', false, false)]
+    local procedure OnCuPing()
+    begin
+        Log += 'cu;';
+    end;
+}

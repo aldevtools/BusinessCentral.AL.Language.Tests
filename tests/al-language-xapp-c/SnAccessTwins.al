@@ -1,0 +1,99 @@
+// Scope: in-scope
+// Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
+// Twin publishers for events/subscriber-namespace/SnAccess*.al: the Public side.
+namespace LT.SNA.Public;
+
+table 79979 "SNA Row"
+{
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 54140 "SNA Cu"
+{
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+table 54141 "SNA Lone Row"
+{
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 54142 "SNA Lone Cu"
+{
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 54143 "SNA Raise Public"
+{
+    procedure Table()
+    var
+        Row: Record "SNA Row";
+    begin
+        Row.Ping();
+    end;
+
+    procedure Cu()
+    var
+        Publisher: Codeunit "SNA Cu";
+    begin
+        Publisher.Ping();
+    end;
+
+    procedure LoneTable()
+    var
+        Row: Record "SNA Lone Row";
+    begin
+        Row.Ping();
+    end;
+
+    procedure LoneCu()
+    var
+        Publisher: Codeunit "SNA Lone Cu";
+    begin
+        Publisher.Ping();
+    end;
+}
