@@ -10,7 +10,7 @@
 //   file measures the neighbourhood of that insert, one fact at a time on each of the three host types:
 //   - the part: none, one linked by SubPageLink on the host key, one with no link in the FactBoxes (a part with no link in the
 //     content area is NewHostTypedPartCallShapes.al's Save_{ListPlus,Card,Document}_{OpenNew_New,OpenEdit_HostRow_New,
-//     OpenEdit_Empty_New}, with the same values, so this file does not repeat it);
+//     OpenEdit_Empty_New}, with the same values; this file adds only *_Unlinked_*, page Editable() before the part read);
 //   - the route: OpenNew + New(), OpenEdit on a stored host + New(), OpenEdit on an empty table + New();
 //   - the typed field: a Text field (Name), a Code field, an Integer field, the key;
 //   - what came before New(): an edit of the stored row in the control typed after New(), or in another control; a second New();
@@ -46,7 +46,10 @@
 //     9b65d2460): page Editable(), Filter.CurrentKey, Filter.Ascending, GetValidationError, a control's Caption, Visible()
 //     and Editable(), AssertEquals on the key, and SetValue of '' or zero to Name, Code2 or Qty: nothing is stored at the
 //     step and the read saves (a blank Name is saved blank). The same for page Editable() with a part that has no link.
-//     A refused SetValue of a non-number to Qty: the read saves nothing and Close saves nothing, with or without Commit().
+//     A refused SetValue of a non-number to Qty: the read and Close store nothing, with or without Commit(). Card and
+//     Document leave Name blank, their error text ending "(Select Refresh to discard errors)". A ListPlus without
+//     Commit() already shows Name stored right after the refused SetValue (rows `1|/N1//0`, empty log); with it, blank.
+//     These round-7 values are from the BC 28.5 observe run.
 //     A too long text to Name raised no error; *_NameTooLong_PartValue records what it stores (values not yet asserted).
 // Not measured: more than one part; a part with a Provider; host page types other than ListPlus, Card and Document; a host opened in
 //   another way (OpenView, Page.Run under Trap, RunModal); a host page whose first field is not the key; page extensions and
@@ -4394,10 +4397,6 @@ codeunit 62928 "NSI Tests"
         Observer.Observe('close_rows', Rows());
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
         Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
         Observer.Expect('editable', 'true');
         Observer.Expect('between_log', '[]');
         Observer.Expect('between_rows', '1|///0');
@@ -4943,10 +4942,6 @@ codeunit 62928 "NSI Tests"
         Observer.Observe('close_rows', Rows());
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
         Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
         Observer.Expect('editable', 'true');
         Observer.Expect('between_log', '[]');
         Observer.Expect('between_rows', '1|///0');
@@ -5490,10 +5485,6 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
         Observer.Expect('typed_rows', '1|///0');
         Observer.Expect('editable', 'true');
