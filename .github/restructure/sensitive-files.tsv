@@ -111,7 +111,7 @@ tests/al-language/error-handling/lt-last-error-text-forms/TestFieldOptionEnumExc
 tests/al-language/errorinfo/TestErrorInfoType.al	recordid-format
 tests/al-language/errorinfo/lt-bc-errorinfo-systemid/BcErrorInfoSystemId.al	recordid-format
 tests/al-language/errorinfo/lt-errnotif/EnTErrorInfoProps.al	recordid-format
-tests/al-language/errors/W5ErrorInfoUntouched.al	recordid-format
+tests/al-language/datatypes/errorinfo/data-type/W5ErrorInfoUntouched.al	recordid-format
 tests/al-language/errors/lt-az-error-texts/AzErrorTexts.al	object-name-in-literal
 tests/al-language/errors/lt-last-error-and-events/P70_02LastErrFlag.al	object-name-in-literal
 tests/al-language/errors/lt-last-error-and-events/P70_03StackCode.al	object-name-in-literal
