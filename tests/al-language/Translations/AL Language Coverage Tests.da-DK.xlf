@@ -255,6 +255,42 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LOC LabelGen Report Ext - NamedType ReportExtLbl</note>
         </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 3516587313 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapU cap</source>
+          <target state="translated">CapU cap [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field CapU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 2782469992 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapU3 cap</source>
+          <target state="translated">CapU3 cap [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field CapU3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No.</source>
+          <target state="translated">No. [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 975309897 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoneU</source>
+          <target state="translated">NoneU [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field NoneU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 551208864 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoneU3</source>
+          <target state="translated">NoneU3 [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field NoneU3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3142024495 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Lang Card</source>
+          <target state="translated">CapPg Lang Card [DK]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Lang Card - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
