@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 64910-64913 (InsertDupKeyUniqueObjects.al and this file).
+// Fixtures used: Probe Observer (codeunit 69160); own objects 64910 and 85054-85056 (InsertDupKeyUniqueObjects.al and this file).
 // Probe (al-runner pull request 11106): which duplicate error an Insert reports on a table with a secondary unique key when the
 //   primary key, the secondary unique value and the SystemId may each be taken. The SystemId is assigned by the caller
 //   (Insert(true, true)) or in OnInsert. Rows K1/U1 and K2/U2 exist. Guarded cells use the return value of Insert.
@@ -9,7 +9,7 @@
 //   Observed in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 64913 "LT DKU Tests"
+codeunit 85056 "LT DKU Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

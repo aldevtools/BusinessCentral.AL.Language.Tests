@@ -25,7 +25,7 @@ table 64910 "LT DKU Row"
     end;
 }
 
-codeunit 64911 "LT DKU Mode"
+codeunit 85054 "LT DKU Mode"
 {
     SingleInstance = true;
 
@@ -93,7 +93,7 @@ codeunit 64911 "LT DKU Mode"
     end;
 }
 
-codeunit 64912 "LT DKU Worker"
+codeunit 85055 "LT DKU Worker"
 {
     trigger OnRun()
     var

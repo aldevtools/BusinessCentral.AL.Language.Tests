@@ -693,7 +693,7 @@ tableextension 64901 "LT DKC Row Ext" extends "LT DKC Row"
 
 }
 
-codeunit 64914 "LT DKC Log"
+codeunit 85057 "LT DKC Log"
 {
     SingleInstance = true;
 
