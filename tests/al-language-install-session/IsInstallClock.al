@@ -4,7 +4,7 @@
 // sleeps, and then makes a reference row with a checked insert. The install code is an "Extension Triggers" subscriber
 // (check-install-triggers.py allows no new Subtype = Install codeunit).
 
-table 79270 "LT ISC Row"
+table 79275 "LT ISC Row"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -18,7 +18,7 @@ table 79270 "LT ISC Row"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 79271 "LT ISC Ref"
+table 79276 "LT ISC Ref"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -31,7 +31,7 @@ table 79271 "LT ISC Ref"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 79272 "LT ISC Trig"
+table 79277 "LT ISC Trig"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -44,7 +44,7 @@ table 79272 "LT ISC Trig"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 79273 "LT ISC Src"
+table 79278 "LT ISC Src"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -57,7 +57,7 @@ table 79273 "LT ISC Src"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 79274 "LT ISC Dst"
+table 79279 "LT ISC Dst"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
