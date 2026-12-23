@@ -404,6 +404,38 @@ codeunit 82802 "REC BVL Tools"
         Row.FindFirst();
     end;
 
+    // One, three or five filters, each on a Normal field and each met by the rows 2, 3 and 5.
+    procedure Narrow(var Row: Record "BVR Row"; Count: Integer)
+    begin
+        Row.SetRange(Status, Row.Status::Posted);
+        if Count >= 3 then begin
+            Row.SetRange(Name, 'A', 'D');
+            Row.SetRange(Id, 1, 5);
+        end;
+        if Count = 5 then begin
+            Row.SetRange(Amount, 0, 100);
+            Row.SetRange(Doc, 'D1', 'D5');
+        end;
+    end;
+
+    procedure PrepareCount(var Row: Record "BVR Row"; Count: Integer; Level: Text)
+    begin
+        Narrow(Row, Count);
+        SetLevel(Row, Level);
+        Row.FindFirst();
+    end;
+
+    procedure LoadedCount(var Row: Record "BVR Row"; Count: Integer; Level: Text)
+    begin
+        Row.SetCurrentKey(Status, Name);
+        Narrow(Row, Count);
+        Row.SetLoadFields(Doc);
+        SetLevel(Row, Level);
+        if Row.FindSet() then
+            repeat
+            until Row.Next() = 0;
+    end;
+
     procedure SetLevel(var Row: Record "REC BVL Row"; Level: Text)
     begin
         if Level = 'UpdLock' then
@@ -1924,6 +1956,279 @@ codeunit 82811 "REC BVL Tests"
         Observer.Expect('before', 'before iso=UpdLock f={Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
         Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
         Observer.Expect('after', 'after iso=UpdLock f={Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    local procedure Count_Cell(Kind: Text; Count: Integer; Loaded: Boolean)
+    var
+        Row: Record "REC BVL Row";
+        Tools: Codeunit "REC BVL Tools";
+        Impl: Codeunit "REC BVL Impl";
+        CalleePage: Page "REC BVL Page";
+        CalleeReport: Report "REC BVL Report";
+        Taker: Interface "REC BVL Taker";
+        Reading: Text;
+    begin
+        Seed();
+        if Loaded then
+            Tools.LoadedCount(Row, Count, '')
+        else
+            Tools.PrepareCount(Row, Count, 'UpdLock');
+        Reading := 'before ' + Tools.State(Row) + ' | ';
+        case Kind of
+            'Interface':
+                begin
+                    Taker := Impl;
+                    Taker.Take(Row, Tools.UseFor(Loaded), Reading);
+                end;
+            'Page':
+                CalleePage.Take(Row, Tools.UseFor(Loaded), Reading);
+            'Report':
+                CalleeReport.Take(Row, Tools.UseFor(Loaded), Reading);
+            'TableExt':
+                Row.TakeInExt(Row, Tools.UseFor(Loaded), Reading);
+        end;
+        Reading += ' | after ' + Tools.State(Row);
+        Note(Reading);
+    end;
+
+    [Test]
+    procedure OneFilters_Interface_UpdLock()
+    begin
+        Count_Cell('Interface', 1, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_Interface_Loaded()
+    begin
+        Count_Cell('Interface', 1, true);
+        Observer.Expect('before', 'before iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_Page_UpdLock()
+    begin
+        Count_Cell('Page', 1, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_Page_Loaded()
+    begin
+        Count_Cell('Page', 1, true);
+        Observer.Expect('before', 'before iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_Report_UpdLock()
+    begin
+        Count_Cell('Report', 1, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_Report_Loaded()
+    begin
+        Count_Cell('Report', 1, true);
+        Observer.Expect('before', 'before iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_TableExt_UpdLock()
+    begin
+        Count_Cell('TableExt', 1, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OneFilters_TableExt_Loaded()
+    begin
+        Count_Cell('TableExt', 1, true);
+        Observer.Expect('before', 'before iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Interface_UpdLock()
+    begin
+        Count_Cell('Interface', 3, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Interface_Loaded()
+    begin
+        Count_Cell('Interface', 3, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Page_UpdLock()
+    begin
+        Count_Cell('Page', 3, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Page_Loaded()
+    begin
+        Count_Cell('Page', 3, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Report_UpdLock()
+    begin
+        Count_Cell('Report', 3, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_Report_Loaded()
+    begin
+        Count_Cell('Report', 3, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_TableExt_UpdLock()
+    begin
+        Count_Cell('TableExt', 3, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeFilters_TableExt_Loaded()
+    begin
+        Count_Cell('TableExt', 3, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Interface_UpdLock()
+    begin
+        Count_Cell('Interface', 5, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Interface_Loaded()
+    begin
+        Count_Cell('Interface', 5, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Page_UpdLock()
+    begin
+        Count_Cell('Page', 5, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Page_Loaded()
+    begin
+        Count_Cell('Page', 5, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Report_UpdLock()
+    begin
+        Count_Cell('Report', 5, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_Report_Loaded()
+    begin
+        Count_Cell('Report', 5, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_TableExt_UpdLock()
+    begin
+        Count_Cell('TableExt', 5, false);
+        Observer.Expect('before', 'before iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveFilters_TableExt_Loaded()
+    begin
+        Count_Cell('TableExt', 5, true);
+        Observer.Expect('before', 'before iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Id: 1..5, Name: A..D, Status: Posted, Amount: 0..100, Doc: D1..D5} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
         Observer.Verify();
     end;
 }
