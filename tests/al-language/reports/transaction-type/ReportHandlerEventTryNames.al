@@ -8,13 +8,12 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: D1 to D13 and C1 to C4. The Insert is refused; a
-//   database event subscriber reads as InjectedEventMethodScope, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10);
-//   the page event raises InvalidFormHandle instead (D11); a procedure the subscriber calls names the subscriber (D12), a direct call names
-//   the caller (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the
-//   TestWrapped: prefix (C4).
-// PREDICTED, not measured yet: D14 to D19. The Before events of the table read as InjectedEventMethodScope (D14 to D17), and the page
-//   control events raise InvalidFormHandle as D11 (D18, D19).
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. The Insert is refused; a database event
+//   subscriber reads as InjectedEventMethodScope, Before and After, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10,
+//   D14 to D17); the page open event raises InvalidFormHandle instead (D11); a page control event raises TestValidation with the same name
+//   in its message (D18, D19); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller (D13); a
+//   ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the TestWrapped: prefix
+//   (C4).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
@@ -736,9 +735,9 @@ codeunit 67980 "RPT HEN Tests"
     end;
 
     [Test]
-    procedure Page_OnAfterValidateEvent_RaisesInvalidFormHandle()
-    // CLAIM: (D18) An own page's OnAfterValidateEvent subscriber of a control, the value set through a TestPage in the test method: raises
-    //   InvalidFormHandle.
+    procedure Page_OnAfterValidateEvent_NamesInjectedEventScopeInValidationError()
+    // CLAIM: (D18) An own page's OnAfterValidateEvent subscriber of a control that uses the TryFunction, the value set through a TestPage
+    //   in the test method: raises TestValidation, whose message carries the TryFunctionWrite text naming InjectedEventMethodScope.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "RPT HEN Card";
@@ -752,13 +751,14 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TestValidation; text=Validation error for Field: Tag,  Message = ''Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction. (Select Refresh to discard errors)''; rows=1:stored');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Page_OnBeforeValidateEvent_RaisesInvalidFormHandle()
-    // CLAIM: (D19) The same for the page's OnBeforeValidateEvent of the control.
+    procedure Page_OnBeforeValidateEvent_NamesInjectedEventScopeInValidationError()
+    // CLAIM: (D19) An own page's OnBeforeValidateEvent subscriber of a control that uses the TryFunction, the value set through a TestPage
+    //   in the test method: raises TestValidation, whose message carries the TryFunctionWrite text naming InjectedEventMethodScope.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "RPT HEN Card";
@@ -772,7 +772,7 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TestValidation; text=Validation error for Field: Tag,  Message = ''Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction. (Select Refresh to discard errors)''; rows=1:stored');
         Observer.Verify();
     end;
 
