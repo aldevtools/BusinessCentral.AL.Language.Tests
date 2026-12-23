@@ -6,7 +6,9 @@
 //   publisher), 59329 (subscribers), test codeunit 59330
 // No CRM table connection is registered except where a cell says so (the test connection '@@test@@', registered and default).
 // Readings: one value per cell: whether it raised, the error code and text, whether the subscriber or procedure ran ("-" when none ran),
-//   and for the Copy cells the receiver's Name afterwards. The event cells also read whether the error call stack names the subscriber.
+//   and for the Copy cells whether the Copy line was reached and the receiver's Name afterwards. In the Copy cells the source's Name is set
+//   first, for a stored source while connected (without a connection every use of a stored CRM record raises). The event cells also read
+//   whether the error call stack names the subscriber.
 // PREDICTED, not measured yet: every cell.
 // BC versions: 27, 28, 29 by CI
 
@@ -39,10 +41,12 @@ codeunit 59327 "REC CrmOrder Log"
 
     var
         Ran: Text;
+        Reached: Text;
 
     procedure Reset()
     begin
         Ran := '-';
+        Reached := '-';
     end;
 
     procedure SetRan()
@@ -50,9 +54,19 @@ codeunit 59327 "REC CrmOrder Log"
         Ran := 'Yes';
     end;
 
+    procedure SetReached()
+    begin
+        Reached := 'Yes';
+    end;
+
     procedure Reading(): Text
     begin
         exit(Ran);
+    end;
+
+    procedure ReachedReading(): Text
+    begin
+        exit(Reached);
     end;
 }
 
@@ -447,7 +461,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempNOmitted', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -459,7 +473,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempNFalse', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -471,7 +485,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempNTrue', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -483,7 +497,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempCOmitted', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -495,7 +509,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempCFalse', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -507,7 +521,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempTempCTrue', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -519,7 +533,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredNOmitted', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -531,7 +545,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredNFalse', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -543,7 +557,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredNTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -556,7 +570,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredCOmitted', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -569,7 +583,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredCFalse', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -581,7 +595,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_TempStoredCTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -593,7 +607,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempNOmitted', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -605,7 +619,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempNFalse', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -617,7 +631,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempNTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -630,7 +644,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempCOmitted', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -643,7 +657,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempCFalse', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -655,7 +669,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredTempCTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -667,7 +681,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredNOmitted', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -679,7 +693,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredNFalse', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -691,7 +705,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredNTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -704,7 +718,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredCOmitted', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -717,7 +731,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredCFalse', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; name=src');
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes; name=src');
         Observer.Verify();
     end;
 
@@ -729,7 +743,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Initialize();
         Run('C_StoredStoredCTrue', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; ran=-; reached=Yes; name=');
         Observer.Verify();
     end;
 
@@ -741,16 +755,19 @@ codeunit 59330 "REC CrmOrder Tests"
         Log: Codeunit "REC CrmOrder Log";
         Source: Variant;
 
-    // Every test starts here: no connection, nothing held, nothing run.
+    // Every test starts here: nothing held, nothing run, and at the end no connection. The stored records and the Variant are cleared while
+    // connected, because whether Clear is a use of them is not measured.
     local procedure Initialize()
     begin
         if HasTableConnection(TableConnectionType::CRM, 'LTCMO') then
-            UnregisterTableConnection(TableConnectionType::CRM, 'LTCMO');
-        Clear(TempTarget);
-        Clear(TempSource);
+            Disconnect();
+        Connect();
         Clear(StoredTarget);
         Clear(StoredSource);
         Clear(Source);
+        Disconnect();
+        Clear(TempTarget);
+        Clear(TempSource);
         Log.Reset();
         ClearLastError();
     end;
@@ -761,6 +778,11 @@ codeunit 59330 "REC CrmOrder Tests"
         SetDefaultTableConnection(TableConnectionType::CRM, 'LTCMO');
     end;
 
+    local procedure Disconnect()
+    begin
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTCMO');
+    end;
+
     // Puts a stored CRM record into the Variant while connected, then unregisters the connection.
     local procedure FillInto(var Value: Variant)
     var
@@ -768,7 +790,7 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         Connect();
         Value := Row;
-        UnregisterTableConnection(TableConnectionType::CRM, 'LTCMO');
+        Disconnect();
     end;
 
     // The cell inside asserterror, ended by an Error when it returns, so that both ways are read the same.
@@ -786,11 +808,18 @@ codeunit 59330 "REC CrmOrder Tests"
         else
             Reading := 'raised=Yes; code=' + GetLastErrorCode() + '; text=' + GetLastErrorText();
         Reading += '; ran=' + Log.Reading();
+        if StrPos(Cell, 'C_') = 1 then
+            Reading += '; reached=' + Log.ReachedReading();
         case true of
             StrPos(Cell, 'C_Temp') = 1:
                 Reading += '; name=' + TempTarget.Name;
             StrPos(Cell, 'C_Stored') = 1:
-                Reading += '; name=' + StoredTarget.Name;
+                begin
+                    // Reading a field of a stored CRM record is itself a use of it.
+                    if not HasTableConnection(TableConnectionType::CRM, 'LTCMO') then
+                        Connect();
+                    Reading += '; name=' + StoredTarget.Name;
+                end;
         end;
         Observer.Observe('reading', Reading);
     end;
@@ -890,133 +919,169 @@ codeunit 59330 "REC CrmOrder Tests"
             'C_TempTempNOmitted':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource);
                 end;
             'C_TempTempNFalse':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource, false);
                 end;
             'C_TempTempNTrue':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource, true);
                 end;
             'C_TempTempCOmitted':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource);
                 end;
             'C_TempTempCFalse':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource, false);
                 end;
             'C_TempTempCTrue':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(TempSource, true);
                 end;
             'C_TempStoredNOmitted':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource);
                 end;
             'C_TempStoredNFalse':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource, false);
                 end;
             'C_TempStoredNTrue':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource, true);
                 end;
             'C_TempStoredCOmitted':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource);
                 end;
             'C_TempStoredCFalse':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource, false);
                 end;
             'C_TempStoredCTrue':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     TempTarget.Copy(StoredSource, true);
                 end;
             'C_StoredTempNOmitted':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource);
                 end;
             'C_StoredTempNFalse':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource, false);
                 end;
             'C_StoredTempNTrue':
                 begin
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource, true);
                 end;
             'C_StoredTempCOmitted':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource);
                 end;
             'C_StoredTempCFalse':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource, false);
                 end;
             'C_StoredTempCTrue':
                 begin
                     Connect();
                     TempSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(TempSource, true);
                 end;
             'C_StoredStoredNOmitted':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource);
                 end;
             'C_StoredStoredNFalse':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource, false);
                 end;
             'C_StoredStoredNTrue':
                 begin
+                    Connect();
                     StoredSource.Name := 'src';
+                    Disconnect();
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource, true);
                 end;
             'C_StoredStoredCOmitted':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource);
                 end;
             'C_StoredStoredCFalse':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource, false);
                 end;
             'C_StoredStoredCTrue':
                 begin
                     Connect();
                     StoredSource.Name := 'src';
+                    Log.SetReached();
                     StoredTarget.Copy(StoredSource, true);
                 end;
         end;
