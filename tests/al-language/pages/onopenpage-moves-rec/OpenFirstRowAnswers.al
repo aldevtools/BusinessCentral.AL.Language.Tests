@@ -20,20 +20,18 @@
 //   (the log of the open) and 'current' (the row the page or its part shows).
 // Control: List_OpenView_FindAnswer_OneAskShowsFirstRow is this file's control. OpenFirstRowConsumers.al,
 //   List_OpenView_FirstRow, reads the same rows in the same order; this log adds the SystemId kind of every row read.
-// Result (observe run; 27.5, 28.5 and 29.0 gave the same values, except that for the 10-row and 20-row cells the 27.5 and 28.5
-//   output was cut after 200 characters and these assertions cover the rest): the first OnFindRecord of the open gets '=>' in
+// Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in
 //   every cell. An answer of true is not followed by a second ask, and the open reads on from the row OnFindRecord left Rec on:
 //   on the first row (A, D, G1, H1) OnNextRecord walks down and R:R1 is logged again; on the last row (E, G2) it asks Next(1),
 //   which returns 0, walks up, and the page shows the last row. An answer of false (B, C, F, H2, I) is followed by one more ask,
 //   '=><', with Rec on the first row (also after F's FindLast), and then the same reads as A; I's true without a find on '=><'
-//   reads the same. J (false to both) reads no row: nothing follows the second ask and the page's 'current' is empty. With the
-//   FlowFilter, A and B read as in the plain state and OnFindRecord sees 2030-01-01 on every ask. With an assigned SystemId,
+//   reads the same. J (false to both) reads no row: nothing follows the second ask and the page's 'current' is empty. B to E
+//   with an assigned LinesAlt (7) or a calculated one (2) read as in the plain state, and OnFindRecord sees the value on every
+//   ask. With the FlowFilter, A to E read as in the plain state and OnFindRecord sees 2030-01-01 on every ask. With an assigned SystemId,
 //   OnFindRecord sees it on both asks; after false (B, C) and after E every row read logs 'null', after D the reads of R1 log
 //   'assigned'. B and E read the same over the normal table (id 'other'), with OpenEdit, trapped Page.Run, RunModal and in the
 //   ListPart, and follow the same pattern with 1, 2, 10 and 20 rows and in the filtered view (R2 to R4). With 20 rows the B cell
 //   logs no OnNextRecord between R:R20 and the last R:R01.
-// Observe form (Finish, no assertion yet): B to E with an assigned or calculated LinesAlt and C to E with the FlowFilter; their
-//   values with the L: and D: entries come from the next CI run.
 // Not measured: A and F to J in the states other than plain (A only with the FlowFilter); modes other than B and E
 //   over the normal table, on OpenEdit, Page.Run, RunModal, in the ListPart, with other row counts and in the filtered view; the
 //   states other than plain outside OpenView over the temporary table, with other row counts or in the filtered view; page
@@ -886,7 +884,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('B', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:7;F:=>=No:R1;V:R1/null;L:7;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -896,7 +896,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('C', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:7;F:=>=No:R1;V:R1/null;L:7;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -906,7 +908,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('D', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:7;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -916,7 +920,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('E', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:7;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -926,7 +932,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('B', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:2;F:=>=No:R1;V:R1/null;L:2;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -936,7 +944,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('C', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:2;F:=>=No:R1;V:R1/null;L:2;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -946,7 +956,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('D', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:2;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -956,7 +968,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('E', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;L:2;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -966,7 +980,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('C', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;D:2030-01-01;F:=>=No:R1;V:R1/null;D:2030-01-01;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -976,7 +992,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('D', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;D:2030-01-01;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -986,7 +1004,9 @@ codeunit 68284 "LT OFZ Tests"
         Initialize();
         Arrange('E', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;D:2030-01-01;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
