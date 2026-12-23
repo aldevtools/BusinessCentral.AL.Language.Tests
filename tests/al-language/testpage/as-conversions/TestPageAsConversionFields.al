@@ -2,7 +2,10 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // Probe: the table-field cells, on a stored row.
-// Result: observing.
+// Result: asserted; values of run 51201456680, the same on 27.5, 28.5 and 29.0.
+// Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
+//   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
+//   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
 // BC versions: 27-29
 
 codeunit 84390 "LT ASC Field Tests"
@@ -15,2055 +18,1270 @@ codeunit 84390 "LT ASC Field Tests"
         F: TestPage "LT ASC Fields";
 
     [Test]
-    procedure Field_TextEmpty()
+    procedure TestField_As_FieldTextEmpty()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextEmpty.Value());
-        ReadF('TextEmpty', '');
+        ReadAsIntegerF('TextEmpty', '');
+        ReadAsDecimalF('TextEmpty', '');
+        ReadAsBooleanF('TextEmpty', '');
+        ReadAsDateF('TextEmpty', '');
+        ReadAsTimeF('TextEmpty', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextEmpty_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextEmpty.Value());
-        ReadTemporalF('TextEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextEmpty_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextEmpty.Value());
-        ReadDateTimeF('TextEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextBlank()
+    procedure TestField_As_FieldTextBlank()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextBlank.Value());
-        ReadF('TextBlank', '');
+        ReadAsIntegerF('TextBlank', '');
+        ReadAsDecimalF('TextBlank', '');
+        ReadAsBooleanF('TextBlank', '');
+        ReadAsDateF('TextBlank', '');
+        ReadAsTimeF('TextBlank', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', ' ');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string '' '' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string '' '' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextBlank_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextBlank.Value());
-        ReadTemporalF('TextBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextBlank_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextBlank.Value());
-        ReadDateTimeF('TextBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextWord()
+    procedure TestField_As_FieldTextWord()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextWord.Value());
-        ReadF('TextWord', '');
+        ReadAsIntegerF('TextWord', '');
+        ReadAsDecimalF('TextWord', '');
+        ReadAsBooleanF('TextWord', '');
+        ReadAsDateF('TextWord', '');
+        ReadAsTimeF('TextWord', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'abc');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextWord_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextWord.Value());
-        ReadTemporalF('TextWord', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextWord_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextWord.Value());
-        ReadDateTimeF('TextWord', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNum()
+    procedure TestField_As_FieldTextNum()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextNum.Value());
-        ReadF('TextNum', '');
+        ReadAsIntegerF('TextNum', '');
+        ReadAsDecimalF('TextNum', '');
+        ReadAsBooleanF('TextNum', '');
+        ReadAsDateF('TextNum', '');
+        ReadAsTimeF('TextNum', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '12');
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextNum_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNum.Value());
-        ReadTemporalF('TextNum', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNum_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNum.Value());
-        ReadDateTimeF('TextNum', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextDec()
+    procedure TestField_As_FieldTextDec()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextDec.Value());
-        ReadF('TextDec', '');
+        ReadAsIntegerF('TextDec', '');
+        ReadAsDecimalF('TextDec', '');
+        ReadAsBooleanF('TextDec', '');
+        ReadAsDateF('TextDec', '');
+        ReadAsTimeF('TextDec', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '12.5');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal', 'ok 12.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''12.5'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextDec_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextDec.Value());
-        ReadTemporalF('TextDec', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextDec_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextDec.Value());
-        ReadDateTimeF('TextDec', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextYes()
+    procedure TestField_As_FieldTextYes()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextYes.Value());
-        ReadF('TextYes', '');
+        ReadAsIntegerF('TextYes', '');
+        ReadAsDecimalF('TextYes', '');
+        ReadAsBooleanF('TextYes', '');
+        ReadAsDateF('TextYes', '');
+        ReadAsTimeF('TextYes', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Yes');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''Yes'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''Yes'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextYes_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextYes.Value());
-        ReadTemporalF('TextYes', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextYes_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextYes.Value());
-        ReadDateTimeF('TextYes', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTrue()
+    procedure TestField_As_FieldTextTrue()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextTrue.Value());
-        ReadF('TextTrue', '');
+        ReadAsIntegerF('TextTrue', '');
+        ReadAsDecimalF('TextTrue', '');
+        ReadAsBooleanF('TextTrue', '');
+        ReadAsDateF('TextTrue', '');
+        ReadAsTimeF('TextTrue', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'true');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''true'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean', 'ok true');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''true'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextTrue_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTrue.Value());
-        ReadTemporalF('TextTrue', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTrue_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTrue.Value());
-        ReadDateTimeF('TextTrue', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextDate()
+    procedure TestField_As_FieldTextDate()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextDate.Value());
-        ReadF('TextDate', '');
+        ReadAsIntegerF('TextDate', '');
+        ReadAsDecimalF('TextDate', '');
+        ReadAsBooleanF('TextDate', '');
+        ReadAsDateF('TextDate', '');
+        ReadAsTimeF('TextDate', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2024-02-01');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''2024-02-01'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''2024-02-01'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextDate_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextDate.Value());
-        ReadTemporalF('TextDate', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextDate_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextDate.Value());
-        ReadDateTimeF('TextDate', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTime()
+    procedure TestField_As_FieldTextTime()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextTime.Value());
-        ReadF('TextTime', '');
+        ReadAsIntegerF('TextTime', '');
+        ReadAsDecimalF('TextTime', '');
+        ReadAsBooleanF('TextTime', '');
+        ReadAsDateF('TextTime', '');
+        ReadAsTimeF('TextTime', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '10:20:30');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''10:20:30'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''10:20:30'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextTime_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTime.Value());
-        ReadTemporalF('TextTime', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTime_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTime.Value());
-        ReadDateTimeF('TextTime', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextLocalDate()
+    procedure TestField_As_FieldTextLocalDate()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextLocalDate.Value());
-        ReadF('TextLocalDate', '');
+        ReadAsIntegerF('TextLocalDate', '');
+        ReadAsDecimalF('TextLocalDate', '');
+        ReadAsBooleanF('TextLocalDate', '');
+        ReadAsDateF('TextLocalDate', '');
+        ReadAsTimeF('TextLocalDate', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '02/01/24');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''02/01/24'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''02/01/24'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextLocalDate_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextLocalDate.Value());
-        ReadTemporalF('TextLocalDate', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextLocalDate_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextLocalDate.Value());
-        ReadDateTimeF('TextLocalDate', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextThousand()
+    procedure TestField_As_FieldTextThousand()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextThousand.Value());
-        ReadF('TextThousand', '');
+        ReadAsIntegerF('TextThousand', '');
+        ReadAsDecimalF('TextThousand', '');
+        ReadAsBooleanF('TextThousand', '');
+        ReadAsDateF('TextThousand', '');
+        ReadAsTimeF('TextThousand', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1,000');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal', 'ok 1000');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''1,000'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextThousand_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextThousand.Value());
-        ReadTemporalF('TextThousand', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextThousand_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextThousand.Value());
-        ReadDateTimeF('TextThousand', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNegative()
+    procedure TestField_As_FieldTextNegative()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextNegative.Value());
-        ReadF('TextNegative', '');
+        ReadAsIntegerF('TextNegative', '');
+        ReadAsDecimalF('TextNegative', '');
+        ReadAsBooleanF('TextNegative', '');
+        ReadAsDateF('TextNegative', '');
+        ReadAsTimeF('TextNegative', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '-5');
+        Observer.Expect('AsInteger', 'ok -5');
+        Observer.Expect('AsDecimal', 'ok -5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextNegative_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNegative.Value());
-        ReadTemporalF('TextNegative', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNegative_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNegative.Value());
-        ReadDateTimeF('TextNegative', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNo()
+    procedure TestField_As_FieldTextNo()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextNo.Value());
-        ReadF('TextNo', '');
+        ReadAsIntegerF('TextNo', '');
+        ReadAsDecimalF('TextNo', '');
+        ReadAsBooleanF('TextNo', '');
+        ReadAsDateF('TextNo', '');
+        ReadAsTimeF('TextNo', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'No');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''No'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''No'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextNo_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNo.Value());
-        ReadTemporalF('TextNo', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextNo_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextNo.Value());
-        ReadDateTimeF('TextNo', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextZero()
+    procedure TestField_As_FieldTextZero()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextZero.Value());
-        ReadF('TextZero', '');
+        ReadAsIntegerF('TextZero', '');
+        ReadAsDecimalF('TextZero', '');
+        ReadAsBooleanF('TextZero', '');
+        ReadAsDateF('TextZero', '');
+        ReadAsTimeF('TextZero', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '0');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextZero_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextZero.Value());
-        ReadTemporalF('TextZero', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextZero_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextZero.Value());
-        ReadDateTimeF('TextZero', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextFalse()
+    procedure TestField_As_FieldTextFalse()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextFalse.Value());
-        ReadF('TextFalse', '');
+        ReadAsIntegerF('TextFalse', '');
+        ReadAsDecimalF('TextFalse', '');
+        ReadAsBooleanF('TextFalse', '');
+        ReadAsDateF('TextFalse', '');
+        ReadAsTimeF('TextFalse', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'false');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''false'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean', 'ok false');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''false'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextFalse_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextFalse.Value());
-        ReadTemporalF('TextFalse', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextFalse_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextFalse.Value());
-        ReadDateTimeF('TextFalse', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTrueSpaced()
+    procedure TestField_As_FieldTextTrueSpaced()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextTrueSpaced.Value());
-        ReadF('TextTrueSpaced', '');
+        ReadAsIntegerF('TextTrueSpaced', '');
+        ReadAsDecimalF('TextTrueSpaced', '');
+        ReadAsBooleanF('TextTrueSpaced', '');
+        ReadAsDateF('TextTrueSpaced', '');
+        ReadAsTimeF('TextTrueSpaced', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', ' True ');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string '' True '' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean', 'ok true');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string '' True '' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextTrueSpaced_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTrueSpaced.Value());
-        ReadTemporalF('TextTrueSpaced', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextTrueSpaced_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextTrueSpaced.Value());
-        ReadDateTimeF('TextTrueSpaced', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextIntSpaced()
+    procedure TestField_As_FieldTextIntSpaced()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextIntSpaced.Value());
-        ReadF('TextIntSpaced', '');
+        ReadAsIntegerF('TextIntSpaced', '');
+        ReadAsDecimalF('TextIntSpaced', '');
+        ReadAsBooleanF('TextIntSpaced', '');
+        ReadAsDateF('TextIntSpaced', '');
+        ReadAsTimeF('TextIntSpaced', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', ' 12 ');
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextIntSpaced_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextIntSpaced.Value());
-        ReadTemporalF('TextIntSpaced', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextIntSpaced_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextIntSpaced.Value());
-        ReadDateTimeF('TextIntSpaced', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextPlus()
+    procedure TestField_As_FieldTextPlus()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextPlus.Value());
-        ReadF('TextPlus', '');
+        ReadAsIntegerF('TextPlus', '');
+        ReadAsDecimalF('TextPlus', '');
+        ReadAsBooleanF('TextPlus', '');
+        ReadAsDateF('TextPlus', '');
+        ReadAsTimeF('TextPlus', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '+12');
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextPlus_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextPlus.Value());
-        ReadTemporalF('TextPlus', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextPlus_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextPlus.Value());
-        ReadDateTimeF('TextPlus', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextBig()
+    procedure TestField_As_FieldTextBig()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextBig.Value());
-        ReadF('TextBig', '');
+        ReadAsIntegerF('TextBig', '');
+        ReadAsDecimalF('TextBig', '');
+        ReadAsBooleanF('TextBig', '');
+        ReadAsDateF('TextBig', '');
+        ReadAsTimeF('TextBig', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2147483648');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal', 'ok 2147483648');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Value was either too large or too small for an Int32.');
+        Observer.Expect('AsTime|code', 'AL:Overflow');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextBig_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextBig.Value());
-        ReadTemporalF('TextBig', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextBig_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextBig.Value());
-        ReadDateTimeF('TextBig', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextExp()
+    procedure TestField_As_FieldTextExp()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TextExp.Value());
-        ReadF('TextExp', '');
+        ReadAsIntegerF('TextExp', '');
+        ReadAsDecimalF('TextExp', '');
+        ReadAsBooleanF('TextExp', '');
+        ReadAsDateF('TextExp', '');
+        ReadAsTimeF('TextExp', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1e3');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''1e3'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''1e3'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TextExp_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextExp.Value());
-        ReadTemporalF('TextExp', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TextExp_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TextExp.Value());
-        ReadDateTimeF('TextExp', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeEmpty()
+    procedure TestField_As_FieldCodeEmpty()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.CodeEmpty.Value());
-        ReadF('CodeEmpty', '');
+        ReadAsIntegerF('CodeEmpty', '');
+        ReadAsDecimalF('CodeEmpty', '');
+        ReadAsBooleanF('CodeEmpty', '');
+        ReadAsDateF('CodeEmpty', '');
+        ReadAsTimeF('CodeEmpty', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_CodeEmpty_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeEmpty.Value());
-        ReadTemporalF('CodeEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeEmpty_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeEmpty.Value());
-        ReadDateTimeF('CodeEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeWord()
+    procedure TestField_As_FieldCodeWord()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.CodeWord.Value());
-        ReadF('CodeWord', '');
+        ReadAsIntegerF('CodeWord', '');
+        ReadAsDecimalF('CodeWord', '');
+        ReadAsBooleanF('CodeWord', '');
+        ReadAsDateF('CodeWord', '');
+        ReadAsTimeF('CodeWord', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'ABC');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''ABC'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''ABC'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_CodeWord_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeWord.Value());
-        ReadTemporalF('CodeWord', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeWord_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeWord.Value());
-        ReadDateTimeF('CodeWord', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeNum()
+    procedure TestField_As_FieldCodeNum()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.CodeNum.Value());
-        ReadF('CodeNum', '');
+        ReadAsIntegerF('CodeNum', '');
+        ReadAsDecimalF('CodeNum', '');
+        ReadAsBooleanF('CodeNum', '');
+        ReadAsDateF('CodeNum', '');
+        ReadAsTimeF('CodeNum', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '12');
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_CodeNum_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeNum.Value());
-        ReadTemporalF('CodeNum', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_CodeNum_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.CodeNum.Value());
-        ReadDateTimeF('CodeNum', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int0()
+    procedure TestField_As_FieldInt0()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Int0.Value());
-        ReadF('Int0', '');
+        ReadAsIntegerF('Int0', '');
+        ReadAsDecimalF('Int0', '');
+        ReadAsBooleanF('Int0', '');
+        ReadAsDateF('Int0', '');
+        ReadAsTimeF('Int0', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '0');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Int0_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int0.Value());
-        ReadTemporalF('Int0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int0_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int0.Value());
-        ReadDateTimeF('Int0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int1()
+    procedure TestField_As_FieldInt1()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Int1.Value());
-        ReadF('Int1', '');
+        ReadAsIntegerF('Int1', '');
+        ReadAsDecimalF('Int1', '');
+        ReadAsBooleanF('Int1', '');
+        ReadAsDateF('Int1', '');
+        ReadAsTimeF('Int1', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1');
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-01-02');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Int1_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int1.Value());
-        ReadTemporalF('Int1', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int1_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int1.Value());
-        ReadDateTimeF('Int1', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int5()
+    procedure TestField_As_FieldInt5()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Int5.Value());
-        ReadF('Int5', '');
+        ReadAsIntegerF('Int5', '');
+        ReadAsDecimalF('Int5', '');
+        ReadAsBooleanF('Int5', '');
+        ReadAsDateF('Int5', '');
+        ReadAsTimeF('Int5', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '5');
+        Observer.Expect('AsInteger', 'ok 5');
+        Observer.Expect('AsDecimal', 'ok 5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 00:00:00.004');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Int5_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int5.Value());
-        ReadTemporalF('Int5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int5_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int5.Value());
-        ReadDateTimeF('Int5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BigInt5()
+    procedure TestField_As_FieldBigInt5()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.BigInt5.Value());
-        ReadF('BigInt5', '');
+        ReadAsIntegerF('BigInt5', '');
+        ReadAsDecimalF('BigInt5', '');
+        ReadAsBooleanF('BigInt5', '');
+        ReadAsDateF('BigInt5', '');
+        ReadAsTimeF('BigInt5', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '5');
+        Observer.Expect('AsInteger', 'ok 5');
+        Observer.Expect('AsDecimal', 'ok 5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int64, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 00:00:00.004');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_BigInt5_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BigInt5.Value());
-        ReadTemporalF('BigInt5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BigInt5_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BigInt5.Value());
-        ReadDateTimeF('BigInt5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec0()
+    procedure TestField_As_FieldDec0()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Dec0.Value());
-        ReadF('Dec0', '');
+        ReadAsIntegerF('Dec0', '');
+        ReadAsDecimalF('Dec0', '');
+        ReadAsBooleanF('Dec0', '');
+        ReadAsDateF('Dec0', '');
+        ReadAsTimeF('Dec0', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '0.00');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Dec0_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec0.Value());
-        ReadTemporalF('Dec0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec0_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec0.Value());
-        ReadDateTimeF('Dec0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec2()
+    procedure TestField_As_FieldDec2()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Dec2.Value());
-        ReadF('Dec2', '');
+        ReadAsIntegerF('Dec2', '');
+        ReadAsDecimalF('Dec2', '');
+        ReadAsBooleanF('Dec2', '');
+        ReadAsDateF('Dec2', '');
+        ReadAsTimeF('Dec2', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2.00');
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Dec2_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec2.Value());
-        ReadTemporalF('Dec2', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec2_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec2.Value());
-        ReadDateTimeF('Dec2', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec25()
+    procedure TestField_As_FieldDec25()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Dec25.Value());
-        ReadF('Dec25', '');
+        ReadAsIntegerF('Dec25', '');
+        ReadAsDecimalF('Dec25', '');
+        ReadAsBooleanF('Dec25', '');
+        ReadAsDateF('Dec25', '');
+        ReadAsTimeF('Dec25', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2.50');
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Dec25_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec25.Value());
-        ReadTemporalF('Dec25', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dec25_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dec25.Value());
-        ReadDateTimeF('Dec25', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int1000()
+    procedure TestField_As_FieldInt1000()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Int1000.Value());
-        ReadF('Int1000', '');
+        ReadAsIntegerF('Int1000', '');
+        ReadAsDecimalF('Int1000', '');
+        ReadAsBooleanF('Int1000', '');
+        ReadAsDateF('Int1000', '');
+        ReadAsTimeF('Int1000', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1000');
+        Observer.Expect('AsInteger', 'ok 1000');
+        Observer.Expect('AsDecimal', 'ok 1000');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-05-14');
+        Observer.Expect('AsTime', 'ok 00:00:00.999');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Int1000_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int1000.Value());
-        ReadTemporalF('Int1000', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Int1000_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Int1000.Value());
-        ReadDateTimeF('Int1000', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_IntNegative()
+    procedure TestField_As_FieldIntNegative()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.IntNegative.Value());
-        ReadF('IntNegative', '');
+        ReadAsIntegerF('IntNegative', '');
+        ReadAsDecimalF('IntNegative', '');
+        ReadAsBooleanF('IntNegative', '');
+        ReadAsDateF('IntNegative', '');
+        ReadAsTimeF('IntNegative', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '-5');
+        Observer.Expect('AsInteger', 'ok -5');
+        Observer.Expect('AsDecimal', 'ok -5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_IntNegative_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.IntNegative.Value());
-        ReadTemporalF('IntNegative', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_IntNegative_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.IntNegative.Value());
-        ReadDateTimeF('IntNegative', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DecThousand()
+    procedure TestField_As_FieldDecThousand()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DecThousand.Value());
-        ReadF('DecThousand', '');
+        ReadAsIntegerF('DecThousand', '');
+        ReadAsDecimalF('DecThousand', '');
+        ReadAsBooleanF('DecThousand', '');
+        ReadAsDateF('DecThousand', '');
+        ReadAsTimeF('DecThousand', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1,234.50');
+        Observer.Expect('AsInteger', 'ok 1234');
+        Observer.Expect('AsDecimal', 'ok 1234.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:01.233');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DecThousand_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DecThousand.Value());
-        ReadTemporalF('DecThousand', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DecThousand_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DecThousand.Value());
-        ReadDateTimeF('DecThousand', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BoolFalse()
+    procedure TestField_As_FieldBoolFalse()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.BoolFalse.Value());
-        ReadF('BoolFalse', '');
+        ReadAsIntegerF('BoolFalse', '');
+        ReadAsDecimalF('BoolFalse', '');
+        ReadAsBooleanF('BoolFalse', '');
+        ReadAsDateF('BoolFalse', '');
+        ReadAsTimeF('BoolFalse', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'No');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean', 'ok false');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Boolean, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_BoolFalse_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BoolFalse.Value());
-        ReadTemporalF('BoolFalse', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BoolFalse_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BoolFalse.Value());
-        ReadDateTimeF('BoolFalse', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BoolTrue()
+    procedure TestField_As_FieldBoolTrue()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.BoolTrue.Value());
-        ReadF('BoolTrue', '');
+        ReadAsIntegerF('BoolTrue', '');
+        ReadAsDecimalF('BoolTrue', '');
+        ReadAsBooleanF('BoolTrue', '');
+        ReadAsDateF('BoolTrue', '');
+        ReadAsTimeF('BoolTrue', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Yes');
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean', 'ok true');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Boolean, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_BoolTrue_Temporal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BoolTrue.Value());
-        ReadTemporalF('BoolTrue', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_BoolTrue_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.BoolTrue.Value());
-        ReadDateTimeF('BoolTrue', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateBlank_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateBlank.Value());
-        ReadAsIntegerF('DateBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateBlank_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateBlank.Value());
-        ReadAsDecimalF('DateBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateBlank_AsBoolean()
+    procedure TestField_As_FieldDateBlank()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DateBlank.Value());
         ReadAsBooleanF('DateBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateBlank_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateBlank.Value());
         ReadAsDateF('DateBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateBlank_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateBlank.Value());
         ReadAsTimeF('DateBlank', '');
+        ReadAsDateTimeF('DateBlank', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Expect('AsDateTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DateBlank_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateBlank.Value());
-        ReadDateTimeF('DateBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateSet_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateSet.Value());
-        ReadAsIntegerF('DateSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateSet_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateSet.Value());
-        ReadAsDecimalF('DateSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateSet_AsBoolean()
+    procedure TestField_As_FieldDateSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DateSet.Value());
         ReadAsBooleanF('DateSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateSet_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateSet.Value());
         ReadAsDateF('DateSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DateSet_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateSet.Value());
         ReadAsTimeF('DateSet', '');
+        ReadAsDateTimeF('DateSet', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2/1/2024');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 2024-02-01');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T00:00:00Z');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DateSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DateSet.Value());
-        ReadDateTimeF('DateSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeBlank_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeBlank.Value());
-        ReadAsIntegerF('TimeBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeBlank_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeBlank.Value());
-        ReadAsDecimalF('TimeBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeBlank_AsBoolean()
+    procedure TestField_As_FieldTimeBlank()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TimeBlank.Value());
         ReadAsBooleanF('TimeBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeBlank_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeBlank.Value());
         ReadAsDateF('TimeBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeBlank_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeBlank.Value());
         ReadAsTimeF('TimeBlank', '');
+        ReadAsDateTimeF('TimeBlank', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Expect('AsDateTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TimeBlank_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeBlank.Value());
-        ReadDateTimeF('TimeBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeSet_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeSet.Value());
-        ReadAsIntegerF('TimeSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeSet_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeSet.Value());
-        ReadAsDecimalF('TimeSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeSet_AsBoolean()
+    procedure TestField_As_FieldTimeSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.TimeSet.Value());
         ReadAsBooleanF('TimeSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeSet_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeSet.Value());
         ReadAsDateF('TimeSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_TimeSet_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeSet.Value());
         ReadAsTimeF('TimeSet', '');
+        ReadAsDateTimeF('TimeSet', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '10:20:30 AM');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 10:20:30');
+        Observer.Expect('AsDateTime', 'ok 0001-01-02T10:20:30Z');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_TimeSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.TimeSet.Value());
-        ReadDateTimeF('TimeSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtBlank_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtBlank.Value());
-        ReadAsIntegerF('DtBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtBlank_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtBlank.Value());
-        ReadAsDecimalF('DtBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtBlank_AsBoolean()
+    procedure TestField_As_FieldDtBlank()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DtBlank.Value());
         ReadAsBooleanF('DtBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtBlank_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtBlank.Value());
         ReadAsDateF('DtBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtBlank_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtBlank.Value());
         ReadAsTimeF('DtBlank', '');
+        ReadAsDateTimeF('DtBlank', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Expect('AsDateTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DtBlank_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtBlank.Value());
-        ReadDateTimeF('DtBlank', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtSet_AsInteger()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtSet.Value());
-        ReadAsIntegerF('DtSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtSet_AsDecimal()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtSet.Value());
-        ReadAsDecimalF('DtSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtSet_AsBoolean()
+    procedure TestField_As_FieldDtSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DtSet.Value());
         ReadAsBooleanF('DtSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtSet_AsDate()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtSet.Value());
         ReadAsDateF('DtSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DtSet_AsTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtSet.Value());
         ReadAsTimeF('DtSet', '');
+        ReadAsDateTimeF('DtSet', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2/1/2024 10:20 AM');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T10:20:30Z');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DtSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DtSet.Value());
-        ReadDateTimeF('DtSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dur0()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dur0.Value());
-        ReadF('Dur0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Dur0_Temporal()
+    procedure TestField_As_FieldDur0()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Dur0.Value());
-        ReadTemporalF('Dur0', '');
+        ReadAsIntegerF('Dur0', '');
+        ReadAsDecimalF('Dur0', '');
+        ReadAsBooleanF('Dur0', '');
+        ReadAsDateF('Dur0', '');
+        ReadAsTimeF('Dur0', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Dur0_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Dur0.Value());
-        ReadDateTimeF('Dur0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DurSet()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DurSet.Value());
-        ReadF('DurSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_DurSet_Temporal()
+    procedure TestField_As_FieldDurSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.DurSet.Value());
-        ReadTemporalF('DurSet', '');
+        ReadAsIntegerF('DurSet', '');
+        ReadAsDecimalF('DurSet', '');
+        ReadAsBooleanF('DurSet', '');
+        ReadAsDateF('DurSet', '');
+        ReadAsTimeF('DurSet', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '3 seconds');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DurSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.DurSet.Value());
-        ReadDateTimeF('DurSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Opt0()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Opt0.Value());
-        ReadF('Opt0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Opt0_Temporal()
+    procedure TestField_As_FieldOpt0()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Opt0.Value());
-        ReadTemporalF('Opt0', '');
+        ReadAsIntegerF('Opt0', '');
+        ReadAsDecimalF('Opt0', '');
+        ReadAsBooleanF('Opt0', '');
+        ReadAsDateF('Opt0', '');
+        ReadAsTimeF('Opt0', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Zero');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Opt0_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Opt0.Value());
-        ReadDateTimeF('Opt0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Opt1()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Opt1.Value());
-        ReadF('Opt1', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Opt1_Temporal()
+    procedure TestField_As_FieldOpt1()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Opt1.Value());
-        ReadTemporalF('Opt1', '');
+        ReadAsIntegerF('Opt1', '');
+        ReadAsDecimalF('Opt1', '');
+        ReadAsBooleanF('Opt1', '');
+        ReadAsDateF('Opt1', '');
+        ReadAsTimeF('Opt1', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'One');
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-01-02');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Opt1_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Opt1.Value());
-        ReadDateTimeF('Opt1', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Enum0()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Enum0.Value());
-        ReadF('Enum0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Enum0_Temporal()
+    procedure TestField_As_FieldEnum0()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Enum0.Value());
-        ReadTemporalF('Enum0', '');
+        ReadAsIntegerF('Enum0', '');
+        ReadAsDecimalF('Enum0', '');
+        ReadAsBooleanF('Enum0', '');
+        ReadAsDateF('Enum0', '');
+        ReadAsTimeF('Enum0', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Zero');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Enum0_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Enum0.Value());
-        ReadDateTimeF('Enum0', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Enum5()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Enum5.Value());
-        ReadF('Enum5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_Enum5_Temporal()
+    procedure TestField_As_FieldEnum5()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.Enum5.Value());
-        ReadTemporalF('Enum5', '');
+        ReadAsIntegerF('Enum5', '');
+        ReadAsDecimalF('Enum5', '');
+        ReadAsBooleanF('Enum5', '');
+        ReadAsDateF('Enum5', '');
+        ReadAsTimeF('Enum5', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Five');
+        Observer.Expect('AsInteger', 'ok 5');
+        Observer.Expect('AsDecimal', 'ok 5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 00:00:00.004');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Enum5_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.Enum5.Value());
-        ReadDateTimeF('Enum5', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_GuidNull()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.GuidNull.Value());
-        ReadF('GuidNull', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_GuidNull_Temporal()
+    procedure TestField_As_FieldGuidNull()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.GuidNull.Value());
-        ReadTemporalF('GuidNull', '');
+        ReadAsIntegerF('GuidNull', '');
+        ReadAsDecimalF('GuidNull', '');
+        ReadAsBooleanF('GuidNull', '');
+        ReadAsDateF('GuidNull', '');
+        ReadAsTimeF('GuidNull', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '{00000000-0000-0000-0000-000000000000}');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: Guid, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: Guid, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Guid, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Guid, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: Guid, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_GuidNull_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.GuidNull.Value());
-        ReadDateTimeF('GuidNull', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_GuidSet()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.GuidSet.Value());
-        ReadF('GuidSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_GuidSet_Temporal()
+    procedure TestField_As_FieldGuidSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.GuidSet.Value());
-        ReadTemporalF('GuidSet', '');
+        ReadAsIntegerF('GuidSet', '');
+        ReadAsDecimalF('GuidSet', '');
+        ReadAsBooleanF('GuidSet', '');
+        ReadAsDateF('GuidSet', '');
+        ReadAsTimeF('GuidSet', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '{11111111-2222-3333-4444-555555555555}');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: Guid, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: Guid, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Guid, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Guid, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: Guid, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_GuidSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.GuidSet.Value());
-        ReadDateTimeF('GuidSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_FormulaEmpty()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.FormulaEmpty.Value());
-        ReadF('FormulaEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_FormulaEmpty_Temporal()
+    procedure TestField_As_FieldFormulaEmpty()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.FormulaEmpty.Value());
-        ReadTemporalF('FormulaEmpty', '');
+        ReadAsIntegerF('FormulaEmpty', '');
+        ReadAsDecimalF('FormulaEmpty', '');
+        ReadAsBooleanF('FormulaEmpty', '');
+        ReadAsDateF('FormulaEmpty', '');
+        ReadAsTimeF('FormulaEmpty', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_FormulaEmpty_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.FormulaEmpty.Value());
-        ReadDateTimeF('FormulaEmpty', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_FormulaSet()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.FormulaSet.Value());
-        ReadF('FormulaSet', '');
-        F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_FormulaSet_Temporal()
+    procedure TestField_As_FieldFormulaSet()
     begin
         Initialize();
         InsertRow();
         F.OpenView();
         Observer.Observe('value', F.FormulaSet.Value());
-        ReadTemporalF('FormulaSet', '');
+        ReadAsIntegerF('FormulaSet', '');
+        ReadAsDecimalF('FormulaSet', '');
+        ReadAsBooleanF('FormulaSet', '');
+        ReadAsDateF('FormulaSet', '');
+        ReadAsTimeF('FormulaSet', '');
         F.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Field_FormulaSet_DateTime()
-    begin
-        Initialize();
-        InsertRow();
-        F.OpenView();
-        Observer.Observe('value', F.FormulaSet.Value());
-        ReadDateTimeF('FormulaSet', '');
-        F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1D');
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''1D'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''1D'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
@@ -2783,38 +2001,6 @@ codeunit 84390 "LT ASC Field Tests"
         end;
     end;
 
-    local procedure ReadF(Which: Text; Prefix: Text)
-    var
-        Answer: Text;
-    begin
-        if TryAsIntegerF(Which, Answer) then
-            Observer.Observe(Prefix + 'AsInteger', 'ok ' + Answer)
-        else
-            Observer.ObserveError(Prefix + 'AsInteger');
-        if TryAsDecimalF(Which, Answer) then
-            Observer.Observe(Prefix + 'AsDecimal', 'ok ' + Answer)
-        else
-            Observer.ObserveError(Prefix + 'AsDecimal');
-        if TryAsBooleanF(Which, Answer) then
-            Observer.Observe(Prefix + 'AsBoolean', 'ok ' + Answer)
-        else
-            Observer.ObserveError(Prefix + 'AsBoolean');
-    end;
-
-    local procedure ReadTemporalF(Which: Text; Prefix: Text)
-    var
-        Answer: Text;
-    begin
-        if TryAsDateF(Which, Answer) then
-            Observer.Observe(Prefix + 'AsDate', 'ok ' + Answer)
-        else
-            Observer.ObserveError(Prefix + 'AsDate');
-        if TryAsTimeF(Which, Answer) then
-            Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
-        else
-            Observer.ObserveError(Prefix + 'AsTime');
-    end;
-
     local procedure ReadAsIntegerF(Which: Text; Prefix: Text)
     var
         Answer: Text;
@@ -2865,7 +2051,7 @@ codeunit 84390 "LT ASC Field Tests"
             Observer.ObserveError(Prefix + 'AsTime');
     end;
 
-    local procedure ReadDateTimeF(Which: Text; Prefix: Text)
+    local procedure ReadAsDateTimeF(Which: Text; Prefix: Text)
     var
         Answer: Text;
     begin

@@ -4,7 +4,7 @@
 // local object: the pages under test bind one control per AL type and value (page variables, table fields, parts).
 // Probe: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise for a
 //   control of each type and value, bound to a page variable or a table field, on a page and on a part (al-runner 10736).
-// Result: observing.
+// Result: asserted in the three test codeunits of this folder.
 // BC versions: 27-29
 
 enum 84380 "LT ASC Kind"
