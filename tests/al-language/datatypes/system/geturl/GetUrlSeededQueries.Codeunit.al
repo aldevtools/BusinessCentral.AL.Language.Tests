@@ -9,7 +9,7 @@
 // query without a record; with a record, and for SOAP and Api, the text is empty.
 // BC versions: 27, 28, 29
 
-codeunit 81903 "GU7586 Seeded Queries"
+codeunit 84803 "GU7586 Seeded Queries"
 {
     Subtype = Test;
     TestPermissions = Disabled;
