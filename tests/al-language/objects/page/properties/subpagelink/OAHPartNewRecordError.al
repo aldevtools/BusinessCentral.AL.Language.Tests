@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onnewrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 70489 - 70492 (OAH E *)
-// local object: the linked ListPart's raising OnNewRecord is under test; the SingleInstance log is used by test codeunit 70490 only.
+// Fixtures used: Probe Observer (codeunit 69160); own objects 70489 - 70493 (OAH E *)
+// local object: the linked ListPart's raising OnNewRecord is under test; the SingleInstance log is used by test codeunit 70493 only.
 // Probe (al-runner issue 10688): the OnNewRecord of a ListPart linked on a List or Card host raises, at the open and when a host or
 //   part step reaches it. The runs without a raise are beside each shape. OAHLinkedPartNewRecord.al has the trigger runs themselves.
 // Facts (local BC 28.5):
@@ -39,7 +39,7 @@ table 70492 "OAH E Side"
     fields { field(1; "Code"; Code[20]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
-codeunit 70489 "OAH E Log"
+codeunit 70491 "OAH E Log"
 {
     SingleInstance = true;
 
@@ -241,7 +241,7 @@ page 70491 "OAH E Card"
         Log: Codeunit "OAH E Log";
 }
 
-codeunit 70490 "OAH E Tests"
+codeunit 70493 "OAH E Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
