@@ -3,7 +3,7 @@
 // Scope: the parameters text Report.RunRequestPage returns for request page fields bound to something other than a plain global
 // variable, and what Report.Execute and Report.RunRequestPage(Id, Parameters) do with that text. Also a RequestPageHandler that does
 // nothing, one that only reads, and one that only presses OK or Cancel, on Report.RunRequestPage and on Report.Run.
-// Fixtures used: "Probe Observer" (_fixtures/ProbeObserver.Codeunit.al).
+// Fixtures used: "Probe Observer" (_fixtures/ProbeObserver.Codeunit.al); SH Trace (codeunit 53001)
 // Probe: written against al-runner issues 6960 (a field bound to Arr[1].Name, an element of an array of records) and 6996 (an empty
 // RequestPageHandler for Report.RunRequestPage). Not covered elsewhere: reports/extensions/W3RpExtRequestPage.al pins report
 // extension controls on variables; reports/TestReportRequestPageSourceTableCompiledContracts.al pins that a SourceTable field is not
@@ -30,28 +30,6 @@ table 95540 "R6960 Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 95541 "R6960 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 95542 "R6960 Bind"
@@ -108,7 +86,7 @@ report 95542 "R6960 Bind"
     }
 
     var
-        Log: Codeunit "R6960 Log";
+        Log: Codeunit "SH Trace";
         Buf: Record "R6960 Row";
         BufArr: array[2] of Record "R6960 Row";
         PlainVal: Code[10];
@@ -156,7 +134,7 @@ codeunit 95544 "R6960 Param Bindings"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "R6960 Log";
+        Log: Codeunit "SH Trace";
         // 0: type a value into every control, then OK; 1: log every control's value, then OK; 2: OK only; 3: Cancel only;
         // 4: read one value and return.
         HMode: Integer;
@@ -194,6 +172,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         HMode := 0;
         Observer.Observe('rrp result', Exec(Observer, 'rrp', 0, ''));
@@ -211,6 +190,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         HMode := 2;
         Observer.Observe('rrp result', Exec(Observer, 'rrp', 0, ''));
@@ -229,6 +209,7 @@ codeunit 95544 "R6960 Param Bindings"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset();
         Seed();
         HMode := 0;
         Params := Exec(Observer, 'rrp', 0, '');
@@ -251,6 +232,7 @@ codeunit 95544 "R6960 Param Bindings"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset();
         Seed();
         HMode := 0;
         Params := Exec(Observer, 'rrp', 0, '');
@@ -273,6 +255,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         HMode := 3;
         Observer.Observe('rrp result', Exec(Observer, 'rrp', 0, ''));
@@ -290,6 +273,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         HMode := 4;
         Observer.Observe('rrp result', Exec(Observer, 'rrp', 0, ''));
@@ -307,6 +291,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('rrp result', Exec(Observer, 'rrp', 0, ''));
         Observer.Expect('rrp ok', 'Yes');
@@ -324,6 +309,7 @@ codeunit 95544 "R6960 Param Bindings"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        Log.Reset();
         Seed();
         Params := Exec(Observer, 'rrp', 0, '');
         Exec(Observer, 'execute', 2, Params);
@@ -344,6 +330,7 @@ codeunit 95544 "R6960 Param Bindings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Exec(Observer, 'run', 3, '');
         Observer.Expect('run ok', 'Yes');

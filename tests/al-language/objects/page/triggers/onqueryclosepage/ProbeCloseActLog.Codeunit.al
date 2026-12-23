@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 69030, codeunit 69031 (log), pages 69032..69036, codeunit 69037
+// Fixtures used: shared Assert (60021); self-contained table 69030, codeunit 69031 (log), pages 69032..69036, codeunit 69037; SH Trace (codeunit 53001)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //
@@ -25,28 +25,6 @@ table 69030 "Probe CloseAct Table"
     }
 }
 
-codeunit 69031 "Probe CloseAct Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 page 69032 "Probe CloseAct List"
 {
     PageType = List;
@@ -67,7 +45,7 @@ page 69032 "Probe CloseAct List"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
     begin
         CaLog.Add('List ' + Format(CloseAction));
         exit(true);
@@ -91,7 +69,7 @@ page 69033 "Probe CloseAct Document"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
     begin
         CaLog.Add('Document ' + Format(CloseAction));
         exit(true);
@@ -118,7 +96,7 @@ page 69034 "Probe CloseAct Worksheet"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
     begin
         CaLog.Add('Worksheet ' + Format(CloseAction));
         exit(true);
@@ -142,7 +120,7 @@ page 69035 "Probe CloseAct ListPlus"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
     begin
         CaLog.Add('ListPlus ' + Format(CloseAction));
         exit(true);
@@ -166,7 +144,7 @@ page 69036 "Probe CloseAct Card"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
     begin
         CaLog.Add('Card ' + Format(CloseAction));
         exit(true);
@@ -180,7 +158,7 @@ codeunit 69037 "Probe Close Action Types"
 
     var
         Assert: Codeunit Assert;
-        CaLog: Codeunit "Probe CloseAct Log";
+        CaLog: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -214,6 +192,7 @@ codeunit 69037 "Probe Close Action Types"
         PlusPage: TestPage "Probe CloseAct ListPlus";
         CardPage: TestPage "Probe CloseAct Card";
     begin
+        CaLog.Reset();
         Seed();
 
         ListPage.OpenView();
@@ -237,6 +216,7 @@ codeunit 69037 "Probe Close Action Types"
         ListPage: Page "Probe CloseAct List";
         Result: Action;
     begin
+        CaLog.Reset();
         Seed();
         ListPage.LookupMode(true);
 
@@ -253,6 +233,7 @@ codeunit 69037 "Probe Close Action Types"
         ListPage: Page "Probe CloseAct List";
         Result: Action;
     begin
+        CaLog.Reset();
         Seed();
         ListPage.LookupMode(true);
 

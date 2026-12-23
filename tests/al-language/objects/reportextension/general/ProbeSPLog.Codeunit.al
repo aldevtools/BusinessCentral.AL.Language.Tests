@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained tables 69010 and 69011, report 69012, report extensions 69013 and
+// Fixtures used: shared Assert (60021); self-contained tables 69010 and 69011, report 69012, report extensions 69013 and; SH Trace (codeunit 53001)
 //                69014, codeunits 69015 (log) and 69016 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -49,28 +49,6 @@ table 69011 "Probe SP Child"
     }
 }
 
-codeunit 69015 "Probe SP Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 report 69012 "Probe SP Base"
 {
     UsageCategory = None;
@@ -112,7 +90,7 @@ report 69012 "Probe SP Base"
     }
 
     var
-        SpLog: Codeunit "Probe SP Log";
+        SpLog: Codeunit "SH Trace";
 }
 
 reportextension 69013 "Probe SP Ext1" extends "Probe SP Base"
@@ -222,7 +200,7 @@ reportextension 69013 "Probe SP Ext1" extends "Probe SP Base"
     }
 
     var
-        SpLog: Codeunit "Probe SP Log";
+        SpLog: Codeunit "SH Trace";
 }
 
 reportextension 69014 "Probe SP Ext2" extends "Probe SP Base"
@@ -288,7 +266,7 @@ reportextension 69014 "Probe SP Ext2" extends "Probe SP Base"
     }
 
     var
-        SpLog: Codeunit "Probe SP Log";
+        SpLog: Codeunit "SH Trace";
 }
 
 codeunit 69016 "Probe Report Ext Same Place"
@@ -304,13 +282,14 @@ codeunit 69016 "Probe Report Ext Same Place"
     var
         SpParent: Record "Probe SP Parent";
         SpChild: Record "Probe SP Child";
-        SpLog: Codeunit "Probe SP Log";
+        SpLog: Codeunit "SH Trace";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
         InStr: InStream;
         Line: Text;
         Columns: Text;
     begin
+        SpLog.Reset();
         SpChild.DeleteAll();
         SpParent.DeleteAll();
         SpParent.Id := 1;

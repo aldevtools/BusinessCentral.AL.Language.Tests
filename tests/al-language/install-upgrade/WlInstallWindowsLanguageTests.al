@@ -23,8 +23,8 @@
 //   gave the same values on all three. The install session reads the same Windows Language rows in OnInstallAppPerDatabase, OnInstallAppPerCompany (both
 //   companies) and the OnCompanyOpen subscriber (both companies) as the test session: Count 248, 1033 English (United States) 437 en-US, 1031 German (Germany)
 //   850 de-DE, 1049 Russian (Russia) 866 ru-RU, 1067 Armenian (Armenia) with Primary CodePage 1 hy-AM, all 248 rows Globally Enabled (Language ID sum 1091889).
-//   The install session runs OnCompanyOpen, install per company for C1, then the same for C2, then install per database; it is a different session than
-//   the test session and left no rows in other sessions. The test session reads the same values in its own OnCompanyOpen subscriber and in the test procedure.
+//   The install session runs OnCompanyOpen, install per company for C1, then the same for C2, then install per database; the test session logged in after
+//   the last install row was written (so it is another session, whatever its number is) and the install left no rows under another session number. The test session reads the same values in its own OnCompanyOpen subscriber and in the test procedure.
 //   The extra read gave the same on all three: rows 248, fields 16, a Get of 99999 and of 0 finds no row, Count 44 under Primary CodePage = '1', Count 1 under
 //   Language Tag = 'hy-AM'; the checksum over all fields of all rows was equal in every install step (OnInstallAppPerDatabase, OnInstallAppPerCompany of both
 //   companies, OnCompanyOpen of both companies) and the test session (corpus PR 1625).
@@ -91,9 +91,11 @@ codeunit 96003 "LT WLI Install Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Record "LT WLI Log";
+        Identity: Codeunit "LT Session Identity";
         Companies: List of [Text];
         Sequence: Text;
         InstallId: Integer;
+        LastRowWritten: DateTime;
     begin
         InstallId := InstallSessionId();
         Observer.Observe('install per database row', Format(InstallId <> -1));
@@ -103,11 +105,13 @@ codeunit 96003 "LT WLI Install Tests"
             repeat
                 Sequence += Log.Kind + '|' + CompanyNo(Companies, Log.Company) + '|' + Log.Context + ';';
                 Observer.Observe(Log.Kind + ' ' + CompanyNo(Companies, Log.Company), Log."Read");
+                if Log.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Log.SystemCreatedAt;
             until Log.Next() = 0;
         Observer.Observe('install session', Sequence);
         Log.SetFilter("Session Id", '<>%1', InstallId);
         Observer.Observe('rows of other sessions', Format(Log.Count()));
-        Observer.Observe('test session is the install session', Format(SessionId() = InstallId));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Log.SetRange("Session Id", InstallId);
         if Log.FindSet() then
             repeat
@@ -121,7 +125,7 @@ codeunit 96003 "LT WLI Install Tests"
         Observer.Expect('install per database blank', ExpectedRead());
         Observer.Expect('install session', 'OnCompanyOpen|C1|Install;install per company|C1|Install;OnCompanyOpen|C2|Install;install per company|C2|Install;install per database|blank|Install;');
         Observer.Expect('rows of other sessions', '0');
-        Observer.Expect('test session is the install session', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Expect('OnCompanyOpen C1 extra', ExpectedExtra());
         Observer.Expect('install per company C1 extra', ExpectedExtra());
         Observer.Expect('OnCompanyOpen C2 extra', ExpectedExtra());

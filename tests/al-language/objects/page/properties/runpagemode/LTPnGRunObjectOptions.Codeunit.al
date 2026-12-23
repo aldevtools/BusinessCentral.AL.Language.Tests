@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT PnG RunObj Host (70162), LT PnG RunObj Host Head (70163), LT PnG Card (70134), LT PnG List (70135), LT PnG View List (70148), LT PnG Run Cu (70167), LT PnG Run Cu Single (70168), LT PnG Item (70130), LT PnG Head (70131), LT PnG Log (70133)
+// Fixtures used: Probe Observer (codeunit 69160); LT PnG RunObj Host (70162), LT PnG RunObj Host Head (70163), LT PnG Card (70134), LT PnG List (70135), LT PnG View List (70148), LT PnG Run Cu (70167), LT PnG Run Cu Single (70168), LT PnG Item (70130), TRL Pageless (70131), LT PnG Log (70133)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed.md row 88 (RunObject): RunPageMode = Create together with RunPageOnRec/RunPageLink/RunPageView; RunPageOnRec/Link/View on a target that declares SourceTableView; RunPageOnRec from another table; RunObject of a codeunit with RunPageOnRec, a SingleInstance codeunit target
 // Facts: what the target page shows (first row, filter, mode) and the log of the target codeunit for each combination of the run properties

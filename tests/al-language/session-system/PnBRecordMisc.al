@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (tables 70527/70529, log 70531, enum 70532), self-contained codeunits 70541-70548
+// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (tables 70527/70529, log 70531, enum 70532), self-contained codeunits 70541-70548; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 //   70541: "Enum | Names() and Ordinals() list the declared values in declaration order..." (146); "Format | Format(Rec.Field) of an Option field answers the field's OptionCaption..." (193)
 //   70542: "Write transaction | Database.IsInWriteTransaction is true while..." (149); "Sequential Guid | CreateSequentialGuid is a fresh deterministic Guid..." (164);
@@ -317,7 +317,7 @@ codeunit 70544 "LT PnB TableNo Run"
 
     trigger OnRun()
     var
-        LogCu: Codeunit "LT PnB Log 3";
+        LogCu: Codeunit "SH Trace";
     begin
         LogCu.Add('Id=' + Format(Rec.Id) + ',Name=' + Rec.Name + ',IsTemp=' + Format(Rec.IsTemporary()) + ',Count=' + Format(Rec.Count()));
         Rec.Name := 'changed';
@@ -333,7 +333,7 @@ codeunit 70543 "LT PnB TableNo Tests"
     procedure Run_NoRecord()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 3";
+        LogCu: Codeunit "SH Trace";
         Row: Record "LT PnB Row";
         Ok: Boolean;
     begin
@@ -342,6 +342,7 @@ codeunit 70543 "LT PnB TableNo Tests"
         Row.Name := 'five';
         Row.Insert();
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         asserterror Ok := Codeunit.Run(Codeunit::"LT PnB TableNo Run");
         Obs.ObserveError('af275');
         Obs.Observe('ok', Format(Ok));
@@ -359,7 +360,7 @@ codeunit 70543 "LT PnB TableNo Tests"
     procedure Run_TemporaryRecord()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 3";
+        LogCu: Codeunit "SH Trace";
         Tmp: Record "LT PnB Row" temporary;
         Ok: Boolean;
     begin
@@ -367,6 +368,7 @@ codeunit 70543 "LT PnB TableNo Tests"
         Tmp.Name := 'nine';
         Tmp.Insert();
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         Ok := Codeunit.Run(Codeunit::"LT PnB TableNo Run", Tmp);
         Obs.Observe('ok', Format(Ok));
         Obs.Observe('lastError', GetLastErrorText());
@@ -383,7 +385,7 @@ codeunit 70543 "LT PnB TableNo Tests"
     procedure Run_RealRecord_ChangeReachesCaller()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 3";
+        LogCu: Codeunit "SH Trace";
         Row: Record "LT PnB Row";
         Ok: Boolean;
     begin
@@ -392,6 +394,7 @@ codeunit 70543 "LT PnB TableNo Tests"
         Row.Name := 'five';
         Row.Insert();
         LogCu.Reset();
+        LogCu.SetSeparator(',', true);
         asserterror Ok := Codeunit.Run(Codeunit::"LT PnB TableNo Run", Row);
         Obs.ObserveError('af316');
         Obs.Observe('ok', Format(Ok));

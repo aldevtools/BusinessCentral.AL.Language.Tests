@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-userequestpage-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the report's own triggers are under test (log 62300, reports 62301 and 62302).
 // Area: reading UseRequestPage inside a running report (al-runner issues 7413 and 7414).
 //   Spellings: bare without parentheses (`UseRequestPage`), bare with parentheses (`UseRequestPage()`), `CurrReport.UseRequestPage()`.
@@ -13,28 +13,6 @@
 //   data item triggers, OnPostReport, the request page trigger, the spelling without parentheses, Execute.
 // No test writes to the database before a run that opens the request page (a write before it stops the transaction).
 // BC versions: 27-29
-codeunit 62300 "RPT UseRp Read Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 62301 "RPT UseRp Read A"
 {
     ProcessingOnly = true;
@@ -112,7 +90,7 @@ report 62301 "RPT UseRp Read A"
 
     var
         Flag: Boolean;
-        L: Codeunit "RPT UseRp Read Log";
+        L: Codeunit "SH Trace";
 
     local procedure Three(Bare: Boolean; Called: Boolean; Curr: Boolean): Text
     begin
@@ -171,7 +149,7 @@ report 62302 "RPT UseRp Read B"
 
     var
         Flag: Boolean;
-        L: Codeunit "RPT UseRp Read Log";
+        L: Codeunit "SH Trace";
 
     local procedure Three(Bare: Boolean; Called: Boolean; Curr: Boolean): Text
     begin
@@ -185,7 +163,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "RPT UseRp Read Log";
+        L: Codeunit "SH Trace";
 
     local procedure Start()
     begin
@@ -236,6 +214,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryRunVar(true, false, false)));
         Observer.ObserveError('error');
@@ -252,6 +231,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryRunVar(true, false, true)));
         Observer.ObserveError('error');
@@ -268,6 +248,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryRunStatic(Report::"RPT UseRp Read A", false, false)));
         Observer.ObserveError('error');
@@ -284,6 +265,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryRunStatic(Report::"RPT UseRp Read A", false, true)));
         Observer.ObserveError('error');
@@ -302,6 +284,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "RPT UseRp Read A";
     begin
+        L.Reset();
         Start();
         Rpt.Run();
         Observer.Observe('log', L.Take());
@@ -316,6 +299,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "RPT UseRp Read A";
     begin
+        L.Reset();
         Start();
         Rpt.RunModal();
         Observer.Observe('log', L.Take());
@@ -330,6 +314,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "RPT UseRp Read A";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Rpt.RunModal();
@@ -344,6 +329,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Report.Run(Report::"RPT UseRp Read A", true);
         Observer.Observe('log', L.Take());
@@ -357,6 +343,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Report.RunModal(Report::"RPT UseRp Read A", true);
         Observer.Observe('log', L.Take());
@@ -371,6 +358,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "RPT UseRp Read A";
     begin
+        L.Reset();
         Start();
         Rpt.RunModal();
         Observer.Observe('log', L.Take());
@@ -383,6 +371,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryExecute(Report::"RPT UseRp Read A", '')));
         Observer.ObserveError('error');
@@ -401,6 +390,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Start();
         Parameters := Report.RunRequestPage(Report::"RPT UseRp Read A");
         Observer.Observe('request page log', L.Take());
@@ -422,6 +412,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('ok', Format(TryRunVarB(false, false)));
         Observer.ObserveError('error');
@@ -438,6 +429,7 @@ codeunit 62303 "RPT UseRp Read Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         // No handler is declared: if BC opens the request page here, the error is the observation.
         Start();
         Observer.Observe('ok', Format(TryRunStatic(Report::"RPT UseRp Read B", true, false)));
@@ -457,6 +449,7 @@ codeunit 62303 "RPT UseRp Read Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "RPT UseRp Read B";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Rpt.RunModal();

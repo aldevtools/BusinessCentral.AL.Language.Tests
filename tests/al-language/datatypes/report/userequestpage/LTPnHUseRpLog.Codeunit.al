@@ -1,33 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-userequestpage-method
 // Scope: in-scope
-// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70580 is used only by test codeunit 70583
+// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70580 is used only by test codeunit 70583; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probes-needed row: Report | `UseRequestPage(true)` on a report declaring `UseRequestPage = false`, and `UseRequestPage` read as a getter.
 // What a Run, RunModal, Execute and RunRequestPage do after UseRequestPage(true) on a report that declares UseRequestPage = false
 // (with and without a RequestPageHandler), and after UseRequestPage(false) on one that shows its page.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 70580 "LT PnH UseRp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 70581 "LT PnH NoRP"
 {
@@ -81,7 +59,7 @@ report 70581 "LT PnH NoRP"
 
     var
         Note: Text[20];
-        L: Codeunit "LT PnH UseRp Log";
+        L: Codeunit "SH Trace";
 }
 
 report 70582 "LT PnH WithRP"
@@ -135,7 +113,7 @@ report 70582 "LT PnH WithRP"
 
     var
         Note: Text[20];
-        L: Codeunit "LT PnH UseRp Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 70583 "LT PnH UseRp Tests"
@@ -144,7 +122,7 @@ codeunit 70583 "LT PnH UseRp Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT PnH UseRp Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT PnH Helper";
 
     local procedure Start()
@@ -208,6 +186,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH NoRP";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Observer.Observe('getter', Format(Rpt.UseRequestPage()));
@@ -230,6 +209,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH NoRP";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Observer.Observe('runmodal', Format(TryRunModalNo(Rpt)));
@@ -248,6 +228,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH NoRP";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Observer.Observe('execute', Format(TryExecuteNo(Rpt)));
@@ -267,6 +248,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Rpt: Report "LT PnH NoRP";
         Params: Text;
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Observer.Observe('params', Format(TryParamsNo(Rpt, Params)));
@@ -287,6 +269,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH NoRP";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(true);
         Rpt.UseRequestPage(false);
@@ -309,6 +292,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         A: Report "LT PnH NoRP";
         B: Report "LT PnH NoRP";
     begin
+        L.Reset();
         Start();
         Observer.Observe('A initial', Format(A.UseRequestPage()));
         Observer.Observe('B initial', Format(B.UseRequestPage()));
@@ -337,6 +321,7 @@ codeunit 70583 "LT PnH UseRp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Report.Run(Report::"LT PnH NoRP");
         Observer.Observe('static run', L.Take());
@@ -362,6 +347,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH WithRP";
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(false);
         Observer.Observe('run', Format(TryRunWith(Rpt)));
@@ -397,6 +383,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Rpt: Report "LT PnH WithRP";
         Params: Text;
     begin
+        L.Reset();
         Start();
         Rpt.UseRequestPage(false);
         Observer.Observe('params', Format(TryParamsWith(Rpt, Params)));
@@ -417,6 +404,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "LT PnH WithRP";
     begin
+        L.Reset();
         Start();
         Observer.Observe('getter', Format(Rpt.UseRequestPage()));
         Observer.Observe('run', Format(TryRunWith(Rpt)));
@@ -444,6 +432,7 @@ codeunit 70583 "LT PnH UseRp Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('runmodal true', Format(PwTryStaticRunModal(true)));
         Observer.ObserveError('runmodal true');
@@ -475,6 +464,7 @@ codeunit 70583 "LT PnH UseRp Tests"
         WithFalse: Report "LT PnH WithRP";
         WithNever: Report "LT PnH WithRP";
     begin
+        L.Reset();
         Start();
         NoTrue.UseRequestPage(true);
         Observer.Observe('noRP true execute', Format(TryExecuteNo(NoTrue)));

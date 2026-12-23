@@ -22,13 +22,6 @@
 //   other company that database holds.
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
 
-codeunit 97027 "LT STC Worker"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 codeunit 97029 "LT STC Worker Committed"
 {
     trigger OnRun()
@@ -47,9 +40,9 @@ codeunit 97028 "LT STC Company Arg"
         Id: Guid;
     begin
         if WithNotBefore then
-            Id := TaskScheduler.CreateTask(Codeunit::"LT STC Worker", 0, true, CompanyArg, CurrentDateTime() + 3600000)
+            Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, true, CompanyArg, CurrentDateTime() + 3600000)
         else
-            Id := TaskScheduler.CreateTask(Codeunit::"LT STC Worker", 0, true, CompanyArg);
+            Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, true, CompanyArg);
         Observer.Observe(Name + ' row', Format(Task.Get(Id)));
         Observer.Observe(Name + ' company is argument', Format(Task.Company = CompanyArg));
         Observer.Observe(Name + ' company is CompanyName', Format(Task.Company = CompanyName()));
@@ -160,13 +153,13 @@ codeunit 97028 "LT STC Company Arg"
         for I := 1 to 2 do begin
             Task.Reset();
             Task.SetRange(Company, CompanyName());
-            Task.SetRange("Run Codeunit", Codeunit::"LT STC Worker");
+            Task.SetRange("Run Codeunit", Codeunit::"NTC Plain Codeunit");
             Observer.Observe('guard empty ' + Format(I), Format(Task.IsEmpty()));
             if Task.IsEmpty() then
-                TaskScheduler.CreateTask(Codeunit::"LT STC Worker", 0, true, CompanyName(), CurrentDateTime() + 3600000);
+                TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, true, CompanyName(), CurrentDateTime() + 3600000);
         end;
         Task.Reset();
-        Task.SetRange("Run Codeunit", Codeunit::"LT STC Worker");
+        Task.SetRange("Run Codeunit", Codeunit::"NTC Plain Codeunit");
         Observer.Observe('rows', Format(Task.Count()));
         if Task.FindSet() then
             repeat

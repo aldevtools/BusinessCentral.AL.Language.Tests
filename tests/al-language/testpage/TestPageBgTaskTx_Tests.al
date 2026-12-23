@@ -4,7 +4,7 @@
 // Scope: in-scope
 // Fixtures used: Test Page BgTask Row (60790), Test Page BgTask Card (60792),
 //                Test Page BgTask Worker (60791), Test Page BgTask TxWorker (67200),
-//                Test Page BgTask TxNoop (67201), Test Page BgTask Tx Card (67203), Assert (60021)
+//                NTC Plain Codeunit (67568), Test Page BgTask Tx Card (67203), Assert (60021)
 //
 // A page background task's worker runs in a child session, not in the caller's transaction.
 // These tests pin what that child session sees of a caller holding an open write transaction:
@@ -134,7 +134,7 @@ codeunit 67202 "Test Page BgTask Tx Tests"
         Assert.AreEqual('true', Value, 'a guarded Codeunit.Run inside the worker must be allowed to run');
 
         Assert.IsTrue(Database.IsInWriteTransaction(), 'the caller''s write transaction must still be open after the task');
-        asserterror Ok := Codeunit.Run(Codeunit::"Test Page BgTask TxNoop");
+        asserterror Ok := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Assert.ExpectedError('the transaction is stopped');
     end;
 
