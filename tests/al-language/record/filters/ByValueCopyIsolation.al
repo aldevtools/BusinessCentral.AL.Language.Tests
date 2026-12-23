@@ -4,7 +4,7 @@
 // Scope: in-scope (Cloud)
 // local object: own tables with a FlowField and a second key, a table extension, a page, a report, an interface and event
 //   publishers are what is under test: the kinds of object that hand a record on by value or take it
-// Fixtures used: Probe Observer (codeunit 69160); own tables 82803-82805, table extension 82800, page 82800, report 82800,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 82803-82805, table extension 82800, page 82800, reports 82800-82801,
 //   codeunits 82800-82802 and 82808-82811
 // Probe: written against al-runner issue 6924 (an outside suite).
 // Area: what a by-value Record parameter holds of the caller's ReadIsolation level, filters, key and loaded fields. Every test
@@ -18,7 +18,9 @@
 //     and an event subscriber as callee; a temporary source.
 //   - TempParam_*: a temporary parameter. Variant_*: a Variant parameter read by RecordRef.GetTable, assigned to a record,
 //     passed on to a Record parameter. Interface_*, *Callee_*, *Caller_*, OwnTable*: the kind of object on either side.
-//   - DataItem_*: a report data item hands itself on. AutoCalc_*: SetAutoCalcFields on the caller's record.
+//   - DataItem_*: a report data item hands itself on, to a codeunit, to the report's own
+//     procedure, to another instance of the report and from a nested data item.
+//   - AutoCalc_*: SetAutoCalcFields on the caller's record.
 //   ByValueReadIsolationCopy.al has the levels set by a table procedure with a local procedure as callee.
 // Result: the values are in the assertions. In short, a by-value Record parameter reads ReadIsolation Default and no filters, and
 //   the caller keeps its level and view. A Variant parameter read by RecordRef.GetTable keeps the caller's level and filters.
@@ -280,9 +282,15 @@ report 82800 "REC BVL Report"
                 Tools: Codeunit "REC BVL Tools";
                 Log: Codeunit "REC BVL Log";
                 Reading: Text;
+                OtherInstance: Report "REC BVL Report";
             begin
                 Reading := 'before ' + Tools.State(Item) + ' | ';
-                Callee.Take(Item, Log.GetUse(), Reading);
+                if Log.GetOther() then
+                    OtherInstance.Take(Item, Log.GetUse(), Reading)
+                else if Log.GetOwn() then
+                    Take(Item, Log.GetUse(), Reading)
+                else
+                    Callee.Take(Item, Log.GetUse(), Reading);
                 Reading += ' | after ' + Tools.State(Item) + ' | ';
                 Log.Add(Reading);
             end;
@@ -314,6 +322,60 @@ report 82800 "REC BVL Report"
     end;
 
     procedure Take(Row: Record "REC BVL Row"; Use: Text; var Reading: Text)
+    var
+        Tools: Codeunit "REC BVL Tools";
+    begin
+        Tools.UseCopy(Row, Use, Reading);
+    end;
+}
+
+// Two data items: the nested one is handed by value.
+report 82801 "REC BVL Nested Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Head; "REC BVL Row")
+        {
+            DataItemTableView = sorting(Id) where(Id = const(1));
+
+            dataitem(Item; "REC BVL Row")
+            {
+                DataItemTableView = sorting(Status, Name) where(Status = const(Posted));
+
+                trigger OnPreDataItem()
+                var
+                    Log: Codeunit "REC BVL Log";
+                begin
+                    if Log.GetLoaded() then
+                        Item.SetLoadFields(Doc);
+                    if Log.GetLevel() = 'UpdLock' then
+                        Item.ReadIsolation(IsolationLevel::UpdLock);
+                    Item.SetRange(Name, 'C', 'D');
+                end;
+
+                trigger OnAfterGetRecord()
+                var
+                    Callee: Codeunit "REC BVL Callee";
+                    Tools: Codeunit "REC BVL Tools";
+                    Log: Codeunit "REC BVL Log";
+                    Reading: Text;
+                begin
+                    Reading := 'before ' + Tools.State(Item) + ' | ';
+                    if Log.GetOwn() then
+                        Take(Item, Log.GetUse(), Reading)
+                    else
+                        Callee.Take(Item, Log.GetUse(), Reading);
+                    Reading += ' | after ' + Tools.State(Item) + ' | ';
+                    Log.Add(Reading);
+                end;
+            }
+        }
+    }
+
+    local procedure Take(Row: Record "REC BVL Row"; Use: Text; var Reading: Text)
     var
         Tools: Codeunit "REC BVL Tools";
     begin
@@ -511,6 +573,28 @@ codeunit 82808 "REC BVL Log"
         Use: Text;
         Level: Text;
         Loaded: Boolean;
+        Own: Boolean;
+        Other: Boolean;
+
+    procedure SetOther()
+    begin
+        Other := true;
+    end;
+
+    procedure GetOther(): Boolean
+    begin
+        exit(Other);
+    end;
+
+    procedure SetOwn()
+    begin
+        Own := true;
+    end;
+
+    procedure GetOwn(): Boolean
+    begin
+        exit(Own);
+    end;
 
     procedure Start(NewUse: Text; NewLevel: Text; NewLoaded: Boolean)
     begin
@@ -518,6 +602,8 @@ codeunit 82808 "REC BVL Log"
         Use := NewUse;
         Level := NewLevel;
         Loaded := NewLoaded;
+        Own := false;
+        Other := false;
     end;
 
     procedure Add(More: Text)
@@ -787,6 +873,53 @@ codeunit 82811 "REC BVL Tests"
                 end;
         end;
         Note(Reading);
+    end;
+
+    local procedure DataItemOwn(Level: Text; Loaded: Boolean)
+    var
+        Log: Codeunit "REC BVL Log";
+        CallerReport: Report "REC BVL Report";
+    begin
+        Seed();
+        Log.Start('Key', Level, Loaded);
+        Log.SetOwn();
+        CallerReport.Run();
+        Note(Log.Get());
+    end;
+
+    local procedure DataItemOther(Level: Text; Loaded: Boolean)
+    var
+        Log: Codeunit "REC BVL Log";
+        CallerReport: Report "REC BVL Report";
+    begin
+        Seed();
+        Log.Start('Key', Level, Loaded);
+        Log.SetOther();
+        CallerReport.Run();
+        Note(Log.Get());
+    end;
+
+    local procedure NestedItem(Level: Text; Loaded: Boolean)
+    var
+        Log: Codeunit "REC BVL Log";
+        CallerReport: Report "REC BVL Nested Report";
+    begin
+        Seed();
+        Log.Start('Key', Level, Loaded);
+        CallerReport.Run();
+        Note(Log.Get());
+    end;
+
+    local procedure NestedOwn(Level: Text; Loaded: Boolean)
+    var
+        Log: Codeunit "REC BVL Log";
+        CallerReport: Report "REC BVL Nested Report";
+    begin
+        Seed();
+        Log.Start('Key', Level, Loaded);
+        Log.SetOwn();
+        CallerReport.Run();
+        Note(Log.Get());
     end;
 
     local procedure DataItem(Use: Text; Level: Text; Loaded: Boolean)
@@ -1869,6 +2002,136 @@ codeunit 82811 "REC BVL Tests"
         Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
         Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 first=1 amount=10 total found=0');
         Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Own_Plain_Key()
+    begin
+        DataItemOwn('', false);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Own_Plain_UpdLock_Key()
+    begin
+        DataItemOwn('UpdLock', false);
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Own_Loaded_Key()
+    begin
+        DataItemOwn('', true);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Own_Loaded_UpdLock_Key()
+    begin
+        DataItemOwn('UpdLock', true);
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_OtherInstance_Loaded_Key()
+    begin
+        DataItemOther('', true);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_OtherInstance_Loaded_UpdLock_Key()
+    begin
+        DataItemOther('UpdLock', true);
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Nested_Loaded_Key()
+    begin
+        NestedItem('', true);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Nested_Own_Plain_Key()
+    begin
+        NestedOwn('', false);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Nested_Own_Loaded_Key()
+    begin
+        NestedOwn('', true);
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=Default f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataItem_Nested_Own_Loaded_UpdLock_Key()
+    begin
+        NestedOwn('UpdLock', true);
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=3 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('before', 'before iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
+        Observer.Expect('copy', 'copy iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No id=2 total now=0 n=5 first=4 amount=40 total found=0');
+        Observer.Expect('after', 'after iso=UpdLock f={Name: C..D} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=No');
         Observer.Verify();
     end;
 
