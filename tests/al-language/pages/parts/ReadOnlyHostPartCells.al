@@ -3320,10 +3320,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoPageHandler')]
     procedure PageHandlerRo()
     var
+        Host: TestPage "LT RHP RO Host";
+        HostPage: Page "LT RHP RO Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        Page.Run(Page::"LT RHP RO Host");
+        StepRo(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3331,12 +3333,12 @@ codeunit 80792 "LT RHP Tests"
     procedure VarRunTrapRo()
     var
         Host: TestPage "LT RHP RO Host";
-        Observer: Codeunit "Probe Observer";
         HostPage: Page "LT RHP RO Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.Trap();
-        HostPage.Run();
+        StepRo(Host, HostPage, 'Trap', Observer);
+        StepRo(Host, HostPage, 'VarRun', Observer);
         ReadRo(Host, Observer);
         Observer.Finish();
     end;
@@ -3345,11 +3347,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoPageHandler')]
     procedure VarRunHandlerRo()
     var
+        Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.Run();
+        StepRo(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3357,11 +3360,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoModalHandler')]
     procedure VarRunModalRo()
     var
+        Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.RunModal();
+        StepRo(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3369,11 +3373,12 @@ codeunit 80792 "LT RHP Tests"
     procedure ViewActionRo()
     var
         Host: TestPage "LT RHP RO Host";
+        HostPage: Page "LT RHP RO Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Host.View().Invoke();
+        StepRo(Host, HostPage, 'OpenEdit', Observer);
+        StepRo(Host, HostPage, 'View', Observer);
         ReadRo(Host, Observer);
         Observer.Finish();
     end;
@@ -3382,11 +3387,12 @@ codeunit 80792 "LT RHP Tests"
     procedure HostReadsRo()
     var
         Host: TestPage "LT RHP RO Host";
+        HostPage: Page "LT RHP RO Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('page', L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption());
+        StepRo(Host, HostPage, 'OpenEdit', Observer);
+        StepRo(Host, HostPage, 'page', Observer);
         ReadRo(Host, Observer);
         Observer.Finish();
     end;
@@ -3395,10 +3401,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdPageHandler')]
     procedure PageHandlerEd()
     var
+        Host: TestPage "LT RHP Host";
+        HostPage: Page "LT RHP Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        Page.Run(Page::"LT RHP Host");
+        StepEd(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3406,12 +3414,12 @@ codeunit 80792 "LT RHP Tests"
     procedure VarRunTrapEd()
     var
         Host: TestPage "LT RHP Host";
-        Observer: Codeunit "Probe Observer";
         HostPage: Page "LT RHP Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.Trap();
-        HostPage.Run();
+        StepEd(Host, HostPage, 'Trap', Observer);
+        StepEd(Host, HostPage, 'VarRun', Observer);
         ReadEd(Host, Observer);
         Observer.Finish();
     end;
@@ -3420,11 +3428,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdPageHandler')]
     procedure VarRunHandlerEd()
     var
+        Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.Run();
+        StepEd(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3432,11 +3441,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdModalHandler')]
     procedure VarRunModalEd()
     var
+        Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.RunModal();
+        StepEd(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3444,11 +3454,12 @@ codeunit 80792 "LT RHP Tests"
     procedure ViewActionEd()
     var
         Host: TestPage "LT RHP Host";
+        HostPage: Page "LT RHP Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Host.View().Invoke();
+        StepEd(Host, HostPage, 'OpenEdit', Observer);
+        StepEd(Host, HostPage, 'View', Observer);
         ReadEd(Host, Observer);
         Observer.Finish();
     end;
@@ -3457,11 +3468,12 @@ codeunit 80792 "LT RHP Tests"
     procedure HostReadsEd()
     var
         Host: TestPage "LT RHP Host";
+        HostPage: Page "LT RHP Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('page', L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption());
+        StepEd(Host, HostPage, 'OpenEdit', Observer);
+        StepEd(Host, HostPage, 'page', Observer);
         ReadEd(Host, Observer);
         Observer.Finish();
     end;
@@ -3470,10 +3482,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoSrcPageHandler')]
     procedure PageHandlerRoSrc()
     var
+        Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        Page.Run(Page::"LT RHP RO Src Host");
+        StepRoSrc(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3481,12 +3495,12 @@ codeunit 80792 "LT RHP Tests"
     procedure VarRunTrapRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
-        Observer: Codeunit "Probe Observer";
         HostPage: Page "LT RHP RO Src Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.Trap();
-        HostPage.Run();
+        StepRoSrc(Host, HostPage, 'Trap', Observer);
+        StepRoSrc(Host, HostPage, 'VarRun', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3495,11 +3509,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoSrcPageHandler')]
     procedure VarRunHandlerRoSrc()
     var
+        Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.Run();
+        StepRoSrc(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3507,11 +3522,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadRoSrcModalHandler')]
     procedure VarRunModalRoSrc()
     var
+        Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.RunModal();
+        StepRoSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3519,11 +3535,12 @@ codeunit 80792 "LT RHP Tests"
     procedure ViewActionRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Host.View().Invoke();
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepRoSrc(Host, HostPage, 'View', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3532,11 +3549,12 @@ codeunit 80792 "LT RHP Tests"
     procedure HostReadsRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('page', L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption());
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepRoSrc(Host, HostPage, 'page', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3545,12 +3563,13 @@ codeunit 80792 "LT RHP Tests"
     procedure NoRowRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
         Head: Record "LT SPNB Header";
     begin
         Initialize(1);
         Head.DeleteAll();
-        Host.OpenEdit();
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3559,12 +3578,13 @@ codeunit 80792 "LT RHP Tests"
     procedure NextRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Observer.Observe('next', Format(Host.Next()));
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepRoSrc(Host, HostPage, 'Next', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3573,12 +3593,13 @@ codeunit 80792 "LT RHP Tests"
     procedure GoToKeyRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Observer.Observe('goto', Format(Host.GoToKey('H2')));
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepRoSrc(Host, HostPage, 'GoToKey', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3587,12 +3608,13 @@ codeunit 80792 "LT RHP Tests"
     procedure FilteredRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Host.Filter.SetFilter("No.", 'H2');
+        StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepRoSrc(Host, HostPage, 'Filter', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3601,13 +3623,12 @@ codeunit 80792 "LT RHP Tests"
     procedure RunRecordTrapRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
+        HostPage: Page "LT RHP RO Src Host";
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT SPNB Header";
     begin
         Initialize(1);
-        Head.Get('H1');
-        Host.Trap();
-        Page.Run(Page::"LT RHP RO Src Host", Head);
+        StepRoSrc(Host, HostPage, 'Trap', Observer);
+        StepRoSrc(Host, HostPage, 'RunRecord', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3616,15 +3637,13 @@ codeunit 80792 "LT RHP Tests"
     procedure SetRecordRunTrapRoSrc()
     var
         Host: TestPage "LT RHP RO Src Host";
-        Observer: Codeunit "Probe Observer";
-        Head: Record "LT SPNB Header";
         HostPage: Page "LT RHP RO Src Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Head.Get('H1');
-        HostPage.SetRecord(Head);
-        Host.Trap();
-        HostPage.Run();
+        StepRoSrc(Host, HostPage, 'SetRecord', Observer);
+        StepRoSrc(Host, HostPage, 'Trap', Observer);
+        StepRoSrc(Host, HostPage, 'VarRun', Observer);
         ReadRoSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3633,10 +3652,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdSrcPageHandler')]
     procedure PageHandlerEdSrc()
     var
+        Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        Page.Run(Page::"LT RHP Src Host");
+        StepEdSrc(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3644,12 +3665,12 @@ codeunit 80792 "LT RHP Tests"
     procedure VarRunTrapEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
-        Observer: Codeunit "Probe Observer";
         HostPage: Page "LT RHP Src Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.Trap();
-        HostPage.Run();
+        StepEdSrc(Host, HostPage, 'Trap', Observer);
+        StepEdSrc(Host, HostPage, 'VarRun', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3658,11 +3679,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdSrcPageHandler')]
     procedure VarRunHandlerEdSrc()
     var
+        Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.Run();
+        StepEdSrc(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3670,11 +3692,12 @@ codeunit 80792 "LT RHP Tests"
     [HandlerFunctions('ReadEdSrcModalHandler')]
     procedure VarRunModalEdSrc()
     var
+        Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        HostPage.RunModal();
+        StepEdSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -3682,11 +3705,12 @@ codeunit 80792 "LT RHP Tests"
     procedure ViewActionEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Host.View().Invoke();
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepEdSrc(Host, HostPage, 'View', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3695,11 +3719,12 @@ codeunit 80792 "LT RHP Tests"
     procedure HostReadsEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('page', L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption());
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepEdSrc(Host, HostPage, 'page', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3708,12 +3733,13 @@ codeunit 80792 "LT RHP Tests"
     procedure NoRowEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
         Head: Record "LT SPNB Header";
     begin
         Initialize(1);
         Head.DeleteAll();
-        Host.OpenEdit();
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3722,12 +3748,13 @@ codeunit 80792 "LT RHP Tests"
     procedure NextEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Observer.Observe('next', Format(Host.Next()));
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepEdSrc(Host, HostPage, 'Next', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3736,12 +3763,13 @@ codeunit 80792 "LT RHP Tests"
     procedure GoToKeyEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Observer.Observe('goto', Format(Host.GoToKey('H2')));
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepEdSrc(Host, HostPage, 'GoToKey', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3750,12 +3778,13 @@ codeunit 80792 "LT RHP Tests"
     procedure FilteredEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
         AddHead('H2');
-        Host.OpenEdit();
-        Host.Filter.SetFilter("No.", 'H2');
+        StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepEdSrc(Host, HostPage, 'Filter', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3764,13 +3793,12 @@ codeunit 80792 "LT RHP Tests"
     procedure RunRecordTrapEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
+        HostPage: Page "LT RHP Src Host";
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT SPNB Header";
     begin
         Initialize(1);
-        Head.Get('H1');
-        Host.Trap();
-        Page.Run(Page::"LT RHP Src Host", Head);
+        StepEdSrc(Host, HostPage, 'Trap', Observer);
+        StepEdSrc(Host, HostPage, 'RunRecord', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3779,15 +3807,13 @@ codeunit 80792 "LT RHP Tests"
     procedure SetRecordRunTrapEdSrc()
     var
         Host: TestPage "LT RHP Src Host";
-        Observer: Codeunit "Probe Observer";
-        Head: Record "LT SPNB Header";
         HostPage: Page "LT RHP Src Host";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        Head.Get('H1');
-        HostPage.SetRecord(Head);
-        Host.Trap();
-        HostPage.Run();
+        StepEdSrc(Host, HostPage, 'SetRecord', Observer);
+        StepEdSrc(Host, HostPage, 'Trap', Observer);
+        StepEdSrc(Host, HostPage, 'VarRun', Observer);
         ReadEdSrc(Host, Observer);
         Observer.Finish();
     end;
@@ -3841,6 +3867,39 @@ codeunit 80792 "LT RHP Tests"
     end;
 
     [TryFunction]
+    local procedure TryRoStep(var Host: TestPage "LT RHP RO Host"; var HostPage: Page "LT RHP RO Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP RO Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'View':
+                Host.View().Invoke();
+            'page':
+                Result := L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption();
+        end;
+    end;
+
+    local procedure StepRo(var Host: TestPage "LT RHP RO Host"; var HostPage: Page "LT RHP RO Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryRoStep(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
     local procedure TryRoHost(var Host: TestPage "LT RHP RO Host"; var Result: Text)
     begin
         Result := L(Host.HostPlain.Editable());
@@ -3871,6 +3930,39 @@ codeunit 80792 "LT RHP Tests"
             Observer.Observe('CardCells', Result)
         else
             Observer.ObserveError('CardCells-err');
+    end;
+
+    [TryFunction]
+    local procedure TryEdStep(var Host: TestPage "LT RHP Host"; var HostPage: Page "LT RHP Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'View':
+                Host.View().Invoke();
+            'page':
+                Result := L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption();
+        end;
+    end;
+
+    local procedure StepEd(var Host: TestPage "LT RHP Host"; var HostPage: Page "LT RHP Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryEdStep(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
     end;
 
     [TryFunction]
@@ -3907,6 +3999,57 @@ codeunit 80792 "LT RHP Tests"
     end;
 
     [TryFunction]
+    local procedure TryRoSrcStep(var Host: TestPage "LT RHP RO Src Host"; var HostPage: Page "LT RHP RO Src Host"; What: Text; var Result: Text)
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP RO Src Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'View':
+                Host.View().Invoke();
+            'page':
+                Result := L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption();
+            'Next':
+                Result := Format(Host.Next());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'RunRecord':
+                begin
+                    Head.Get('H1');
+                    Page.Run(Page::"LT RHP RO Src Host", Head);
+                end;
+            'SetRecord':
+                begin
+                    Head.Get('H1');
+                    HostPage.SetRecord(Head);
+                end;
+        end;
+    end;
+
+    local procedure StepRoSrc(var Host: TestPage "LT RHP RO Src Host"; var HostPage: Page "LT RHP RO Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryRoSrcStep(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
     local procedure TryRoSrcHost(var Host: TestPage "LT RHP RO Src Host"; var Result: Text)
     begin
         Result := L(Host.HostPlain.Editable()) + L(Host.HostNo.Editable()) + Host.HostNo.Value();
@@ -3937,6 +4080,57 @@ codeunit 80792 "LT RHP Tests"
             Observer.Observe('Linked', Result)
         else
             Observer.ObserveError('Linked-err');
+    end;
+
+    [TryFunction]
+    local procedure TryEdSrcStep(var Host: TestPage "LT RHP Src Host"; var HostPage: Page "LT RHP Src Host"; What: Text; var Result: Text)
+    var
+        Head: Record "LT SPNB Header";
+    begin
+        Result := '';
+        case What of
+            'PageRun':
+                Page.Run(Page::"LT RHP Src Host");
+            'Trap':
+                Host.Trap();
+            'VarRun':
+                HostPage.Run();
+            'VarRunModal':
+                HostPage.RunModal();
+            'OpenEdit':
+                Host.OpenEdit();
+            'View':
+                Host.View().Invoke();
+            'page':
+                Result := L(Host.Editable()) + L(Host.HostPlain.Visible()) + L(Host.HostPlain.Enabled()) + Host.HostPlain.Caption();
+            'Next':
+                Result := Format(Host.Next());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'RunRecord':
+                begin
+                    Head.Get('H1');
+                    Page.Run(Page::"LT RHP Src Host", Head);
+                end;
+            'SetRecord':
+                begin
+                    Head.Get('H1');
+                    HostPage.SetRecord(Head);
+                end;
+        end;
+    end;
+
+    local procedure StepEdSrc(var Host: TestPage "LT RHP Src Host"; var HostPage: Page "LT RHP Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryEdSrcStep(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
     end;
 
     [TryFunction]
