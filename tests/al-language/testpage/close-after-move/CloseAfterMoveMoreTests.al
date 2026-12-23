@@ -1,0 +1,1536 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160), SH Trace; CloseAfterMoveObjects.al, CloseAfterMoveMoreObjects.al
+// BC versions: 27.5+ (observed by the corpus CI)
+// Area: CurrPage.Close() in a list action (al-runner 11249), the shapes "TPG CAM Tests" keeps fixed: what the action does
+// after the call, an error in OnQueryClosePage, a SourceTableView, a FlowField, a sort key set by the test and Page.Run.
+// Not measured: a Code[10] single-field key and three rows in every cell; no OnFindRecord or OnNextRecord, page part, page
+// extension, subscriber, tree or page type other than List. The dimensions are not fully crossed.
+
+codeunit 65271 "TPG CAM More Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure Initialize()
+    var
+        Row: Record "TPG CAM Row";
+        Flow: Record "TPG CAM Flow Row";
+        Line: Record "TPG CAM Flow Line";
+        Log: Codeunit "SH Trace";
+    begin
+        Row.DeleteAll();
+        Flow.DeleteAll();
+        Line.DeleteAll();
+        Insert('A', 'a');
+        Insert('B', 'b');
+        Insert('C', 'c');
+        Commit();
+        Log.Reset();
+    end;
+
+    local procedure Insert(No: Code[10]; Name: Text[30])
+    var
+        Row: Record "TPG CAM Row";
+        Flow: Record "TPG CAM Flow Row";
+    begin
+        Row."No." := No;
+        Row.Name := Name;
+        Row.Insert();
+        Flow."No." := No;
+        Flow.Name := Name;
+        Flow.Insert();
+    end;
+
+    local procedure Stored() Result: Text
+    var
+        Row: Record "TPG CAM Row";
+    begin
+        if Row.FindSet() then
+            repeat
+                Result += Row."No." + '.' + Row.Name + ' ';
+            until Row.Next() = 0;
+    end;
+
+    local procedure StoredFlow() Result: Text
+    var
+        Flow: Record "TPG CAM Flow Row";
+    begin
+        if Flow.FindSet() then
+            repeat
+                Flow.CalcFields(Lines);
+                Result += Flow."No." + '.' + Format(Flow.Lines) + ' ';
+            until Flow.Next() = 0;
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterLast()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_MovedAfterLast()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.MovedAfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterNext()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterNextClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterGet()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterGetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterModify()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterModifyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterDelete()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterDeleteClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterFilter()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterFilterClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_AfterError()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        asserterror List.AfterErrorClose.Invoke();
+        Observer.ObserveError('invoke');
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterLast()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_MovedAfterLast()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.MovedAfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterNext()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterNextClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterGet()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterGetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterModify()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterModifyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterDelete()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterDeleteClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterFilter()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterFilterClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_AfterError()
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        asserterror List.AfterErrorClose.Invoke();
+        Observer.ObserveError('invoke');
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterLast()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_MovedAfterLast()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.MovedAfterLastClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterNext()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterNextClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterGet()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterGetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterModify()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterModifyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterDelete()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterDeleteClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterFilter()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.AfterFilterClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_AfterError()
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        asserterror List.AfterErrorClose.Invoke();
+        Observer.ObserveError('invoke');
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErr_Walk()
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErr_SameChanged()
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErr_CloseOnly()
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErr";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErrNoRead_Walk()
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErrNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErrNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErrNoRead_SameChanged()
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErrNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErrNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreMessageHandler')]
+    procedure Page_CloseInAction_MoreErrNoRead_CloseOnly()
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreErrNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Log.SetAnswer('Close', true);
+        Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreErrNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_Walk_Sorted()
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_Get_Sorted()
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_CloseOnly_Sorted()
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_Walk_Trap()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreAgr");
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreAgrWalkHandler')]
+    procedure Page_CloseInAction_MoreAgr_Walk_Handler()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreAgr");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreAgr_SameChanged_Trap()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreAgr";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreAgr");
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreAgr(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreAgrSameChangedHandler')]
+    procedure Page_CloseInAction_MoreAgr_SameChanged_Handler()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreAgr");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_Walk_Sorted()
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_Get_Sorted()
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_CloseOnly_Sorted()
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.OpenView();
+        List.Filter.SetCurrentKey(Name);
+        List.Filter.Ascending(false);
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_Walk_Trap()
+    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreNoRead");
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreNoReadWalkHandler')]
+    procedure Page_CloseInAction_MoreNoRead_Walk_Handler()
+    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreNoRead");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreNoRead_SameChanged_Trap()
+    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreNoRead";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreNoRead");
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreNoRead(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreNoRead(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreNoReadSameChangedHandler')]
+    procedure Page_CloseInAction_MoreNoRead_SameChanged_Handler()
+    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreNoRead");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_Walk_Trap()
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreBothCl");
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreBothClWalkHandler')]
+    procedure Page_CloseInAction_MoreBothCl_Walk_Handler()
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreBothCl");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreBothCl_SameChanged_Trap()
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreBothCl";
+    begin
+        Initialize();
+        List.Trap();
+        Page.Run(Page::"TPG CAM MoreBothCl");
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreBothCl(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CamMoreBothClSameChangedHandler')]
+    procedure Page_CloseInAction_MoreBothCl_SameChanged_Handler()
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+    begin
+        Initialize();
+        Page.Run(Page::"TPG CAM MoreBothCl");
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_Walk()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_Get()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_SameChanged()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.SameChangedClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_CloseOnly()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.CloseOnlyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_Filter()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that filters Rec, finds another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.FilterClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_Reset()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that resets Rec, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.ResetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreView_Key()
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that sets another sort key, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreView";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.KeyClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreView(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreView(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreFlow_Insert()
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line to the shown row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreFlow";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.InsertClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreFlow(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreFlow(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', StoredFlow());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreFlow_InsertGet()
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreFlow";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.InsertGetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreFlow(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreFlow(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', StoredFlow());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Page_CloseInAction_MoreFlow_InsertCalc()
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, calls CalcFields and CurrPage.Close() leaves the rows, triggers and values these assertions name
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
+        List: TestPage "TPG CAM MoreFlow";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.InsertCalcClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('shown-ok', Format(TryShownMoreFlow(List, Observer)));
+        Observer.ObserveError('shown-error');
+        Observer.Observe('shown-log', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseMoreFlow(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', StoredFlow());
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreAgr(var List: TestPage "TPG CAM MoreAgr"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreAgr(var List: TestPage "TPG CAM MoreAgr")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreBothCl(var List: TestPage "TPG CAM MoreBothCl"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreBothCl(var List: TestPage "TPG CAM MoreBothCl")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreNoRead(var List: TestPage "TPG CAM MoreNoRead"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreNoRead(var List: TestPage "TPG CAM MoreNoRead")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreErr(var List: TestPage "TPG CAM MoreErr"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreErr(var List: TestPage "TPG CAM MoreErr")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreErrNoRead(var List: TestPage "TPG CAM MoreErrNoRead"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreErrNoRead(var List: TestPage "TPG CAM MoreErrNoRead")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreView(var List: TestPage "TPG CAM MoreView"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreView(var List: TestPage "TPG CAM MoreView")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryShownMoreFlow(var List: TestPage "TPG CAM MoreFlow"; var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+    end;
+
+    [TryFunction]
+    local procedure TryCloseMoreFlow(var List: TestPage "TPG CAM MoreFlow")
+    begin
+        List.Close();
+    end;
+
+    [PageHandler]
+    procedure CamMoreAgrWalkHandler(var List: TestPage "TPG CAM MoreAgr")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.WalkClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [PageHandler]
+    procedure CamMoreAgrSameChangedHandler(var List: TestPage "TPG CAM MoreAgr")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.SameChangedClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [PageHandler]
+    procedure CamMoreNoReadWalkHandler(var List: TestPage "TPG CAM MoreNoRead")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.WalkClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [PageHandler]
+    procedure CamMoreNoReadSameChangedHandler(var List: TestPage "TPG CAM MoreNoRead")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.SameChangedClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [PageHandler]
+    procedure CamMoreBothClWalkHandler(var List: TestPage "TPG CAM MoreBothCl")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.WalkClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [PageHandler]
+    procedure CamMoreBothClSameChangedHandler(var List: TestPage "TPG CAM MoreBothCl")
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('H.in');
+        List.SameChangedClose.Invoke();
+        Log.Add('H.out');
+    end;
+
+    [MessageHandler]
+    procedure CamMoreMessageHandler(Message: Text[1024])
+    var
+        Log: Codeunit "SH Trace";
+    begin
+        Log.Add('M(' + Message + ')');
+    end;
+}
