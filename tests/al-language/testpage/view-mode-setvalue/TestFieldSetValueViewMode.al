@@ -15,6 +15,8 @@
 //   - A new row (OpenNew, New()): the control takes the typed key; an overlong key raises at Close.
 //   - A field outside the key is written, on OpenView too; overlong Text or Code raises at Close, not at SetValue. An Integer given
 //     'abc' raises at SetValue.
+// Not repeated here: TestPageReadOnlySetValue.al (codeunit RSV Tests) pins that a field outside the key of a stored Card is written
+//   on OpenView and on RunPageMode = View.
 // Not measured: a composite key on a temporary table, a key field of a stored part row, a page extension or event subscriber on the
 //   field, RunModal and Trap other than through RunPageMode = View.
 // The first cells assert one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
@@ -750,7 +752,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -771,7 +774,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -792,7 +796,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing (the asserted string cannot tell a write of the same value from none).
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -813,7 +818,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Key_Empty_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Key_Empty_KeepsValue()
+    // CLAIM: SetValue of an empty text on the primary key field of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -834,7 +840,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part and a control that asks its Update(false), after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -852,7 +859,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -873,7 +881,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenViewReopen_SetValue_Name_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCardAskedPart_OpenViewReopen_Name_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Text field outside the key of a temporary Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -894,7 +903,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardAskedPart_OpenEditReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardAskedPart_OpenEditReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part and a control that asks its Update(false), after a second OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Asked";
         Seen: Text;
@@ -915,7 +925,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -933,7 +944,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -951,7 +963,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Code_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_Code_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Code field outside the key of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -969,7 +982,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_TrigField_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_TrigField_Other_TakesValue()
+    // CLAIM: SetValue of another value on a field with OnValidate outside the key of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -987,7 +1001,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_NotEditableField_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_NotEditableField_Other_TakesValue()
+    // CLAIM: SetValue of another value on an Editable = false control outside the key of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1005,7 +1020,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Integer_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_Integer_Other_TakesValue()
+    // CLAIM: SetValue of another value on an Integer field outside the key of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1023,7 +1039,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a temporary Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1041,7 +1058,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1059,7 +1077,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1080,7 +1099,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1098,7 +1118,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_RunViewMode_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCard_RunViewMode_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card, after RunPageMode = View, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Launcher: TestPage "TVM Launcher";
@@ -1119,7 +1140,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Name_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCard_OpenView_Name_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Text field outside the key of a temporary Card, after OpenView, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1137,7 +1159,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card, after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1158,7 +1181,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenEdit_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_OpenEdit_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card, after OpenEdit, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1176,7 +1200,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_RunViewMode_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_RunViewMode_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card, after RunPageMode = View, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Launcher: TestPage "TVM Launcher";
@@ -1197,7 +1222,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Integer_NotAnInteger_Raises()
+    procedure TestField_SetValue_TempCard_OpenView_Integer_NotAnInteger_Raises()
+    // CLAIM: SetValue of 'abc' on an Integer field outside the key of a temporary Card, after OpenView, raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1215,7 +1241,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Key_Empty_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenView_Key_Empty_KeepsValue()
+    // CLAIM: SetValue of an empty text on the primary key field of a temporary Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1233,7 +1260,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenView_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a temporary Card, after OpenView, raises nothing (the asserted string cannot tell a write of the same value from none).
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -1251,7 +1279,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_Card_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1272,28 +1301,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Name_Other_TakesValue()
-    var
-        P: TestPage "TVM Stored Card";
-        Row: Record "TVM Row";
-        Seen: Text;
-    begin
-        Initialize();
-        Log.Fill(Row);
-        P.OpenView();
-        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
-        Seen += ';rows=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure Card_OpenView_SetValue_Code_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenView_Code_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Code field outside the key of a stored Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1314,28 +1323,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_TrigField_Other_TakesValue()
-    var
-        P: TestPage "TVM Stored Card";
-        Row: Record "TVM Row";
-        Seen: Text;
-    begin
-        Initialize();
-        Log.Fill(Row);
-        P.OpenView();
-        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.TrigCtl.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetDTrigCtl(P, 'K'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.TrigCtl.Value() + ';log=' + Log.Dump();
-        Seen += ';rows=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=tp;rows=H/name/C/T/R/1,;closed=H/name/C/K/R/1,;endlog=tp' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure Card_OpenView_SetValue_NotEditableField_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenView_NotEditableField_Other_TakesValue()
+    // CLAIM: SetValue of another value on an Editable = false control outside the key of a stored Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1356,7 +1345,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Integer_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenView_Integer_Other_TakesValue()
+    // CLAIM: SetValue of another value on an Integer field outside the key of a stored Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1377,7 +1367,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a stored Card, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1398,7 +1389,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_Card_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1419,7 +1411,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_Card_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1443,7 +1436,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_Card_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1464,7 +1458,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_RunViewMode_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_Card_RunViewMode_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after RunPageMode = View, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Launcher: TestPage "TVM Launcher";
@@ -1488,7 +1483,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Name_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_Card_OpenView_Name_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Text field outside the key of a stored Card, after OpenView, raises nothing and Close raises.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1510,7 +1506,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card, after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1534,7 +1531,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenEdit_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_Card_OpenEdit_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card, after OpenEdit, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1555,31 +1553,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_RunViewMode_SetValue_Name_Other_TakesValue()
-    var
-        P: TestPage "TVM Stored Card";
-        Launcher: TestPage "TVM Launcher";
-        Row: Record "TVM Row";
-        Seen: Text;
-    begin
-        Initialize();
-        Log.Fill(Row);
-        Launcher.OpenEdit();
-        P.Trap();
-        Launcher.ViewStored.Invoke();
-        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
-        ClearLastError();
-        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
-        Seen += ';rows=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
-            Error('%1', Seen);
-    end;
-
-    [Test]
-    procedure Card_OpenView_SetValue_Integer_NotAnInteger_Raises()
+    procedure TestField_SetValue_Card_OpenView_Integer_NotAnInteger_Raises()
+    // CLAIM: SetValue of 'abc' on an Integer field outside the key of a stored Card, after OpenView, raises.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1600,7 +1575,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Key_Empty_KeepsValue()
+    procedure TestField_SetValue_Card_OpenView_Key_Empty_KeepsValue()
+    // CLAIM: SetValue of an empty text on the primary key field of a stored Card, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1621,7 +1597,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenView_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_Card_OpenView_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a stored Card, after OpenView, raises nothing (the asserted string cannot tell a write of the same value from none).
     var
         P: TestPage "TVM Stored Card";
         Row: Record "TVM Row";
@@ -1642,7 +1619,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardConstantPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardConstantPart_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part and a constant control, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1663,7 +1641,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardConstantPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCardConstantPart_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card with a part and a constant control, after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1684,7 +1663,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardConstantPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardConstantPart_OpenViewReopen_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card with a part and a constant control, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1705,7 +1685,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardConstantPart_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardConstantPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part and a constant control, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Host Part Constant";
         Seen: Text;
@@ -1723,7 +1704,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardAskedPart_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardAskedPart_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1747,7 +1729,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardAskedPart_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_CardAskedPart_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1771,7 +1754,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardAskedPart_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_CardAskedPart_OpenViewReopen_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card with a part and a control that asks its Update(false), after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1795,7 +1779,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardAskedPart_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardAskedPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card with a part and a control that asks its Update(false), after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Host Part Asked";
         Row: Record "TVM Row";
@@ -1816,7 +1801,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardFilledOnOpen_OpenViewReopen_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose OnOpenPage inserts the row, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1840,7 +1826,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_CardFilledOnOpen_OpenViewReopen_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card whose OnOpenPage inserts the row, after a second OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1864,7 +1851,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardFilledOnOpen_OpenViewReopen_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_CardFilledOnOpen_OpenViewReopen_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose OnOpenPage inserts the row, after a second OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1888,7 +1876,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardFilledOnOpen_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardFilledOnOpen_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose OnOpenPage inserts the row, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Fill On Open";
         Row: Record "TVM Row";
@@ -1908,7 +1897,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1926,7 +1916,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card with a part, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1944,7 +1935,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a temporary Card with a part, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1962,7 +1954,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -1980,7 +1973,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardPart_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2001,7 +1995,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardPart_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_CardPart_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card with a part, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2022,7 +2017,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardPart_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_CardPart_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a stored Card with a part, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2043,7 +2039,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardPart_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_CardPart_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card With Part";
         Row: Record "TVM Row";
@@ -2064,7 +2061,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempList_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempList_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary List, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2082,7 +2080,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempList_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempList_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary List, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2100,7 +2099,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempList_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_TempList_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a temporary List, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2118,7 +2118,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempList_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempList_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary List, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2136,7 +2137,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempList_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempList_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary List, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -2154,7 +2156,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_List_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored List, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2175,7 +2178,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_List_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored List, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2196,7 +2200,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SetValue_Variable_Other_TakesValue()
+    procedure TestField_SetValue_List_OpenView_Variable_Other_TakesValue()
+    // CLAIM: SetValue of another value on a page variable control of a stored List, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2217,7 +2222,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_List_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored List, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2238,7 +2244,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure List_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_List_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored List, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored List";
         Row: Record "TVM Row";
@@ -2259,7 +2266,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardKeyTrigger_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardKeyTrigger_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card whose key control has OnValidate, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2277,7 +2285,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardKeyTrigger_OpenView_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_TempCardKeyTrigger_OpenView_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card whose key control has OnValidate, after OpenView, raises and the control keeps its value.
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2295,7 +2304,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardKeyTrigger_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCardKeyTrigger_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card whose key control has OnValidate, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card Key Trigger";
         Seen: Text;
@@ -2313,7 +2323,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardNotEditable_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardNotEditable_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card with Editable = false, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2331,7 +2342,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardNotEditable_OpenView_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardNotEditable_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card with Editable = false, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2349,7 +2361,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardNotEditable_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_TempCardNotEditable_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a temporary Card with Editable = false, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card Not Editable";
         Seen: Text;
@@ -2706,7 +2719,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_FirstKey_Other_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenEdit_FirstKey_Other_ShownNotSaved()
+    // CLAIM: SetValue of another value on the first field of a composite key of a stored Card over a composite key, after OpenEdit, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2726,7 +2740,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_FirstKey_TooLong_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenEdit_FirstKey_TooLong_ShownNotSaved()
+    // CLAIM: SetValue of a text longer than the field on the first field of a composite key of a stored Card over a composite key, after OpenEdit, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2746,7 +2761,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_SecondKey_Other_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenEdit_SecondKey_Other_ShownNotSaved()
+    // CLAIM: SetValue of another value on the second field of a composite key of a stored Card over a composite key, after OpenEdit, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2766,7 +2782,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_SecondKey_NotAnInteger_Raises()
+    procedure TestField_SetValue_PairCard_OpenEdit_SecondKey_NotAnInteger_Raises()
+    // CLAIM: SetValue of 'abc' on the second field of a composite key of a stored Card over a composite key, after OpenEdit, raises.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2786,7 +2803,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenEdit_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_PairCard_OpenEdit_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card over a composite key, after OpenEdit, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -2806,7 +2824,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_KeyedCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key field has a table OnValidate, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2826,7 +2845,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenEdit_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_KeyedCard_OpenEdit_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key field has a table OnValidate, after OpenEdit, raises and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2846,7 +2866,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenEdit_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_KeyedCard_OpenEdit_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a stored Card whose key field has a table OnValidate, after OpenEdit, raises nothing and keeps the value; the log shows which OnValidate ran.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -2866,7 +2887,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2886,7 +2908,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenEdit_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenEdit, raises and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2906,7 +2929,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenEdit_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenEdit_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenEdit, raises nothing and keeps the value; the log shows which OnValidate ran.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -2926,7 +2950,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardKeyTrigger_OpenEdit_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardKeyTrigger_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key control has OnValidate, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -2946,7 +2971,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardKeyTrigger_OpenEdit_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_CardKeyTrigger_OpenEdit_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key control has OnValidate, after OpenEdit, raises and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -2966,7 +2992,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenEdit_SetValue_PartKey_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenEdit_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the key field of a part row of a temporary Card with a part, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -2984,7 +3011,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenEdit_SetValue_PartName_Other_TakesValue()
+    procedure TestField_SetValue_TempCardPart_OpenEdit_PartName_Other_TakesValue()
+    // CLAIM: SetValue of another value on a field outside the key of a part row of a temporary Card with a part, after OpenEdit, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3002,7 +3030,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenEdit_SetValue_Name_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCard_OpenEdit_Name_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Text field outside the key of a temporary Card, after OpenEdit, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3020,7 +3049,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenEdit_SetValue_Code_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCard_OpenEdit_Code_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Code field outside the key of a temporary Card, after OpenEdit, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3038,7 +3068,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_FirstKey_Other_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenView_FirstKey_Other_ShownNotSaved()
+    // CLAIM: SetValue of another value on the first field of a composite key of a stored Card over a composite key, after OpenView, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3058,7 +3089,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_FirstKey_TooLong_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenView_FirstKey_TooLong_ShownNotSaved()
+    // CLAIM: SetValue of a text longer than the field on the first field of a composite key of a stored Card over a composite key, after OpenView, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3078,7 +3110,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_SecondKey_Other_ShownNotSaved()
+    procedure TestField_SetValue_PairCard_OpenView_SecondKey_Other_ShownNotSaved()
+    // CLAIM: SetValue of another value on the second field of a composite key of a stored Card over a composite key, after OpenView, raises nothing, the control shows the value and no rename runs.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3098,7 +3131,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_SecondKey_NotAnInteger_Raises()
+    procedure TestField_SetValue_PairCard_OpenView_SecondKey_NotAnInteger_Raises()
+    // CLAIM: SetValue of 'abc' on the second field of a composite key of a stored Card over a composite key, after OpenView, raises.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3118,7 +3152,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure PairCard_OpenView_SetValue_Name_Other_TakesValue()
+    procedure TestField_SetValue_PairCard_OpenView_Name_Other_TakesValue()
+    // CLAIM: SetValue of another value on a Text field outside the key of a stored Card over a composite key, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Pair Card";
         Seen: Text;
@@ -3138,7 +3173,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_KeyedCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key field has a table OnValidate, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3158,7 +3194,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenView_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_KeyedCard_OpenView_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key field has a table OnValidate, after OpenView, raises and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3178,7 +3215,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCard_OpenView_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_KeyedCard_OpenView_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a stored Card whose key field has a table OnValidate, after OpenView, raises nothing and keeps the value; the log shows which OnValidate ran.
     var
         P: TestPage "TVM Keyed Card";
         Seen: Text;
@@ -3198,7 +3236,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3218,7 +3257,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenView_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenView_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenView, raises and the control keeps its value.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3238,7 +3278,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure KeyedCardTrigger_OpenView_SetValue_Key_Same_KeepsValue()
+    procedure TestField_SetValue_KeyedCardTrigger_OpenView_Key_Same_KeepsValue()
+    // CLAIM: SetValue of the value it holds on the primary key field of a stored Card whose key has a table and a control OnValidate, after OpenView, raises nothing and keeps the value; the log shows which OnValidate ran.
     var
         P: TestPage "TVM Keyed Card Trigger";
         Seen: Text;
@@ -3258,7 +3299,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardKeyTrigger_OpenView_SetValue_Key_Other_KeepsValue()
+    procedure TestField_SetValue_CardKeyTrigger_OpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card whose key control has OnValidate, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -3278,7 +3320,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure CardKeyTrigger_OpenView_SetValue_Key_TooLong_Raises()
+    procedure TestField_SetValue_CardKeyTrigger_OpenView_Key_TooLong_Raises()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card whose key control has OnValidate, after OpenView, raises and the control keeps its value.
     var
         P: TestPage "TVM Stored Card Key Trigger";
         Seen: Text;
@@ -3298,7 +3341,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_PartKey_Other_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue of another value on the key field of a part row of a temporary Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3316,7 +3360,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_PartName_Other_TakesValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_PartName_Other_TakesValue()
+    // CLAIM: SetValue of another value on a field outside the key of a part row of a temporary Card with a part, after OpenView, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3334,7 +3379,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenView_SetValue_Code_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCard_OpenView_Code_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on a Code field outside the key of a temporary Card, after OpenView, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3352,7 +3398,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenEdit_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_Card_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3372,7 +3419,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCard_OpenEdit_SetValue_Key_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCard_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3390,7 +3438,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenEdit_SetValue_PartKey_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenEdit_PartKey_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the key field of a part row of a temporary Card with a part, after OpenEdit, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3408,7 +3457,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure TempCardPart_OpenView_SetValue_PartKey_TooLong_KeepsValue()
+    procedure TestField_SetValue_TempCardPart_OpenView_PartKey_TooLong_KeepsValue()
+    // CLAIM: SetValue of a text longer than the field on the key field of a part row of a temporary Card with a part, after OpenView, raises nothing and the control keeps its value.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -3426,7 +3476,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_NewRow_SetValue_Key_Other_TakesValue()
+    procedure TestField_SetValue_Card_NewRow_Key_Other_TakesValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenNew, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3441,12 +3492,14 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + KeyRows();
         if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure Card_NewCall_SetValue_Key_Other_TakesValue()
+    procedure TestField_SetValue_Card_NewCall_Key_Other_TakesValue()
+    // CLAIM: SetValue of another value on the primary key field of a stored Card, after OpenEdit and New(), raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3462,12 +3515,14 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + KeyRows();
         if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TempCard_NewRow_SetValue_Key_Other_TakesValue()
+    procedure TestField_SetValue_TempCard_NewRow_Key_Other_TakesValue()
+    // CLAIM: SetValue of another value on the primary key field of a temporary Card, after OpenNew, raises nothing and the control shows the new value.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3485,7 +3540,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_NewRow_SetValue_Key_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_Card_NewRow_Key_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenNew, raises nothing and Close raises.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3500,12 +3556,14 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + KeyRows();
         if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure Card_NewCall_SetValue_Key_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_Card_NewCall_Key_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a stored Card, after OpenEdit and New(), raises nothing and Close raises.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
@@ -3521,12 +3579,14 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + KeyRows();
         if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TempCard_NewRow_SetValue_Key_TooLong_RaisesAtClose()
+    procedure TestField_SetValue_TempCard_NewRow_Key_TooLong_RaisesAtClose()
+    // CLAIM: SetValue of a text longer than the field on the primary key field of a temporary Card, after OpenNew, raises nothing and Close raises.
     var
         P: TestPage "TVM Temp Card";
         Seen: Text;
@@ -3544,7 +3604,8 @@ codeunit 69308 "TVM Tests"
     end;
 
     [Test]
-    procedure Card_OpenEdit_EmptyTable_SetValue_Key_Raises()
+    procedure TestField_SetValue_Card_OpenEdit_EmptyTable_Key_Raises()
+    // CLAIM: SetValue on the key of a Card opened with OpenEdit over an empty table raises that the row does not exist.
     var
         P: TestPage "TVM Stored Card";
         Seen: Text;
