@@ -476,14 +476,15 @@ jobs:
       # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
       # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
       # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
-      # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application) depend
+      # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application,
+      # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
       # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master.
       - id: slim_side
         name: Plan the slim al-language of the side apps
         continue-on-error: true
-        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-implied-app" --github
+        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
 
       - id: slim
         name: Plan the slim app
@@ -1833,12 +1834,208 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-subord-app, in a job of its own: the order of event subscribers when Microsoft apps (Base Application,
+  # System Application, Business Foundation) and corpus apps subscribe to the same event (al-runner issue 10149, review of al-runner
+  # PR 10138). Its fixture apps tests/al-language-subord-* have ids from below Base Application's to above Business Foundation's and
+  # five dependency forms; they hold global subscribers, so only this job publishes them. Objects in 62261..62299 (fixtures
+  # 62261..62285, test app 62290..62299).
+  #
+  # Not a required status check: its checks are named "BC Subscriber Order <ver> / test".
+  test-subscriber-order:
+    name: BC Subscriber Order ${{ matrix.bc_version }}
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subord-app']) }}
+      slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-subord-app'] }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # Same publish order as test-implied-app (al-language holds Probe Observer), then the fixture apps in the order the
+      # probe's standalone runs published them (the log app first, then ascending app id; a reversed order gave the same result).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language
+        tests/al-language-subord-lg
+        tests/al-language-subord-e0
+        tests/al-language-subord-f0
+        tests/al-language-subord-h0
+        tests/al-language-subord-s0
+        tests/al-language-subord-b0
+        tests/al-language-subord-e1
+        tests/al-language-subord-nz
+        tests/al-language-subord-na
+        tests/al-language-subord-e2
+        tests/al-language-subord-e3
+        tests/al-language-subord-e4
+        tests/al-language-subord-e5
+        tests/al-language-subord-f5
+        tests/al-language-subord-h5
+        tests/al-language-subord-s5
+        tests/al-language-subord-b5
+      test_app_dirs:        "tests/al-language-subord-app"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subord-app'] || '62290..62299' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-subcell-test, in a job of its own: the order of event subscribers for combined sets of Microsoft apps
+  # and corpus apps, for corpus apps with an empty dependency list, and for manual subscribers (al-runner issue 10149, review of
+  # al-runner PR 10138, round 4). Its fixture apps tests/al-language-subcell-* hold global subscribers, so only this job publishes
+  # them. The xapp apps below subscribe to the Upgrade Tag events too; the test app ignores their tags. Objects in 64900..64949
+  # (fixtures 64900..64914, test app 64940..64949).
+  #
+  # Not a required status check: its checks are named "BC Subscriber Cells <ver> / test".
+  test-subscriber-cells:
+    name: BC Subscriber Cells ${{ matrix.bc_version }}
+    # Second wave, like test-subscriber-order: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subcell-test']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here. The
+      # fixture apps follow in the order the probe's standalone runs published them.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language-subcell-anchor
+        tests/al-language-subcell-z1
+        tests/al-language-subcell-p1
+        tests/al-language-subcell-ma
+        tests/al-language-subcell-z2
+        tests/al-language-subcell-e1
+        tests/al-language-subcell-mb
+        tests/al-language-subcell-z3
+        tests/al-language-subcell-mc
+        tests/al-language-subcell-p2
+        tests/al-language-subcell-z4
+        tests/al-language-subcell-md
+      test_app_dirs:        "tests/al-language-subcell-test"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subcell-test'] || '64940..64949' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-de-de, in a job of its own: tests whose result needs a de-DE session (language and format region 1031).
+  # The other legs run in en-US. The app's install codeunit (DeDeInstall.al) sets Language ID and Locale ID of every "User Personalization"
+  # row to 1031 when the app is published; On BC on Linux the row alone left
+  # Format in en-US, so the job also passes session_locale (bc-linux input). A de-DE test goes into this app, never into tests/al-language:
+  # that app's legs would run it in en-US and fail.
+  # Objects in 62900..62949.
+  #
+  # Not a required status check yet: its checks are named "BC de-DE <ver> / test".
+  test-de-de:
+    name: BC de-DE ${{ matrix.bc_version }}
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-de-de']) }}
+      slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-de-de'] }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published because the test app depends on it (Probe Observer). Same publish order as test-install-session.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language
+      test_app_dirs:        "tests/al-language-de-de"
+      session_locale:       "de-DE"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-de-de'] || '62900..62949' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # Publish once: the base databases are only needed to re-run a failed job that restores one. When every job that uses them passed
   # there is nothing left to re-run, so delete them (0.55 GB per BC version).
   base-cleanup:
     name: Delete the base databases
-    needs: [base, test, test-install-session, test-login-session, test-implied-app]
-    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-implied-app.result == 'success' }}
+    needs: [base, test, test-install-session, test-login-session, test-implied-app, test-subscriber-order, test-de-de]
+    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-implied-app.result == 'success' && needs.test-subscriber-order.result == 'success' && needs.test-de-de.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -1863,7 +2060,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1973,7 +2170,7 @@ jobs:
   # the legs and reads their JUnit files. A required check of the master ruleset (owner, 2026-12-05).
   restructure-check:
     name: Restructure keeps every result
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects, test-webservice]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects, test-webservice, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

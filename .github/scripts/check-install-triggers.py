@@ -42,10 +42,17 @@ ALLOWED = {
     # al-runner issue 9817: "LT G1S Main Install" also calls "LT NRS Facts".StoreAll('company') (NavAppResourceListJson.al): NavApp resource
     # reads in TryFunctions that write nothing, the only write is `if Insert() then;` into the DataPerCompany = false table 78030.
     'tests/al-language codeunit 98482',  # "LT G1S Main Install"
+    # ADR-046 amendment 10 (al-runner): a group 1 filter set again in the second company of an install session; install code writes only
+    # `if Insert() then;` into DataPerCompany = false log and item tables; FilterGroup, SetFilter, GetFilters and Count do not raise.
+    # (G1sSecondSetInstall.al)
+    'tests/al-language codeunit 72654',  # "LT G2 Install"
     # al-runner issue 7348: writes inside TryFunctions whose result is used, in install code, with DisableWriteInsideTryFunctions=false. Only the
     # CI job "BC TryWrites" publishes this app. Every write outside the TryFunctions is `if Insert() then;` or `if Modify() then;` into DataPerCompany =
     # false tables, and each TryFunction call is used by `Log(..)`, so nothing the install code does can fail the publish. (TryWriteInstall.al)
     'tests/al-language-trywrite-allowed codeunit 81703',  # "LT TW Install"
+    # de-DE leg (CI job "BC de-DE"): sets Language ID and Locale ID of the User Personalization rows to 1031 (DataPerCompany = false) with ModifyAll, and
+    # `if Insert() then;` for the publishing user; only that job publishes the app, so a failure cannot reach another leg. (DeDeInstall.al)
+    'tests/al-language-de-de codeunit 62900',  # "LT DE Install"
     # corpus issue 661 (writer BF): writes only `if Insert() then;` into a DataPerCompany = false log; reads that can fail run in a TryFunction.
     # (BfInstallFixtures.al)
     'tests/al-language codeunit 81254',  # "LT BF Install Late"

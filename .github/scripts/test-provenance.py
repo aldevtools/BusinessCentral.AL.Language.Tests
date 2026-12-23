@@ -298,8 +298,8 @@ def main():
 
     real_side = sorted(j['test_app_dirs'][0] for j in cs.parse_ci(open(HERE.parent / 'workflows' / 'ci.yml').read()) if j.get('slim_side'))
     check('real ci.yml: the jobs that read slim_side are the side apps', real_side == [
-        'tests/al-language-implied-app', 'tests/al-language-install-session', 'tests/al-language-login-session',
-        'tests/al-language-onprem', 'tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'], real_side)
+        'tests/al-language-de-de', 'tests/al-language-implied-app', 'tests/al-language-install-session', 'tests/al-language-login-session',
+        'tests/al-language-onprem', 'tests/al-language-onprem-dotnet', 'tests/al-language-subord-app', 'tests/al-language-testlibraries'], real_side)
 
     # ---- check-manifest ----
     man = {'schema': 1, 'run_id': 300, 'run_attempt': 1, 'commit': 'sha'}
