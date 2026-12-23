@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), tables 62536, 62537, 62569 to 62571, codeunit 62568
+// local object: the CalcFormula filter literals are part of the field declarations, so each needs its own FlowField and source tables.
 // Probe: written against BC 29 (runner issue 9911); every literal asserted later is what a local BC tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CalcFormula filter(...) with the work date (w, W) and today (t, T) shorthand in one quoted literal, with and without a filter operator, on a Date source field; rows matched per literal (Sum is a bit mask of the row amounts)
 // BC versions: 27, 28 and 29

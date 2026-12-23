@@ -12,6 +12,7 @@
 // Nothing is written and no row is read but those of the Field table.
 // BC versions: 27, 28, 29 by CI
 
+// local object: an enum whose first value is blank.
 enum 57141 "MD Cbf First"
 {
     Extensible = false;
@@ -20,6 +21,7 @@ enum 57141 "MD Cbf First"
     value(1; Y) { }
 }
 
+// local object: an enum whose blank value is not the first.
 enum 57142 "MD Cbf Later"
 {
     Extensible = false;
@@ -28,6 +30,7 @@ enum 57142 "MD Cbf Later"
     value(1; " ") { }
 }
 
+// local object: the enum of the cell with two const conditions.
 enum 57143 "MD Cbf Sort"
 {
     Extensible = false;
@@ -36,6 +39,7 @@ enum 57143 "MD Cbf Sort"
     value(1; Y) { }
 }
 
+// local object: the related table.
 table 57143 "MD Cbf Target"
 {
     DataClassification = SystemMetadata;
@@ -51,6 +55,7 @@ table 57143 "MD Cbf Target"
     }
 }
 
+// local object: the fields whose relations are read.
 table 57144 "MD Cbf Source"
 {
     DataClassification = SystemMetadata;
@@ -118,7 +123,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_CodeBesideFilter()
+    procedure FieldTable_CodeConstBesideFilter_GivesNoRelation()
     // CLAIM: a const('') on a Code field beside a filter condition, plain and with a named field, gives RelationTableNo and RelationFieldNo
     //   0/0.
     var
@@ -136,7 +141,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_EnumBlankFirstBesideFilter()
+    procedure FieldTable_EnumBlankFirstConstBesideFilter_GivesNoRelation()
     // CLAIM: a const(" ") on an Enum whose first value is blank, beside a filter condition, plain and named, gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -153,7 +158,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_EnumBlankLaterBesideFilter()
+    procedure FieldTable_EnumBlankLaterConstBesideFilter_GivesNoRelation()
     // CLAIM: a const(" ") on an Enum whose blank value is not the first, beside a filter condition, gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -168,7 +173,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_OptionBlankBesideFilter()
+    procedure FieldTable_OptionBlankConstBesideFilter_GivesNoRelation()
     // CLAIM: a const(" ") on an Option blank member, first or not, beside a filter condition, gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -185,7 +190,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_BooleanBesideFilter()
+    procedure FieldTable_BooleanConstBesideFilter_GivesNoRelation()
     // CLAIM: a const(true) and a const(false) on a Boolean beside a filter condition give 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -202,7 +207,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_TextBesideFilter()
+    procedure FieldTable_TextConstBesideFilter_GivesNoRelation()
     // CLAIM: a const('X') and a const('') on a Text field beside a filter condition give 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -219,7 +224,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_DateTimeBesideFilter()
+    procedure FieldTable_DateTimeConstBesideFilter_GivesNoRelation()
     // CLAIM: a const(0DT) on a DateTime field beside a filter condition gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -234,7 +239,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_NumbersBesideFilter()
+    procedure FieldTable_NumbersConstBesideFilter_GivesNoRelation()
     // CLAIM: a const on an Integer (0 and 5), a Decimal, a Date and a Guid field beside a filter condition gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -257,7 +262,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_FilterFirstBesideFilter()
+    procedure FieldTable_FilterBeforeConst_GivesNoRelation()
     // CLAIM: a filter condition written before the const gives 0/0.
     var
         Observer: Codeunit "Probe Observer";
@@ -272,7 +277,7 @@ codeunit 57197 "MD Cbf Tests"
     end;
 
     [Test]
-    procedure FieldTable_TwoConstsBesideFilter()
+    procedure FieldTable_TwoConstsBesideFilter_GivesNoRelation()
     // CLAIM: two const conditions and a filter condition give 0/0.
     var
         Observer: Codeunit "Probe Observer";

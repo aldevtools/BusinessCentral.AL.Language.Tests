@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), tables 62536, 62537, 62569 to 62571, codeunit 62568
+// local object: a second source and FlowField table for the fresh-field cells; a CalcFormula is part of the declaration.
 // Probe: written against BC 29 (runner issue 9911); every literal asserted later is what a local BC tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: second source and FlowField table for the fresh-field cells
 // BC versions: 27, 28 and 29
