@@ -79,65 +79,49 @@ codeunit 75002 "PAG OMe EmptyAndView"
     local procedure Row_Empty_OpenNew_Dlg()
     var Row: Record "PAG OMe Row"; P: TestPage "PAG OMe Dlg";
     begin
-        asserterror
-        begin
         Saw := '';
         Row.DeleteAll();
         P.OpenNew();
         S('pe', P.Editable()); S('note', P.NoteF.Value()); S('nameE', P.NameF.Editable()); S('cap', P.Caption());
-        P."No.".SetValue('K1'); P.NameF.SetValue('N'); P.Close();
-        S('rows', Row.Count());
-        end;
-        Saw := GetLastErrorText();
-        Assert.AreEqual('The row does not exist on the TestPage.', Saw, 'Empty_OpenNew_Dlg');
+        asserterror P."No.".SetValue('K1');
+        S('err', GetLastErrorText());
+        Assert.AreEqual('pe=Yes;note=NEW;nameE=No;cap=PAG OMe Dlg;err=The row does not exist on the TestPage.;', Saw, 'Empty_OpenNew_Dlg');
     end;
 
     local procedure Row_Empty_OpenEdit_Dlg()
     var Row: Record "PAG OMe Row"; P: TestPage "PAG OMe Dlg";
     begin
-        asserterror
-        begin
         Saw := '';
         Row.DeleteAll();
         P.OpenEdit();
         S('pe', P.Editable()); S('note', P.NoteF.Value()); S('nameE', P.NameF.Editable()); S('cap', P.Caption());
-        P."No.".SetValue('K1'); P.NameF.SetValue('N'); P.Close();
-        S('rows', Row.Count());
-        end;
-        Saw := GetLastErrorText();
-        Assert.AreEqual('The row does not exist on the TestPage.', Saw, 'Empty_OpenEdit_Dlg');
+        asserterror P."No.".SetValue('K1');
+        S('err', GetLastErrorText());
+        Assert.AreEqual('pe=Yes;note=NEW;nameE=No;cap=PAG OMe Dlg;err=The row does not exist on the TestPage.;', Saw, 'Empty_OpenEdit_Dlg');
     end;
 
     local procedure Row_Empty_OpenNew_Nav()
     var Row: Record "PAG OMe Row"; P: TestPage "PAG OMe Nav";
     begin
-        asserterror
-        begin
         Saw := '';
         Row.DeleteAll();
         P.OpenNew();
         S('pe', P.Editable()); S('note', P.NoteF.Value()); S('nameE', P.NameF.Editable()); S('cap', P.Caption());
-        P."No.".SetValue('K1'); P.NameF.SetValue('N'); P.Close();
-        S('rows', Row.Count());
-        end;
-        Saw := GetLastErrorText();
-        Assert.AreEqual('The row does not exist on the TestPage.', Saw, 'Empty_OpenNew_Nav');
+        asserterror P."No.".SetValue('K1');
+        S('err', GetLastErrorText());
+        Assert.AreEqual('pe=Yes;note=NEW;nameE=No;cap=PAG OMe Nav;err=The row does not exist on the TestPage.;', Saw, 'Empty_OpenNew_Nav');
     end;
 
     local procedure Row_Empty_OpenEdit_Nav()
     var Row: Record "PAG OMe Row"; P: TestPage "PAG OMe Nav";
     begin
-        asserterror
-        begin
         Saw := '';
         Row.DeleteAll();
         P.OpenEdit();
         S('pe', P.Editable()); S('note', P.NoteF.Value()); S('nameE', P.NameF.Editable()); S('cap', P.Caption());
-        P."No.".SetValue('K1'); P.NameF.SetValue('N'); P.Close();
-        S('rows', Row.Count());
-        end;
-        Saw := GetLastErrorText();
-        Assert.AreEqual('The row does not exist on the TestPage.', Saw, 'Empty_OpenEdit_Nav');
+        asserterror P."No.".SetValue('K1');
+        S('err', GetLastErrorText());
+        Assert.AreEqual('pe=Yes;note=NEW;nameE=No;cap=PAG OMe Nav;err=The row does not exist on the TestPage.;', Saw, 'Empty_OpenEdit_Nav');
     end;
 
     local procedure Row_Set_OpenView_Dlg()

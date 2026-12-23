@@ -2781,8 +2781,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Pg2: Page "PAG OMa Plain";
     begin
         Init();
-        Pg.Editable(false); P.Trap(); Pg.Run(); P.Close(); P.OpenEdit(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
-        Assert.AreEqual('pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOpenEdit');
+        Pg.Editable(false); P.Trap(); Pg.Run(); S('pe0', P.Editable()); S('nameE0', P.NameF.Editable()); P.Close(); P.OpenEdit(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
+        Assert.AreEqual('pe0=No;nameE0=No;pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOpenEdit');
     end;
 
     local procedure Row_Seq_ReuseOpenView()
@@ -2792,8 +2792,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Pg2: Page "PAG OMa Plain";
     begin
         Init();
-        Pg.Editable(false); P.Trap(); Pg.Run(); P.Close(); P.OpenView(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
-        Assert.AreEqual('pe=No;no=R1;nameE=No;noteE=Yes;', Saw, 'Seq_ReuseOpenView');
+        Pg.Editable(false); P.Trap(); Pg.Run(); S('pe0', P.Editable()); S('nameE0', P.NameF.Editable()); P.Close(); P.OpenView(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
+        Assert.AreEqual('pe0=No;nameE0=No;pe=No;no=R1;nameE=No;noteE=Yes;', Saw, 'Seq_ReuseOpenView');
     end;
 
     local procedure Row_Seq_ReuseOpenNew()
@@ -2803,8 +2803,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Pg2: Page "PAG OMa Plain";
     begin
         Init();
-        Pg.Editable(false); P.Trap(); Pg.Run(); P.Close(); P.OpenNew(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
-        Assert.AreEqual('pe=Yes;no=;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOpenNew');
+        Pg.Editable(false); P.Trap(); Pg.Run(); S('pe0', P.Editable()); S('nameE0', P.NameF.Editable()); P.Close(); P.OpenNew(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
+        Assert.AreEqual('pe0=No;nameE0=No;pe=Yes;no=;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOpenNew');
     end;
 
     local procedure Row_Seq_ReuseOtherVar()
@@ -2814,8 +2814,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Pg2: Page "PAG OMa Plain";
     begin
         Init();
-        Pg.Editable(false); P.Trap(); Pg.Run(); P.Close(); P.Trap(); Pg2.Run(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
-        Assert.AreEqual('pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOtherVar');
+        Pg.Editable(false); P.Trap(); Pg.Run(); S('pe0', P.Editable()); S('nameE0', P.NameF.Editable()); P.Close(); P.Trap(); Pg2.Run(); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
+        Assert.AreEqual('pe0=No;nameE0=No;pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseOtherVar');
     end;
 
     local procedure Row_Seq_ReuseStatic()
@@ -2825,8 +2825,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Pg2: Page "PAG OMa Plain";
     begin
         Init();
-        Pg.Editable(false); P.Trap(); Pg.Run(); P.Close(); P.Trap(); Page.Run(Page::"PAG OMa Plain"); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
-        Assert.AreEqual('pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseStatic');
+        Pg.Editable(false); P.Trap(); Pg.Run(); S('pe0', P.Editable()); S('nameE0', P.NameF.Editable()); P.Close(); P.Trap(); Page.Run(Page::"PAG OMa Plain"); S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
+        Assert.AreEqual('pe0=No;nameE0=No;pe=Yes;no=R1;nameE=Yes;noteE=Yes;', Saw, 'Seq_ReuseStatic');
     end;
 
     local procedure Row_New_ONInsModCard()
