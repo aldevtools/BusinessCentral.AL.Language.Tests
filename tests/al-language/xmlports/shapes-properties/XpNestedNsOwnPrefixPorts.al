@@ -6,7 +6,7 @@
 // BC versions: 27, 28, 29
 
 // Cell P1: own text, one prefix with the default namespace uri.
-xmlport 67000 "LT XNS P1"
+xmlport 67000 "LT XNSO P1"
 {
     Direction = Export;
     Format = Xml;
@@ -39,7 +39,7 @@ xmlport 67000 "LT XNS P1"
 }
 
 // Cell P2: own text, two prefixes with the default namespace uri.
-xmlport 67001 "LT XNS P2"
+xmlport 67001 "LT XNSO P2"
 {
     Direction = Export;
     Format = Xml;
@@ -72,7 +72,7 @@ xmlport 67001 "LT XNS P2"
 }
 
 // Cell P3: own text, two prefixes with one other uri.
-xmlport 67002 "LT XNS P3"
+xmlport 67002 "LT XNSO P3"
 {
     Direction = Export;
     Format = Xml;
@@ -105,7 +105,7 @@ xmlport 67002 "LT XNS P3"
 }
 
 // Cell P4: own text, a prefix with the own namespace of the port.
-xmlport 67003 "LT XNS P4"
+xmlport 67003 "LT XNSO P4"
 {
     Direction = Export;
     Format = Xml;
@@ -138,7 +138,7 @@ xmlport 67003 "LT XNS P4"
 }
 
 // Cell P5: own text, prefix with the default uri, two children.
-xmlport 67004 "LT XNS P5"
+xmlport 67004 "LT XNSO P5"
 {
     Direction = Export;
     Format = Xml;
@@ -178,7 +178,7 @@ xmlport 67004 "LT XNS P5"
 }
 
 // Cell P6: own text, prefix with the default uri, the only child skipped.
-xmlport 67005 "LT XNS P6"
+xmlport 67005 "LT XNSO P6"
 {
     Direction = Export;
     Format = Xml;
@@ -211,7 +211,7 @@ xmlport 67005 "LT XNS P6"
 }
 
 // Cell P7: own text, prefix with the default uri, empty child.
-xmlport 67006 "LT XNS P7"
+xmlport 67006 "LT XNSO P7"
 {
     Direction = Export;
     Format = Xml;
@@ -244,7 +244,7 @@ xmlport 67006 "LT XNS P7"
 }
 
 // Cell P8: own text with markup characters, prefix with the default uri.
-xmlport 67007 "LT XNS P8"
+xmlport 67007 "LT XNSO P8"
 {
     Direction = Export;
     Format = Xml;
@@ -277,7 +277,7 @@ xmlport 67007 "LT XNS P8"
 }
 
 // Cell P9: own text, three children, unrelated prefixes.
-xmlport 67008 "LT XNS P9"
+xmlport 67008 "LT XNSO P9"
 {
     Direction = Export;
     Format = Xml;
@@ -324,7 +324,7 @@ xmlport 67008 "LT XNS P9"
 }
 
 // Cell P10: own text, three children, prefix with the default uri.
-xmlport 67009 "LT XNS P10"
+xmlport 67009 "LT XNSO P10"
 {
     Direction = Export;
     Format = Xml;
@@ -371,7 +371,7 @@ xmlport 67009 "LT XNS P10"
 }
 
 // Cell P11: own text, three children, the middle one skipped.
-xmlport 67010 "LT XNS P11"
+xmlport 67010 "LT XNSO P11"
 {
     Direction = Export;
     Format = Xml;
@@ -418,7 +418,7 @@ xmlport 67010 "LT XNS P11"
 }
 
 // Cell W1: three prefixes with the default uri.
-xmlport 67011 "LT XNS W1"
+xmlport 67011 "LT XNSO W1"
 {
     Direction = Export;
     Format = Xml;
@@ -447,7 +447,7 @@ xmlport 67011 "LT XNS W1"
 }
 
 // Cell W2: three prefixes with the default uri, reversed.
-xmlport 67012 "LT XNS W2"
+xmlport 67012 "LT XNSO W2"
 {
     Direction = Export;
     Format = Xml;
@@ -476,7 +476,7 @@ xmlport 67012 "LT XNS W2"
 }
 
 // Cell W3: three prefixes with the default uri, third order.
-xmlport 67013 "LT XNS W3"
+xmlport 67013 "LT XNSO W3"
 {
     Direction = Export;
     Format = Xml;
@@ -505,7 +505,7 @@ xmlport 67013 "LT XNS W3"
 }
 
 // Cell W4: four prefixes with the default uri.
-xmlport 67014 "LT XNS W4"
+xmlport 67014 "LT XNSO W4"
 {
     Direction = Export;
     Format = Xml;
@@ -534,7 +534,7 @@ xmlport 67014 "LT XNS W4"
 }
 
 // Cell W5: four prefixes with the default uri, reversed.
-xmlport 67015 "LT XNS W5"
+xmlport 67015 "LT XNSO W5"
 {
     Direction = Export;
     Format = Xml;
@@ -563,7 +563,7 @@ xmlport 67015 "LT XNS W5"
 }
 
 // Cell W6: another uri between the prefixes of the default uri.
-xmlport 67016 "LT XNS W6"
+xmlport 67016 "LT XNSO W6"
 {
     Direction = Export;
     Format = Xml;
@@ -592,7 +592,7 @@ xmlport 67016 "LT XNS W6"
 }
 
 // Cell W7: another uri declared last.
-xmlport 67017 "LT XNS W7"
+xmlport 67017 "LT XNSO W7"
 {
     Direction = Export;
     Format = Xml;
@@ -621,7 +621,7 @@ xmlport 67017 "LT XNS W7"
 }
 
 // Cell W8: one prefix with the default uri, another uri after it.
-xmlport 67018 "LT XNS W8"
+xmlport 67018 "LT XNSO W8"
 {
     Direction = Export;
     Format = Xml;
@@ -650,7 +650,7 @@ xmlport 67018 "LT XNS W8"
 }
 
 // Cell W9: one prefix with the default uri, another uri before it.
-xmlport 67019 "LT XNS W9"
+xmlport 67019 "LT XNSO W9"
 {
     Direction = Export;
     Format = Xml;
