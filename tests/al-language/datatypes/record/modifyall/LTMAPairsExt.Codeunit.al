@@ -23,7 +23,7 @@ table 96056 "LT MA PX Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('T' + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
     end;
@@ -40,7 +40,7 @@ tableextension 96056 "LT MA PX Ext" extends "LT MA PX Row"
 
     trigger OnBeforeModify()
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('B' + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
         if Rec."XTxt" = 'bump' then
@@ -49,7 +49,7 @@ tableextension 96056 "LT MA PX Ext" extends "LT MA PX Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('X' + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
         if Rec."XTxt" = 'bump' then
@@ -58,7 +58,7 @@ tableextension 96056 "LT MA PX Ext" extends "LT MA PX Row"
 
     trigger OnAfterModify()
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('A' + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
     end;
@@ -82,9 +82,36 @@ table 96057 "LT MA PX Unique"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('T' + Format(Rec."No.") + ' ');
+    end;
+}
+
+// The log of this file's objects. SingleInstance, because table triggers and subscribers cannot take it by var.
+codeunit 96056 "LT MA PX Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry;
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    procedure Bit(Value: Boolean): Text
+    begin
+        if Value then
+            exit('1');
+        exit('0');
     end;
 }
 
@@ -95,7 +122,7 @@ codeunit 96057 "LT MA PX Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MA PX Row", OnBeforeModifyEvent, '', false, false)]
     local procedure BeforeRow(var Rec: Record "LT MA PX Row"; var xRec: Record "LT MA PX Row"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('EB' + Log.Bit(RunTrigger) + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
     end;
@@ -103,7 +130,7 @@ codeunit 96057 "LT MA PX Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MA PX Row", OnAfterModifyEvent, '', false, false)]
     local procedure AfterRow(var Rec: Record "LT MA PX Row"; var xRec: Record "LT MA PX Row"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('EA' + Log.Bit(RunTrigger) + Format(Rec."No.") + ':' + Rec."Txt" + '/' + xRec."Txt" + ' ');
     end;
@@ -111,7 +138,7 @@ codeunit 96057 "LT MA PX Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MA PX Unique", OnBeforeModifyEvent, '', false, false)]
     local procedure BeforeUnique(var Rec: Record "LT MA PX Unique"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('EB' + Log.Bit(RunTrigger) + Format(Rec."No.") + ' ');
     end;
@@ -119,7 +146,7 @@ codeunit 96057 "LT MA PX Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MA PX Unique", OnAfterModifyEvent, '', false, false)]
     local procedure AfterUnique(var Rec: Record "LT MA PX Unique"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
     begin
         Log.Add('EA' + Log.Bit(RunTrigger) + Format(Rec."No.") + ' ');
     end;
@@ -130,7 +157,7 @@ codeunit 96058 "LT MA PX Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT MA Pairs Log";
+        Log: Codeunit "LT MA PX Log";
 
     local procedure Setup()
     var
