@@ -37,6 +37,17 @@
 // Not measured: a group with an Editable or Enabled expression (corpus pages/parts/PartUnderGroupState.al measures it on
 //   the Card after OpenEdit); RunModal and a Document or List host; a part control with an Editable expression; a part
 //   page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
+// Round 2 (al-runner issue 10745, the shapes the rounds above keep fixed): a part linked by const(..), a part with a
+//   SubPageView and a CardPart that shows no row under a group with Editable = false or Enabled = false ("LT PGX Link
+//   Card", next to the same links outside a group); a const-linked and an Editable-expression part under such a group on a
+//   host without a source table ("LT PGX Link NoSrc"); and a Card, a Document and a ListPlus without a source table that
+//   say Editable = false (the "EdF" pages), next to the same pages without it (the "Ctl" pages). Each by OpenEdit and
+//   OpenView, the same nine letters per part.
+//   Result (BC 27.5, 28.5 and 29.0 the same): a group with Editable = false makes every field of those parts read No,
+//   whatever the link, also the page variable, and on the host without a source table. A group with Enabled = false makes
+//   Enabled() of their fields and TestPart.Enabled() read No. A page without a source table that says Editable = false
+//   makes every field of its parts read No, the page variable too, on the Card, the Document and the ListPlus, by
+//   OpenEdit and OpenView; without the property the record fields and the page variable read Yes.
 // BC versions: 27, 28, 29
 
 table 80474 "LT PGX Line"
@@ -1487,7 +1498,20 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenLnk(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadLnk(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Const0', 'YYNYYYYYY');
+        Observer.Expect('View0', 'YYNYYYYYY');
+        Observer.Expect('CardNone0', 'NYNYNYYYY');
+        Observer.Expect('CardView0', 'YYNYYYYYY');
+        Observer.Expect('OffConst', 'NYNNNYYYY');
+        Observer.Expect('OffView', 'NYNNNYYYY');
+        Observer.Expect('OffCardView', 'NYNNNYYYY');
+        Observer.Expect('OffCardNone', 'NYNNNYYYY');
+        Observer.Expect('EnConst', 'YNNYYNYYN');
+        Observer.Expect('EnView', 'YNNYYNYYN');
+        Observer.Expect('EnCardView', 'YNNYYNYYN');
+        Observer.Expect('EnEdTrue', 'YNNYYNYYN');
+        Observer.Expect('OffEnTrue', 'NYNNNYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1500,7 +1524,20 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenLnk(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadLnk(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Const0', 'NYNYNYYNY');
+        Observer.Expect('View0', 'NYNYNYYNY');
+        Observer.Expect('CardNone0', 'NYNYNYYNY');
+        Observer.Expect('CardView0', 'NYNYNYYNY');
+        Observer.Expect('OffConst', 'NYNNNYYNY');
+        Observer.Expect('OffView', 'NYNNNYYNY');
+        Observer.Expect('OffCardView', 'NYNNNYYNY');
+        Observer.Expect('OffCardNone', 'NYNNNYYNY');
+        Observer.Expect('EnConst', 'NNNYNNYNN');
+        Observer.Expect('EnView', 'NNNYNNYNN');
+        Observer.Expect('EnCardView', 'NNNYNNYNN');
+        Observer.Expect('EnEdTrue', 'NNNYNNYNN');
+        Observer.Expect('OffEnTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1513,7 +1550,11 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenLnkNS(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadLnkNS(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Const0', 'YYNYYYYYY');
+        Observer.Expect('Expr0', 'YYNYYYYYY');
+        Observer.Expect('OffConst', 'NYNNNYYYY');
+        Observer.Expect('OffExpr', 'NYNNNYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1526,7 +1567,11 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenLnkNS(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadLnkNS(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Const0', 'YYNYYYYNY');
+        Observer.Expect('Expr0', 'YYNYYYYNY');
+        Observer.Expect('OffConst', 'NYNNNYYNY');
+        Observer.Expect('OffExpr', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1539,7 +1584,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFC(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadEdFC(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1552,7 +1600,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFC(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadEdFC(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1565,7 +1616,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFD(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadEdFD(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1578,7 +1632,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFD(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadEdFD(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1591,7 +1648,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFP(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadEdFP(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1604,7 +1664,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenEdFP(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadEdFP(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNY');
+        Observer.Expect('CardP', 'NYNNNYYNY');
+        Observer.Expect('LinesTrue', 'NYNNNYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1617,7 +1680,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlC(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadCtlC(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1630,7 +1696,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlC(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadCtlC(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1643,7 +1712,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlD(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadCtlD(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1656,7 +1728,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlD(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadCtlD(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1669,7 +1744,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlP(TP, 'OpenEdit') then
             Observer.ObserveError('open-err');
         ReadCtlP(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYYY');
+        Observer.Expect('CardP', 'YYNYYYYYY');
+        Observer.Expect('LinesTrue', 'YYNYYYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1682,7 +1760,10 @@ codeunit 80480 "LT PGX Group Tests"
         if not TryOpenCtlP(TP, 'OpenView') then
             Observer.ObserveError('open-err');
         ReadCtlP(TP, Observer);
-        Observer.Finish();
+        Observer.Expect('Lines', 'YYNYYYYNY');
+        Observer.Expect('CardP', 'YYNYYYYNY');
+        Observer.Expect('LinesTrue', 'YYNYYYYNY');
+        Observer.Verify();
     end;
 
     [TryFunction]

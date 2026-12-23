@@ -53,6 +53,16 @@
 //   Not measured: a part of a part, a page extension of the host or the part, a host made read-only by its own group, a
 //   CurrPage.Editable call after the open, a variable property that is false, and Enabled() and SetValue of the part's
 //   controls.
+//   Round 3 (al-runner issue 11094): the routes and host states the rounds above keep fixed, each on the host that says
+//   Editable = false and on the same host without it, with a field of Rec, a page variable, a page variable whose control
+//   says Editable = true and an array element of each part: a PageHandler (Page.Run), a Page variable's Run (through Trap
+//   and through a PageHandler) and RunModal, the View action after OpenEdit, the host's own reads before the part is read;
+//   on the hosts over a table also no row, Next(), GoToKey(), a filter on the host, Page.Run with a record and a Page
+//   variable's SetRecord before Run.
+//   Result of round 3 (BC 27.5, 28.5 and 29.0 the same): under the read-only host every one of those reads is No, on every
+//   route and host state. Under the editable host every read is Yes, except after the View action, where the part's field of
+//   Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
+//   reads No there as well).
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -3326,7 +3336,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRo(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'N');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('CardCells', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3340,7 +3353,10 @@ codeunit 80792 "LT RHP Tests"
         StepRo(Host, HostPage, 'Trap', Observer);
         StepRo(Host, HostPage, 'VarRun', Observer);
         ReadRo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'N');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('CardCells', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3353,7 +3369,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRo(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'N');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('CardCells', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3366,7 +3385,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRo(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'N');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('CardCells', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3380,7 +3402,10 @@ codeunit 80792 "LT RHP Tests"
         StepRo(Host, HostPage, 'OpenEdit', Observer);
         StepRo(Host, HostPage, 'View', Observer);
         ReadRo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'N');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('CardCells', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3394,7 +3419,11 @@ codeunit 80792 "LT RHP Tests"
         StepRo(Host, HostPage, 'OpenEdit', Observer);
         StepRo(Host, HostPage, 'page', Observer);
         ReadRo(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('page', 'NYYHostPlain');
+        Observer.Expect('Host', 'N');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('CardCells', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3407,7 +3436,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEd(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'Y');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('CardCells', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3421,7 +3453,10 @@ codeunit 80792 "LT RHP Tests"
         StepEd(Host, HostPage, 'Trap', Observer);
         StepEd(Host, HostPage, 'VarRun', Observer);
         ReadEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'Y');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('CardCells', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3434,7 +3469,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEd(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'Y');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('CardCells', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3447,7 +3485,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEd(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'Y');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('CardCells', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3461,7 +3502,10 @@ codeunit 80792 "LT RHP Tests"
         StepEd(Host, HostPage, 'OpenEdit', Observer);
         StepEd(Host, HostPage, 'View', Observer);
         ReadEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'Y');
+        Observer.Expect('Cells', 'C1 NYYY');
+        Observer.Expect('CardCells', 'C1 NYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3475,7 +3519,11 @@ codeunit 80792 "LT RHP Tests"
         StepEd(Host, HostPage, 'OpenEdit', Observer);
         StepEd(Host, HostPage, 'page', Observer);
         ReadEd(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('page', 'YYYHostPlain');
+        Observer.Expect('Host', 'Y');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('CardCells', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3488,7 +3536,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRoSrc(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'NNH1');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3502,7 +3553,10 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'Trap', Observer);
         StepRoSrc(Host, HostPage, 'VarRun', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NNH1');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3515,7 +3569,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRoSrc(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'NNH1');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3528,7 +3585,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepRoSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'NNH1');
+        HandlerObserver.Expect('Cells', 'C1 NNNN');
+        HandlerObserver.Expect('Linked', 'C1 NNNN');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3542,7 +3602,10 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         StepRoSrc(Host, HostPage, 'View', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NNH1');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3556,7 +3619,11 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         StepRoSrc(Host, HostPage, 'page', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('page', 'NYYHostPlain');
+        Observer.Expect('Host', 'NNH1');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3571,7 +3638,10 @@ codeunit 80792 "LT RHP Tests"
         Head.DeleteAll();
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NN');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', ' NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3586,7 +3656,11 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         StepRoSrc(Host, HostPage, 'Next', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Host', 'NNH2');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3601,7 +3675,11 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         StepRoSrc(Host, HostPage, 'GoToKey', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('Host', 'NNH2');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3616,7 +3694,10 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'OpenEdit', Observer);
         StepRoSrc(Host, HostPage, 'Filter', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NNH2');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C2 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3630,7 +3711,10 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'Trap', Observer);
         StepRoSrc(Host, HostPage, 'RunRecord', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NNH1');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3645,7 +3729,10 @@ codeunit 80792 "LT RHP Tests"
         StepRoSrc(Host, HostPage, 'Trap', Observer);
         StepRoSrc(Host, HostPage, 'VarRun', Observer);
         ReadRoSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'NNH1');
+        Observer.Expect('Cells', 'C1 NNNN');
+        Observer.Expect('Linked', 'C1 NNNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3658,7 +3745,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEdSrc(Host, HostPage, 'PageRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'YYH1');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('Linked', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3672,7 +3762,10 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'Trap', Observer);
         StepEdSrc(Host, HostPage, 'VarRun', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YYH1');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3685,7 +3778,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEdSrc(Host, HostPage, 'VarRun', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'YYH1');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('Linked', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3698,7 +3794,10 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         StepEdSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('Host', 'YYH1');
+        HandlerObserver.Expect('Cells', 'C1 YYYY');
+        HandlerObserver.Expect('Linked', 'C1 YYYY');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -3712,7 +3811,10 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         StepEdSrc(Host, HostPage, 'View', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YNH1');
+        Observer.Expect('Cells', 'C1 NYYY');
+        Observer.Expect('Linked', 'C1 NYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3726,7 +3828,11 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         StepEdSrc(Host, HostPage, 'page', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('page', 'YYYHostPlain');
+        Observer.Expect('Host', 'YYH1');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3741,7 +3847,10 @@ codeunit 80792 "LT RHP Tests"
         Head.DeleteAll();
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YN');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', ' YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3756,7 +3865,11 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         StepEdSrc(Host, HostPage, 'Next', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Host', 'YYH2');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C2 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3771,7 +3884,11 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         StepEdSrc(Host, HostPage, 'GoToKey', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('Host', 'YYH2');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C2 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3786,7 +3903,10 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'OpenEdit', Observer);
         StepEdSrc(Host, HostPage, 'Filter', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YYH2');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C2 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3800,7 +3920,10 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'Trap', Observer);
         StepEdSrc(Host, HostPage, 'RunRecord', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YYH1');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3815,7 +3938,10 @@ codeunit 80792 "LT RHP Tests"
         StepEdSrc(Host, HostPage, 'Trap', Observer);
         StepEdSrc(Host, HostPage, 'VarRun', Observer);
         ReadEdSrc(Host, Observer);
-        Observer.Finish();
+        Observer.Expect('Host', 'YYH1');
+        Observer.Expect('Cells', 'C1 YYYY');
+        Observer.Expect('Linked', 'C1 YYYY');
+        Observer.Verify();
     end;
 
     [PageHandler]
