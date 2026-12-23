@@ -2,6 +2,8 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: the call or table write between TestPage.Last() and the next step, the page shape and the route decide the read log of the step
+// singleinstance-shared-on-purpose: the test codeunits of the LastOnLongListSteps* files open the pages of this file, which write LAL Log;
+//   each of their tests empties the log with Take() after it opens the page and reads only what its own calls added.
 // Fixtures used: Probe Observer (codeunit 69160); own table 53687, log codeunit 53641, part page 53642, list pages 53643 to 53653 and 53688, test codeunit 53655
 // Probe (al-runtime-rs issue 6924): neighbor of LastOnLongListGoToAfterLast.al. Each test opens a list of 20 to 41
 //   rows, calls Last() (s1), then the chain in the test name (s2, s3). Chain: L Last, P Previous, F First, N Next, E Editable, Gk3/Gk5/Gk7 GoToKey,
