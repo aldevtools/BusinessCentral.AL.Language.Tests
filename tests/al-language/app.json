@@ -14,6 +14,36 @@
   "application": "27.0.0.0",
   "dependencies": [
     {
+      "id": "7a3c0000-0000-0000-0000-000000000001",
+      "name": "AL Language Twin Alpha",
+      "publisher": "Alpha Twin Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "7a3c0000-0000-0000-0000-000000000002",
+      "name": "AL Language Twin Beta",
+      "publisher": "Beta Twin Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "7a3c0000-0000-0000-0000-000000000003",
+      "name": "AL Language Twin Gamma",
+      "publisher": "Gamma Twin Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "7a3c0000-0000-0000-0000-000000000004",
+      "name": "AL Language Twin Delta",
+      "publisher": "Delta Twin Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "7a3c0000-0000-0000-0000-000000000005",
+      "name": "AL Language Twin Ext",
+      "publisher": "Ext Twin Publisher",
+      "version": "1.0.0.0"
+    },
+    {
       "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
       "name": "AL Language Coverage Tests Support",
       "publisher": "AL Language Support",
