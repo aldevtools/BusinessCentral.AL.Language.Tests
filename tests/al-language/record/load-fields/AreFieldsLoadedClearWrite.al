@@ -734,6 +734,21 @@ codeunit 97352 "AFC Loaded Clear Tests"
     end;
 
     [Test]
+    procedure Cell_AssignOtherNeverFetched()
+    var
+        Item: Record "AFC Item";
+        Other: Record "AFC Item";
+    begin
+        SeedCells();
+        Item.Get('A');
+        Clear(Item);
+        Item := Other;
+        Observer.Observe('AssignOtherNeverFetched', StrSubstNo('%1', SixCnt(Item)));
+        Observer.Expect('AssignOtherNeverFetched', 'no=No desc=No tag=No amt=No sysid=No cnt=No');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Cell_SetRangeOnly()
     var
         Item: Record "AFC Item";
