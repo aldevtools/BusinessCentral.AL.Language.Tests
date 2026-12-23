@@ -2833,4 +2833,7 @@ stem	area
 6093-modifyall-pairs-field-of-other-variable	record
 6094-modifyall-pairs-first-field-of-other-variable	record
 6095-modifyall-pairs-field-of-other-table	record
+6097-modifyall-pairs-field-of-variable-on-function-result	record
+6098-modifyall-pairs-field-of-function-result	record
+6099-modifyall-pairs-bare-field-of-enclosing-table	record
 6096-modifyall-pairs-up-to-29	record
