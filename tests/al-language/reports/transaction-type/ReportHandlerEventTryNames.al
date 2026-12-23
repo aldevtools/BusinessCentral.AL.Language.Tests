@@ -8,13 +8,12 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED in run 51252689869, the same on BC 27.5, 28.5 and 29.0: every cell as written here except D20 and D11's 'subscriber'
-//   observation. The Insert is refused; a database event subscriber reads as InjectedEventMethodScope, Before and After, whoever did the
-//   Insert, Validate, Modify, Delete or Rename (D1 to D10, D14 to D17); the page open event raises InvalidFormHandle instead (D11); a page
-//   control event raises TestValidation with the same name in its message (D18, D19); a procedure the subscriber calls names the subscriber
-//   (D12), a direct call names the caller (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error
-//   leaving a handler carries the TestWrapped: prefix (C4).
-// PREDICTED, not measured yet: D11's 'subscriber' observation reads ran, and D20 (the control of D11) raises nothing.
+// MEASURED in run 51263631011, the same on BC 27.5, 28.5 and 29.0: every cell as written here. The Insert is refused; a database event
+//   subscriber reads as InjectedEventMethodScope, Before and After, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10,
+//   D14 to D17); the page open event raises InvalidFormHandle instead (D11); a page control event raises TestValidation with the same name
+//   in its message (D18, D19); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller (D13); a
+//   ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the TestWrapped: prefix
+//   (C4). D11's subscriber runs before the raise, and the same page opens without an error when the subscriber does nothing (D20).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
