@@ -124,7 +124,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         Observer.Observe('T_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('T_try_empty', ' ok keys=Cache-Control,X-A, c=true cs=false gv=1:[] gsv=no');
@@ -137,7 +137,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', ' ');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ' '));
         H.Add('X-A', '1');
         Observer.Observe('T_try_blank', T + State(H, 'Cache-Control'));
         Observer.Expect('T_try_blank', ' ok keys=Cache-Control,X-A, c=true cs=false gv=1:[ ] gsv=no');
@@ -150,7 +150,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', ',');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ','));
         H.Add('X-A', '1');
         Observer.Observe('T_try_comma', T + State(H, 'Cache-Control'));
         Observer.Expect('T_try_comma', ' ok keys=Cache-Control,X-A, c=true cs=false gv=1:[,] gsv=no');
@@ -163,7 +163,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
         Observer.Observe('S_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('S_try_empty', ' ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
@@ -176,7 +176,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(' '));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec(' ')));
         H.Add('X-A', '1');
         Observer.Observe('S_try_blank', T + State(H, 'Cache-Control'));
         Observer.Expect('S_try_blank', ' ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
@@ -189,7 +189,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(','));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec(',')));
         H.Add('X-A', '1');
         Observer.Observe('S_try_comma', T + State(H, 'Cache-Control'));
         Observer.Expect('S_try_comma', ' ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
@@ -280,9 +280,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'a b');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'a b'));
         Observer.Observe('TT_try_then_try_ab', T + State(H, 'Cache-Control'));
         Observer.Expect('TT_try_then_try_ab', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=2:[][a b] gsv=no');
     end;
@@ -294,9 +294,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('TT_try_then_try_ns', T + State(H, 'Cache-Control'));
         Observer.Expect('TT_try_then_try_ns', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=2:[][no-store] gsv=no');
     end;
@@ -308,7 +308,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         H.Add('Cache-Control', 'no-store');
         Observer.Observe('TT_try_then_add_ns', T + State(H, 'Cache-Control'));
@@ -322,9 +322,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('TT_try_then_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('TT_try_then_try_empty', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=1:[] gsv=no');
     end;
@@ -336,7 +336,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         H.Add('Cache-Control', '');
         Observer.Observe('TT_try_then_add_empty', T + State(H, 'Cache-Control'));
@@ -350,9 +350,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('a b'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('a b')));
         Observer.Observe('TS_try_then_try_ab', T + State(H, 'Cache-Control'));
         Observer.Expect('TS_try_then_try_ab', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -364,9 +364,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-store'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-store')));
         Observer.Observe('TS_try_then_try_ns', T + State(H, 'Cache-Control'));
         Observer.Expect('TS_try_then_try_ns', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -378,7 +378,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         H.Add('Cache-Control', Sec('no-store'));
         Observer.Observe('TS_try_then_add_ns', T + State(H, 'Cache-Control'));
@@ -392,9 +392,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('TS_try_then_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('TS_try_then_try_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -406,7 +406,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         H.Add('Cache-Control', Sec(''));
         Observer.Observe('TS_try_then_add_empty', T + State(H, 'Cache-Control'));
@@ -420,9 +420,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'a b');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'a b'));
         Observer.Observe('ST_try_then_try_ab', T + State(H, 'Cache-Control'));
         Observer.Expect('ST_try_then_try_ab', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -434,9 +434,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('ST_try_then_try_ns', T + State(H, 'Cache-Control'));
         Observer.Expect('ST_try_then_try_ns', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -448,7 +448,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
         H.Add('Cache-Control', 'no-store');
         Observer.Observe('ST_try_then_add_ns', T + State(H, 'Cache-Control'));
@@ -462,9 +462,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('ST_try_then_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('ST_try_then_try_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -476,7 +476,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
         H.Add('Cache-Control', '');
         Observer.Observe('ST_try_then_add_empty', T + State(H, 'Cache-Control'));
@@ -490,9 +490,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('a b'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('a b')));
         Observer.Observe('SS_try_then_try_ab', T + State(H, 'Cache-Control'));
         Observer.Expect('SS_try_then_try_ab', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -504,9 +504,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-store'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-store')));
         Observer.Observe('SS_try_then_try_ns', T + State(H, 'Cache-Control'));
         Observer.Expect('SS_try_then_try_ns', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=2');
     end;
@@ -518,7 +518,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
         H.Add('Cache-Control', Sec('no-store'));
         Observer.Observe('SS_try_then_add_ns', T + State(H, 'Cache-Control'));
@@ -532,9 +532,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('SS_try_then_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('SS_try_then_try_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -546,7 +546,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         H.Add('X-A', '1');
         H.Add('Cache-Control', Sec(''));
         Observer.Observe('SS_try_then_add_empty', T + State(H, 'Cache-Control'));
@@ -560,10 +560,10 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('B_blank_two', T + State(H, 'Cache-Control'));
         Observer.Expect('B_blank_two', ' ok ok ok keys=Cache-Control,X-A, c=true cs=false gv=2:[][no-store, no-cache] gsv=no');
     end;
@@ -575,7 +575,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
         H.Add('Cache-Control', 'no-cache');
         H.Add('Cache-Control', 'no-store');
@@ -590,9 +590,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', ' ');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ' '));
         Observer.Observe('B_blank_space', T + State(H, 'Cache-Control'));
         Observer.Expect('B_blank_space', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=1:[] gsv=no');
     end;
@@ -604,9 +604,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', ' ');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ' '));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('B_space_value', T + State(H, 'Cache-Control'));
         Observer.Expect('B_space_value', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=2:[ ][no-store] gsv=no');
     end;
@@ -618,7 +618,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', ',');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ','));
         H.Add('X-A', '1');
         H.Add('Cache-Control', 'no-store');
         Observer.Observe('B_comma_value', T + State(H, 'Cache-Control'));
@@ -632,9 +632,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('D_try_value_X_try', T + State(H, 'Cache-Control'));
         Observer.Expect('D_try_value_X_try', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=1:[no-store, no-cache] gsv=no');
     end;
@@ -646,9 +646,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-store'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-store')));
         Observer.Observe('D_try_value_X_trySecret', T + State(H, 'Cache-Control'));
         Observer.Expect('D_try_value_X_trySecret', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -660,7 +660,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
         H.Add('Cache-Control', 'no-store');
         Observer.Observe('D_try_value_X_add', T + State(H, 'Cache-Control'));
@@ -676,7 +676,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', 'no-cache');
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('D_add_value_X_try', T + State(H, 'Cache-Control'));
         Observer.Expect('D_add_value_X_try', ' ok keys=Cache-Control,X-A, c=true cs=false gv=1:[no-store, no-cache] gsv=no');
     end;
@@ -690,7 +690,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', 'no-cache');
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-store'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-store')));
         Observer.Observe('D_add_value_X_trySecret', T + State(H, 'Cache-Control'));
         Observer.Expect('D_add_value_X_trySecret', ' ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -716,9 +716,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('TT_value_then_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('TT_value_then_empty', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=1:[no-cache] gsv=no');
     end;
@@ -730,9 +730,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('TS_value_then_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('TS_value_then_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -744,9 +744,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-cache'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-cache')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('ST_value_then_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('ST_value_then_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -758,9 +758,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-cache'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-cache')));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('SS_value_then_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('SS_value_then_empty', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -772,9 +772,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('V_value_X_try_emptysecret', T + State(H, 'Cache-Control'));
         Observer.Expect('V_value_X_try_emptysecret', ' ok ok keys=Cache-Control,X-A, c=false cs=true gv=no gsv=1');
     end;
@@ -786,9 +786,9 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('V_value_X_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('V_value_X_try_empty', ' ok ok keys=Cache-Control,X-A, c=true cs=false gv=1:[no-cache] gsv=no');
     end;
@@ -800,7 +800,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
         H.Add('Cache-Control', Sec(''));
         Observer.Observe('V_value_X_add_emptysecret', T + State(H, 'Cache-Control'));
@@ -814,7 +814,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         T: Text;
     begin
         Request.GetHeaders(H);
-        H.TryAddWithoutValidation('Cache-Control', 'no-cache');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-cache'));
         H.Add('X-A', '1');
         H.Add('Cache-Control', '');
         Observer.Observe('V_value_X_add_empty', T + State(H, 'Cache-Control'));
@@ -830,7 +830,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', Sec(''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', 'no-store');
+        B(T, H.TryAddWithoutValidation('Cache-Control', 'no-store'));
         Observer.Observe('M_mark_X_try', T + State(H, 'Cache-Control'));
         Observer.Expect('M_mark_X_try', ' ok keys=X-A,Cache-Control, c=false cs=true gv=no gsv=1');
     end;
@@ -844,7 +844,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', Sec(''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec('no-store'));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('no-store')));
         Observer.Observe('M_mark_X_try_secret', T + State(H, 'Cache-Control'));
         Observer.Expect('M_mark_X_try_secret', ' ok keys=X-A,Cache-Control, c=false cs=true gv=no gsv=1');
     end;
@@ -858,7 +858,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', Sec(''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', '');
+        B(T, H.TryAddWithoutValidation('Cache-Control', ''));
         Observer.Observe('M_mark_X_try_empty', T + State(H, 'Cache-Control'));
         Observer.Expect('M_mark_X_try_empty', ' ok keys=X-A,Cache-Control, c=false cs=true gv=no gsv=1');
     end;
@@ -872,7 +872,7 @@ codeunit 96904 "LT Hdr Blank Cache Control"
         Request.GetHeaders(H);
         H.Add('Cache-Control', Sec(''));
         H.Add('X-A', '1');
-        H.TryAddWithoutValidation('Cache-Control', Sec(''));
+        B(T, H.TryAddWithoutValidation('Cache-Control', Sec('')));
         Observer.Observe('M_mark_X_try_emptysecret', T + State(H, 'Cache-Control'));
         Observer.Expect('M_mark_X_try_emptysecret', ' ok keys=X-A,Cache-Control, c=false cs=true gv=no gsv=1');
     end;
