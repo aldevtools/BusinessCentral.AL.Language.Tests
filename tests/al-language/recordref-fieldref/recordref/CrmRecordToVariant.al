@@ -9,8 +9,8 @@
 // Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" when none
 //   ran), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
 //   value; in V3 to V5 the Variant of the test).
-// PREDICTED, not measured yet: every cell. Each move of a CRM record into a Variant without a connection raises Argument, also from a filled
-//   Variant into another; handing a filled Variant to a parameter does not (V3, V5). V3, V4 and V5 are the least certain.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0. Every move by value of a CRM record into a Variant
+//   without a connection raises Argument, from a record or from a filled Variant; only handing the Variant to a var parameter does not.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the CRM table the cells move.
@@ -136,15 +136,15 @@ codeunit 59317 "REC CrmVar Tests"
     end;
 
     [Test]
-    procedure Variant_ValueParameter_Filled_Runs()
-    // CLAIM: (V5) The filled Variant handed to a by-value Variant parameter: no error.
+    procedure Variant_ValueParameter_Filled_RaisesArgument()
+    // CLAIM: (V5) The filled Variant handed to a by-value Variant parameter: raises Argument before the called procedure runs.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Fill();
         Run('V5', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=Yes; isrecord=Yes');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=Yes');
         Observer.Verify();
     end;
 
