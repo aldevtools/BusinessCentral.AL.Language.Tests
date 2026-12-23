@@ -1,9 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Fixtures used: own objects in XRecNestedMatrixSidActsPresetObjects.al
-// Probe (al-runner issue 6924): Row.Insert in which a trigger or subscriber writes, clears or keeps
-//   Rec.SystemId, or reads a row, then calls Rec.Modify() (flag false) or Rec.Modify(true) (flag true).
-//   The table has no table extension. Sources and acts also preset Rec.SystemId before Insert.
+// Probe (al-runner issue 6924): Row.Insert in which a trigger or subscriber does nothing or reads a row, then
+//   calls Rec.Modify() (flag false) or Rec.Modify(true) (flag true).
+//   The table has no table extension. This file calls Row.Insert(true, true), so BC keeps the SystemId that
+//   Row has before the call; the other two files call Row.Insert(true). Sources 1 and 4 (Free) preset an unused
+//   SystemId, sources 2 and 5 (Taken) the SystemId of the stored row EX, sources 0 and 3 (Keep) write none, so Row holds what Get or Init left.
+//   The acts read rows with Get and set the key; none of them writes or clears SystemId.
 //   Each log line is a tag, xRec and Rec as K/Val; after "||" stands the error ("returned" when Insert
 //   returned, then "after" has Rec and every stored row). Measured in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
