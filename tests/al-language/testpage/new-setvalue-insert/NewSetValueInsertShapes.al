@@ -597,7 +597,7 @@ page 62927 "NSI Plain Worksheet"
     }
 }
 
-page 62929 "NSI NoLink Card"
+page 62921 "NSI NoLink Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
