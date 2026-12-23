@@ -18,7 +18,7 @@ The report object: running, dataset and data items, request pages, layouts and S
 - `runtime/`: running a report and its members (35 AL files).
 - `transaction-type/`: where a report's TransactionType and its request page handler refuse a write (`ReportSnapshotWritePlaces.al`,
   `ReportRequestHandlerWrites.al`, `ReportHandlerWritePlaces.al`, `ReportHandlerReachedWrites.al`,
-  `ReportHandlerTryNames.al`; 5 AL files).
+  `ReportHandlerTryNames.al`, `ReportHandlerEventTryNames.al`; 6 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
