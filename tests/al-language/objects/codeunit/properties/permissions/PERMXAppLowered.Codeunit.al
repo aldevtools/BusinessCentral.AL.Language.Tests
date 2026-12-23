@@ -26,7 +26,7 @@
 //   B: the insert succeeds, also with D365 BASIC). A set including a set that excludes B and a sibling set that grants B: the
 //   insert succeeds.
 // - Second probe, cells c601 to c604 (the letters m and d, a chain of two codeunits of xapp-a, the public writer with Permissions = ri):
-//   measured on BC 28.5 only; their values are in the test IA_XAppChain_LowerCaseLetters and in the PR text.
+//   their values are in the test IA_XAppChain_LowerCaseLetters; BC 27.5, 28.5 and 29.0 agree (corpus CI).
 // BC versions: 27, 28, 29
 
 codeunit 91001 "PERM XApp Lowered"
@@ -596,6 +596,9 @@ codeunit 91001 "PERM XApp Lowered"
     // c603); a public writer with Permissions = ri and the attribute i on the public procedure that inserts (c604).
     [Test]
     procedure IA_XAppChain_LowerCaseLetters()
+    // CLAIM: across two codeunits of another app a lower-case m or d on the local procedure gives the indirect level for that write when the public
+    // procedure read the row under R (c601, c603), the modify is denied with IndirectRead when the set grants nothing on the table (c602), and a public
+    // writer with Permissions = ri and a lower-case i on its public procedure inserts under a set for another table (c604).
     var
         Observer: Codeunit "Probe Observer";
         WasStarted: Boolean;

@@ -9,15 +9,17 @@
 // Shape: each case clears the assignment, seeds T with row 1, assigns the set (Permissions Mock.Set: "LT IA None" plus All
 //   Objects), runs ONE op inside asserterror that ends with the own error 'LT IA ok', observes text and code, clears it.
 // Expected values: observed on BC 27.5, 28.5 and 29.0 (corpus CI run); 27.5 and 28.5 agree.
-// Second probe (al-runner issue 8066, the letters m and d and the shapes beside i and r; cells c101 to c510, the last seven tests of the
+// Second probe (al-runner issue 8066, the letters m and d and the shapes beside i and r; cells c101 to c510 and c701 to c718, the last eight tests of the
 //   codeunit "LT IA Inherent Lower Case"): what the first probe left out. A writer with the attribute on the public procedure that
 //   writes, three procedures below it, in another codeunit than the entry; the No. Series shape (a public procedure reads the row, a
 //   local procedure with the attribute modifies or deletes it); a Modify or Delete with no read before it; the sets of "LT Y19 ..."
 //   (none, R, r, R and M, R and indirect d); a table whose triggers run; Permissions = ri and a Permissions property that names
 //   another table; two letters and rimd in lower case; and the InherentPermissions property of a table in lower case, without an
 //   attribute. Each cell runs ONE operation under one set inside asserterror that ends with the own error 'LT IL ok' (a cell that
-//   raises nothing else reads 'LT IL ok' and the code Dialog) and observes text and code. Facts of these cells: measured on BC 28.5
-//   only (the corpus CI is the first run on 27.5 and 29.0).
+//   raises nothing else reads 'LT IL ok' and the code Dialog) and observes text and code.
+//   Third group, cells c701 to c718: the write letters one by one, each write a letter does not name against the one it names, with no read
+//   before the write. Values of c101 to c510: BC 27.5, 28.5 and 29.0 agree (corpus CI);
+//   c701 to c718: BC 27.5 and 28.5 agree.
 // Fixtures used (second probe, besides the ones above): "LT Y19 Row" and the permission sets "LT Y19 None", "LT Y19 R", "LT Y19 Ind R",
 //   "LT Y19 R M" and "LT Y19 R Ind D" (record/Y19PermObjects.al).
 // BC versions: 27, 28, 29
@@ -241,6 +243,9 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseInsert_WriterShapes()
+    // CLAIM: a lower-case i in the attribute gives the indirect insert level wherever the attribute stands on the call stack (the public writer, a
+    // procedure two calls below, the entry of a chain of two codeunits), whatever the set gives; it is denied when the Permissions property of the code that
+    // runs the insert does not name the table or stands only on the caller (c101 to c110).
     var
         WasStarted: Boolean;
     begin
@@ -281,6 +286,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseModify_SetsAndShapes()
+    // CLAIM: a lower-case m gives the indirect modify level, not a read: a Modify after a Get or Find is denied with IndirectRead under a set that gives
+    // nothing on the table, and succeeds under R, r and R with M; a Modify with no read before it succeeds (c201 to c209).
     var
         WasStarted: Boolean;
     begin
@@ -318,6 +325,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseModify_ChainsTriggersAndProperties()
+    // CLAIM: the m shapes hold in a chain of two codeunits, with a table whose triggers run and with the letters rm; the Permissions property of the code
+    // that runs the Modify decides: none, or ri (insert only), is denied with the Modify text, and the property of the caller does not count (c210 to c217).
     var
         WasStarted: Boolean;
     begin
@@ -352,6 +361,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseModify_UpdLockAndPassedRecord()
+    // CLAIM: ReadIsolation(UpdLock) before the read changes nothing (R allows the Modify, no grant gives IndirectRead), and an entry without a Permissions
+    // property that reads and hands the record to an implementation with rimd and m on its public procedure succeeds under R (c218 to c220).
     var
         WasStarted: Boolean;
     begin
@@ -371,6 +382,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseDelete_SetsAndShapes()
+    // CLAIM: a lower-case d gives the indirect delete level, not a read: a Delete after a Get or Find is denied with IndirectRead under a set that gives nothing on the
+    // table, and succeeds when the set allows the read; a Delete with no read before it succeeds; Permissions = ri does not allow it (c301 to c310).
     var
         WasStarted: Boolean;
     begin
@@ -411,6 +424,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_LowerCaseRead_AndLetterCombinations()
+    // CLAIM: a lower-case r gives the indirect read level, and only for code with a Permissions property naming the table; rimd gives every level; im covers
+    // Insert but not the read before a Modify, and rm covers both (c401 to c409).
     var
         WasStarted: Boolean;
     begin
@@ -448,6 +463,9 @@ codeunit 97325 "LT IA Inherent Lower Case"
 
     [Test]
     procedure InherentPermissions_TableProperty_LowerCase()
+    // CLAIM: the InherentPermissions property of a table in lower case works like the attribute: rimd covers insert, modify, delete and read of code whose
+    // Permissions property names the table (c501 to c504), m alone covers the Modify and not the read before it (c507 to c509), and code without that
+    // property, even the test method itself under R, is denied (c505, c506, c510).
     var
         WasStarted: Boolean;
     begin
@@ -486,12 +504,81 @@ codeunit 97325 "LT IA Inherent Lower Case"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure InherentPermissions_LowerCaseLetter_CoversOnlyTheNamedWrite()
+    // CLAIM: a lower-case write letter covers only the write it names, whether it stands in the attribute or in the table property. With
+    // Permissions = rimd on the writer, a set that gives nothing on the table and no read before the write, the two other writes are denied with
+    // the indirect text of that write (c701 to c712); the named write succeeds in the same place (c713 to c718).
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c701', 'LT Y19 None', 701);
+        RunCell('c702', 'LT Y19 None', 702);
+        RunCell('c703', 'LT Y19 None', 703);
+        RunCell('c704', 'LT Y19 None', 704);
+        RunCell('c705', 'LT Y19 None', 705);
+        RunCell('c706', 'LT Y19 None', 706);
+        RunCell('c707', 'LT Y19 None', 707);
+        RunCell('c708', 'LT Y19 None', 708);
+        RunCell('c709', 'LT Y19 None', 709);
+        RunCell('c710', 'LT Y19 None', 710);
+        RunCell('c711', 'LT Y19 None', 711);
+        RunCell('c712', 'LT Y19 None', 712);
+        RunCell('c713', 'LT Y19 None', 713);
+        RunCell('c714', 'LT Y19 None', 714);
+        RunCell('c715', 'LT Y19 None', 715);
+        RunCell('c716', 'LT Y19 None', 716);
+        RunCell('c717', 'LT Y19 None', 717);
+        RunCell('c718', 'LT Y19 None', 718);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c701|what', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests');
+        Observer.Expect('c701|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c702|what', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests');
+        Observer.Expect('c702|code', 'DB:ClientDeleteDenied');
+        Observer.Expect('c703|what', 'TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests');
+        Observer.Expect('c703|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c704|what', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests');
+        Observer.Expect('c704|code', 'DB:ClientDeleteDenied');
+        Observer.Expect('c705|what', 'TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests');
+        Observer.Expect('c705|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c706|what', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests');
+        Observer.Expect('c706|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c707|what', 'TableData 85393 LT IL Prop I Row IndirectModify: AL Language Coverage Tests');
+        Observer.Expect('c707|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c708|what', 'TableData 85393 LT IL Prop I Row IndirectDelete: AL Language Coverage Tests');
+        Observer.Expect('c708|code', 'DB:ClientDeleteDenied');
+        Observer.Expect('c709|what', 'TableData 85382 LT IL Prop M Row IndirectInsert: AL Language Coverage Tests');
+        Observer.Expect('c709|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c710|what', 'TableData 85382 LT IL Prop M Row IndirectDelete: AL Language Coverage Tests');
+        Observer.Expect('c710|code', 'DB:ClientDeleteDenied');
+        Observer.Expect('c711|what', 'TableData 85394 LT IL Prop D Row IndirectInsert: AL Language Coverage Tests');
+        Observer.Expect('c711|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c712|what', 'TableData 85394 LT IL Prop D Row IndirectModify: AL Language Coverage Tests');
+        Observer.Expect('c712|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c713|what', 'LT IL ok');
+        Observer.Expect('c713|code', 'Dialog');
+        Observer.Expect('c714|what', 'LT IL ok');
+        Observer.Expect('c714|code', 'Dialog');
+        Observer.Expect('c715|what', 'LT IL ok');
+        Observer.Expect('c715|code', 'Dialog');
+        Observer.Expect('c716|what', 'LT IL ok');
+        Observer.Expect('c716|code', 'Dialog');
+        Observer.Expect('c717|what', 'LT IL ok');
+        Observer.Expect('c717|code', 'Dialog');
+        Observer.Expect('c718|what', 'LT IL ok');
+        Observer.Expect('c718|code', 'Dialog');
+        Observer.Verify();
+    end;
+
     local procedure Initialize() WasStarted: Boolean
     var
         Row: Record "LT Y19 Row";
         TrigRow: Record "LT IL Trigger Row";
         PropRow: Record "LT IL Prop Row";
         PropMRow: Record "LT IL Prop M Row";
+        PropIRow: Record "LT IL Prop I Row";
+        PropDRow: Record "LT IL Prop D Row";
     begin
         WasStarted := Helper.StartMock(Mock);
         Mock.ClearAssignments();
@@ -499,6 +586,8 @@ codeunit 97325 "LT IA Inherent Lower Case"
         TrigRow.DeleteAll();
         PropRow.DeleteAll();
         PropMRow.DeleteAll();
+        PropIRow.DeleteAll();
+        PropDRow.DeleteAll();
     end;
 
     // Seeds row 1 (value 10) in the four tables, assigns the set, runs ONE operation inside asserterror (it ends with the own error 'LT IL ok')
@@ -509,12 +598,16 @@ codeunit 97325 "LT IA Inherent Lower Case"
         TrigRow: Record "LT IL Trigger Row";
         PropRow: Record "LT IL Prop Row";
         PropMRow: Record "LT IL Prop M Row";
+        PropIRow: Record "LT IL Prop I Row";
+        PropDRow: Record "LT IL Prop D Row";
     begin
         Mock.ClearAssignments();
         Row.DeleteAll();
         TrigRow.DeleteAll();
         PropRow.DeleteAll();
         PropMRow.DeleteAll();
+        PropIRow.DeleteAll();
+        PropDRow.DeleteAll();
         Row.Id := 1;
         Row.Value := 10;
         Row.Insert();
@@ -527,6 +620,12 @@ codeunit 97325 "LT IA Inherent Lower Case"
         PropMRow.Id := 1;
         PropMRow.Value := 10;
         PropMRow.Insert();
+        PropIRow.Id := 1;
+        PropIRow.Value := 10;
+        PropIRow.Insert();
+        PropDRow.Id := 1;
+        PropDRow.Value := 10;
+        PropDRow.Insert();
         Mock.Set(SetName);
         asserterror OpIl(Which);
         ObserveCell(Name);
@@ -559,6 +658,7 @@ codeunit 97325 "LT IA Inherent Lower Case"
         WriterOther: Codeunit "LT IL Writer Other";
         ChainEntry: Codeunit "LT IL Chain Entry";
         ChainEntryPerms: Codeunit "LT IL Chain Entry Perms";
+        WriterUnnamed: Codeunit "LT IL Writer Unnamed";
     begin
         case Which of
             101:
@@ -645,6 +745,42 @@ codeunit 97325 "LT IA Inherent Lower Case"
                 DirectPropInsert();
             509:
                 DirectPropModify();
+            701:
+                WriterUnnamed.AttrIModify();
+            702:
+                WriterUnnamed.AttrIDelete();
+            703:
+                WriterUnnamed.AttrMInsert();
+            704:
+                WriterUnnamed.AttrMDelete();
+            705:
+                WriterUnnamed.AttrDInsert();
+            706:
+                WriterUnnamed.AttrDModify();
+            707:
+                WriterUnnamed.PropIModify();
+            708:
+                WriterUnnamed.PropIDelete();
+            709:
+                WriterUnnamed.PropMInsert();
+            710:
+                WriterUnnamed.PropMDelete();
+            711:
+                WriterUnnamed.PropDInsert();
+            712:
+                WriterUnnamed.PropDModify();
+            713:
+                WriterUnnamed.AttrIInsert();
+            714:
+                WriterUnnamed.AttrMModify();
+            715:
+                WriterUnnamed.AttrDDelete();
+            716:
+                WriterUnnamed.PropIInsert();
+            717:
+                WriterUnnamed.PropMModify();
+            718:
+                WriterUnnamed.PropDDelete();
         end;
         Error('LT IL ok');
     end;
@@ -731,12 +867,14 @@ table 85382 "LT IL Prop M Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// local object: grants R on the table with triggers only, to show the read level the set gives without any inherent letter.
 permissionset 85383 "LT IL Trig R"
 {
     Assignable = true;
     Permissions = tabledata "LT IL Trigger Row" = R;
 }
 
+// local object: grants R on the two tables whose InherentPermissions property is in lower case, to show the read level the set gives beside the property.
 permissionset 85384 "LT IL Prop R"
 {
     Assignable = true;
@@ -1276,5 +1414,198 @@ codeunit 85392 "LT IL Chain Impl Plain"
     begin
         Row.Value := 7;
         Row.Modify();
+    end;
+}
+
+// local object: the InherentPermissions property of the table, the lower-case letter i alone, is what the cells check.
+table 85393 "LT IL Prop I Row"
+{
+    DataClassification = SystemMetadata;
+    InherentPermissions = i;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: the InherentPermissions property of the table, the lower-case letter d alone, is what the cells check.
+table 85394 "LT IL Prop D Row"
+{
+    DataClassification = SystemMetadata;
+    InherentPermissions = d;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: writes one row with no read before it; Permissions = rimd, so only the lower-case letter and the set vary.
+codeunit 85395 "LT IL Writer Unnamed"
+{
+    Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IL Prop I Row" = rimd, tabledata "LT IL Prop M Row" = rimd, tabledata "LT IL Prop D Row" = rimd;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure AttrIModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure AttrIDelete()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure AttrMInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure AttrMDelete()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure AttrDInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure AttrDModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropIModify()
+    var
+        Row: Record "LT IL Prop I Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropIDelete()
+    var
+        Row: Record "LT IL Prop I Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    procedure PropMInsert()
+    var
+        Row: Record "LT IL Prop M Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    procedure PropMDelete()
+    var
+        Row: Record "LT IL Prop M Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    procedure PropDInsert()
+    var
+        Row: Record "LT IL Prop D Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    procedure PropDModify()
+    var
+        Row: Record "LT IL Prop D Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure AttrIInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure AttrMModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure AttrDDelete()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    procedure PropIInsert()
+    var
+        Row: Record "LT IL Prop I Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    procedure PropMModify()
+    var
+        Row: Record "LT IL Prop M Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropDDelete()
+    var
+        Row: Record "LT IL Prop D Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
     end;
 }
