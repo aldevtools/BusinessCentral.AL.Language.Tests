@@ -854,7 +854,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // Every member of the cleared variable, for an attribute on the root of a document.
     [Test]
-    procedure ClearXmlAttribute_EveryMember()
+    procedure ClearXmlAttribute_MembersOfClearedVariable_RaiseNotInitializedExceptAsXmlNode()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -886,7 +886,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // Name and Value of the cleared variable, for every kind of attribute it held.
     [Test]
-    procedure ClearXmlAttribute_EveryKind()
+    procedure ClearXmlAttribute_EveryKindOfAttribute_VariableIsNotInitialized()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -923,7 +923,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // A second variable and an XmlNode that hold the same attribute, for every kind of attribute.
     [Test]
-    procedure ClearXmlAttribute_SecondVariable()
+    procedure ClearXmlAttribute_SecondVariableAndNode_KeepTheAttribute()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -964,7 +964,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // The element and the document keep the attribute, and Get finds it again.
     [Test]
-    procedure ClearXmlAttribute_ElementKeepsIt()
+    procedure ClearXmlAttribute_AttributeOnElement_StaysOnTheElement()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -1004,7 +1004,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // The other holders stay the same attribute: a value set through one shows in the others and in the element.
     [Test]
-    procedure ClearXmlAttribute_OtherHoldersStayLinked()
+    procedure ClearXmlAttribute_ValueSetThroughSecondVariable_ShowsInNodeAndElement()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -1047,7 +1047,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     // Where the cleared variable lives: a value and a var parameter, an array element, an array, a global, ClearAll.
     [Test]
-    procedure ClearXmlAttribute_Places()
+    procedure ClearXmlAttribute_ParameterArrayAndGlobal_ClearsOnlyThatVariable()
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
