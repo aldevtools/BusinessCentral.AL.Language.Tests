@@ -28,7 +28,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
 - `filterpagebuilder/`: FilterPageBuilder (2 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
-- `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on (2 AL files).
+- `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on; and First after page code or the test changed the rows on a page with a part, with filters, run with RunModal or OpenView, with other insert and temporary properties and after failed calls, with the trigger log in a codeunit of its own (5 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
 - `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `link-quoted-member/`: page links that name a member in quotes (1 AL file).
@@ -42,7 +42,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
 - `newrecord-blank-row/`: the blank row a page creates when it opens over an empty view (OnNewRecord, OnFindRecord, Editable, raise modes, subscribers), for Card, Document, List, ListPlus and Worksheet pages (161 AL files).
-- `onopenpage-moves-rec/`: OnOpenPage moving the record (16 AL files).
+- `onopenpage-moves-rec/`: OnOpenPage moving the record (17 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (8 AL files).
 - `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).
 - `page-customization/`: page customizations (1 AL file).

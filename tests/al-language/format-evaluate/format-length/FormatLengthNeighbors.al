@@ -493,6 +493,92 @@ codeunit 96389 "FLN Length Neighbors"
         Observer.Verify();
     end;
 
+    // CLAIM: Under <Standard Format,9> a length pads, cuts or keeps a Date, a closing Date, 0D and 0DT as under format number 9.
+    [Test]
+    procedure StandardFormatString9_Length_Row()
+    var
+        Observer: Codeunit "Probe Observer";
+        F: Codeunit "FLN Fmt";
+        D: Date;
+        C: Date;
+    begin
+        D := DMY2Date(15, 1, 2024);
+        C := ClosingDate(D);
+        Observer.Observe('0D L=0 S=<Standard Format,9>', F.DateS(0D, 0, '<Standard Format,9>'));
+        Observer.Observe('0DT L=0 S=<Standard Format,9>', F.DateTimeS(0DT, 0, '<Standard Format,9>'));
+        Observer.Observe('date L=0 S=<Standard Format,9>', F.DateS(D, 0, '<Standard Format,9>'));
+        Observer.Observe('closing L=0 S=<Standard Format,9>', F.DateS(C, 0, '<Standard Format,9>'));
+        Observer.Observe('0D L=3 S=<Standard Format,9>', F.DateS(0D, 3, '<Standard Format,9>'));
+        Observer.Observe('0DT L=3 S=<Standard Format,9>', F.DateTimeS(0DT, 3, '<Standard Format,9>'));
+        Observer.Observe('date L=3 S=<Standard Format,9>', F.DateS(D, 3, '<Standard Format,9>'));
+        Observer.Observe('closing L=3 S=<Standard Format,9>', F.DateS(C, 3, '<Standard Format,9>'));
+        Observer.Observe('0D L=10 S=<Standard Format,9>', F.DateS(0D, 10, '<Standard Format,9>'));
+        Observer.Observe('0DT L=10 S=<Standard Format,9>', F.DateTimeS(0DT, 10, '<Standard Format,9>'));
+        Observer.Observe('date L=10 S=<Standard Format,9>', F.DateS(D, 10, '<Standard Format,9>'));
+        Observer.Observe('closing L=10 S=<Standard Format,9>', F.DateS(C, 10, '<Standard Format,9>'));
+        Observer.Observe('0D L=12 S=<Standard Format,9>', F.DateS(0D, 12, '<Standard Format,9>'));
+        Observer.Observe('0DT L=12 S=<Standard Format,9>', F.DateTimeS(0DT, 12, '<Standard Format,9>'));
+        Observer.Observe('date L=12 S=<Standard Format,9>', F.DateS(D, 12, '<Standard Format,9>'));
+        Observer.Observe('closing L=12 S=<Standard Format,9>', F.DateS(C, 12, '<Standard Format,9>'));
+        Observer.Observe('0D L=30 S=<Standard Format,9>', F.DateS(0D, 30, '<Standard Format,9>'));
+        Observer.Observe('0DT L=30 S=<Standard Format,9>', F.DateTimeS(0DT, 30, '<Standard Format,9>'));
+        Observer.Observe('date L=30 S=<Standard Format,9>', F.DateS(D, 30, '<Standard Format,9>'));
+        Observer.Observe('closing L=30 S=<Standard Format,9>', F.DateS(C, 30, '<Standard Format,9>'));
+        Observer.Observe('0D L=-3 S=<Standard Format,9>', F.DateS(0D, -3, '<Standard Format,9>'));
+        Observer.Observe('0DT L=-3 S=<Standard Format,9>', F.DateTimeS(0DT, -3, '<Standard Format,9>'));
+        Observer.Observe('date L=-3 S=<Standard Format,9>', F.DateS(D, -3, '<Standard Format,9>'));
+        Observer.Observe('closing L=-3 S=<Standard Format,9>', F.DateS(C, -3, '<Standard Format,9>'));
+        Observer.Observe('0D L=-10 S=<Standard Format,9>', F.DateS(0D, -10, '<Standard Format,9>'));
+        Observer.Observe('0DT L=-10 S=<Standard Format,9>', F.DateTimeS(0DT, -10, '<Standard Format,9>'));
+        Observer.Observe('date L=-10 S=<Standard Format,9>', F.DateS(D, -10, '<Standard Format,9>'));
+        Observer.Observe('closing L=-10 S=<Standard Format,9>', F.DateS(C, -10, '<Standard Format,9>'));
+        Observer.Observe('0D L=-12 S=<Standard Format,9>', F.DateS(0D, -12, '<Standard Format,9>'));
+        Observer.Observe('0DT L=-12 S=<Standard Format,9>', F.DateTimeS(0DT, -12, '<Standard Format,9>'));
+        Observer.Observe('date L=-12 S=<Standard Format,9>', F.DateS(D, -12, '<Standard Format,9>'));
+        Observer.Observe('closing L=-12 S=<Standard Format,9>', F.DateS(C, -12, '<Standard Format,9>'));
+        Observer.Observe('0D L=-30 S=<Standard Format,9>', F.DateS(0D, -30, '<Standard Format,9>'));
+        Observer.Observe('0DT L=-30 S=<Standard Format,9>', F.DateTimeS(0DT, -30, '<Standard Format,9>'));
+        Observer.Observe('date L=-30 S=<Standard Format,9>', F.DateS(D, -30, '<Standard Format,9>'));
+        Observer.Observe('closing L=-30 S=<Standard Format,9>', F.DateS(C, -30, '<Standard Format,9>'));
+        Observer.Expect('0D L=0 S=<Standard Format,9>', '[]');
+        Observer.Expect('0DT L=0 S=<Standard Format,9>', '[]');
+        Observer.Expect('date L=0 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('closing L=0 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('0D L=3 S=<Standard Format,9>', '[   ]');
+        Observer.Expect('0DT L=3 S=<Standard Format,9>', '[   ]');
+        Observer.Expect('date L=3 S=<Standard Format,9>', '[202]');
+        Observer.Expect('closing L=3 S=<Standard Format,9>', '[202]');
+        Observer.Expect('0D L=10 S=<Standard Format,9>', '[          ]');
+        Observer.Expect('0DT L=10 S=<Standard Format,9>', '[          ]');
+        Observer.Expect('date L=10 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('closing L=10 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('0D L=12 S=<Standard Format,9>', '[            ]');
+        Observer.Expect('0DT L=12 S=<Standard Format,9>', '[            ]');
+        Observer.Expect('date L=12 S=<Standard Format,9>', '[  2024-01-15]');
+        Observer.Expect('closing L=12 S=<Standard Format,9>', '[  2024-01-15]');
+        Observer.Expect('0D L=30 S=<Standard Format,9>', '[                              ]');
+        Observer.Expect('0DT L=30 S=<Standard Format,9>', '[                              ]');
+        Observer.Expect('date L=30 S=<Standard Format,9>', '[                    2024-01-15]');
+        Observer.Expect('closing L=30 S=<Standard Format,9>', '[                    2024-01-15]');
+        Observer.Expect('0D L=-3 S=<Standard Format,9>', '[]');
+        Observer.Expect('0DT L=-3 S=<Standard Format,9>', '[]');
+        Observer.Expect('date L=-3 S=<Standard Format,9>', '[202]');
+        Observer.Expect('closing L=-3 S=<Standard Format,9>', '[202]');
+        Observer.Expect('0D L=-10 S=<Standard Format,9>', '[]');
+        Observer.Expect('0DT L=-10 S=<Standard Format,9>', '[]');
+        Observer.Expect('date L=-10 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('closing L=-10 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('0D L=-12 S=<Standard Format,9>', '[]');
+        Observer.Expect('0DT L=-12 S=<Standard Format,9>', '[]');
+        Observer.Expect('date L=-12 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('closing L=-12 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('0D L=-30 S=<Standard Format,9>', '[]');
+        Observer.Expect('0DT L=-30 S=<Standard Format,9>', '[]');
+        Observer.Expect('date L=-30 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Expect('closing L=-30 S=<Standard Format,9>', '[2024-01-15]');
+        Observer.Verify();
+    end;
+
     [Test]
     procedure DecimalField_Length()
     var
