@@ -3871,7 +3871,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -3905,7 +3905,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_CurrentKey_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -3939,7 +3939,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_Ascending_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -3973,7 +3973,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_ValidationError_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
         ErrorText: Text;
@@ -4011,7 +4011,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_FieldCaption_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4045,7 +4045,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_FieldVisible_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4079,7 +4079,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_FieldEditable_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4113,7 +4113,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_KeyAssertEquals_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4146,7 +4146,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_NameBlank_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field: the step stores nothing; the read of a part field then saves the blank name (OnModify runs), and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4179,7 +4179,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_Code2Blank_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4212,7 +4212,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_Code2Cleared_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4246,7 +4246,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_QtyZero_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4279,7 +4279,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field: the SetValue fails; neither the read of a part field nor Close stores anything, and Name stays blank.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4316,7 +4316,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_NameTooLong_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field: the SetValue raises no error; neither the read of a part field nor Close stores anything.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -4349,7 +4349,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Unlinked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a ListPlus host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a ListPlus host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Unlinked ListPlus";
     begin
@@ -4389,7 +4389,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4423,7 +4423,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_CurrentKey_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4457,7 +4457,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_Ascending_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4491,7 +4491,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_ValidationError_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
         ErrorText: Text;
@@ -4529,7 +4529,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_FieldCaption_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4563,7 +4563,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_FieldVisible_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4597,7 +4597,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_FieldEditable_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4631,7 +4631,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_KeyAssertEquals_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4664,7 +4664,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_NameBlank_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field: the step stores nothing; the read of a part field then saves the blank name (OnModify runs), and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4697,7 +4697,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_Code2Blank_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4730,7 +4730,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_Code2Cleared_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4764,7 +4764,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_QtyZero_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4797,7 +4797,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field: the SetValue fails; neither the read of a part field nor Close stores anything, and Name stays blank.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4834,7 +4834,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_NameTooLong_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field: the SetValue raises no error; neither the read of a part field nor Close stores anything.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -4867,7 +4867,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Unlinked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a Card host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Card host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Unlinked Card";
     begin
@@ -4907,7 +4907,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -4941,7 +4941,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_CurrentKey_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter CurrentKey, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -4975,7 +4975,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_Ascending_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the host filter Ascending, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5009,7 +5009,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_ValidationError_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a host GetValidationError, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
         ErrorText: Text;
@@ -5047,7 +5047,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_FieldCaption_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Caption of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5081,7 +5081,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_FieldVisible_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Visible() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5115,7 +5115,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_FieldEditable_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a read of the Editable() of Name, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5149,7 +5149,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_KeyAssertEquals_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: an AssertEquals on the key field, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5182,7 +5182,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_NameBlank_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Text to Name, then a read of a part field: the step stores nothing; the read of a part field then saves the blank name (OnModify runs), and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5215,7 +5215,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_Code2Blank_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of a blank Code to the blank Code2, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5248,7 +5248,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_Code2Cleared_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of Code2 and then of a blank Code to it, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5282,7 +5282,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_QtyZero_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: SetValue of zero to Qty, then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5315,7 +5315,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field: the SetValue fails; neither the read of a part field nor Close stores anything, and Name stays blank.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5352,7 +5352,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_NameTooLong_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a SetValue of a too long text to Name, then a read of a part field: the SetValue raises no error; neither the read of a part field nor Close stores anything.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -5385,7 +5385,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Unlinked_OpenNew_New_PageEditable_PartValue()
-    // CLAIM: On a Document host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field; what each step logs and stores.
+    // CLAIM: On a Document host with a part with no link in the content area, after OpenNew + New() and SetValue of Name: a read of the host Editable(), then a read of a part field: the step stores nothing; the read of a part field then saves the edit, and Close runs no trigger.
     var
         P: TestPage "NSI Unlinked Document";
     begin
