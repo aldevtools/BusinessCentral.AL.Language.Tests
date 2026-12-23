@@ -467,7 +467,7 @@ codeunit 82802 "REC BVL Tools"
     end;
 
     // One, three or five filters, each on a Normal field and each met by the rows 2, 3 and 5.
-    procedure Narrow(var Row: Record "BVR Row"; Count: Integer)
+    procedure Narrow(var Row: Record "REC BVL Row"; Count: Integer)
     begin
         Row.SetRange(Status, Row.Status::Posted);
         if Count >= 3 then begin
@@ -480,14 +480,14 @@ codeunit 82802 "REC BVL Tools"
         end;
     end;
 
-    procedure PrepareCount(var Row: Record "BVR Row"; Count: Integer; Level: Text)
+    procedure PrepareCount(var Row: Record "REC BVL Row"; Count: Integer; Level: Text)
     begin
         Narrow(Row, Count);
         SetLevel(Row, Level);
         Row.FindFirst();
     end;
 
-    procedure LoadedCount(var Row: Record "BVR Row"; Count: Integer; Level: Text)
+    procedure LoadedCount(var Row: Record "REC BVL Row"; Count: Integer; Level: Text)
     begin
         Row.SetCurrentKey(Status, Name);
         Narrow(Row, Count);
