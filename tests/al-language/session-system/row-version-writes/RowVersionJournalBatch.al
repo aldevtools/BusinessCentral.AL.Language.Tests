@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects 80571-80576 (tables, step codeunits), test codeunits 80578-80580
+// local object: the narrow and wide batch tables, the template row and their triggers are the shape under test.
 // Probe: AL Runner issue 10600, journal shape: a journal batch table (OnInsert reads the template row; 22 fields = narrow, buffer of 5; 50
 // fields = wide, buffer of 4) is Inserted; what SystemRowVersion of the Insert's record, of a re-read and of other rows shows, and how it relates
 // to the template row, to journal lines written between the Insert and the read, and to Database.LastUsedRowVersion(). Values are relations

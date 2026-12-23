@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160)
 // Probe: read-only, BlankZero and expression controls; OpenEdit, OpenNew and after SetValue; page variables on a host page; a page variable and a table
 //   field on a part; a list repeater with a row and without one.
-// Result: asserted; values of run 51201456680, the same on 27.5, 28.5 and 29.0.
+// Result: asserted; the values of the observe rounds, the same on 27.5, 28.5 and 29.0.
 // Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.

@@ -552,67 +552,6 @@ codeunit 59266 "LT FIX Field Index Tests"
         CheckOrder(RR, 'keylast', '4', '3,1,2,59266');
     end;
 
-    // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
-    [Test]
-    procedure Order_TableTypeTemporary()
-    var
-        RR: RecordRef;
-    begin
-        RR.Open(Database::"LT FIX Table Type Temp");
-        CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
-    end;
-
-    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table.
-    [Test]
-    procedure Order_TableTypeTemporaryFlag()
-    var
-        RR: RecordRef;
-    begin
-        RR.Open(Database::"LT FIX Table Type Temp", true);
-        CheckOrder(RR, 'tabletypetempflag', '3', '3,1,2');
-    end;
-
-    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable.
-    [Test]
-    procedure Order_TableTypeTemporaryGetTable()
-    var
-        Row: Record "LT FIX Table Type Temp";
-        RR: RecordRef;
-    begin
-        RR.GetTable(Row);
-        CheckOrder(RR, 'tabletypetempgettable', '3', '3,1,2');
-    end;
-
-    [Test]
-    procedure Order_TableTypeCRM()
-    // CLAIM: A table with TableType = CRM, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
-    var
-        RR: RecordRef;
-    begin
-        OpenTemporary(RR, Database::"LT FIX TT Crm");
-        CheckOrder(RR, 'tt_crm', '3', '2,3,1');
-    end;
-
-    [Test]
-    procedure Order_TableTypeCDS()
-    // CLAIM: A table with TableType = CDS, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
-    var
-        RR: RecordRef;
-    begin
-        OpenTemporary(RR, Database::"LT FIX TT Cds");
-        CheckOrder(RR, 'tt_cds', '3', '2,3,1');
-    end;
-
-    [Test]
-    procedure Order_TableTypeNormal()
-    // CLAIM: Control: a table with TableType = Normal stated, fields declared 3, 1, 2, key 2: the key first, then the declared order.
-    var
-        RR: RecordRef;
-    begin
-        OpenTemporary(RR, Database::"LT FIX TT Normal");
-        CheckOrder(RR, 'tt_normal', '3', '2,3,1');
-    end;
-
     // The same table opened as temporary.
     [Test]
     procedure Order_KeyLastTemporary()
@@ -806,5 +745,70 @@ codeunit 59266 "LT FIX Field Index Tests"
         RR.Open(Database::"LT FKS Second Row");
         FR := RR.Field(1);
         CheckWrite(RR, FR, 'writebool');
+    end;
+
+    // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
+    [Test]
+    procedure Order_TableTypeTemporary()
+    // CLAIM: A table with TableType = Temporary, opened without the temporary flag, orders the key field 3 first, then the declared order:
+    //   3, 1, 2.
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp");
+        CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
+    end;
+
+    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table.
+    [Test]
+    procedure Order_TableTypeTemporaryFlag()
+    // CLAIM: The same table opened by RR.Open(id, true) gives the same order.
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp", true);
+        CheckOrder(RR, 'tabletypetempflag', '3', '3,1,2');
+    end;
+
+    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable.
+    [Test]
+    procedure Order_TableTypeTemporaryGetTable()
+    // CLAIM: The same table reached by RR.GetTable of a Record variable gives the same order.
+    var
+        Row: Record "LT FIX Table Type Temp";
+        RR: RecordRef;
+    begin
+        RR.GetTable(Row);
+        CheckOrder(RR, 'tabletypetempgettable', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM()
+    // CLAIM: A table with TableType = CRM, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Crm");
+        CheckOrder(RR, 'tt_crm', '3', '2,3,1');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCDS()
+    // CLAIM: A table with TableType = CDS, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Cds");
+        CheckOrder(RR, 'tt_cds', '3', '2,3,1');
+    end;
+
+    [Test]
+    procedure Order_TableTypeNormal()
+    // CLAIM: Control: a table with TableType = Normal stated, fields declared 3, 1, 2, key 2: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Normal");
+        CheckOrder(RR, 'tt_normal', '3', '2,3,1');
     end;
 }

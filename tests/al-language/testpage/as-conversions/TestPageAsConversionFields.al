@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // Probe: the table-field cells, on a stored row.
-// Result: asserted; values of run 51201456680, the same on 27.5, 28.5 and 29.0.
+// Result: asserted; the values of the observe rounds, the same on 27.5, 28.5 and 29.0.
 // Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
@@ -857,7 +857,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure Field_Dec27()
+    procedure TestField_As_FieldDec27_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -869,11 +869,19 @@ codeunit 84390 "LT ASC Field Tests"
         ReadAsDateF('Dec27', '');
         ReadAsTimeF('Dec27', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2.70');
+        Observer.Expect('AsInteger', 'ok 3');
+        Observer.Expect('AsDecimal', 'ok 2.7');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.002');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_Dec35()
+    procedure TestField_As_FieldDec35_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -885,11 +893,19 @@ codeunit 84390 "LT ASC Field Tests"
         ReadAsDateF('Dec35', '');
         ReadAsTimeF('Dec35', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '3.50');
+        Observer.Expect('AsInteger', 'ok 4');
+        Observer.Expect('AsDecimal', 'ok 3.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.003');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Field_DecNegative()
+    procedure TestField_As_FieldDecNegative_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -901,7 +917,16 @@ codeunit 84390 "LT ASC Field Tests"
         ReadAsDateF('DecNegative', '');
         ReadAsTimeF('DecNegative', '');
         F.Close();
-        Observer.Finish();
+        Observer.Expect('value', '-2.50');
+        Observer.Expect('AsInteger', 'ok -2');
+        Observer.Expect('AsDecimal', 'ok -2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
