@@ -163,7 +163,7 @@ tableextension 76997 "LT XN5SD Row Ext" extends "LT XN5SD Row"
 
 }
 
-codeunit 76998 "LT XN5SD Log"
+codeunit 79771 "LT XN5SD Log"
 {
     SingleInstance = true;
 
@@ -200,7 +200,7 @@ codeunit 76998 "LT XN5SD Log"
     end;
 }
 
-codeunit 76999 "LT XN5SD Setup"
+codeunit 79772 "LT XN5SD Setup"
 {
     SingleInstance = true;
 

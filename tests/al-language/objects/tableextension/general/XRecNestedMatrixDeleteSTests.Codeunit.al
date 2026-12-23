@@ -9,7 +9,7 @@
 //   after "||" stands the error. Measured in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 77001 "LT XN5SD Tests"
+codeunit 79773 "LT XN5SD Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
