@@ -1772,6 +1772,8 @@ stem	area
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4022-codeunit-method-and-global-same-name	language
+5060-fieldref-value-compare-guid-text	recordref-fieldref
+5061-tenant-media-set-media-id-guid-filter	streams
 5400-testfield-value-methods-unused	testpage
 5401-testpart-value-methods-unused	testpage
 5402-testpage-value-methods-unused	testpage

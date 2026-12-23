@@ -13,7 +13,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).
 - `flowfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
 - `keys-sorting/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
-- `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (12 AL files).
+- `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (11 AL files).
 - `lt-blob-field-assign/`: Blob fields that are assigned, copied, read by the platform or modified without being loaded (7 AL files).
 - `stale-find/`: Find on stale record buffers (1 AL file).
 - `system-fields/`: SystemId, SystemCreatedAt and the other system fields, timestamps (12 AL files).
@@ -25,7 +25,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (4 AL files).
 - `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (15 AL files).
 - `views/`: SetView and GetView (5 AL files).
-- `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state; what happens when the own trigger, an extension trigger, a rename subscriber, a table procedure or a callee WRITES xRec (4 AL files).
+- `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state; the xRec of one Insert, Delete or Rename is one buffer that every site sees, writes included; what happens when the own trigger, an extension trigger, a rename subscriber, a table procedure or a callee WRITES xRec (6 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

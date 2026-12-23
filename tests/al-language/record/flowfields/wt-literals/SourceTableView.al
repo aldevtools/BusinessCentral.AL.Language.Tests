@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), tables 62536, 62537, 62569 to 62571, codeunit 62568
+// local object: SourceTableView is a page property, so each operator and date shorthand needs its own page.
 // Probe: written against BC 29 (runner issue 9911); every literal asserted later is what a local BC tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: A list page opened with TestPage.OpenView and SourceTableView = where(D = filter('<op>w' or '<op>t')) shows the rows the date filter matches, for every operator and both letter cases, with the work date moved and left alone. Unlike a FlowField, the page resolves the work date again at each open (WorkDate changed between two opens). Same on BC 27.5, 28.5 and 29.0.
 // Method: six rows A..F dated one day before, on and one day after today (A..C) and the same around the work date (D..F); the work date is moved 30 days after today unless the test says it is left alone. Amounts 1,2,4,8,16,32 so a Sum names the rows a filter matched.
