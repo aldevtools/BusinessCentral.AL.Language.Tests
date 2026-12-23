@@ -123,12 +123,11 @@ codeunit 61904 "LT MDS Tests"
         Result: Text;
     begin
         Result := NextReport();
-#if not BC28PLUS
-        // BC 27 fails this report with the limit error of the canceled one in some cells and not in others, and two runs of the
-        // same cells on BC 27.5 did not agree on which. Both answers read 'ok' here. BC 28 and 29 always answer 'ok'.
+        // A report that runs after a limit error fails with that error once more in some cells and not in others. Runs of the same
+        // cells on BC 27.5 did not agree on which, and a BC 28.5 standalone app showed it with no rule by start form. Both answers
+        // read 'ok' here.
         if Result = 'The operation has been canceled because the number of processed rows exceeded the maximum allowed number of rows (2). Refine your filters to include less data and try again.' then
             Result := 'ok';
-#endif
         exit(Result);
     end;
 
