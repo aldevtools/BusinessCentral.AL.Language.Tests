@@ -11,17 +11,19 @@
 //   A's rows (read through a second record opened under A) and of B's. 'after' is read from the receiver after a run, or - when the
 //   statement raised.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// MEASURED by run 51397276519 of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here. A record belongs to the
-//   registration that is the default when it is first used. No move passes the source's registration on: a record, Variant, RecordRef,
-//   parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A after an assignment, as a record
-//   does after Clear, Reset, Init and an assignment from a record of B. Writes go to the record's own rows. With no connection registered
-//   at all, an open record still runs IsEmpty, Count, Find('-'), FindFirst, FindLast, FindSet and Next, Get, Insert, Delete and DeleteAll;
-//   Validate, Modify and Rename raise (C7, C17, G10 and G11 of CrmRecordMoveOrder.al). While B is the default, a key of B is not found. A
-//   record opened under A keeps A when a record of B moves into it (SetTable, Copy, TransferFields, RecordRef.Copy), as does a named record
-//   result opened under A, though a fresh record assigned from it counts B's rows. Codeunit.Run with the record counts A's rows in the
-//   callee and the caller, and SetTable of a record of B into a Variant that holds a RecordRef of A leaves that RecordRef on A. An error, a
-//   platform error (a failed Get, a second Insert of the row, a failed TestField), a failing Codeunit.Run and a failing TryFunction keep
-//   the written rows.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the one named below. A
+//   record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a record,
+//   Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A after an
+//   assignment, as a record does after Clear, Reset, Init and an assignment from a record of B. Writes go to the record's own rows. With no
+//   connection registered at all, an open record still runs IsEmpty, Count, Find('-'), FindFirst, FindLast, FindSet and Next, Get, Insert,
+//   Delete and DeleteAll; Validate, Modify and Rename raise (C7, C17, G10 and G11 of CrmRecordMoveOrder.al). While B is the default, a key
+//   of B is not found. A record opened under A keeps A when a record of B moves into it (SetTable, Copy, TransferFields, RecordRef.Copy),
+//   as does a named record result opened under A, though a fresh record assigned from it counts B's rows. Codeunit.Run with the record
+//   counts A's rows in the callee and the caller, and SetTable of a record of B into a Variant that holds a RecordRef of A leaves that
+//   RecordRef on A. An error, a platform error (a failed Get, a second Insert of the row, a failed TestField), a failing Codeunit.Run and a
+//   failing TryFunction keep the written rows.
+// PREDICTED, not measured yet: the 'after' reading of the three RecordRef_SetTable_ToVariantOfRefA tests (the first RecordRef takes the B
+//   record's Name).
 // BC versions: 27, 28, 29 by CI
 
 // local object: a codeunit that inserts a CRM row and fails, for Codeunit.Run.
@@ -3477,7 +3479,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_SetTable_ToVariantOfRefA_AReg_Runs()
     // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
-    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Connection A still registered.
+    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Connection A still registered. The first RecordRef
+    //   then has the B record's Name, 'x'.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3488,6 +3491,8 @@ codeunit 59333 "REC CrmRows Move Tests"
         Value: Variant;
         Held: Text;
         Reading: Text;
+        Back: Text;
+        After: Text;
     begin
         Initialize();
         Connect();
@@ -3508,7 +3513,17 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Format(TargetRef.Field(2).Value);
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -3517,7 +3532,7 @@ codeunit 59333 "REC CrmRows Move Tests"
     procedure RecordRef_SetTable_ToVariantOfRefA_AGone_Runs()
     // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
     //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Connection A unregistered before the measured
-    //   statement.
+    //   statement. The first RecordRef then has the B record's Name, 'x'.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3528,6 +3543,8 @@ codeunit 59333 "REC CrmRows Move Tests"
         Value: Variant;
         Held: Text;
         Reading: Text;
+        Back: Text;
+        After: Text;
     begin
         Initialize();
         Connect();
@@ -3549,7 +3566,17 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Format(TargetRef.Field(2).Value);
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
         LeaveDisconnected();
         Observer.Verify();
     end;
@@ -3557,7 +3584,8 @@ codeunit 59333 "REC CrmRows Move Tests"
     [Test]
     procedure RecordRef_SetTable_ToVariantOfRefA_NoConnection_Runs()
     // CLAIM: A RecordRef took a record by GetTable while A was the default and was put into a Variant; B then the default: SetTable of a
-    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Then no connection at all.
+    //   RecordRef of a B record into that Variant. Count of the first RecordRef is 1. Then no connection at all. The first RecordRef then
+    //   has the B record's Name, 'x'.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3568,6 +3596,8 @@ codeunit 59333 "REC CrmRows Move Tests"
         Value: Variant;
         Held: Text;
         Reading: Text;
+        Back: Text;
+        After: Text;
     begin
         Initialize();
         Connect();
@@ -3590,7 +3620,17 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
+        After := '-';
+        if Reading.StartsWith('raised=No') then begin
+            asserterror begin
+                Back := Format(TargetRef.Field(2).Value);
+                Error('cell done');
+            end;
+            After := Outcome() + '; value=' + Back;
+        end;
+        Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('after', 'raised=No; code=; text=; value=x');
         LeaveDisconnected();
         Observer.Verify();
     end;
