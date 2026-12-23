@@ -35,11 +35,34 @@ codeunit 52611 "BLP Log"
     var
         Trail: Text;
         Rows: Integer;
+        Stand: Integer;
 
     procedure Start(NewRows: Integer)
     begin
+        StartAt(NewRows, 0);
+    end;
+
+    // NewStand: where the page code leaves Rec after Fill; 0 = first row, -1 = last row, -2 = no row.
+    procedure StartAt(NewRows: Integer; NewStand: Integer)
+    begin
         Trail := '';
         Rows := NewRows;
+        Stand := NewStand;
+    end;
+
+    procedure Position(var R: Record "BLP Row")
+    begin
+        case Stand of
+            0:
+                if R.FindFirst() then;
+            -1:
+                R.FindLast();
+            -2:
+                begin
+                    R.Init();
+                    R.Id := 0;
+                end;
+        end;
     end;
 
     procedure Add(Step: Text)
@@ -89,7 +112,7 @@ page 52612 "BLP Ws Temp"
                     trigger OnValidate()
                     begin
                         Log.Fill(Rec);
-                        Rec.FindFirst();
+                        Log.Position(Rec);
                     end;
                 }
             }
@@ -114,7 +137,7 @@ page 52612 "BLP Ws Temp"
                     Rec.Reset();
                     Rec.DeleteAll();
                     Log.Fill(Rec);
-                    if Rec.FindFirst() then;
+                    Log.Position(Rec);
                     CurrPage.Update(false);
                 end;
             }
@@ -162,7 +185,7 @@ page 52613 "BLP Ws Db"
                     trigger OnValidate()
                     begin
                         Log.Fill(Rec);
-                        Rec.FindFirst();
+                        Log.Position(Rec);
                     end;
                 }
             }
@@ -187,7 +210,7 @@ page 52613 "BLP Ws Db"
                     Rec.Reset();
                     Rec.DeleteAll();
                     Log.Fill(Rec);
-                    if Rec.FindFirst() then;
+                    Log.Position(Rec);
                     CurrPage.Update(false);
                 end;
             }
