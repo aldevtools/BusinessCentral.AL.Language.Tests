@@ -5,7 +5,7 @@
 //        inside a Variant, the value of another FieldRef, a literal, a Label and a procedure result; whether FieldRef.Validate runs
 //        OnValidate; and what "Tenant Media Set" shows for the media id of a single Media field.
 // Facts: a Text or Code inside a Variant raises Evaluate:Argument (value assignment, Value method call and Validate), also for the zero
-//        GUID text and the empty text; a Code shows in upper case. A Text written any other way is accepted. FieldRef.Validate of the zero
+//        GUID text and the empty text; a Code shows in upper case. BC 27.5 gives the error code Argument there. A Text written any other way is accepted. FieldRef.Validate of the zero
 //        GUID text runs OnValidate, a text that is no GUID raises InvalidGuidFormat before it. A media id is no "Tenant Media Set" ID.
 // Measured: BC 28.5 (a standalone app); the corpus CI legs run BC 27, 28 and 29.
 // BC versions: 27, 28, 29
@@ -57,7 +57,11 @@ codeunit 77651 "LT FMW Tests"
 
     local procedure AssertEvaluate(Input: Text; TypeName: Text)
     begin
+#if BC28PLUS
         Assert.AreEqual('Evaluate:Argument', GetLastErrorCode(), 'code');
+#else
+        Assert.AreEqual('Argument', GetLastErrorCode(), 'code');
+#endif
         Assert.AreEqual('The value "' + Input + '" can''t be evaluated into type ' + TypeName + '.', GetLastErrorText(), 'text');
     end;
 
