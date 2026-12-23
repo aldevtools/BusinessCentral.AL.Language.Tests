@@ -1,15 +1,10 @@
 // Business Central runs the action, shows its message and closes the list.
 namespace Repro.CloseOtherRow;
 
-using System.TestLibraries.Utilities;
-
 codeunit 68095 "Repro Close Other Row Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit "Library Assert";
 
     [Test]
     [HandlerFunctions('RowsMessageHandler')]
@@ -28,12 +23,14 @@ codeunit 68095 "Repro Close Other Row Test"
         ReproCloseRows.WalkAndClose.Invoke();
 
         asserterror ReproCloseRows.Close();
-        Assert.ExpectedErrorCode('TestPageNotOpen');
+        if GetLastErrorCode() <> 'TestPageNotOpen' then
+            Error('Unexpected error %1: %2', GetLastErrorCode(), GetLastErrorText());
     end;
 
     [MessageHandler]
     procedure RowsMessageHandler(Message: Text[1024])
     begin
-        Assert.AreEqual('2 rows', Message, 'The message of the action');
+        if Message <> '2 rows' then
+            Error('Unexpected message %1', Message);
     end;
 }
