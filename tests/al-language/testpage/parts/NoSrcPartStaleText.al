@@ -10,11 +10,13 @@
 // onto the same row, a sibling part's Update, the host's own Update, a trapped Page.Run, a modal run, a host SetValue, the
 // part field's Visible and Enabled and typed reads, with a ListPart beside the CardParts.
 // Result: the part's text and number are those of its last refresh: the host's open, a host action (also after moves, on all
-// five host types), or the part's own Update from a sibling call (only that part). They stay across GoToRecord, GoToKey, Next,
-// Previous, Last, First, a GoToRecord onto the same row, a sibling part's Update, the host's own Update from
-// OnAfterGetCurrRecord, a trapped Page.Run, a modal run, a host SetValue and the part field's Visible, Enabled and typed reads.
+// five host types; the row triggers set the globals again after the action), or the part's own CurrPage.Update in a procedure
+// the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Previous, Last, First, a GoToRecord
+// onto the same row, another part's Update, the host's own Update from OnAfterGetCurrRecord, a host SetValue and the part
+// field's Visible, Enabled and typed reads. A host opened by a trapped Page.Run or run modally keeps them across GoToRecord.
 // Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
-// Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types.
+// Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types, an action after which no trigger sets the globals
+// again, sets from OnAfterGetRecord beyond two GoToRecord moves on a Document.
 // Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
 // OnAfterGetCurrRecord of the host, M, O, L = the part (MsgPart, OtherPart, LinePart) set its globals, Ou = OtherPart's Update
 // returned, U / u = before and after the host's Update, A = the host action. A state: r = the host's row, M=, O=, L= = the
