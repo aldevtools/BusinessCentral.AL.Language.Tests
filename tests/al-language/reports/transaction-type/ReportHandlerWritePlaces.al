@@ -535,7 +535,8 @@ codeunit 67935 "RPT HWP Tests"
     [Test]
     [HandlerFunctions('PlainHandler')]
     procedure TryOfTest_LockTable_ReturnsFalse()
-    // CLAIM: (F2) The same, the handler calls LockTable: the TryFunction returns false with DB:BWTMissing.
+    // CLAIM: (F2) The same, the handler calls LockTable and then Get: the TryFunction returns false with DB:BWTMissing. LockTable without a
+    //   read after it is measured on a RecordRef, "LT RHW Tests" Handler_RecRefLockTable_None_Ok_RaisesNoTransaction.
     var
         Observer: Codeunit "Probe Observer";
     begin
