@@ -9,7 +9,7 @@
 //   whichever language was current when the Variant was taken. StrMenu takes a Variant holding text.
 // BC versions: 27+
 
-codeunit 78961 "LT DK Value Switch"
+codeunit 78969 "LT DK Value Switch"
 {
     Subtype = Test;
     TestPermissions = Disabled;
