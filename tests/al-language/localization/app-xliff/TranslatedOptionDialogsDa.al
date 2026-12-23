@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), LT DK Row (82861) of TranslatedCaptionsDa.al, Translations/AL Language Coverage Tests.da-DK.xlf
-// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5.
+// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5; CI also measured 27.5 and 29.0, same results.
 // Facts: Message substitutes the caption. The Confirm handler receives the format string without substitution. StrMenu takes
-//   no substitution values: a Variant or FieldRef.Value argument raises.
+//   no substitution values: a Variant or FieldRef.Value argument holding an Option or Integer raises.
 // BC versions: 27+
 
 codeunit 78957 "LT DK Value Dialogs"
@@ -237,8 +237,6 @@ codeunit 78957 "LT DK Value Dialogs"
             'msg_rowopt':
                 begin
                     Asked := '<no handler>';
-                    N := 5;
-                    W := Row.Opt::Posted;
                     Row.Opt := Row.Opt::Posted;
                     W := Row.Opt;
                     Message('%1', W);
@@ -248,9 +246,6 @@ codeunit 78957 "LT DK Value Dialogs"
                 begin
                     Asked := '<no handler>';
                     N := 5;
-                    W := Row.Opt::Posted;
-                    Row.Opt := Row.Opt::Posted;
-                    W := Row.Opt;
                     Message('%1', N);
                     R := Asked;
                 end;
@@ -295,8 +290,6 @@ codeunit 78957 "LT DK Value Dialogs"
             'cnf_rowopt':
                 begin
                     Asked := '<no handler>';
-                    N := 5;
-                    W := Row.Opt::Posted;
                     Row.Opt := Row.Opt::Posted;
                     W := Row.Opt;
                     if Confirm('%1', false, W) then;
@@ -306,9 +299,6 @@ codeunit 78957 "LT DK Value Dialogs"
                 begin
                     Asked := '<no handler>';
                     N := 5;
-                    W := Row.Opt::Posted;
-                    Row.Opt := Row.Opt::Posted;
-                    W := Row.Opt;
                     if Confirm('%1', false, N) then;
                     R := Asked;
                 end;
@@ -366,8 +356,6 @@ codeunit 78957 "LT DK Value Dialogs"
             'menu_instr_rowopt':
                 begin
                     Asked := '<no handler>';
-                    N := 5;
-                    W := Row.Opt::Posted;
                     Row.Opt := Row.Opt::Posted;
                     W := Row.Opt;
                     if StrMenu('A,B', 1, W) = 0 then;
@@ -377,9 +365,6 @@ codeunit 78957 "LT DK Value Dialogs"
                 begin
                     Asked := '<no handler>';
                     N := 5;
-                    W := Row.Opt::Posted;
-                    Row.Opt := Row.Opt::Posted;
-                    W := Row.Opt;
                     if StrMenu('A,B', 1, N) = 0 then;
                     R := Asked;
                 end;
@@ -393,9 +378,6 @@ codeunit 78957 "LT DK Value Dialogs"
                 begin
                     Asked := '<no handler>';
                     N := 5;
-                    W := Row.Opt::Posted;
-                    Row.Opt := Row.Opt::Posted;
-                    W := Row.Opt;
                     if StrMenu(N) = 0 then;
                     R := Asked;
                 end;

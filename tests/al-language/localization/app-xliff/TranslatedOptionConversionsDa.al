@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), LT DK Row (82861) of TranslatedCaptionsDa.al, Translations/AL Language Coverage Tests.da-DK.xlf
-// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5.
+// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5; CI also measured 27.5 and 29.0, same results.
 // Facts: FieldRef.Value turned into Text or Code gives the caption; Text field := Variant raises TypeConversion, Validate
 //   converts it. FieldError and TestField name the caption. A field without a translation unit and a language without a
 //   translation file give the source caption. Format with a length cuts the caption; an unused StrSubstNo argument is ignored.
@@ -260,14 +260,14 @@ codeunit 78953 "LT DK Value Conversions"
         Cell('first_text_param', 'da_first_text_param', 1030, 1033);
         Cell('first_assign_text', 'da_first_assign_text', 1030, 1033);
         Cell('first_rec_setrange_v', 'da_first_rec_setrange_v', 1030, 1033);
-        Cell('first_rec_setrange_const', 'da_first_rec_setrange_const', 1030, 1033);
+        Cell('first_rec_setrange_rowfield', 'da_first_rec_setrange_rowfield', 1030, 1033);
         GlobalLanguage(Original);
         Observer.Expect('da_first_format', 'Kladde');
         Observer.Expect('da_first_strsubstno', 'Kladde');
         Observer.Expect('da_first_text_param', 'Kladde');
         Observer.Expect('da_first_assign_text', 'Kladde');
         Observer.Expect('da_first_rec_setrange_v', 'Kladde # Valgfelt: Kladde');
-        Observer.Expect('da_first_rec_setrange_const', 'Kladde # Valgfelt: Kladde');
+        Observer.Expect('da_first_rec_setrange_rowfield', 'Kladde # Valgfelt: Kladde');
         Observer.Verify();
     end;
 
@@ -282,14 +282,14 @@ codeunit 78953 "LT DK Value Conversions"
         Cell('first_text_param', 'en_first_text_param', 1033, 1030);
         Cell('first_assign_text', 'en_first_assign_text', 1033, 1030);
         Cell('first_rec_setrange_v', 'en_first_rec_setrange_v', 1033, 1030);
-        Cell('first_rec_setrange_const', 'en_first_rec_setrange_const', 1033, 1030);
+        Cell('first_rec_setrange_rowfield', 'en_first_rec_setrange_rowfield', 1033, 1030);
         GlobalLanguage(Original);
         Observer.Expect('en_first_format', 'Draft Cap');
         Observer.Expect('en_first_strsubstno', 'Draft Cap');
         Observer.Expect('en_first_text_param', 'Draft Cap');
         Observer.Expect('en_first_assign_text', 'Draft Cap');
         Observer.Expect('en_first_rec_setrange_v', 'Draft Cap # Opt: Draft Cap');
-        Observer.Expect('en_first_rec_setrange_const', 'Draft Cap # Opt: Draft Cap');
+        Observer.Expect('en_first_rec_setrange_rowfield', 'Draft Cap # Opt: Draft Cap');
         Observer.Verify();
     end;
 
@@ -303,15 +303,15 @@ codeunit 78953 "LT DK Value Conversions"
         Cell('nounit_strsubstno', 'da_nounit_strsubstno', 1030, 1033);
         Cell('nounit_text_param', 'da_nounit_text_param', 1030, 1033);
         Cell('nounit_assign_text', 'da_nounit_assign_text', 1030, 1033);
-        Cell('nounit_rec_setrange_v', 'da_nounit_rec_setrange_v', 1030, 1033);
-        Cell('nounit_rec_setrange_const', 'da_nounit_rec_setrange_const', 1030, 1033);
+        Cell('nounit_value_opt_setrange_v', 'da_nounit_value_opt_setrange_v', 1030, 1033);
+        Cell('nounit_opt_setrange_rowfield', 'da_nounit_opt_setrange_rowfield', 1030, 1033);
         GlobalLanguage(Original);
         Observer.Expect('da_nounit_format', 'Two Cap');
         Observer.Expect('da_nounit_strsubstno', 'Two Cap');
         Observer.Expect('da_nounit_text_param', 'Two Cap');
         Observer.Expect('da_nounit_assign_text', 'Two Cap');
-        Observer.Expect('da_nounit_rec_setrange_v', 'Bogført # Valgfelt: Bogført');
-        Observer.Expect('da_nounit_rec_setrange_const', 'Bogført # Valgfelt: Bogført');
+        Observer.Expect('da_nounit_value_opt_setrange_v', 'Bogført # Valgfelt: Bogført');
+        Observer.Expect('da_nounit_opt_setrange_rowfield', 'Bogført # Valgfelt: Bogført');
         Observer.Verify();
     end;
 
@@ -341,15 +341,15 @@ codeunit 78953 "LT DK Value Conversions"
         Cell('nounit_strsubstno', 'en_nounit_strsubstno', 1033, 1030);
         Cell('nounit_text_param', 'en_nounit_text_param', 1033, 1030);
         Cell('nounit_assign_text', 'en_nounit_assign_text', 1033, 1030);
-        Cell('nounit_rec_setrange_v', 'en_nounit_rec_setrange_v', 1033, 1030);
-        Cell('nounit_rec_setrange_const', 'en_nounit_rec_setrange_const', 1033, 1030);
+        Cell('nounit_value_opt_setrange_v', 'en_nounit_value_opt_setrange_v', 1033, 1030);
+        Cell('nounit_opt_setrange_rowfield', 'en_nounit_opt_setrange_rowfield', 1033, 1030);
         GlobalLanguage(Original);
         Observer.Expect('en_nounit_format', 'Two Cap');
         Observer.Expect('en_nounit_strsubstno', 'Two Cap');
         Observer.Expect('en_nounit_text_param', 'Two Cap');
         Observer.Expect('en_nounit_assign_text', 'Two Cap');
-        Observer.Expect('en_nounit_rec_setrange_v', 'Posted Cap # Opt: Posted Cap');
-        Observer.Expect('en_nounit_rec_setrange_const', 'Posted Cap # Opt: Posted Cap');
+        Observer.Expect('en_nounit_value_opt_setrange_v', 'Posted Cap # Opt: Posted Cap');
+        Observer.Expect('en_nounit_opt_setrange_rowfield', 'Posted Cap # Opt: Posted Cap');
         Observer.Verify();
     end;
 
@@ -394,13 +394,13 @@ codeunit 78953 "LT DK Value Conversions"
     begin
         Original := GlobalLanguage();
         Cell('nofile_rec_setrange_v', 'de_nofile_rec_setrange_v', 1031, 1033);
+        Cell('nofile_rec_setrange_rowfield', 'de_nofile_rec_setrange_rowfield', 1031, 1033);
         Cell('nofile_rec_setrange_const', 'de_nofile_rec_setrange_const', 1031, 1033);
-        Cell('nofile_rec_setrange_int', 'de_nofile_rec_setrange_int', 1031, 1033);
         Cell('nofile_fr_setrange_int', 'de_nofile_fr_setrange_int', 1031, 1033);
         GlobalLanguage(Original);
         Observer.Expect('de_nofile_rec_setrange_v', 'Posted Cap # Opt: Posted Cap');
+        Observer.Expect('de_nofile_rec_setrange_rowfield', 'Posted Cap # Opt: Posted Cap');
         Observer.Expect('de_nofile_rec_setrange_const', 'Posted Cap # Opt: Posted Cap');
-        Observer.Expect('de_nofile_rec_setrange_int', 'Posted Cap # Opt: Posted Cap');
         Observer.Expect('de_nofile_fr_setrange_int', 'Posted Cap # Opt: Posted Cap');
         Observer.Verify();
     end;
@@ -677,7 +677,6 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.Opt := Row.Opt::Draft;
                     RR.GetTable(Row);
                     FR := RR.Field(3);
-                    V := FR.Value;
                     R := StrSubstNo('%1', FR.Value);
                 end;
             'first_text_param':
@@ -685,7 +684,6 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.Opt := Row.Opt::Draft;
                     RR.GetTable(Row);
                     FR := RR.Field(3);
-                    V := FR.Value;
                     R := TakeText(FR.Value);
                 end;
             'first_assign_text':
@@ -693,7 +691,6 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.Opt := Row.Opt::Draft;
                     RR.GetTable(Row);
                     FR := RR.Field(3);
-                    V := FR.Value;
                     T := FR.Value;
                     R := T;
                 end;
@@ -706,12 +703,11 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.SetRange(Opt, V);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
                 end;
-            'first_rec_setrange_const':
+            'first_rec_setrange_rowfield':
                 begin
                     Row.Opt := Row.Opt::Draft;
                     RR.GetTable(Row);
                     FR := RR.Field(3);
-                    V := FR.Value;
                     Row.SetRange(Opt, Row.Opt);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
                 end;
@@ -748,7 +744,7 @@ codeunit 78953 "LT DK Value Conversions"
                     T := FR.Value;
                     R := T;
                 end;
-            'nounit_rec_setrange_v':
+            'nounit_value_opt_setrange_v':
                 begin
                     Row.NoUnit := Row.NoUnit::Two;
                     RR.GetTable(Row);
@@ -757,7 +753,7 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.SetRange(Opt, V);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
                 end;
-            'nounit_rec_setrange_const':
+            'nounit_opt_setrange_rowfield':
                 begin
                     Row.NoUnit := Row.NoUnit::Two;
                     RR.GetTable(Row);
@@ -815,12 +811,12 @@ codeunit 78953 "LT DK Value Conversions"
                     Row.SetRange(Opt, V);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
                 end;
-            'nofile_rec_setrange_const':
+            'nofile_rec_setrange_rowfield':
                 begin
                     Row.SetRange(Opt, Row.Opt);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
                 end;
-            'nofile_rec_setrange_int':
+            'nofile_rec_setrange_const':
                 begin
                     Row.SetRange(Opt, Row.Opt::Posted);
                     R := Row.GetFilter(Opt) + ' # ' + Row.GetFilters();
