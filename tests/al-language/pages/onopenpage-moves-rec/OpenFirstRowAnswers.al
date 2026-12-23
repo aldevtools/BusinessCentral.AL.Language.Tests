@@ -15,7 +15,8 @@
 //   then answers true with no find; J false, and every other ask answers false too. Any other Which gets Rec.Find(Which) (except
 //   in I and J). States OnOpenPage leaves after Rec.FindFirst(): plain (nothing); sysid (Rec.SystemId := a new Guid); setalt
 //   (Rec.LinesAlt := 7); calcalt (Rec.CalcFields(LinesAlt), a count whose condition column is not the counted table's first key
-//   field); date (Rec."Date Filter" := 2030-01-01, a FlowFilter). Every cell opens and closes its page once first, then clears the log and opens it again, and observes 'open'
+//   field); date (Rec."Date Filter" := 2030-01-01, a FlowFilter). Every cell opens and closes its page once
+//   first, then clears the log and opens it again, and observes 'open'
 //   (the log of the open) and 'current' (the row the page or its part shows).
 // Control: List_OpenView_FindAnswer_OneAskShowsFirstRow is this file's control. OpenFirstRowConsumers.al,
 //   List_OpenView_FirstRow, reads the same rows in the same order; this log adds the SystemId kind of every row read.
@@ -808,7 +809,7 @@ codeunit 68284 "LT OFZ Tests"
 
     [Test]
     procedure List_OpenView_FalseThenTrueWithoutFind_AsksAgainShowsFirstRow()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false, and true without a find to '=><' to '=>', the open asks again with '=><' and shows the first row.
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Arrange('I', 'PLAIN', 3, false);
@@ -820,7 +821,7 @@ codeunit 68284 "LT OFZ Tests"
 
     [Test]
     procedure List_OpenView_AlwaysFalse_AsksTwiceShowsNoRow()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false, as it does to every ask to '=>', the open asks again with '=><' and shows no row.
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and to every other ask, the open asks again with '=><' and shows no row.
     begin
         Initialize();
         Arrange('J', 'PLAIN', 3, false);
