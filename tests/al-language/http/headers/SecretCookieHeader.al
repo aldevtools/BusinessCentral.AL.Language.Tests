@@ -245,8 +245,8 @@ codeunit 96903 "LT Hdr Secret Cookies"
 
     local procedure Check(Label: Text; Actual: Text; Expected: Text)
     begin
+        Observer.Observe(Label, Actual);
         Observer.Expect(Label, Expected);
-        Observer.Actual(Label, Actual);
     end;
 
     local procedure Secret(Value: Text): SecretText
