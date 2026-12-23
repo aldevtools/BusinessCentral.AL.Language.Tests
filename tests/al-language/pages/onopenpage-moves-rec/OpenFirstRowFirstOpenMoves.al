@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 97050 of OpenFirstRowCopyAndMoves.al; own log codeunit 68516 (its 68834, code unchanged), pages
+// Fixtures used: Probe Observer (69160); table 97050 "LT FB Row" (LTFBLog.Codeunit.al); own log codeunit 68516 (its 68834, code unchanged), pages
 //   68503 - 68514 and test codeunit 68515 (writer OFCO)
 // local object: the pages' own OnOpenPage, OnAfterGetRecord, OnFindRecord and OnNextRecord and a part procedure the host calls
 //   are under test; the log is a SingleInstance codeunit, which only one test codeunit may use
