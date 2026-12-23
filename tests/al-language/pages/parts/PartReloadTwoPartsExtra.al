@@ -7,6 +7,8 @@
 //   c<n> OnAfterGetCurrRecord of part n; the log is taken after the open (and drilldown), after the reads before the edit, after the SetValue, and after the first read of each part.
 // Fields of the host table: "Group Code" writes the rows of table A, "Code B" the rows of table B, "Code AB" both (each in the table field OnValidate).
 // Cell name: <host>_<S same table | T two tables>_<V both visible | H part 2 hidden, never shown | S part 2 hidden, then shown by the drilldown>_R<reads before>_W<A|B|AB written table>.
+// One count is open: a Document that shows the same page in both parts logs 2 reloads of the parts (cell DocSame). An earlier local
+// probe, not in the corpus, counted 3 with the same values; the cause is not known. Take the counts from the cells of this probe.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 99879 "LT PRT Extra Cells"

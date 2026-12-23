@@ -14,6 +14,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
 - `currpage-update-header-field/`: CurrPage.Update from a header field of a List page, per page property, trigger, extension and subscriber shape (12 AL files).
+- `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
