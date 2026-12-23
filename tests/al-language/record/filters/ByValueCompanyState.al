@@ -177,6 +177,29 @@ codeunit 89531 "BYS Tools"
             end;
         exit(Result);
     end;
+
+    // What a copy with no filter holds. The rows are read after the loaded fields.
+    procedure NoFilter(var Row: Record "BYS Row"): Text
+    var
+        Text: Text;
+        Order: Text;
+        i: Integer;
+    begin
+        Text := 'co=' + Co(Row.CurrentCompany()) + ' iso=' + Format(Row.ReadIsolation()) + ' grp=' + Format(Row.FilterGroup())
+            + ' f={' + Row.GetFilters() + '} key=' + Row.CurrentKey() + ' asc=' + Format(Row.Ascending())
+            + ' doc loaded=' + Format(Row.AreFieldsLoaded(Row.Doc)) + ' amount loaded=' + Format(Row.AreFieldsLoaded(Row.Amount));
+        if StrPos(Row.CurrentKey(), 'Status') > 0 then
+            Order := ' getasc Status=' + Format(Row.GetAscending(Status)) + ' Name=' + Format(Row.GetAscending(Name))
+        else
+            Order := ' getasc Id=' + Format(Row.GetAscending(Id));
+        Text += Order + ' rows=';
+        if Row.FindSet() then
+            repeat
+                i += 1;
+                Text += Row.Name + '(' + Format(Row.Total) + ');';
+            until (i = 3) or (Row.Next() = 0);
+        exit(Text + ' n=' + Format(Row.Count()));
+    end;
 }
 
 codeunit 89532 "BYS Callee"
@@ -318,6 +341,13 @@ codeunit 89532 "BYS Callee"
     procedure UrlCompany(Row: Record "BYS Row"): Text
     begin
         exit(Tools.Param(GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, Page::"BYS List", Row, true)));
+    end;
+
+    procedure ReadNoFilter(Row: Record "BYS Row"): Text
+    var
+        Probe: Codeunit "BYS Tools";
+    begin
+        exit(Probe.NoFilter(Row));
     end;
 }
 
@@ -1821,5 +1851,189 @@ codeunit 89534 "BYS Company State Tests"
         Cell(Observer, 'Group1 before', Before, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
         Cell(Observer, 'Group1 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3 g0={} g1={Id: 2..4} g2={} g10={}');
         Cell(Observer, 'Group1 after', After, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
+    end;
+
+    [Test]
+    procedure ByValueCopy_SessionCompanyNoFilter_HasAFreshView()
+    // CLAIM: a by-value copy of a session-company record with no filter is on the primary key ascending, at ReadIsolation Default, in filter group 0.
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Text;
+        NotLoaded: Text;
+    begin
+        Start();
+        Full := 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5';
+        NotLoaded := 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5';
+        NoFilterCells(Observer, 'IsoReadUncommitted', false, Full, 'co=S iso=ReadUncommitted grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'IsoReadCommitted', false, Full, 'co=S iso=ReadCommitted grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'IsoRepeatableRead', false, Full, 'co=S iso=RepeatableRead grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'IsoUpdLock', false, Full, 'co=S iso=UpdLock grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'Key', false, Full, 'co=S iso=Default grp=0 f={} key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes getasc Status=Yes Name=Yes rows=S1(0);S4(0);S2(0); n=5');
+        NoFilterCells(Observer, 'KeyLevel', false, Full, 'co=S iso=UpdLock grp=0 f={} key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes getasc Status=Yes Name=Yes rows=S1(0);S4(0);S2(0); n=5');
+        NoFilterCells(Observer, 'Desc', false, Full, 'co=S iso=Default grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=S5(0);S4(0);S3(0); n=5');
+        NoFilterCells(Observer, 'DescLevel', false, Full, 'co=S iso=UpdLock grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=S5(0);S4(0);S3(0); n=5');
+        NoFilterCells(Observer, 'KeyDesc', false, Full, 'co=S iso=Default grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=Yes rows=S2(0);S3(0);S5(0); n=5');
+        NoFilterCells(Observer, 'KeyLevelDesc', false, Full, 'co=S iso=UpdLock grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=Yes rows=S2(0);S3(0);S5(0); n=5');
+        NoFilterCells(Observer, 'Asc', false, Full, 'co=S iso=Default grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=S5(0);S4(0);S3(0); n=5');
+        NoFilterCells(Observer, 'AscLevel', false, Full, 'co=S iso=UpdLock grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=S5(0);S4(0);S3(0); n=5');
+        NoFilterCells(Observer, 'KeyAsc', false, Full, 'co=S iso=Default grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=No rows=S5(0);S3(0);S2(0); n=5');
+        NoFilterCells(Observer, 'AutoCalc', false, Full, 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(101);S2(102);S3(103); n=5');
+        NoFilterCells(Observer, 'LoadNoRead', false, NotLoaded, 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'LoadRead', false, NotLoaded, 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'Group2', false, Full, 'co=S iso=Default grp=2 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'Group10', false, Full, 'co=S iso=Default grp=10 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5');
+        NoFilterCells(Observer, 'Marks', false, Full, 'co=S iso=UpdLock grp=0 f={Marked: Yes} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=S3(0);S2(0); n=2');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure ByValueCopy_CallerInOtherCompanyNoFilter_HasAFreshView()
+    // CLAIM: after ChangeCompany the same copy stands in the session company with the same view.
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Text;
+        NotLoaded: Text;
+    begin
+        Start();
+        Full := 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5';
+        NotLoaded := 'co=S iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=S1(0);S2(0);S3(0); n=5';
+        NoFilterCells(Observer, 'IsoReadUncommitted', true, Full, 'co=O iso=ReadUncommitted grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'IsoReadCommitted', true, Full, 'co=O iso=ReadCommitted grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'IsoRepeatableRead', true, Full, 'co=O iso=RepeatableRead grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'IsoUpdLock', true, Full, 'co=O iso=UpdLock grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'Key', true, Full, 'co=O iso=Default grp=0 f={} key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes getasc Status=Yes Name=Yes rows=O1(0);O4(0);O6(0); n=6');
+        NoFilterCells(Observer, 'KeyLevel', true, Full, 'co=O iso=UpdLock grp=0 f={} key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes getasc Status=Yes Name=Yes rows=O1(0);O4(0);O6(0); n=6');
+        NoFilterCells(Observer, 'Desc', true, Full, 'co=O iso=Default grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O6(0);O5(0);O4(0); n=6');
+        NoFilterCells(Observer, 'DescLevel', true, Full, 'co=O iso=UpdLock grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O6(0);O5(0);O4(0); n=6');
+        NoFilterCells(Observer, 'KeyDesc', true, Full, 'co=O iso=Default grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=Yes rows=O2(0);O3(0);O5(0); n=6');
+        NoFilterCells(Observer, 'KeyLevelDesc', true, Full, 'co=O iso=UpdLock grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=Yes rows=O2(0);O3(0);O5(0); n=6');
+        NoFilterCells(Observer, 'Asc', true, Full, 'co=O iso=Default grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O6(0);O5(0);O4(0); n=6');
+        NoFilterCells(Observer, 'AscLevel', true, Full, 'co=O iso=UpdLock grp=0 f={} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O6(0);O5(0);O4(0); n=6');
+        NoFilterCells(Observer, 'KeyAsc', true, Full, 'co=O iso=Default grp=0 f={} key=Status,Name asc=No doc loaded=Yes amount loaded=Yes getasc Status=No Name=No rows=O5(0);O3(0);O2(0); n=6');
+        NoFilterCells(Observer, 'AutoCalc', true, Full, 'co=O iso=Default grp=0 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(101000);O2(102000);O3(103000); n=6');
+        NoFilterCells(Observer, 'LoadNoRead', true, NotLoaded, 'co=O iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'LoadRead', true, Full, 'co=O iso=Default grp=0 f={} key=Id asc=Yes doc loaded=No amount loaded=No getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'Group2', true, Full, 'co=O iso=Default grp=2 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'Group10', true, Full, 'co=O iso=Default grp=10 f={} key=Id asc=Yes doc loaded=Yes amount loaded=Yes getasc Id=Yes rows=O1(0);O2(0);O3(0); n=6');
+        NoFilterCells(Observer, 'Marks', true, Full, 'co=O iso=UpdLock grp=0 f={Marked: Yes} key=Id asc=No doc loaded=Yes amount loaded=Yes getasc Id=No rows=O3(0);O2(0); n=2');
+        Finish(Observer);
+    end;
+
+    local procedure NoFilterCells(var Observer: Codeunit "Probe Observer"; State: Text; Other: Boolean; Copy: Text; After: Text)
+    var
+        Row: Record "BYS Row";
+        Probe: Codeunit "BYS Tools";
+        Name: Text;
+    begin
+        Seed();
+        Name := State;
+        if Other then begin
+            Row.ChangeCompany(OtherCompany());
+            Name += ' other company';
+        end;
+        if not (State in ['LoadNoRead', 'LoadRead']) then
+            Row.Get(1);
+        case State of
+            'IsoReadUncommitted':
+                begin
+                    Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+                end;
+            'IsoReadCommitted':
+                begin
+                    Row.ReadIsolation(IsolationLevel::ReadCommitted);
+                end;
+            'IsoRepeatableRead':
+                begin
+                    Row.ReadIsolation(IsolationLevel::RepeatableRead);
+                end;
+            'IsoUpdLock':
+                begin
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+            'Key':
+                begin
+                    Row.SetCurrentKey(Status, Name);
+                end;
+            'KeyLevel':
+                begin
+                    Row.SetCurrentKey(Status, Name);
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+            'Desc':
+                begin
+                    Row.SetAscending(Id, false);
+                end;
+            'DescLevel':
+                begin
+                    Row.SetAscending(Id, false);
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+            'KeyDesc':
+                begin
+                    Row.SetCurrentKey(Status, Name);
+                    Row.SetAscending(Status, false);
+                end;
+            'KeyLevelDesc':
+                begin
+                    Row.SetCurrentKey(Status, Name);
+                    Row.SetAscending(Status, false);
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+            'Asc':
+                begin
+                    Row.Ascending(false);
+                end;
+            'AscLevel':
+                begin
+                    Row.Ascending(false);
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+            'KeyAsc':
+                begin
+                    Row.SetCurrentKey(Status, Name);
+                    Row.Ascending(false);
+                end;
+            'AutoCalc':
+                begin
+                    Row.SetAutoCalcFields(Total);
+                end;
+            'LoadNoRead':
+                begin
+                    Row.SetLoadFields(Name);
+                end;
+            'LoadRead':
+                begin
+                    Row.SetLoadFields(Name);
+                    Row.Get(1);
+                end;
+            'Group2':
+                begin
+                    Row.FilterGroup(2);
+                end;
+            'Group10':
+                begin
+                    Row.FilterGroup(10);
+                end;
+            'Marks':
+                begin
+                    Row.Get(2);
+                    Row.Mark(true);
+                    Row.Get(3);
+                    Row.Mark(true);
+                    Row.MarkedOnly(true);
+                    Row.SetAscending(Id, false);
+                    Row.ReadIsolation(IsolationLevel::UpdLock);
+                end;
+        end;
+        Cell(Observer, Name + ' codeunit', Callee.ReadNoFilter(Row), Copy);
+        Cell(Observer, Name + ' own procedure', OwnNoFilter(Row), Copy);
+        Cell(Observer, Name + ' caller after', Probe.NoFilter(Row), After);
+    end;
+
+    local procedure OwnNoFilter(Row: Record "BYS Row"): Text
+    var
+        Probe: Codeunit "BYS Tools";
+    begin
+        exit(Probe.NoFilter(Row));
     end;
 }
