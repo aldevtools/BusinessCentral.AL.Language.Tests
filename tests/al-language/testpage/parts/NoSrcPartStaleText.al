@@ -41,6 +41,7 @@ codeunit 64180 "TP NSS Tests"
     begin
         Row.DeleteAll();
         Log.Reset();
+        Observer.Discard();
     end;
 
     local procedure SeedRows()
@@ -56,8 +57,9 @@ codeunit 64180 "TP NSS Tests"
         end;
     end;
 
+    // CLAIM: a Document's sourceless parts keep their text across two GoToRecord moves and show the current one after a host action.
     [Test]
-    procedure Doc_GoToTwice_Action_GoTo()
+    procedure Doc_GoToRecord_TwiceThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -113,8 +115,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: after OpenView, Next, Previous, Last and First leave the parts showing the text they showed at open.
     [Test]
-    procedure Doc_View_Next_Previous_Last_First()
+    procedure Doc_Navigate_NextPreviousLastFirst_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -167,8 +170,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GoToKey leaves the parts showing the text they showed at open.
     [Test]
-    procedure Doc_GoToKey()
+    procedure Doc_GoToKey_Twice_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -207,8 +211,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GoToRecord onto the current row and onto another row leaves the parts showing the text they showed at open.
     [Test]
-    procedure Doc_GoToSameRow()
+    procedure Doc_GoToRecord_SameAndOtherRow_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -257,8 +262,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: globals set from the host's OnAfterGetRecord are not shown after GoToRecord.
     [Test]
-    procedure Doc_AGR_GoTo()
+    procedure Doc_GoToRecord_SetFromOnAfterGetRecord_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -299,8 +305,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a Card's sourceless part keeps its text across two GoToRecord moves and shows the current one after a host action.
     [Test]
-    procedure Card_GoToTwice_Action_GoTo()
+    procedure Card_GoToRecord_TwiceThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -356,8 +363,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on a Card opened with OpenView, Next and Previous leave the part showing the text it showed at open.
     [Test]
-    procedure Card_View_Next_Previous()
+    procedure Card_Navigate_NextPrevious_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -396,8 +404,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: Last, Previous and First leave a Document's parts showing the text of their last refresh.
     [Test]
-    procedure Doc_View_Last_Previous_Action_First()
+    procedure Doc_Navigate_PreviousAndFirst_PartKeepsLastRefresh()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -450,8 +459,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: Last, Previous and First leave a Card's part showing the text of its last refresh.
     [Test]
-    procedure Card_View_Last_Previous_Action_First()
+    procedure Card_Navigate_PreviousAndFirst_PartKeepsLastRefresh()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -504,8 +514,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a List's sourceless part keeps its text across Next and shows the current one after a host action.
     [Test]
-    procedure List_View_Next_Action_Next()
+    procedure List_Navigate_NextThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -551,8 +562,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a List's sourceless part keeps its text across two GoToRecord moves and shows the current one after a host action.
     [Test]
-    procedure List_GoToTwice_Action_GoTo()
+    procedure List_GoToRecord_TwiceThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -608,8 +620,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a ListPlus page's sourceless part keeps its text across two GoToRecord moves and shows the current one after a host action.
     [Test]
-    procedure ListPlus_GoToTwice_Action_GoTo()
+    procedure ListPlus_GoToRecord_TwiceThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -665,8 +678,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a Worksheet's sourceless part keeps its text across two GoToRecord moves and shows the current one after a host action.
     [Test]
-    procedure Worksheet_GoToTwice_Action_GoTo()
+    procedure Worksheet_GoToRecord_TwiceThenAction_PartKeepsTextUntilAction()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -722,8 +736,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a part's own CurrPage.Update refreshes that part and leaves its sibling parts showing their old text.
     [Test]
-    procedure Doc_OtherPartUpdates_GoTo()
+    procedure Doc_GoToRecord_OnePartUpdates_OnlyThatPartRefreshes()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -764,8 +779,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the host's CurrPage.Update from OnAfterGetCurrRecord does not refresh a sourceless part.
     [Test]
-    procedure Doc_HostUpdates_GoTo()
+    procedure Doc_GoToRecord_HostUpdates_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -806,8 +822,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a host opened by a trapped Page.Run leaves the parts showing their old text after GoToRecord.
     [Test]
-    procedure Doc_Trap_GoTo()
+    procedure Doc_GoToRecord_TrappedPageRun_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -843,9 +860,10 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: a host run modally leaves the parts showing their old text after GoToRecord.
     [Test]
     [HandlerFunctions('DocModalHandler')]
-    procedure Doc_Modal_GoTo()
+    procedure Doc_GoToRecord_RunModal_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -879,8 +897,9 @@ codeunit 64180 "TP NSS Tests"
         ModalMoved := '' + Format(Ok, 0, 9) + Format(Found, 0, 9) + ' log=' + Log.Take() + StateDoc(Host);
     end;
 
+    // CLAIM: a SetValue on a host field between two GoToRecord moves does not refresh the parts.
     [Test]
-    procedure Doc_GoTo_HostSetValue_GoTo()
+    procedure Doc_SetValue_OnHostBetweenMoves_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -918,8 +937,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: reading a part field's Visible and Enabled between moves does not refresh the part.
     [Test]
-    procedure Doc_GoTo_Visible_GoTo()
+    procedure Doc_Visible_ReadBetweenMoves_PartKeepsOpenText()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
@@ -967,8 +987,9 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: AsInteger, AsBoolean, AsDecimal and AssertEquals after a move answer from the part's old values.
     [Test]
-    procedure Doc_GoTo_TypedReads_GoTo()
+    procedure Doc_AsInteger_TypedReadsAfterMove_ReturnOpenValues()
     var
         Mode: Codeunit "TP NSS Mode";
         Row: Record "ALT Universal";
