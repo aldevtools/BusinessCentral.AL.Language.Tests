@@ -11,7 +11,7 @@
 //   Rows 1 to 6 with Tag A to F. Calls in a test name and CLAIM: L Last, N Next, P Previous, F First, G GoToKey(3), R a value read,
 //   W another header SetValue, X DeleteAll of the log table, K... an earlier header control. Log: M = the measured OnValidate, C = OnAfterGetCurrRecord.
 // Not measured: other page types; a measured OnValidate other than the one above; OpenNew; page parts; page extensions;
-//   OpenView crossed with the filter sources and, for most cells, with earlier controls and log gaps; a case that tells whether an OnValidate that
+//   OpenView crossed, for most cells, with earlier controls and log gaps (the filter sources under OpenView: SqcTests.al); a case that tells whether an OnValidate that
 //   leaves the filters as they were makes the page read its rows again.
 
 // local object: probe shape of its own (row triggers, header controls and source filters vary per cell)
