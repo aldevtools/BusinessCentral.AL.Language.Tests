@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // local object: the tests assert trigger order, commit, and need pages with their own triggers.
 // singleinstance-shared-on-purpose: one trigger log for five test codeunits; every test resets it first (Initialize), so none reads another's state.
 codeunit 67229 "TP CloseSave Log"

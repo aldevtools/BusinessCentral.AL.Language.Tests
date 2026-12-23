@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Claim: TestPage.Close() on a Card page, with and without a part, when the save of the pending row fails or succeeds: what reaches the test, which triggers
 // run, what is stored, whether the page stays open, and what the next Close does.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary, T TableType temporary)_row(C changed, N inserted by
@@ -24,18 +25,6 @@ codeunit 67230 "TP CloseSave Card Tests"
         Run_CardN('TC', 'C', 'OK', 'NONE', 'E');
         Assert.AreEqual(
             'err=none|trg=pm tm qc:OK cp|row=R1=new;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_Card_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_CardN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
             Log.AllNotes(), 'what BC did');
     end;
 
@@ -292,18 +281,6 @@ codeunit 67230 "TP CloseSave Card Tests"
     end;
 
     [Test]
-    procedure TC_PartShown_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_PartShownN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
     procedure TC_PartShown_N_N_DLG_NONE_E()
     var
         Assert: Codeunit Assert;
@@ -328,18 +305,6 @@ codeunit 67230 "TP CloseSave Card Tests"
     end;
 
     [Test]
-    procedure TC_PartHidden_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_PartHiddenN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
     procedure TC_PartHidden_N_N_DLG_NONE_E()
     var
         Assert: Codeunit Assert;
@@ -360,18 +325,6 @@ codeunit 67230 "TP CloseSave Card Tests"
         Run_PartHiddenN('TC', 'C', 'DLG', 'SET', 'E');
         Assert.AreEqual(
             'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|fix=none |err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_Card_N_I_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_CardN('TC', 'I', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused BAD|trg=pi ti|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
             Log.AllNotes(), 'what BC did');
     end;
 

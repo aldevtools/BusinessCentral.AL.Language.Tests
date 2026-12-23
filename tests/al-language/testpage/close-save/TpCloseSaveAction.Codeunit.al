@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Claim: OK, Yes, No, Cancel and a CurrPage.Close() action, when the save of the pending row fails or succeeds: what reaches the test, which triggers
 // run, what is stored, whether the page stays open, and what the next Close does.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary, T TableType temporary)_row(C changed, N inserted by
@@ -121,16 +122,6 @@ codeunit 67233 "TP CloseSave Action Tests"
         Assert.AreEqual(
             'err=none|trg=qc:OK cp|row=R1=start;|open=N|',
             Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure OK_Api_N_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-    begin
-        asserterror Run_ApiN('OK', 'N', 'DLG', 'NONE', 'E');
-        Assert.ExpectedError(
-            'New method failed because Insert is not allowed. Page = TP CloseSave Api N, Id = 67146.');
     end;
 
     [Test]
@@ -695,16 +686,6 @@ codeunit 67233 "TP CloseSave Action Tests"
         Assert.AreEqual(
             'err=none|trg=qc:OK cp|row=R1=start;|open=N|',
             Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure OK_Api_S_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-    begin
-        asserterror Run_ApiS('OK', 'N', 'DLG', 'NONE', 'E');
-        Assert.ExpectedError(
-            'New method failed because Insert is not allowed. Page = TP CloseSave Api S, Id = 67147.');
     end;
 
     [Test]

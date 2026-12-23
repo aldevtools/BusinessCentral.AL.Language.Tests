@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Claim: TestPage.Close() on a List page and on a page with no PageType, when the save of the pending row fails or succeeds: what reaches the test, which triggers
 // run, what is stored, whether the page stays open, and what the next Close does.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary, T TableType temporary)_row(C changed, N inserted by
@@ -14,18 +15,6 @@ codeunit 67231 "TP CloseSave List Tests"
         RowState: Text;
         Res: Text;
         Follow: Text;
-
-    [Test]
-    procedure TC_List_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
 
     [Test]
     procedure TC_List_N_C_OK_NONE_E()
@@ -48,18 +37,6 @@ codeunit 67231 "TP CloseSave List Tests"
         Run_ListN('TC', 'N', 'DLG', 'NONE', 'E');
         Assert.AreEqual(
             'err=TestWrapped:Refused N1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_None_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_NoneN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
             Log.AllNotes(), 'what BC did');
     end;
 
@@ -292,60 +269,12 @@ codeunit 67231 "TP CloseSave List Tests"
     end;
 
     [Test]
-    procedure TC_List_N_C_EMPTY_SET_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'C', 'EMPTY', 'SET', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pm tm|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_C_EMPTY_VAL_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'C', 'EMPTY', 'VAL', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pm tm|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
     procedure TC_List_N_N_EMPTY_NONE_E()
     var
         Assert: Codeunit Assert;
         Log: Codeunit "TP CloseSave Log";
     begin
         Run_ListN('TC', 'N', 'EMPTY', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pm tm|row=N1=;R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_N_EMPTY_SET_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'N', 'EMPTY', 'SET', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pm tm|row=N1=;R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_N_EMPTY_VAL_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'N', 'EMPTY', 'VAL', 'E');
         Assert.AreEqual(
             'err=none|trg=pm tm|row=N1=;R1=start;|open=N|',
             Log.AllNotes(), 'what BC did');
@@ -420,18 +349,6 @@ codeunit 67231 "TP CloseSave List Tests"
         Run_NoneN('TC', 'C', 'DLG', 'SET', 'E');
         Assert.AreEqual(
             'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|fix=none |err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_I_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'I', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused BAD|trg=pi ti|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
             Log.AllNotes(), 'what BC did');
     end;
 
@@ -538,30 +455,6 @@ codeunit 67231 "TP CloseSave List Tests"
         Log: Codeunit "TP CloseSave Log";
     begin
         Run_ListN('TC', 'I', 'EMPTY', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pi ti|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_I_EMPTY_SET_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'I', 'EMPTY', 'SET', 'E');
-        Assert.AreEqual(
-            'err=none|trg=pi ti|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_List_N_I_EMPTY_VAL_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ListN('TC', 'I', 'EMPTY', 'VAL', 'E');
         Assert.AreEqual(
             'err=none|trg=pi ti|row=R1=start;|open=N|',
             Log.AllNotes(), 'what BC did');

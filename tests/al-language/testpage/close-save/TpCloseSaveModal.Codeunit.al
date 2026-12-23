@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Claim: the same routes inside a modal page handler, when the save of the pending row fails or succeeds: what reaches the test, which triggers
 // run, what is stored, whether the page stays open, and what the next Close does.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary, T TableType temporary)_row(C changed, N inserted by

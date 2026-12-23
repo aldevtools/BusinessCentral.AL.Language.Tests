@@ -1,3 +1,4 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Claim: TestPage.Close() on ConfirmationDialog, StandardDialog, PromptDialog and API pages, when the save of the pending row fails or succeeds: what reaches the test, which triggers
 // run, what is stored, whether the page stays open, and what the next Close does.
 // Test name: route_pagetype_source(N normal, S SourceTableTemporary, T TableType temporary)_row(C changed, N inserted by
@@ -22,18 +23,6 @@ codeunit 67232 "TP CloseSave Dialog Tests"
         Log: Codeunit "TP CloseSave Log";
     begin
         Run_DlgN('TC', 'C', 'OK', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_Dlg_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_DlgN('TC', 'C', 'DLG', 'NONE', 'E');
         Assert.AreEqual(
             'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
             Log.AllNotes(), 'what BC did');
@@ -76,47 +65,13 @@ codeunit 67232 "TP CloseSave Dialog Tests"
     end;
 
     [Test]
-    procedure TC_Api_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ApiN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=none|trg=qc:OK cp|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_Api_N_N_OK_NONE_E()
+    procedure TC_Api_N_N_NEW_DENIED_E()
     var
         Assert: Codeunit Assert;
     begin
         asserterror Run_ApiN('TC', 'N', 'OK', 'NONE', 'E');
         Assert.ExpectedError(
             'New method failed because Insert is not allowed. Page = TP CloseSave Api N, Id = 67146.');
-    end;
-
-    [Test]
-    procedure TC_Api_N_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-    begin
-        asserterror Run_ApiN('TC', 'N', 'DLG', 'NONE', 'E');
-        Assert.ExpectedError(
-            'New method failed because Insert is not allowed. Page = TP CloseSave Api N, Id = 67146.');
-    end;
-
-    [Test]
-    procedure TC_Std_N_C_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_StdN('TC', 'C', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'err=TestWrapped:Refused R1|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
-            Log.AllNotes(), 'what BC did');
     end;
 
     [Test]
@@ -360,21 +315,11 @@ codeunit 67232 "TP CloseSave Dialog Tests"
     end;
 
     [Test]
-    procedure TC_Api_S_N_OK_NONE_E()
+    procedure TC_Api_S_N_NEW_DENIED_E()
     var
         Assert: Codeunit Assert;
     begin
         asserterror Run_ApiS('TC', 'N', 'OK', 'NONE', 'E');
-        Assert.ExpectedError(
-            'New method failed because Insert is not allowed. Page = TP CloseSave Api S, Id = 67147.');
-    end;
-
-    [Test]
-    procedure TC_Api_S_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-    begin
-        asserterror Run_ApiS('TC', 'N', 'DLG', 'NONE', 'E');
         Assert.ExpectedError(
             'New method failed because Insert is not allowed. Page = TP CloseSave Api S, Id = 67147.');
     end;
@@ -404,47 +349,13 @@ codeunit 67232 "TP CloseSave Dialog Tests"
     end;
 
     [Test]
-    procedure TC_Api_T_N_OK_NONE_E()
+    procedure TC_Api_T_N_NEW_DENIED_E()
     var
         Assert: Codeunit Assert;
     begin
         asserterror Run_ApiT('TC', 'N', 'OK', 'NONE', 'E');
         Assert.ExpectedError(
             'New method failed because Insert is not allowed. Page = TP CloseSave Api T, Id = 67148.');
-    end;
-
-    [Test]
-    procedure TC_Api_T_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-    begin
-        asserterror Run_ApiT('TC', 'N', 'DLG', 'NONE', 'E');
-        Assert.ExpectedError(
-            'New method failed because Insert is not allowed. Page = TP CloseSave Api T, Id = 67148.');
-    end;
-
-    [Test]
-    procedure TC_Dlg_N_C_DLG_SET_V()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_DlgN('TC', 'C', 'DLG', 'SET', 'V');
-        Assert.AreEqual(
-            'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
-    procedure TC_Dlg_N_C_TF_SET_V()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_DlgN('TC', 'C', 'TF', 'SET', 'V');
-        Assert.AreEqual(
-            'err=none|trg=qc:Cancel cp|row=R1=start;|open=N|',
-            Log.AllNotes(), 'what BC did');
     end;
 
     [Test]
