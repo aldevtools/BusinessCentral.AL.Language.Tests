@@ -22,8 +22,8 @@
 //   {<tag> and }<tag> the same of the extension's field; S(<rows>) the action; v:<tag> the Boolean's OnValidate. Steps: ord, item, date, vend, cont = the header
 //   fields; fsno, fsdoc = Filter.SetFilter of the test page; goto = GoToKey.
 // Rows: A1..A5 order P1, B1..B5 order P2; item I<n>; date 2026-01-20 but A3 2026-01-15 and B4 2026-01-17; container C1 on A2, B2, B3.
-// Measured (BC 28.5 standalone; the CI run of this file's pull request is the evidence for 27.5, 28.5 and 29.0):
-//   - W, X, L and LX give the same cell for the same steps (the disabled field of X is not found: TestFieldNotFound). C differs only by its own tokens.
+// Measured on 27.5, 28.5 and 29.0 (first in a standalone app on BC 28.5, then by the CI run of this file's pull request):
+//   - W, X, L and LX give the same cell for the same steps (the disabled field of X is not found: TestFieldNotFound). C shows the same rows, action rows, OK and RunModal results and caller rows as W. Its trigger logs differ by more than the c:<tag> tokens: declaring OnAfterGetCurrRecord also changes which rows OnAfterGetRecord runs for and when (extra runs at open, after a step, on GoToKey, First() and Next(); none where W reads a row again after the Boolean is set or after RunModal).
 //   - A filter that leaves the row: the page stands on the next row of the new view after the old key, else on the one before it; the client reads the
 //     rows from there to the end of the view, or upwards when it settled on the row before. The kind of filter (one value on a key field, a range on a
 //     field in no key, the extension's filter, a second filter after a first) does not change this. A row that stays is read again with the whole view after it.
@@ -331,7 +331,7 @@ codeunit 64369 "LT WR Receipt Lines Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: Worksheet with the page extension, LookupMode(true) before RunModal, from A1, the item header field I3 (one value, no key field): A1 leaves: the trigger logs, the row the page stands on after each step, the rows the action reads, First(), the rows, Next(), OK and the rows the caller gets are as the Expect line states.
+    // CLAIM: Worksheet with the page extension, LookupMode(true) before RunModal, from A1, the item header field I3 (one value, no key field), which the extension sets to Visible = false and Enabled = false: the test page does not find the field (TestFieldNotFound), nothing is filtered and A1 stays: the trigger logs, the row the page stands on after each step, the rows the action reads, First(), the rows, Next(), OK and the rows the caller gets are as the Expect line states.
     [Test]
     [HandlerFunctions('HandlerX')]
     procedure WR_X_Lookup_ItemI3()
