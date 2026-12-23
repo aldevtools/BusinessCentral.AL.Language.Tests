@@ -2,8 +2,8 @@
 // Scope: in-scope
 // local object: the view a ListPart's Rec hands by value to a codeunit or table procedure, where its filter group 4 link filter comes
 //   from the host's SubPageLink, is what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97070..97076 (LT BVP Head, LT BVP Row, LT BVP Log, LT BVP Callee,
-//   LT BVP Head Card, LT BVP Row Part, LT BVP Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97070..97076 (LT SPNB Header, LT BVP Row, LT BVP Log, LT BVP Callee,
+//   LT SPNB Header Card, LT BVP Row Part, LT BVP Tests)
 // Probe (al-runner issue 8283): the origin of a filter group 4 filter that record/filters/ByValueRecordView.al sets from code
 //   (ByValue_Group4Filter): a ListPart's Rec, whose group 4 filter comes from the host's SubPageLink, handed by value during a
 //   TestPage SetValue on the part. The shape of Base Application's Sales Line.CheckCreditLimit, which hands Rec of the Sales Order
@@ -25,21 +25,6 @@
 //   - the same for a table field's OnValidate calling a codeunit procedure, a procedure of the same table, and a page field's OnValidate
 //     on the part calling a codeunit procedure, and for the control with the group 4 filter set from code.
 // BC versions: 27, 28, 29
-
-table 97070 "LT BVP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 97071 "LT BVP Row"
 {
@@ -171,7 +156,7 @@ codeunit 97073 "LT BVP Callee"
 page 97074 "LT BVP Head Card"
 {
     PageType = Document;
-    SourceTable = "LT BVP Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -233,7 +218,7 @@ codeunit 97076 "LT BVP Tests"
 
     local procedure Initialize()
     var
-        Head: Record "LT BVP Head";
+        Head: Record "LT SPNB Header";
         Row: Record "LT BVP Row";
     begin
         Head.DeleteAll();
@@ -262,7 +247,7 @@ codeunit 97076 "LT BVP Tests"
 
     local procedure OpenOnFirstRow(var HeadCard: TestPage "LT BVP Head Card")
     var
-        Head: Record "LT BVP Head";
+        Head: Record "LT SPNB Header";
         Row: Record "LT BVP Row";
     begin
         Head.Get('H1');

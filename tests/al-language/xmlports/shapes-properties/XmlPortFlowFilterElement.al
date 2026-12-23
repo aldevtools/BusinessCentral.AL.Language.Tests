@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-field-element
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 71448 and 71449, log 71450, xmlports 71451-71453, runner 71454 (codeunit), test codeunit 71455
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 71448 and 71441, log 71450, xmlports 71451-71453, runner 71454 (codeunit), test codeunit 71455
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XML text exported when the table view carries a FlowFilter (the FlowField element changes, and the FlowFilter element's own text), import of a FlowFilter element value without AutoSave.
 // BC versions: 29 (27 and 28 by CI)
@@ -15,26 +15,12 @@ table 71448 "LT XpFlow Parent Filter"
         {
             FieldClass = FlowField;
             Editable = false;
-            CalcFormula = count("LT XpFlow Child Filter" where(ParentId = field(Id), Seq = field("Seq Filter")));
+            CalcFormula = count("LT XpFlow Child Field" where(ParentId = field(Id), Seq = field("Seq Filter")));
         }
         field(4; "Seq Filter"; Integer)
         {
             FieldClass = FlowFilter;
         }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 71449 "LT XpFlow Child Filter"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; ParentId; Integer) { }
-        field(3; Seq; Integer) { }
     }
     keys
     {
@@ -183,7 +169,7 @@ codeunit 71455 "LT XpFlow Filter"
     local procedure Seed()
     var
         Parent: Record "LT XpFlow Parent Filter";
-        Child: Record "LT XpFlow Child Filter";
+        Child: Record "LT XpFlow Child Field";
     begin
         Parent.DeleteAll();
         Child.DeleteAll();
@@ -202,7 +188,7 @@ codeunit 71455 "LT XpFlow Filter"
 
     local procedure AddChild(ChildId: Integer; ParentNo: Integer; SeqNo: Integer)
     var
-        Child: Record "LT XpFlow Child Filter";
+        Child: Record "LT XpFlow Child Field";
     begin
         Child.Id := ChildId;
         Child.ParentId := ParentNo;

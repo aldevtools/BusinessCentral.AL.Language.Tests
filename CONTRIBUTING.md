@@ -152,6 +152,16 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
     every id in it, or when it lies outside every app's `idRanges`. `.github/scripts/check-id-ranges.py` checks this in the
     `Object IDs must be unique and in range` job. It does not check yet: filters on app package ids, and ranges set through
     `RecordRef.Field(n).SetRange`.
+11. **A restructure keeps every result.** A pull request that moves, renames, renumbers, splits or merges existing tests
+    (a restructure pull request) changes no outcome. For every BC version, each test key of the touched codeunits in
+    master's newest full run has a key in the pull request's run with the same outcome: the same key, or the keys
+    `tests/rename-map.tsv` maps it to. A removed key needs its rename-map line and a green facts check, as rule 6 says.
+    CI compares every touched key; put `restructure` in the title so reviewers know what to expect.
+    A restructure pull request adds no new test and changes no asserted value: do those in their own pull request.
+    The required `Restructure keeps every result` check (`.github/scripts/restructure-check.py`) runs on every pull request.
+    It compares only on a structural change: a test file deleted, moved or renamed, or a codeunit id, codeunit name or
+    `[Test]` procedure name changed in an existing one. A content edit of an existing test does not trigger it. It prints the
+    comparison in the job summary.
 
 ---
 
@@ -280,7 +290,7 @@ Each reversed order differs from all of these too. Each app has two object id bl
 - **Which apps depend on it.** Try Writes depends on the support app instead of `al-language`, so its CI job no longer publishes `al-language`. OnPrem, OnPrem DotNet, Test Libraries, Install Session and Login Session still depend on `al-language` and also list the support app, because AL needs a direct dependency for every app whose objects a test names. Implied Application names no moved object: it keeps its own copy of the observer (`IA Observer`, codeunit 62821) because it asserts its own dependency list, so it cannot declare one more dependency. OnPrem DotNet cannot drop `al-language`: a test there asserts the declaring app id of ALT Universal.
 - **The main app lists the support app as a dependency.** The test of the main app's own module info asserts its dependency list (10 entries since the support app).
 - **CI order:** the support app is published after XApp F and right before `tests/al-language` in every job that compiles `al-language`, and in `$apps` of `nightly-windows.yml`.
-- **The shared trace.** Codeunit 53001 `SH Trace` (with table 53001 `SH Trace Entry`, written only after `WriteTable(true)`) is the one log for tests that need to see the order of calls: `Reset()`, `Add(line)`, `Joined()` (`a;b;`), `Take()` (joined, then emptied), `SetSeparator(sep, between)` (another format until the next `Reset()`), the log member names `Get()`, `Dump()`, `Text()` (joined, kept), `Clear()`, `Wipe()` (lines only), and `SetAnswer`/`Answer` for a trigger that returns what the test says. It keeps lines in memory, so they survive `asserterror`. A test that needs a log uses it and calls `Reset()` first; it does not add a private log codeunit or log table (object consolidation track, corpus issue). An object a test can see by identity (its name in an error text or literal, its id, subscriber order, a call stack, line numbers, a translation) keeps its own log.
+- **The shared trace.** Codeunit 53001 `SH Trace` (with table 53001 `SH Trace Entry`, written only after `WriteTable(true)`) is the one log for tests that need to see the order of calls: `Reset()`, `Add(line)`, `Joined()` (`a;b;`), `Take()` (joined, then emptied), `SetSeparator(sep, between)` (another format until the next `Reset()`), the log member names `Get()`, `Dump()`, `Text()` (joined, kept), `Clear()`, `Wipe()` (lines only), `Count()`, and `SetAnswer`/`Answer` for a trigger that returns what the test says. It keeps lines in memory, so they survive `asserterror`. A test that needs a log uses it and calls `Reset()` first; it does not add a private log codeunit or log table (object consolidation track, corpus issue). An object a test can see by identity (its name in an error text or literal, its id, subscriber order, a call stack, line numbers, a translation) keeps its own log. A test file with a second log uses codeunit 53002 `SH Trace 2` for it: the same lines, format and member names, plus a mode that a subscriber or handler reads (`SetMode(n)`, `Mode()`, `GetMode()`). AL has no overloads, so its `Reset` takes the mode: `Reset(n)` empties the lines and sets the mode, `Reset(0)` is a trace with no mode. A third log in one file uses codeunit 53003 `SH Trace 3`, which is `SH Trace 2` again (same members, `Reset` takes the mode). A fourth log in one file keeps its own codeunit.
 - **Test selection:** a change to an object of the support app selects the test codeunits that name it (`SUPPORT_APPS` in `select-tests.py`); a change to `app.json` of the support app is a full run. Every other dependency app stays a full run.
 
 ---
@@ -614,6 +624,7 @@ Before opening a PR, verify:
 - [ ] No test asserts over an object id range that other files can add to (standing rule 10)
 - [ ] New tests are at the end of the topic's existing codeunit
 - [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
+- [ ] A restructure pull request: every touched key keeps its outcome on every BC version (standing rule 11)
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only

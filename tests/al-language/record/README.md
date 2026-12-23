@@ -14,6 +14,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `flowfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
 - `keys-sorting/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
 - `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (12 AL files).
+- `lt-blob-field-assign/`: Blob fields that are assigned, copied, read by the platform or modified without being loaded (7 AL files).
 - `stale-find/`: Find on stale record buffers (1 AL file).
 - `system-fields/`: SystemId, SystemCreatedAt and the other system fields, timestamps (12 AL files).
 - `table-globals-record-arrays/`: table globals of arrays of records (1 AL file).

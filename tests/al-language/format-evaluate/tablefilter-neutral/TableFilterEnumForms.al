@@ -91,40 +91,16 @@ table 95456 "LT R6951 Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.OnInsert:' + Format("Line No.") + '/' + Format("Field Number"));
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.OnModify:' + Format("Line No.") + '/' + Format("Field Number"));
-    end;
-}
-
-codeunit 95457 "LT R6951 Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ' | ';
-        Lines += Line;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := '[' + Lines + ']';
-        Lines := '';
-        exit(Result);
     end;
 }
 
@@ -152,21 +128,21 @@ page 95455 "LT R6951 Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnNewRecord');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnInsertRecord:' + Format(Rec."Line No.") + '/' + Format(Rec."Field Number") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnModifyRecord:' + Format(Rec."Line No.") + '/' + Format(Rec."Field Number"));
     end;
@@ -393,15 +369,16 @@ codeunit 95454 "LT R6951 Tests"
 
     local procedure UpdateNeverRun(Mode: Text; Lines: Integer; var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
         P: Page "LT R6951 Lines";
     begin
-        Log.Take();
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         P.AddLine(1, 'A..B', Mode);
-        Observer.Observe(Mode + '_first_log', Log.Take());
+        Observer.Observe(Mode + '_first_log', '[' + Log.Take() + ']');
         if Lines > 1 then begin
             P.AddLine(4, '<>XYZ', Mode);
-            Observer.Observe(Mode + '_second_log', Log.Take());
+            Observer.Observe(Mode + '_second_log', '[' + Log.Take() + ']');
         end;
         Observer.Observe(Mode + '_rows', P.RowsText());
     end;

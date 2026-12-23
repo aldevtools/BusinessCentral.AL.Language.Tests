@@ -381,9 +381,10 @@ class Git:
             nl = data.index(b'\n', pos)
             head = data[pos:nl].decode(errors='replace').split(' ')
             pos = nl + 1
-            if len(head) == 2 and head[1] == 'missing':
+            # "<sha> <type> <size>", or "<name as asked> missing", where the name may itself hold spaces
+            if head[-1] == 'missing':
                 continue
-            size = int(head[2])
+            size = int(head[-1])
             out[p] = data[pos:pos + size].decode('utf-8-sig', errors='replace')
             pos += size + 1
         return out

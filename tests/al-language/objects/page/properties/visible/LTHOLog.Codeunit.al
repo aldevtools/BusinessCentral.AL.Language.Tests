@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 70490 and 70491, log codeunit 70492, part pages 70493 70494 70495,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 and 70491, log codeunit 70492, part pages 70493 70494 70495,
 //   host pages 70496 70497, test codeunit 70498
 // Probe: observe-only. A part that a Visible expression hides and that has no Provider and is no Provider (a FactBox with a SubPageLink on the
 //   host key), on a host page that does have a Provider chain (Lines and Detail, Detail has Provider = Lines) and on a host page that has none.
@@ -12,22 +12,6 @@
 // Observed per step: the part triggers and host triggers that ran (log), and whether the new row was stored.
 // local object: the host pages are the fixtures under test (their parts and Visible settings); the log records the part triggers.
 // BC versions: 27+
-
-table 70490 "LT HO Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 70491 "LT HO Line"
 {
@@ -123,7 +107,7 @@ page 70494 "LT HO Detail"
 page 70495 "LT HO Factbox"
 {
     PageType = CardPart;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -153,7 +137,7 @@ page 70495 "LT HO Factbox"
 page 70496 "LT HO Host Chain"
 {
     PageType = Card;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -207,7 +191,7 @@ page 70496 "LT HO Host Chain"
 page 70497 "LT HO Host Plain"
 {
     PageType = Card;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -263,7 +247,7 @@ codeunit 70498 "LT HO Outside Chain"
 
     local procedure Seed()
     var
-        Doc: Record "LT HO Doc";
+        Doc: Record "PGA HA Doc";
         Line: Record "LT HO Line";
     begin
         Line.DeleteAll();
@@ -282,7 +266,7 @@ codeunit 70498 "LT HO Outside Chain"
 
     local procedure Say(Name: Text)
     var
-        Doc: Record "LT HO Doc";
+        Doc: Record "PGA HA Doc";
     begin
         Observer.Observe(Name, 'docs=' + Format(Doc.Count()) + ' log=' + Log.Dump());
         Log.Clear2();

@@ -5,23 +5,10 @@
 // Facts: CurrPage.Update(false/true) on a list and on a card that have OnFindRecord, OnAfterGetRecord and OnAfterGetCurrRecord: the Which string asked of OnFindRecord and the order of the triggers that follow; after an edit that is saved already.
 // BC versions: 29 (27 and 28 by CI)
 
-table 74816 "LT P168 Upd Row"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 74818 "LT P168 Upd List"
 {
     PageType = List;
-    SourceTable = "LT P168 Upd Row";
+    SourceTable = "LT ListRows ActionEdit Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -93,7 +80,7 @@ page 74818 "LT P168 Upd List"
 page 74819 "LT P168 Upd Card"
 {
     PageType = Card;
-    SourceTable = "LT P168 Upd Row";
+    SourceTable = "LT ListRows ActionEdit Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -160,7 +147,7 @@ codeunit 74820 "LT P168 Update Find Record"
 
     local procedure Seed()
     var
-        Row: Record "LT P168 Upd Row";
+        Row: Record "LT ListRows ActionEdit Row";
         i: Integer;
     begin
         Row.DeleteAll();
@@ -247,7 +234,7 @@ codeunit 74820 "LT P168 Update Find Record"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd List";
-        Row: Record "LT P168 Upd Row";
+        Row: Record "LT ListRows ActionEdit Row";
     begin
         Log.Reset();
         Log.SetSeparator(';', true);
@@ -316,7 +303,7 @@ codeunit 74820 "LT P168 Update Find Record"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd Card";
-        Row: Record "LT P168 Upd Row";
+        Row: Record "LT ListRows ActionEdit Row";
     begin
         Log.Reset();
         Log.SetSeparator(';', true);
@@ -360,7 +347,7 @@ codeunit 74820 "LT P168 Update Find Record"
 page 69998 "PAG Next Only Update Card"
 {
     PageType = Card;
-    SourceTable = "LT P168 Upd Row";
+    SourceTable = "LT ListRows ActionEdit Row";
     layout
     {
         area(Content)

@@ -212,9 +212,11 @@ codeunit 74886 "LT TRV Tests"
         Temp: Record "LT GT Int Key" temporary;
         Pub: Codeunit "LT BQ TRV Pub";
         Sub: Codeunit "LT BQ TRV Sub";
-        Log: Codeunit "LT BQ TRV Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Temp);
         Log.Take();
         BindSubscription(Sub);

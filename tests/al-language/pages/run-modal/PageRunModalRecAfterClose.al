@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), own table 71242, page 71243
+// Fixtures used: Probe Observer (69160), own table 63400, page 71243
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the row that Rec holds, and the returned Action, after Page.RunModal(PageId, Rec) when the ModalPageHandler
 //   moved to another row (Next, Last, GoToKey), sat on the new-line row (New, with and without a typed key), closed with OK or Cancel,
@@ -8,23 +8,10 @@
 //   Corpus RunModal_NonTempRecord_ShowsDbRows (P81) pins only the case where the handler does not move.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71242 "LT RMR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 page 71243 "LT RMR List"
 {
     PageType = List;
-    SourceTable = "LT RMR Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
     UsageCategory = None;
     LinksAllowed = false;
@@ -47,7 +34,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Seed(var Row: Record "LT RMR Row")
+    local procedure Seed(var Row: Record "PNL Modal Row")
     begin
         Row.Reset();
         Row.DeleteAll();
@@ -65,7 +52,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
         Row.Insert();
     end;
 
-    local procedure ObserveRec(var Observer: Codeunit "Probe Observer"; Prefix: Text; var Row: Record "LT RMR Row")
+    local procedure ObserveRec(var Observer: Codeunit "Probe Observer"; Prefix: Text; var Row: Record "PNL Modal Row")
     begin
         Observer.Observe(Prefix + 'code', Row.Code);
         Observer.Observe(Prefix + 'name', Row.Name);
@@ -75,7 +62,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
 
     local procedure ObserveDb(var Observer: Codeunit "Probe Observer"; Prefix: Text)
     var
-        Db: Record "LT RMR Row";
+        Db: Record "PNL Modal Row";
     begin
         Observer.Observe(Prefix + 'db_count', Format(Db.Count()));
         Observer.Observe(Prefix + 'db_has_N', Format(Db.Get('N')));
@@ -88,7 +75,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -109,7 +96,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerLastThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -130,7 +117,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerGoToKeyCThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -151,7 +138,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartB_HandlerOkWithoutMoving()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -172,7 +159,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerNextThenCancel()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -193,7 +180,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerNewRowThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -217,7 +204,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerNewRowTypedKeyThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -241,7 +228,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_StartA_HandlerNewRowThenCancel()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -265,7 +252,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_FilteredRec_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -287,7 +274,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_NonTemp_InitRecNoPosition_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Act: Action;
     begin
         Seed(Row);
@@ -310,7 +297,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_Temp_StartA_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row" temporary;
+        Row: Record "PNL Modal Row" temporary;
         Act: Action;
     begin
         Seed(Row);
@@ -331,7 +318,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_Temp_StartA_HandlerLastThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row" temporary;
+        Row: Record "PNL Modal Row" temporary;
         Act: Action;
     begin
         Seed(Row);
@@ -352,7 +339,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_Temp_StartB_HandlerOkWithoutMoving()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row" temporary;
+        Row: Record "PNL Modal Row" temporary;
         Act: Action;
     begin
         Seed(Row);
@@ -373,7 +360,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_Temp_StartA_HandlerNextThenCancel()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row" temporary;
+        Row: Record "PNL Modal Row" temporary;
         Act: Action;
     begin
         Seed(Row);
@@ -396,7 +383,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_PageVar_LookupModeFalse_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Pg: Page "LT RMR List";
         Act: Action;
     begin
@@ -426,7 +413,7 @@ codeunit 71244 "LT Page RunModal Rec Close"
     procedure P174_PageVar_LookupModeTrue_HandlerNextThenOk()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RMR Row";
+        Row: Record "PNL Modal Row";
         Pg: Page "LT RMR List";
         Act: Action;
     begin
