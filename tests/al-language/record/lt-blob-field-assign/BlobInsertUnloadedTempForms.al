@@ -27,8 +27,8 @@
 // SetTable_* (runner pull request 11079): temporary rows A (T1 to T3 with content), RR.GetTable(A), T1 read by RR.Get or RR.FindSet without
 //   CalcField, then RR.SetTable into a temporary record C, without share (C has its own row T1 'own') or with share (A's table). Then C.Modify of
 //   a new Note, or C.Insert under T9; the row is read again, with its Note.
-// MEASURED by an earlier CI run, the same on BC 27.5, 28.5 and 29.0: every SetTable_* cell that expects values; a Blob that was never loaded is
-//   not written, as for := and Copy. SetTable_Shared_CalcField_OtherWrote_Modify_Observed only observes.
+// MEASURED by an earlier CI run, the same on BC 27.5, 28.5 and 29.0: every SetTable_* cell; a Blob that was never loaded is not written, as
+//   for := and Copy. A Blob that CalcField loaded is written by C.Modify, also over content another variable wrote since.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
@@ -1146,8 +1146,9 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     end;
 
     [Test]
-    procedure SetTable_Shared_CalcField_OtherWrote_Modify_Observed()
-    // CLAIM: CalcField on the RecordRef before SetTable(C, true); another variable writes T1's Blobs before C.Modify: which content stays.
+    procedure SetTable_Shared_CalcField_OtherWrote_Modify_WritesLoadedContent()
+    // CLAIM: CalcField on the RecordRef before SetTable(C, true); another variable writes T1's Blobs before C.Modify: the Modify writes the
+    //   content CalcField had loaded over the newer content.
     var
         Observer: Codeunit "Probe Observer";
         A: Record "LT BIU Row" temporary;
@@ -1163,7 +1164,12 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         C.Note := 'changed';
         C.Modify();
         ReadStored(Observer, C, 'T1');
-        Observer.Finish();
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
     end;
 
     [Test]
