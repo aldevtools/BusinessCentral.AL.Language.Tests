@@ -1772,6 +1772,7 @@ stem	area
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4022-codeunit-method-and-global-same-name	language
+4023-array-assign-global-and-named-result	collections
 5060-fieldref-value-compare-guid-text	recordref-fieldref
 5061-tenant-media-set-media-id-guid-filter	streams
 5400-testfield-value-methods-unused	testpage
@@ -2826,3 +2827,10 @@ stem	area
 5524-tableext-tablerelation-onto-moved-table	table-objects
 5525-conditional-tablerelation-one-branch-moved	table-objects
 5526-tablerelation-onto-field-of-moved-table	table-objects
+6090-modifyall-pairs-field-twice	record
+6091-modifyall-pairs-variable-for-field	record
+6092-modifyall-pairs-literal-for-field	record
+6093-modifyall-pairs-field-of-other-variable	record
+6094-modifyall-pairs-first-field-of-other-variable	record
+6095-modifyall-pairs-field-of-other-table	record
+6096-modifyall-pairs-up-to-29	record
