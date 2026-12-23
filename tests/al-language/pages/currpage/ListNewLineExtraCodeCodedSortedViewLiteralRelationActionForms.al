@@ -18,8 +18,7 @@
 //   beside each single fact of 1901 whose sets pull requests 1909 and 1915 measure: a Caption on the Note, Mark, Shown
 //   or Status control, the ToolTip on the control Name, a Caption on the page of the Info part. No test invokes an
 //   action.
-// Result: not asserted yet. Each test folds its readings into one check that expects `?`, so the probe pull request's CI
-//   on BC 27.5, 28.5 and 29.0 names them.
+// Result: Business Central shows and saves the row in every test, the same on BC 27.5, 28.5 and 29.0.
 // Not measured: an invoked action; two of these changes together beyond those named; a fourth or a third action, or
 //   MarkLine without its OnAction, beside a fact; the changes beside two facts or more, beside the facts on the other
 //   five cells or on the other three pages; an action group or a promoted actionref (pull request 1923 measures them);
@@ -6818,7 +6817,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6829,7 +6831,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6841,7 +6846,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6853,7 +6861,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6865,7 +6876,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6877,7 +6891,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6889,7 +6906,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6900,7 +6920,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6912,7 +6935,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6924,7 +6950,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6936,7 +6965,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6948,7 +6980,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6960,7 +6995,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6971,7 +7009,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6983,7 +7024,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -6995,7 +7039,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7007,7 +7054,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7019,7 +7069,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7031,7 +7084,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7042,7 +7098,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7054,7 +7113,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7066,7 +7128,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7078,7 +7143,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7090,7 +7158,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7102,7 +7173,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7113,7 +7187,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7125,7 +7202,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7137,7 +7217,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7149,7 +7232,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7161,7 +7247,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7173,7 +7262,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7184,7 +7276,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7196,7 +7291,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7208,7 +7306,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7220,7 +7321,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenFAPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7232,7 +7336,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7244,7 +7351,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7255,7 +7365,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7267,7 +7380,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7279,7 +7395,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7291,7 +7410,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMNPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7303,7 +7425,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7315,7 +7440,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7326,7 +7454,10 @@ codeunit 50588 "LT HA1 Tests"
     begin
         Initialize();
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7338,7 +7469,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7350,7 +7484,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7362,7 +7499,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenTAPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7374,7 +7514,10 @@ codeunit 50588 "LT HA1 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -7684,7 +7827,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNCN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7696,7 +7842,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNCM('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7708,7 +7857,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNCS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7720,7 +7872,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNCT('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7732,7 +7887,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNTP('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7744,7 +7902,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNCI('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7756,7 +7917,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLCN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7768,7 +7932,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLCM('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7780,7 +7947,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLCS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7792,7 +7962,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLCT('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7804,7 +7977,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLTP('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7816,7 +7992,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLCI('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7828,7 +8007,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWCN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7840,7 +8022,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWCM('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7852,7 +8037,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWCS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7864,7 +8052,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWCT('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7876,7 +8067,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWTP('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7888,7 +8082,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWCI('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7900,7 +8097,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBCN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7912,7 +8112,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBCM('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7924,7 +8127,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBCS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7936,7 +8142,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBCT('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7948,7 +8157,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBTP('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7960,7 +8172,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBCI('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7972,7 +8187,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBCN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7984,7 +8202,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBCM('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -7996,7 +8217,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBCS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8008,7 +8232,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBCT('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8020,7 +8247,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBTP('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8032,7 +8262,10 @@ codeunit 50589 "LT HA1 Fact Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBCI('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -9957,7 +10190,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -9969,7 +10205,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -9981,7 +10220,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -9993,7 +10235,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10005,7 +10250,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10017,7 +10265,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10028,7 +10279,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10040,7 +10294,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10052,7 +10309,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10064,7 +10324,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10076,7 +10339,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10088,7 +10354,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10099,7 +10368,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10111,7 +10383,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10123,7 +10398,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10135,7 +10413,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10147,7 +10428,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10159,7 +10443,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10170,7 +10457,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10182,7 +10472,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10194,7 +10487,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10206,7 +10502,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10218,7 +10517,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10230,7 +10532,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10241,7 +10546,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10253,7 +10561,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10265,7 +10576,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10277,7 +10591,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10289,7 +10606,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10301,7 +10621,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10312,7 +10635,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10324,7 +10650,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10336,7 +10665,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10348,7 +10680,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10360,7 +10695,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10372,7 +10710,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10383,7 +10724,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10395,7 +10739,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10407,7 +10754,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10419,7 +10769,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10431,7 +10784,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10443,7 +10799,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10454,7 +10813,10 @@ codeunit 50609 "LT HA2 Tests"
     begin
         Initialize();
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10466,7 +10828,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10478,7 +10843,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10490,7 +10858,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10502,7 +10873,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -10514,7 +10888,10 @@ codeunit 50609 "LT HA2 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -13358,7 +13735,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13369,7 +13749,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13381,7 +13764,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13393,7 +13779,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13405,7 +13794,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenRNPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13417,7 +13809,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13429,7 +13824,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13440,7 +13838,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13452,7 +13853,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13464,7 +13868,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13476,7 +13883,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSLPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13488,7 +13898,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13500,7 +13913,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13511,7 +13927,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13523,7 +13942,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13535,7 +13957,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13547,7 +13972,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenSWPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13559,7 +13987,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13571,7 +14002,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13582,7 +14016,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13594,7 +14031,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13606,7 +14046,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13618,7 +14061,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMBPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13630,7 +14076,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13642,7 +14091,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13653,7 +14105,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13665,7 +14120,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13677,7 +14135,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13689,7 +14150,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenNBPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13701,7 +14165,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13713,7 +14180,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13724,7 +14194,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13736,7 +14209,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13748,7 +14224,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13760,7 +14239,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenFAPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13772,7 +14254,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13784,7 +14269,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13795,7 +14283,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13807,7 +14298,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13819,7 +14313,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13831,7 +14328,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenMNPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13843,7 +14343,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13855,7 +14358,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13866,7 +14372,10 @@ codeunit 50768 "LT HA3 Tests"
     begin
         Initialize();
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13878,7 +14387,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', true);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13890,7 +14402,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'a', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13902,7 +14417,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenTAPlain('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -13914,7 +14432,10 @@ codeunit 50768 "LT HA3 Tests"
         Initialize();
         AddTag(1, 'AB', false);
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -15866,7 +16387,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15878,7 +16402,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15890,7 +16417,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15902,7 +16432,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15914,7 +16447,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15926,7 +16462,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenRN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15937,7 +16476,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15949,7 +16491,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15961,7 +16506,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15973,7 +16521,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15985,7 +16536,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -15997,7 +16551,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenSL('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16008,7 +16565,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16020,7 +16580,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16032,7 +16595,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16044,7 +16610,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16056,7 +16625,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16068,7 +16640,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenSW('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16079,7 +16654,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16091,7 +16669,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16103,7 +16684,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16115,7 +16699,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16127,7 +16714,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16139,7 +16729,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenMB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16150,7 +16743,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16162,7 +16758,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16174,7 +16773,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16186,7 +16788,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16198,7 +16803,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16210,7 +16818,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenNB('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16221,7 +16832,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16233,7 +16847,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16245,7 +16862,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16257,7 +16877,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16269,7 +16892,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16281,7 +16907,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenFA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16292,7 +16921,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16304,7 +16936,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16316,7 +16951,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16328,7 +16966,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16340,7 +16981,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16352,7 +16996,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenMN('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16363,7 +17010,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16375,7 +17025,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16387,7 +17040,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16399,7 +17055,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16411,7 +17070,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16423,7 +17085,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenTA('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16434,7 +17099,10 @@ codeunit 50832 "LT HA4 Tests"
     begin
         Initialize();
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16446,7 +17114,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16458,7 +17129,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16470,7 +17144,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16482,7 +17159,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -16494,7 +17174,10 @@ codeunit 50832 "LT HA4 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.OpenXS('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]

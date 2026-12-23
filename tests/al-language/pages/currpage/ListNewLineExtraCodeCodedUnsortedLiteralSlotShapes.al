@@ -15,8 +15,7 @@
 //   Kind; on LT NB6 before Checked and between Checked and Kind). LT NB1 and LT NB2 with the Remark and Hint controls
 //   together, LT NB5 and LT NB6 with the Remark control, LT NA1 with each of its six literal shapes. Each cell is the
 //   test of its page in 1871.
-// Result: not asserted yet. Each test folds its readings into one check that expects `?`, so the probe pull request's CI
-//   on BC 27.5, 28.5 and 29.0 names them.
+// Result: Business Central shows and saves the row in every test, the same on BC 27.5, 28.5 and 29.0.
 // Not measured: the slots 1871 uses (before Name, before and after Value, after the last control, split); two other
 //   splits; the LT NA1 pages with control, action or part properties; another cell of a relation page than the one 1871
 //   runs; the sorted pages (pull requests 1923, 1968 and 1981).
@@ -823,7 +822,10 @@ codeunit 79633 "LT HF1 Tests"
     begin
         Initialize();
         Opener.OpenS1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -834,7 +836,10 @@ codeunit 79633 "LT HF1 Tests"
     begin
         Initialize();
         Opener.OpenS2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -845,7 +850,10 @@ codeunit 79633 "LT HF1 Tests"
     begin
         Initialize();
         Opener.OpenS5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -856,7 +864,10 @@ codeunit 79633 "LT HF1 Tests"
     begin
         Initialize();
         Opener.OpenS6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -2426,7 +2437,10 @@ codeunit 79649 "LT HF2 Tests"
     begin
         Initialize();
         Opener.OpenS1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -2437,7 +2451,10 @@ codeunit 79649 "LT HF2 Tests"
     begin
         Initialize();
         Opener.OpenS2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -2448,7 +2465,10 @@ codeunit 79649 "LT HF2 Tests"
     begin
         Initialize();
         Opener.OpenS5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -2459,7 +2479,10 @@ codeunit 79649 "LT HF2 Tests"
     begin
         Initialize();
         Opener.OpenS6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -2470,7 +2493,10 @@ codeunit 79649 "LT HF2 Tests"
     begin
         Initialize();
         Opener.OpenS7('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -3435,7 +3461,10 @@ codeunit 81227 "LT HF5 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenS1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -3447,7 +3476,10 @@ codeunit 81227 "LT HF5 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenS2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -3459,7 +3491,10 @@ codeunit 81227 "LT HF5 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenS5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -3471,7 +3506,10 @@ codeunit 81227 "LT HF5 Tests"
         Initialize();
         AddTag(1, 'A', false);
         Opener.OpenS6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -4604,7 +4642,10 @@ codeunit 81244 "LT HF6 Tests"
     begin
         Initialize();
         Opener.OpenS1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -4615,7 +4656,10 @@ codeunit 81244 "LT HF6 Tests"
     begin
         Initialize();
         Opener.OpenS2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -4626,7 +4670,10 @@ codeunit 81244 "LT HF6 Tests"
     begin
         Initialize();
         Opener.OpenS5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -4637,7 +4684,10 @@ codeunit 81244 "LT HF6 Tests"
     begin
         Initialize();
         Opener.OpenS6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -4648,7 +4698,10 @@ codeunit 81244 "LT HF6 Tests"
     begin
         Initialize();
         Opener.OpenS7('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
@@ -8525,7 +8578,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenP1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8536,7 +8592,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenP2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8547,7 +8606,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenP5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8558,7 +8620,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenP6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8569,7 +8634,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenE1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8580,7 +8648,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenE2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8591,7 +8662,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenE5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8602,7 +8676,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenE6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8613,7 +8690,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenY1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8624,7 +8704,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenY2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8635,7 +8718,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenY5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8646,7 +8732,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenY6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8657,7 +8746,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenH1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8668,7 +8760,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenH2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8679,7 +8774,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenH5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8690,7 +8788,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenH6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8701,7 +8802,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenV1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8712,7 +8816,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenV2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8723,7 +8830,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenV5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8734,7 +8844,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenV6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8745,7 +8858,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenT1('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8756,7 +8872,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenT2('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8767,7 +8886,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenT5('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [Test]
@@ -8778,7 +8900,10 @@ codeunit 81543 "LT HF9 Tests"
     begin
         Initialize();
         Opener.OpenT6('G1');
-        Check('all', '?', 'shown=' + Shown + ' rows=' + Rows() + ' details=' + Details() + ' stamps=' + Stamps());
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
     end;
 
     [ModalPageHandler]
