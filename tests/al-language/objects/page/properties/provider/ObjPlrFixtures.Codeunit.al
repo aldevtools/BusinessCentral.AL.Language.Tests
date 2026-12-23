@@ -6,12 +6,12 @@
 
 // local object: the tables, part pages and host pages are the fixtures under test (their areas, Provider and page extensions).
 // singleinstance-shared-on-purpose: "OBJ PLR Log" is read by the pages of this file; every test calls Seed, which resets it.
-table 65230 "OBJ PLR Head" { fields { field(1; "No."; Code[10]) { } } keys { key(PK; "No.") { } }
+table 65235 "OBJ PLR Head" { fields { field(1; "No."; Code[10]) { } } keys { key(PK; "No.") { } }
     trigger OnInsert() var L: Codeunit "OBJ PLR Log"; begin L.Add('t-ins(' + "No." + ')'); end; }
 
-table 65231 "OBJ PLR Line" { fields { field(1; "Doc No."; Code[10]) { } field(2; "Line No."; Integer) { } field(3; "Line Code"; Code[10]) { } } keys { key(PK; "Doc No.", "Line No.") { } } }
+table 65236 "OBJ PLR Line" { fields { field(1; "Doc No."; Code[10]) { } field(2; "Line No."; Integer) { } field(3; "Line Code"; Code[10]) { } } keys { key(PK; "Doc No.", "Line No.") { } } }
 
-table 65232 "OBJ PLR Detail" { fields { field(1; "Entry No."; Integer) { } field(2; "Line Ref"; Integer) { } field(3; "Code Ref"; Code[10]) { } field(4; Kind; Option) { OptionMembers = A,B,C; } field(5; Info; Text[30]) { } } keys { key(PK; "Entry No.") { } } }
+table 65237 "OBJ PLR Detail" { fields { field(1; "Entry No."; Integer) { } field(2; "Line Ref"; Integer) { } field(3; "Code Ref"; Code[10]) { } field(4; Kind; Option) { OptionMembers = A,B,C; } field(5; Info; Text[30]) { } } keys { key(PK; "Entry No.") { } } }
 
 codeunit 65233 "OBJ PLR Log" { SingleInstance = true; var E: Text; O: Text;
  procedure Reset() begin E := ''; O := ''; end; procedure Add(V: Text) begin E += V + ' | '; end; procedure Dump(): Text var R: Text; begin R := E; E := ''; exit(R); end;
@@ -23,7 +23,7 @@ page 65234 "OBJ PLR LinesRO" { PageType = ListPart; SourceTable = "OBJ PLR Line"
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('l-ins(' + Rec."Doc No." + ',' + Format(Rec."Line No.") + ')'); exit(true); end;
     trigger OnNewRecord(B: Boolean) var L: Codeunit "OBJ PLR Log"; begin L.Add('lnew(' + Format(Rec."Line No.") + ')'); end; }
 
-page 65235 "OBJ PLR LinesRW" { PageType = ListPart; SourceTable = "OBJ PLR Line"; 
+page 65257 "OBJ PLR LinesRW" { PageType = ListPart; SourceTable = "OBJ PLR Line"; 
     layout { area(Content) { repeater(R) { field(LineNo; Rec."Line No.") { ApplicationArea = All; } field(LineCode; Rec."Line Code") { ApplicationArea = All; } } } }
     trigger OnAfterGetCurrRecord() var L: Codeunit "OBJ PLR Log"; begin L.Add('lr(' + Format(Rec."Line No.") + ')'); end;
     trigger OnInsertRecord(B: Boolean): Boolean var L: Codeunit "OBJ PLR Log"; begin L.Add('l-ins(' + Rec."Doc No." + ',' + Format(Rec."Line No.") + ')'); exit(true); end;
