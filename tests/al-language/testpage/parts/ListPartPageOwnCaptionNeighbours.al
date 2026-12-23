@@ -21,7 +21,8 @@
 //     middle row, twice; a write on that new line (a page variable, a refused value in a page variable and in a key field,
 //     Description); SetValue on a page variable before New();
 //   - SetValue on an OpenEdit row and CurrPage.Caption with a filter on the key, with the page's DataCaptionFields, with both;
-//     SetValue after a move and twice; CurrPage.Caption then Next(), a blank one and one of three spaces.
+//     SetValue after a move and twice; CurrPage.Caption then Next(), a blank one and one of three spaces;
+//   - First, Last, Next, Previous and GoToKey on the line OpenEdit over no row stands on (then New()), and after New().
 //   Every call that may raise goes through a TryFunction; the close that saves a written row does not.
 // Fact: on every measured shape TestPage.Caption() of a ListPart page opened by itself reads as a Card's: its caption, " - " and
 //   the primary key of the row it stands on, or the table's DataCaptionFields in place of the key; the page's own
@@ -44,6 +45,8 @@
 //     every row and after every write on the new line listed above ("LT LPN Note Lines - 0" on the page with variables);
 //     SetValue and CurrPage.Caption read "<caption> - <key>" with and without the filter and the page's DataCaptionFields;
 //     CurrPage.Caption := '' reads " - R1 ∙ 10000", three spaces read "    - R1 ∙ 10000".
+//     No move on the line over no row, before or after New(), changes "LT LPN Lines - 0", also Previous() after New() on an
+//     empty table, which returns true; a move from the New() line to a row reads that row's caption.
 //   Not measured: a successful SetValue of a key field on a new line or a stored row, a key or table data caption field of
 //   another type (Date, Option, Enum, Decimal, Guid, ...), a table data caption field of Code or Integer, two table data
 //   caption fields, a caption set anywhere but OnOpenPage, a page extension that sets a property, the page's
@@ -1682,7 +1685,14 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1700,7 +1710,14 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1718,7 +1735,14 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1736,7 +1760,14 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1754,7 +1785,14 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     // The same over a filter on Description that no row meets.
@@ -1773,7 +1811,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1791,7 +1837,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1809,7 +1863,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1827,7 +1889,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1845,7 +1915,15 @@ codeunit 82850 "LT LPN Tests"
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('filterdesc', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     // New() over no row, then a move.
@@ -1862,7 +1940,12 @@ codeunit 82850 "LT LPN Tests"
         Note('first', TryLines(P, 'first', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1878,7 +1961,12 @@ codeunit 82850 "LT LPN Tests"
         Note('last', TryLines(P, 'last', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('last', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1894,7 +1982,12 @@ codeunit 82850 "LT LPN Tests"
         Note('next', TryLines(P, 'next', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1910,7 +2003,12 @@ codeunit 82850 "LT LPN Tests"
         Note('previous', TryLines(P, 'previous', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1926,7 +2024,12 @@ codeunit 82850 "LT LPN Tests"
         Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     // New() from the first row, then a move.
@@ -1942,7 +2045,12 @@ codeunit 82850 "LT LPN Tests"
         Note('first', TryLines(P, 'first', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1957,7 +2065,12 @@ codeunit 82850 "LT LPN Tests"
         Note('last', TryLines(P, 'last', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1972,7 +2085,12 @@ codeunit 82850 "LT LPN Tests"
         Note('next', TryLines(P, 'next', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('next', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1987,7 +2105,12 @@ codeunit 82850 "LT LPN Tests"
         Note('previous', TryLines(P, 'previous', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2000,6 +2123,180 @@ codeunit 82850 "LT LPN Tests"
         Note('openedit', TryLines(P, 'openedit', '', Result), Result);
         Note('new', TryLines(P, 'new', '', Result), Result);
         Note('gotokey', TryLines(P, 'gotokey', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Expect('openedit', '');
+        Observer.Expect('new', '');
+        Observer.Expect('gotokey', 'No');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Verify();
+    end;
+
+    // The other calls that move, over no row.
+    [Test]
+    procedure OpenEdit_NoMatch_GoToRecord_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindFirstField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindNextField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findnext', TryLines(P, 'findnext', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_FindPreviousField_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('findprevious', TryLines(P, 'findprevious', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // The same after New() over no row.
+    [Test]
+    procedure OpenEdit_NoMatch_New_GoToRecord_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindFirstField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindNextField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findnext', TryLines(P, 'findnext', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoMatch_New_FindPreviousField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findprevious', TryLines(P, 'findprevious', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // The same after New() from the first row.
+    [Test]
+    procedure OpenEdit_New_GoToRecord_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_New_FindFirstField_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('findfirst', TryLines(P, 'findfirst', '', Result), Result);
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Observer.Finish();
@@ -2096,6 +2393,12 @@ codeunit 82850 "LT LPN Tests"
                 Result := Format(P.First());
             'next':
                 Result := Format(P.Next());
+            'findfirst':
+                Result := Format(P.FindFirstField(Description, 'D11'));
+            'findnext':
+                Result := Format(P.FindNextField(Description, 'D11'));
+            'findprevious':
+                Result := Format(P.FindPreviousField(Description, 'D11'));
             'setdesc':
                 P.Description.SetValue(Arg);
             'filterdesc':
