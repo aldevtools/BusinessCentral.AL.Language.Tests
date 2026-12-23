@@ -148,7 +148,7 @@ tests/al-language/errors/lt-ms-refusals-136/P136Report.al	table-number-in-text,o
 tests/al-language/errors/lt-ms-refusals-137/P137Callstack.al	line-number-in-text,callstack-object-id,table-number-in-text,object-name-in-literal
 tests/al-language/errors/lt-ms-refusals-138/P138DupInsertAfter.al	object-name-in-literal
 tests/al-language/errors/lt-ms-refusals-138/P138EnumGetNotFound.al	object-name-in-literal
-tests/al-language/events/W6PageEventSubscription.al	object-number-observed
+tests/al-language/language/operators/relational/W6PageEventSubscription.al	object-number-observed
 tests/al-language/events/lt-bd-filter-events/BdFilterEvents.al	object-name-in-literal
 tests/al-language/events/lt-bw-subscriber-order/UaOrderFixtures.al	object-name-in-literal
 tests/al-language/events/lt-ck-event-leads/CkEventObjects.al	object-name-in-literal
@@ -193,9 +193,9 @@ tests/al-language/localization/lt-ta-app-xliff/TaXliff.al	object-name-in-literal
 tests/al-language/lt-ac/ACControlAddIn.al	object-name-in-literal
 tests/al-language/lt-o-small-builtins/OSmallBuiltins.al	object-name-in-literal
 tests/al-language/media/lt-so-media-filter/SoMediaFilter.al	object-name-in-literal
-tests/al-language/metadata/W6AllObj.al	allobj-id-filter,object-number-observed
+tests/al-language/platform/system-tables/W6AllObj.al	allobj-id-filter,object-number-observed
 tests/al-language/metadata/W6FieldKeyRows.al	recordid-format
-tests/al-language/metadata/W6TableCodeunitMetadata.al	object-number-observed
+tests/al-language/platform/system-tables/W6TableCodeunitMetadata.al	object-number-observed
 tests/al-language/metadata/lt-all-obj-namespace/AllObjNamespace.al	table-number-in-text,object-name-in-literal,allobj-id-filter,object-number-observed
 tests/al-language/metadata/lt-custom-report-layout-columns/CustomReportLayoutColumns.al	object-number-observed
 tests/al-language/metadata/lt-report-metadata-columns/ReportMetadata.al	object-name-in-literal
@@ -391,7 +391,7 @@ tests/al-language/query/lt-query-recordid-column/QueryRecordIdColumn.al	recordid
 tests/al-language/record/PZFieldObsoleteRows.al	object-number-observed
 tests/al-language/record/ProbePropertyAssignmentForms.al	recordid-format
 tests/al-language/record/QzPageActionCaption.al	object-name-in-literal
-tests/al-language/record/TestAllObjVirtualTable.al	table-number-in-text,allobj-id-filter
+tests/al-language/platform/system-tables/TestAllObjVirtualTable.al	table-number-in-text,allobj-id-filter
 tests/al-language/record/TestAutoIncrementEdges.al	object-name-in-literal
 tests/al-language/record/TestCalcFormulaSystemFieldsHeader.Table.al	line-number-in-text
 tests/al-language/record/TestCalcFormulaSystemFieldsTests.Codeunit.al	line-number-in-text
@@ -405,7 +405,7 @@ tests/al-language/record/TestRecordRuntimeTextsAndViews.al	recordid-format
 tests/al-language/record/TestRecordStaleBufferWrite.al	recordid-format
 tests/al-language/record/TestRenameKeyRelation.al	line-number-in-text
 tests/al-language/record/TestSetAutoCalcFieldsOnGet.Codeunit.al	recordid-format
-tests/al-language/record/TestTableMetadataVirtualTable.al	table-number-in-text
+tests/al-language/platform/system-tables/TestTableMetadataVirtualTable.al	table-number-in-text
 tests/al-language/record/Y8SetCurrentKeyNotStored.al	object-name-in-literal
 tests/al-language/record/lt-ar-records/ArChangeCompanyValues.al	object-name-in-literal
 tests/al-language/record/lt-as-records/AsFieldRefCalcField.al	object-name-in-literal
@@ -584,8 +584,8 @@ tests/al-language/text/lt-y49-fieldref-into-text/Y49FieldRefIntoText.al	object-n
 tests/al-language/types/PSUnassignedFieldRef.al	object-number-observed
 tests/al-language/types/PXEnumRecordRef.al	object-name-in-literal,object-number-observed
 tests/al-language/types/ProbeNamespacedEnumQualified.al	object-number-observed
-tests/al-language/types/ProbeNamespacedEnumUsing.al	object-number-observed
-tests/al-language/types/TestTernaryContracts.al	object-name-in-literal
+tests/al-language/language/namespaces/general/ProbeNamespacedEnumUsing.al	object-number-observed
+tests/al-language/language/types/TestTernaryContracts.al	object-name-in-literal
 tests/al-language/types/lt-aj-probes/AjMisc.al	object-name-in-literal,object-number-observed
 tests/al-language/types/lt-auto-format-currency/QiTableFieldAutoFormat.al	object-name-in-literal
 tests/al-language/types/lt-bu-property-conversions/BuPropertyConversions.al	object-name-in-literal
