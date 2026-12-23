@@ -24,7 +24,7 @@
 //   rows 1 to 7, then 1, and the close reads nothing.
 // Not measured by the cells of this file: a CardPart, a part with a link or a stored source, other row counts or targets, a
 //   sort order other than Seq descending set by the host, other host types, OpenView, the host's code setting the primary key
-//   descending, a page or table extension.
+//   descending, a page or table extension, a find with a filter on Rec.
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.

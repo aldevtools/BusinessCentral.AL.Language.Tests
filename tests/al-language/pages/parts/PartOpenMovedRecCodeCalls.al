@@ -36,7 +36,7 @@
 //   - _HostActionAsksPart: the action of OpenEdit_HostActionAsksPart_ThenClose with the part on rows 1, 2, 3, the middle and
 //     the last of 10, 30 and 60 rows, without the (30, 2) measured above.
 //   - _HostEmptyOnValidate, _PartEmptyOnValidate and _PartValidateOnlyUpdateFalse: the writes of cells E5, E6 and E7 at
-//     (10, 1), (10, 10), (30, 1), (30, 3), (30, 15), (30, 30), (60, 2), (60, 30) and (60, 60). The host's write is not in a
+//     rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above. The host's write is not in a
 //     TryFunction: it changes a stored row, and these containers refuse a write inside one.
 // BC versions: 27-29
 
@@ -1974,6 +1974,311 @@ codeunit 97619 "LT PE Call Tests"
     begin
         Initialize();
         Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
         Host.OpenEdit();
         Host.Close();
         Walker.Take();

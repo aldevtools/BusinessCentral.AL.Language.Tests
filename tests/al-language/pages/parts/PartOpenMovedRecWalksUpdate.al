@@ -33,8 +33,8 @@
 //   types, OpenView, other row counts or targets, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
 //   a page or table extension.
 // Round 11 (review of runner PR 10543): the host actions with CurrPage.Update(true) and CurrPage.Update() on a host that asks
-//   nothing, with no unread rows (2 and 10 of 10), rows unread above only (30 of 30) and on both sides (30 of 60), cells
-//   OpenEdit_N<rows>R<row>_PlainHost_*, as controls of the asking host's positions in PartOpenMovedRecSequences.al.
+//   nothing, with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above
+//   (cells OpenEdit_N<rows>R<row>_PlainHost_*).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -905,6 +905,386 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host: TestPage "LT PL Moving Host";
     begin
         Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 60);
         Host.OpenEdit();
         Host.Close();
         Walker.Take();
