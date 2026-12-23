@@ -18,8 +18,8 @@
 //   - an error of the OnDelete trigger comes before that check (from the same order);
 //   - a fresh buffer (after Get) deletes, and without a Commit the other variable's write does not make the buffer stale
 //     (TestRecordStaleBufferWrite.al); asserterror rolls back to the last Commit.
-// Not derived, the CI run decides: the order of trigger, subscribers and refusal one Commit after the own write, with the own Modify
-//   between the Insert and the other write (the Stale_ readings) and without it (StaleNoOwnModify_), read as the Y32 order.
+// Not derived, measured by the corpus CI run of this file (run 51413860300): one Commit after the own write, the order of trigger,
+//   subscribers and refusal is the Y32 order, with the own Modify (Stale_) and without it (StaleNoOwnModify_).
 // BC versions: 27, 28, 29
 
 table 86550 "SDL Row"
