@@ -1,4 +1,4 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-editable-property
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task,
 //   whose table field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation and a
@@ -16,8 +16,8 @@
 // Result: not asserted yet. Each test folds its readings into one check that expects `?`, so the probe pull request's CI
 //   on BC 27.5, 28.5 and 29.0 names them.
 // Not measured: these forms on the other three pages (on LT NT9 the variable is itself a change); the forms beside
-//   another change (pull request 1923 and the other files of this probe measure the Editable variable set true in
-//   OnAfterGetRecord beside a third action only); another kind of Editable value; a view on two fields or descending.
+//   another change (the ActionForms file of this probe measures the Editable variable set true in
+//   OnAfterGetRecord beside a third action on LT NH8); another kind of Editable value; a view on two fields or descending.
 // BC versions: 27.5+
 // The fixtures of the LT NH8 section of 1901 once more.
 table 96582 "LT HE1 Line"

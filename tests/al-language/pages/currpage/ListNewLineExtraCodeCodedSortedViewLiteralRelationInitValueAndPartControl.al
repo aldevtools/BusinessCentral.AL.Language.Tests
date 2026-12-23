@@ -1,4 +1,4 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-initvalue-property
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-initvalue-property
 // Scope: in-scope
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task,
 //   whose table field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation and a
