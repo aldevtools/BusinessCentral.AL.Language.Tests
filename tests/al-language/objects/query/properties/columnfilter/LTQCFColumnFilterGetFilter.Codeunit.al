@@ -538,13 +538,11 @@ codeunit 75102 "LT QCF ColumnFilter GetFilter"
 
     local procedure Initialize()
     var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
         Line: Record "LT QAW Line";
-        Parent: Record "ALT Parent";
-        Child: Record "ALT Child";
     begin
+        FixtureCleanup.Initialize();
         Line.DeleteAll();
-        Parent.DeleteAll();
-        Child.DeleteAll();
     end;
 
     // Lines H1/10 kind 1 red 5, H1/20 kind 1 green 20, H1/30 kind 2 red 50 (sum 75), H2/10 kind 1 red 30.
