@@ -7,11 +7,12 @@
 // No CRM table connection is registered except where a cell says "filled" or "connected" (the test connection '@@test@@').
 // Readings: one value per cell: whether it raised, the error code and text, whether the receiving procedure or subscriber ran ("-" when none
 //   ran), and whether the procedure that returns the record reached its last statement ("-" when the cell calls none).
-// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: W1 to W16 and W18 to W33. Without a connection a move
-//   raises Argument when the source or the target record is a stored CRM record (W1 to W9, W23 to W27, W29 to W33); a move between
-//   temporary records, into a var parameter, or of a result left without exit(value) is none and raises nothing (W10, W12, W15, W21, W22).
-//   Moving such a result on afterwards is a move again (W7, W20). Whole arrays cannot be assigned (AL0145).
-// PREDICTED, not measured yet: W34 to W40. W35 (unsure), W38 and W40 (unsure) raise Argument; W34, W36, W37 and W39 raise nothing.
+// MEASURED in run 51286537741, the same on BC 27.5, 28.5 and 29.0: every cell as written here. Without a connection a move raises Argument
+//   when the source or the target record is a stored CRM record (W1 to W9, W23 to W27, W29 to W33, W35, W38, W40): a temporary record into
+//   a by-value parameter that is not temporary (W35) or out of a Variant into a stored record (W38), and TransferFields into an ordinary
+//   table (W40), too. A move between temporary records, into a var parameter, or of a result left without exit(value) is none and raises
+//   nothing (W10, W12, W15, W21, W22, W34, W36, W37, W39). Moving such a result on afterwards is a move again (W7, W20). Whole arrays
+//   cannot be assigned (AL0145).
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that shares only field 2 (number and type) with "ALT CRM Entity", so that TransferFields has one field to move.
@@ -491,7 +492,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_Assign_RecordToItself_RaisesArgument()
-    // CLAIM: (W29, unsure) A record variable assigned to itself: raises Argument.
+    // CLAIM: (W29) A record variable assigned to itself: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -503,7 +504,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_Copy_StoredToTemporary_RaisesArgument()
-    // CLAIM: (W30, unsure) Copy from a stored record into a temporary record variable: raises Argument.
+    // CLAIM: (W30) Copy from a stored record into a temporary record variable: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -515,7 +516,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_TransferFields_StoredToTemporary_RaisesArgument()
-    // CLAIM: (W31, unsure) TransferFields from a stored record into a temporary record variable: raises Argument.
+    // CLAIM: (W31) TransferFields from a stored record into a temporary record variable: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -527,7 +528,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_TemporaryResult_StoredRecord_RaisesArgument()
-    // CLAIM: (W32, unsure) A procedure whose result is declared temporary does exit of a stored record, the result discarded: raises
+    // CLAIM: (W32) A procedure whose result is declared temporary does exit of a stored record, the result discarded: raises
     //   Argument.
     var
         Observer: Codeunit "Probe Observer";
@@ -565,7 +566,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_ValueParameter_TemporaryRecord_RaisesArgument()
-    // CLAIM: (W35, unsure) A temporary record handed to a by-value record parameter that is not declared temporary: raises Argument, the
+    // CLAIM: (W35) A temporary record handed to a by-value record parameter that is not declared temporary: raises Argument, the
     //   procedure does not run.
     var
         Observer: Codeunit "Probe Observer";
@@ -627,7 +628,7 @@ codeunit 59326 "REC CrmMove Tests"
 
     [Test]
     procedure Record_TransferFields_StoredToOrdinaryTable_RaisesArgument()
-    // CLAIM: (W40, unsure) TransferFields from a stored record into a record of an ordinary table: raises Argument.
+    // CLAIM: (W40) TransferFields from a stored record into a record of an ordinary table: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
