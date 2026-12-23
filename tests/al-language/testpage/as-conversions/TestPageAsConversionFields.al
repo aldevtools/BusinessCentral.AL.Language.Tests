@@ -7,7 +7,8 @@
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
-//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage.
+//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
+//   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
 // BC versions: 27-29
 
 codeunit 84390 "LT ASC Field Tests"
@@ -20,7 +21,7 @@ codeunit 84390 "LT ASC Field Tests"
         F: TestPage "LT ASC Fields";
 
     [Test]
-    procedure TestField_As_FieldTextEmpty()
+    procedure TestField_As_FieldTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -47,7 +48,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextBlank()
+    procedure TestField_As_FieldTextBlank_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -74,7 +75,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextWord()
+    procedure TestField_As_FieldTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -101,7 +102,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextNum()
+    procedure TestField_As_FieldTextNum_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -125,7 +126,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextDec()
+    procedure TestField_As_FieldTextDec_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -151,7 +152,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextYes()
+    procedure TestField_As_FieldTextYes_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -178,7 +179,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextTrue()
+    procedure TestField_As_FieldTextTrue_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -204,7 +205,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextDate()
+    procedure TestField_As_FieldTextDate_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -231,7 +232,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextTime()
+    procedure TestField_As_FieldTextTime_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -258,7 +259,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextLocalDate()
+    procedure TestField_As_FieldTextLocalDate_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -285,7 +286,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextThousand()
+    procedure TestField_As_FieldTextThousand_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -311,7 +312,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextNegative()
+    procedure TestField_As_FieldTextNegative_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -336,7 +337,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextNo()
+    procedure TestField_As_FieldTextNo_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -363,7 +364,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextZero()
+    procedure TestField_As_FieldTextZero_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -387,7 +388,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextFalse()
+    procedure TestField_As_FieldTextFalse_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -413,7 +414,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextTrueSpaced()
+    procedure TestField_As_FieldTextTrueSpaced_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -439,7 +440,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextIntSpaced()
+    procedure TestField_As_FieldTextIntSpaced_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -463,7 +464,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextPlus()
+    procedure TestField_As_FieldTextPlus_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -487,7 +488,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextBig()
+    procedure TestField_As_FieldTextBig_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -513,7 +514,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTextExp()
+    procedure TestField_As_FieldTextExp_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -540,7 +541,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldCodeEmpty()
+    procedure TestField_As_FieldCodeEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -567,7 +568,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldCodeWord()
+    procedure TestField_As_FieldCodeWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -594,7 +595,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldCodeNum()
+    procedure TestField_As_FieldCodeNum_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -618,7 +619,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldInt0()
+    procedure TestField_As_FieldInt0_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -641,7 +642,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldInt1()
+    procedure TestField_As_FieldInt1_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -664,7 +665,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldInt5()
+    procedure TestField_As_FieldInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -688,7 +689,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldBigInt5()
+    procedure TestField_As_FieldBigInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -712,7 +713,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDec0()
+    procedure TestField_As_FieldDec0_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -736,7 +737,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDec2()
+    procedure TestField_As_FieldDec2_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -760,7 +761,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDec25()
+    procedure TestField_As_FieldDec25_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -784,7 +785,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldInt1000()
+    procedure TestField_As_FieldInt1000_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -807,7 +808,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldIntNegative()
+    procedure TestField_As_FieldIntNegative_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -832,7 +833,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDecThousand()
+    procedure TestField_As_FieldDecThousand_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -856,7 +857,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldBoolFalse()
+    procedure TestField_As_FieldBoolFalse_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -879,7 +880,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldBoolTrue()
+    procedure TestField_As_FieldBoolTrue_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -902,7 +903,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDateBlank()
+    procedure TestField_As_FieldDateBlank_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -923,7 +924,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDateSet()
+    procedure TestField_As_FieldDateSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -945,7 +946,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTimeBlank()
+    procedure TestField_As_FieldTimeBlank_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -966,7 +967,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldTimeSet()
+    procedure TestField_As_FieldTimeSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -988,7 +989,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDtBlank()
+    procedure TestField_As_FieldDtBlank_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1009,7 +1010,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDtSet()
+    procedure TestField_As_FieldDtSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1032,7 +1033,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDur0()
+    procedure TestField_As_FieldDur0_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1059,7 +1060,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldDurSet()
+    procedure TestField_As_FieldDurSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1086,7 +1087,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldOpt0()
+    procedure TestField_As_FieldOpt0_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1109,7 +1110,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldOpt1()
+    procedure TestField_As_FieldOpt1_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1132,7 +1133,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldEnum0()
+    procedure TestField_As_FieldEnum0_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1155,7 +1156,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldEnum5()
+    procedure TestField_As_FieldEnum5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1179,7 +1180,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldGuidNull()
+    procedure TestField_As_FieldGuidNull_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1206,7 +1207,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldGuidSet()
+    procedure TestField_As_FieldGuidSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1233,7 +1234,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldFormulaEmpty()
+    procedure TestField_As_FieldFormulaEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1260,7 +1261,7 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
-    procedure TestField_As_FieldFormulaSet()
+    procedure TestField_As_FieldFormulaSet_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -1290,9 +1291,6 @@ codeunit 84390 "LT ASC Field Tests"
     var
         Row: Record "LT ASC Row";
     begin
-        // A test that an uncatchable exception ended left its page open.
-        if TryCloseF() then;
-        Observer.Discard();
         Row.DeleteAll();
     end;
 
@@ -1341,12 +1339,6 @@ codeunit 84390 "LT ASC Field Tests"
         Row.GuidSet := '{11111111-2222-3333-4444-555555555555}';
         Evaluate(Row.FormulaSet, '<1D>');
         Row.Insert();
-    end;
-
-    [TryFunction]
-    local procedure TryCloseF()
-    begin
-        F.Close();
     end;
 
     [TryFunction]
@@ -1423,18 +1415,6 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.BoolFalse.AsInteger(), 0, 9);
             'BoolTrue':
                 Answer := Format(F.BoolTrue.AsInteger(), 0, 9);
-            'DateBlank':
-                Answer := Format(F.DateBlank.AsInteger(), 0, 9);
-            'DateSet':
-                Answer := Format(F.DateSet.AsInteger(), 0, 9);
-            'TimeBlank':
-                Answer := Format(F.TimeBlank.AsInteger(), 0, 9);
-            'TimeSet':
-                Answer := Format(F.TimeSet.AsInteger(), 0, 9);
-            'DtBlank':
-                Answer := Format(F.DtBlank.AsInteger(), 0, 9);
-            'DtSet':
-                Answer := Format(F.DtSet.AsInteger(), 0, 9);
             'Dur0':
                 Answer := Format(F.Dur0.AsInteger(), 0, 9);
             'DurSet':
@@ -1532,18 +1512,6 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.BoolFalse.AsDecimal(), 0, 9);
             'BoolTrue':
                 Answer := Format(F.BoolTrue.AsDecimal(), 0, 9);
-            'DateBlank':
-                Answer := Format(F.DateBlank.AsDecimal(), 0, 9);
-            'DateSet':
-                Answer := Format(F.DateSet.AsDecimal(), 0, 9);
-            'TimeBlank':
-                Answer := Format(F.TimeBlank.AsDecimal(), 0, 9);
-            'TimeSet':
-                Answer := Format(F.TimeSet.AsDecimal(), 0, 9);
-            'DtBlank':
-                Answer := Format(F.DtBlank.AsDecimal(), 0, 9);
-            'DtSet':
-                Answer := Format(F.DtSet.AsDecimal(), 0, 9);
             'Dur0':
                 Answer := Format(F.Dur0.AsDecimal(), 0, 9);
             'DurSet':
@@ -1898,76 +1866,6 @@ codeunit 84390 "LT ASC Field Tests"
     local procedure TryAsDateTimeF(Which: Text; var Answer: Text)
     begin
         case Which of
-            'TextEmpty':
-                Answer := Format(F.TextEmpty.AsDateTime(), 0, 9);
-            'TextBlank':
-                Answer := Format(F.TextBlank.AsDateTime(), 0, 9);
-            'TextWord':
-                Answer := Format(F.TextWord.AsDateTime(), 0, 9);
-            'TextNum':
-                Answer := Format(F.TextNum.AsDateTime(), 0, 9);
-            'TextDec':
-                Answer := Format(F.TextDec.AsDateTime(), 0, 9);
-            'TextYes':
-                Answer := Format(F.TextYes.AsDateTime(), 0, 9);
-            'TextTrue':
-                Answer := Format(F.TextTrue.AsDateTime(), 0, 9);
-            'TextDate':
-                Answer := Format(F.TextDate.AsDateTime(), 0, 9);
-            'TextTime':
-                Answer := Format(F.TextTime.AsDateTime(), 0, 9);
-            'TextLocalDate':
-                Answer := Format(F.TextLocalDate.AsDateTime(), 0, 9);
-            'TextThousand':
-                Answer := Format(F.TextThousand.AsDateTime(), 0, 9);
-            'TextNegative':
-                Answer := Format(F.TextNegative.AsDateTime(), 0, 9);
-            'TextNo':
-                Answer := Format(F.TextNo.AsDateTime(), 0, 9);
-            'TextZero':
-                Answer := Format(F.TextZero.AsDateTime(), 0, 9);
-            'TextFalse':
-                Answer := Format(F.TextFalse.AsDateTime(), 0, 9);
-            'TextTrueSpaced':
-                Answer := Format(F.TextTrueSpaced.AsDateTime(), 0, 9);
-            'TextIntSpaced':
-                Answer := Format(F.TextIntSpaced.AsDateTime(), 0, 9);
-            'TextPlus':
-                Answer := Format(F.TextPlus.AsDateTime(), 0, 9);
-            'TextBig':
-                Answer := Format(F.TextBig.AsDateTime(), 0, 9);
-            'TextExp':
-                Answer := Format(F.TextExp.AsDateTime(), 0, 9);
-            'CodeEmpty':
-                Answer := Format(F.CodeEmpty.AsDateTime(), 0, 9);
-            'CodeWord':
-                Answer := Format(F.CodeWord.AsDateTime(), 0, 9);
-            'CodeNum':
-                Answer := Format(F.CodeNum.AsDateTime(), 0, 9);
-            'Int0':
-                Answer := Format(F.Int0.AsDateTime(), 0, 9);
-            'Int1':
-                Answer := Format(F.Int1.AsDateTime(), 0, 9);
-            'Int5':
-                Answer := Format(F.Int5.AsDateTime(), 0, 9);
-            'BigInt5':
-                Answer := Format(F.BigInt5.AsDateTime(), 0, 9);
-            'Dec0':
-                Answer := Format(F.Dec0.AsDateTime(), 0, 9);
-            'Dec2':
-                Answer := Format(F.Dec2.AsDateTime(), 0, 9);
-            'Dec25':
-                Answer := Format(F.Dec25.AsDateTime(), 0, 9);
-            'Int1000':
-                Answer := Format(F.Int1000.AsDateTime(), 0, 9);
-            'IntNegative':
-                Answer := Format(F.IntNegative.AsDateTime(), 0, 9);
-            'DecThousand':
-                Answer := Format(F.DecThousand.AsDateTime(), 0, 9);
-            'BoolFalse':
-                Answer := Format(F.BoolFalse.AsDateTime(), 0, 9);
-            'BoolTrue':
-                Answer := Format(F.BoolTrue.AsDateTime(), 0, 9);
             'DateBlank':
                 Answer := Format(F.DateBlank.AsDateTime(), 0, 9);
             'DateSet':
@@ -1980,26 +1878,6 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.DtBlank.AsDateTime(), 0, 9);
             'DtSet':
                 Answer := Format(F.DtSet.AsDateTime(), 0, 9);
-            'Dur0':
-                Answer := Format(F.Dur0.AsDateTime(), 0, 9);
-            'DurSet':
-                Answer := Format(F.DurSet.AsDateTime(), 0, 9);
-            'Opt0':
-                Answer := Format(F.Opt0.AsDateTime(), 0, 9);
-            'Opt1':
-                Answer := Format(F.Opt1.AsDateTime(), 0, 9);
-            'Enum0':
-                Answer := Format(F.Enum0.AsDateTime(), 0, 9);
-            'Enum5':
-                Answer := Format(F.Enum5.AsDateTime(), 0, 9);
-            'GuidNull':
-                Answer := Format(F.GuidNull.AsDateTime(), 0, 9);
-            'GuidSet':
-                Answer := Format(F.GuidSet.AsDateTime(), 0, 9);
-            'FormulaEmpty':
-                Answer := Format(F.FormulaEmpty.AsDateTime(), 0, 9);
-            'FormulaSet':
-                Answer := Format(F.FormulaSet.AsDateTime(), 0, 9);
         end;
     end;
 

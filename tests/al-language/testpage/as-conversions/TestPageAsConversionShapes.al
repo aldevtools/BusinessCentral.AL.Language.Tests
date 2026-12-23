@@ -1,14 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// Probe: read-only, BlankZero and expression controls; OpenEdit, OpenNew and after SetValue; a page variable and a table
-//   field on a part and on a host page; a list repeater with a row and without one.
+// Probe: read-only, BlankZero and expression controls; OpenEdit, OpenNew and after SetValue; page variables on a host page; a page variable and a table
+//   field on a part; a list repeater with a row and without one.
 // Result: asserted; values of run 51201456680, the same on 27.5, 28.5 and 29.0.
 // Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
-//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage.
+//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
+//   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
 // BC versions: 27-29
 
 codeunit 84391 "LT ASC Shape Tests"
@@ -25,7 +26,7 @@ codeunit 84391 "LT ASC Shape Tests"
         F: TestPage "LT ASC Fields";
 
     [Test]
-    procedure TestField_As_OtherRoTextEmpty()
+    procedure TestField_As_OtherRoTextEmpty_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -51,7 +52,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OtherRoInt5()
+    procedure TestField_As_OtherRoInt5_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -74,7 +75,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OtherBzInt0()
+    procedure TestField_As_OtherBzInt0_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -96,7 +97,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OtherBzDec0()
+    procedure TestField_As_OtherBzDec0_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -119,7 +120,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OtherExprText()
+    procedure TestField_As_OtherExprText_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -145,7 +146,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OtherExprInt()
+    procedure TestField_As_OtherExprInt_ResultPerMethod()
     begin
         Initialize();
         O.OpenView();
@@ -168,7 +169,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditTextEmpty()
+    procedure TestField_As_OpenEditTextEmpty_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -194,7 +195,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewTextEmpty()
+    procedure TestField_As_OpenNewTextEmpty_ResultPerMethod()
     begin
         Initialize();
         H.OpenNew();
@@ -220,7 +221,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditFieldTextEmpty()
+    procedure TestField_As_OpenEditFieldTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -247,7 +248,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewFieldTextEmpty()
+    procedure TestField_As_OpenNewFieldTextEmpty_ResultPerMethod()
     begin
         Initialize();
         F.OpenNew();
@@ -273,7 +274,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditTextWord()
+    procedure TestField_As_OpenEditTextWord_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -299,7 +300,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewTextWord()
+    procedure TestField_As_OpenNewTextWord_ResultPerMethod()
     begin
         Initialize();
         H.OpenNew();
@@ -325,7 +326,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditFieldTextWord()
+    procedure TestField_As_OpenEditFieldTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -352,7 +353,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewFieldTextWord()
+    procedure TestField_As_OpenNewFieldTextWord_ResultPerMethod()
     begin
         Initialize();
         F.OpenNew();
@@ -378,7 +379,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditInt5()
+    procedure TestField_As_OpenEditInt5_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -401,7 +402,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewInt5()
+    procedure TestField_As_OpenNewInt5_ResultPerMethod()
     begin
         Initialize();
         H.OpenNew();
@@ -424,7 +425,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenEditFieldInt5()
+    procedure TestField_As_OpenEditFieldInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -448,7 +449,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_OpenNewFieldInt5()
+    procedure TestField_As_OpenNewFieldInt5_ResultPerMethod()
     begin
         Initialize();
         F.OpenNew();
@@ -470,7 +471,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_SetValueTextEmpty()
+    procedure TestField_As_SetValueTextEmpty_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -497,7 +498,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_SetValueTextWord()
+    procedure TestField_As_SetValueTextWord_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -524,7 +525,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_SetValueInt0()
+    procedure TestField_As_SetValueInt0_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -548,7 +549,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_SetValueTextEmptyNum()
+    procedure TestField_As_SetValueTextEmptyNum_ResultPerMethod()
     begin
         Initialize();
         V.OpenEdit();
@@ -572,7 +573,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostTextEmpty()
+    procedure TestField_As_HostTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -599,7 +600,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostTextWord()
+    procedure TestField_As_HostTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -626,7 +627,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostInt5()
+    procedure TestField_As_HostInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -650,7 +651,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostPartTextEmpty()
+    procedure TestField_As_HostPartTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -677,7 +678,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostPartTextWord()
+    procedure TestField_As_HostPartTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -704,7 +705,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostPartInt5()
+    procedure TestField_As_HostPartInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -728,7 +729,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostLinkTextEmpty()
+    procedure TestField_As_HostLinkTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -755,7 +756,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostLinkTextWord()
+    procedure TestField_As_HostLinkTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -782,7 +783,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_HostLinkInt5()
+    procedure TestField_As_HostLinkInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -806,7 +807,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_ListTextEmpty()
+    procedure TestField_As_ListTextEmpty_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -833,7 +834,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_ListTextWord()
+    procedure TestField_As_ListTextWord_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -860,7 +861,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_ListInt5()
+    procedure TestField_As_ListInt5_ResultPerMethod()
     begin
         Initialize();
         InsertRow();
@@ -884,7 +885,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_EmptyListTextEmpty()
+    procedure TestField_As_EmptyListTextEmpty_ResultPerMethod()
     begin
         Initialize();
         L.OpenView();
@@ -905,7 +906,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_EmptyListTextWord()
+    procedure TestField_As_EmptyListTextWord_ResultPerMethod()
     begin
         Initialize();
         L.OpenView();
@@ -926,7 +927,7 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure TestField_As_EmptyListInt5()
+    procedure TestField_As_EmptyListInt5_ResultPerMethod()
     begin
         Initialize();
         L.OpenView();
@@ -950,13 +951,6 @@ codeunit 84391 "LT ASC Shape Tests"
     var
         Row: Record "LT ASC Row";
     begin
-        // A test that an uncatchable exception ended left its page open.
-        if TryCloseO() then;
-        if TryCloseV() then;
-        if TryCloseH() then;
-        if TryCloseL() then;
-        if TryCloseF() then;
-        Observer.Discard();
         Row.DeleteAll();
     end;
 
@@ -1005,12 +999,6 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.GuidSet := '{11111111-2222-3333-4444-555555555555}';
         Evaluate(Row.FormulaSet, '<1D>');
         Row.Insert();
-    end;
-
-    [TryFunction]
-    local procedure TryCloseO()
-    begin
-        O.Close();
     end;
 
     [TryFunction]
@@ -1159,12 +1147,6 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [TryFunction]
-    local procedure TryCloseV()
-    begin
-        V.Close();
-    end;
-
-    [TryFunction]
     local procedure TryAsIntegerV(Which: Text; var Answer: Text)
     begin
         case Which of
@@ -1287,12 +1269,6 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
-    end;
-
-    [TryFunction]
-    local procedure TryCloseH()
-    begin
-        H.Close();
     end;
 
     [TryFunction]
@@ -1471,12 +1447,6 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [TryFunction]
-    local procedure TryCloseL()
-    begin
-        L.Close();
-    end;
-
-    [TryFunction]
     local procedure TryAsIntegerL(Which: Text; var Answer: Text)
     begin
         case Which of
@@ -1589,12 +1559,6 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
-    end;
-
-    [TryFunction]
-    local procedure TryCloseF()
-    begin
-        F.Close();
     end;
 
     [TryFunction]

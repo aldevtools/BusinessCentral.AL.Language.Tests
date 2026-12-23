@@ -7,7 +7,8 @@
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
-//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage.
+//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
+//   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
 // BC versions: 27-29
 
 codeunit 84389 "LT ASC Var Tests"
@@ -20,7 +21,7 @@ codeunit 84389 "LT ASC Var Tests"
         V: TestPage "LT ASC Vars";
 
     [Test]
-    procedure TestField_As_VarTextEmpty()
+    procedure TestField_As_VarTextEmpty_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -46,7 +47,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextBlank()
+    procedure TestField_As_VarTextBlank_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -72,7 +73,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextWord()
+    procedure TestField_As_VarTextWord_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -98,7 +99,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextNum()
+    procedure TestField_As_VarTextNum_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -121,7 +122,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextDec()
+    procedure TestField_As_VarTextDec_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -146,7 +147,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextYes()
+    procedure TestField_As_VarTextYes_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -172,7 +173,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextTrue()
+    procedure TestField_As_VarTextTrue_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -197,7 +198,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextDate()
+    procedure TestField_As_VarTextDate_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -223,7 +224,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextTime()
+    procedure TestField_As_VarTextTime_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -249,7 +250,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextLocalDate()
+    procedure TestField_As_VarTextLocalDate_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -275,7 +276,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextThousand()
+    procedure TestField_As_VarTextThousand_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -300,7 +301,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextNegative()
+    procedure TestField_As_VarTextNegative_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -324,7 +325,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextNo()
+    procedure TestField_As_VarTextNo_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -350,7 +351,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextZero()
+    procedure TestField_As_VarTextZero_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -373,7 +374,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextFalse()
+    procedure TestField_As_VarTextFalse_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -398,7 +399,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextTrueSpaced()
+    procedure TestField_As_VarTextTrueSpaced_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -423,7 +424,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextIntSpaced()
+    procedure TestField_As_VarTextIntSpaced_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -446,7 +447,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextPlus()
+    procedure TestField_As_VarTextPlus_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -469,7 +470,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextBig()
+    procedure TestField_As_VarTextBig_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -494,7 +495,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTextExp()
+    procedure TestField_As_VarTextExp_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -520,7 +521,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarCodeEmpty()
+    procedure TestField_As_VarCodeEmpty_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -546,7 +547,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarCodeWord()
+    procedure TestField_As_VarCodeWord_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -572,7 +573,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarCodeNum()
+    procedure TestField_As_VarCodeNum_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -595,7 +596,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarInt0()
+    procedure TestField_As_VarInt0_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -617,7 +618,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarInt1()
+    procedure TestField_As_VarInt1_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -639,7 +640,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarInt5()
+    procedure TestField_As_VarInt5_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -662,7 +663,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarBigInt5()
+    procedure TestField_As_VarBigInt5_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -685,7 +686,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDec0()
+    procedure TestField_As_VarDec0_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -708,7 +709,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDec2()
+    procedure TestField_As_VarDec2_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -731,7 +732,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDec25()
+    procedure TestField_As_VarDec25_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -754,7 +755,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarInt1000()
+    procedure TestField_As_VarInt1000_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -776,7 +777,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarIntNegative()
+    procedure TestField_As_VarIntNegative_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -800,7 +801,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDecThousand()
+    procedure TestField_As_VarDecThousand_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -823,7 +824,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarBoolFalse()
+    procedure TestField_As_VarBoolFalse_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -845,7 +846,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarBoolTrue()
+    procedure TestField_As_VarBoolTrue_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -867,7 +868,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDateBlank()
+    procedure TestField_As_VarDateBlank_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -887,7 +888,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDateSet()
+    procedure TestField_As_VarDateSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -908,7 +909,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTimeBlank()
+    procedure TestField_As_VarTimeBlank_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -928,7 +929,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarTimeSet()
+    procedure TestField_As_VarTimeSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -949,7 +950,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDtBlank()
+    procedure TestField_As_VarDtBlank_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -969,7 +970,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDtSet()
+    procedure TestField_As_VarDtSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -991,7 +992,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDur0()
+    procedure TestField_As_VarDur0_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1017,7 +1018,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarDurSet()
+    procedure TestField_As_VarDurSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1043,7 +1044,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarOpt0()
+    procedure TestField_As_VarOpt0_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1065,7 +1066,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarOpt1()
+    procedure TestField_As_VarOpt1_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1087,7 +1088,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarEnum0()
+    procedure TestField_As_VarEnum0_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1109,7 +1110,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarEnum5()
+    procedure TestField_As_VarEnum5_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1132,7 +1133,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarGuidNull()
+    procedure TestField_As_VarGuidNull_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1158,7 +1159,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarGuidSet()
+    procedure TestField_As_VarGuidSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1184,7 +1185,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarFormulaEmpty()
+    procedure TestField_As_VarFormulaEmpty_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1210,7 +1211,7 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure TestField_As_VarFormulaSet()
+    procedure TestField_As_VarFormulaSet_ResultPerMethod()
     begin
         Initialize();
         V.OpenView();
@@ -1239,16 +1240,7 @@ codeunit 84389 "LT ASC Var Tests"
     var
         Row: Record "LT ASC Row";
     begin
-        // A test that an uncatchable exception ended left its page open.
-        if TryCloseV() then;
-        Observer.Discard();
         Row.DeleteAll();
-    end;
-
-    [TryFunction]
-    local procedure TryCloseV()
-    begin
-        V.Close();
     end;
 
     [TryFunction]
@@ -1325,18 +1317,6 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.BoolFalse.AsInteger(), 0, 9);
             'BoolTrue':
                 Answer := Format(V.BoolTrue.AsInteger(), 0, 9);
-            'DateBlank':
-                Answer := Format(V.DateBlank.AsInteger(), 0, 9);
-            'DateSet':
-                Answer := Format(V.DateSet.AsInteger(), 0, 9);
-            'TimeBlank':
-                Answer := Format(V.TimeBlank.AsInteger(), 0, 9);
-            'TimeSet':
-                Answer := Format(V.TimeSet.AsInteger(), 0, 9);
-            'DtBlank':
-                Answer := Format(V.DtBlank.AsInteger(), 0, 9);
-            'DtSet':
-                Answer := Format(V.DtSet.AsInteger(), 0, 9);
             'Dur0':
                 Answer := Format(V.Dur0.AsInteger(), 0, 9);
             'DurSet':
@@ -1434,18 +1414,6 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.BoolFalse.AsDecimal(), 0, 9);
             'BoolTrue':
                 Answer := Format(V.BoolTrue.AsDecimal(), 0, 9);
-            'DateBlank':
-                Answer := Format(V.DateBlank.AsDecimal(), 0, 9);
-            'DateSet':
-                Answer := Format(V.DateSet.AsDecimal(), 0, 9);
-            'TimeBlank':
-                Answer := Format(V.TimeBlank.AsDecimal(), 0, 9);
-            'TimeSet':
-                Answer := Format(V.TimeSet.AsDecimal(), 0, 9);
-            'DtBlank':
-                Answer := Format(V.DtBlank.AsDecimal(), 0, 9);
-            'DtSet':
-                Answer := Format(V.DtSet.AsDecimal(), 0, 9);
             'Dur0':
                 Answer := Format(V.Dur0.AsDecimal(), 0, 9);
             'DurSet':
@@ -1800,76 +1768,6 @@ codeunit 84389 "LT ASC Var Tests"
     local procedure TryAsDateTimeV(Which: Text; var Answer: Text)
     begin
         case Which of
-            'TextEmpty':
-                Answer := Format(V.TextEmpty.AsDateTime(), 0, 9);
-            'TextBlank':
-                Answer := Format(V.TextBlank.AsDateTime(), 0, 9);
-            'TextWord':
-                Answer := Format(V.TextWord.AsDateTime(), 0, 9);
-            'TextNum':
-                Answer := Format(V.TextNum.AsDateTime(), 0, 9);
-            'TextDec':
-                Answer := Format(V.TextDec.AsDateTime(), 0, 9);
-            'TextYes':
-                Answer := Format(V.TextYes.AsDateTime(), 0, 9);
-            'TextTrue':
-                Answer := Format(V.TextTrue.AsDateTime(), 0, 9);
-            'TextDate':
-                Answer := Format(V.TextDate.AsDateTime(), 0, 9);
-            'TextTime':
-                Answer := Format(V.TextTime.AsDateTime(), 0, 9);
-            'TextLocalDate':
-                Answer := Format(V.TextLocalDate.AsDateTime(), 0, 9);
-            'TextThousand':
-                Answer := Format(V.TextThousand.AsDateTime(), 0, 9);
-            'TextNegative':
-                Answer := Format(V.TextNegative.AsDateTime(), 0, 9);
-            'TextNo':
-                Answer := Format(V.TextNo.AsDateTime(), 0, 9);
-            'TextZero':
-                Answer := Format(V.TextZero.AsDateTime(), 0, 9);
-            'TextFalse':
-                Answer := Format(V.TextFalse.AsDateTime(), 0, 9);
-            'TextTrueSpaced':
-                Answer := Format(V.TextTrueSpaced.AsDateTime(), 0, 9);
-            'TextIntSpaced':
-                Answer := Format(V.TextIntSpaced.AsDateTime(), 0, 9);
-            'TextPlus':
-                Answer := Format(V.TextPlus.AsDateTime(), 0, 9);
-            'TextBig':
-                Answer := Format(V.TextBig.AsDateTime(), 0, 9);
-            'TextExp':
-                Answer := Format(V.TextExp.AsDateTime(), 0, 9);
-            'CodeEmpty':
-                Answer := Format(V.CodeEmpty.AsDateTime(), 0, 9);
-            'CodeWord':
-                Answer := Format(V.CodeWord.AsDateTime(), 0, 9);
-            'CodeNum':
-                Answer := Format(V.CodeNum.AsDateTime(), 0, 9);
-            'Int0':
-                Answer := Format(V.Int0.AsDateTime(), 0, 9);
-            'Int1':
-                Answer := Format(V.Int1.AsDateTime(), 0, 9);
-            'Int5':
-                Answer := Format(V.Int5.AsDateTime(), 0, 9);
-            'BigInt5':
-                Answer := Format(V.BigInt5.AsDateTime(), 0, 9);
-            'Dec0':
-                Answer := Format(V.Dec0.AsDateTime(), 0, 9);
-            'Dec2':
-                Answer := Format(V.Dec2.AsDateTime(), 0, 9);
-            'Dec25':
-                Answer := Format(V.Dec25.AsDateTime(), 0, 9);
-            'Int1000':
-                Answer := Format(V.Int1000.AsDateTime(), 0, 9);
-            'IntNegative':
-                Answer := Format(V.IntNegative.AsDateTime(), 0, 9);
-            'DecThousand':
-                Answer := Format(V.DecThousand.AsDateTime(), 0, 9);
-            'BoolFalse':
-                Answer := Format(V.BoolFalse.AsDateTime(), 0, 9);
-            'BoolTrue':
-                Answer := Format(V.BoolTrue.AsDateTime(), 0, 9);
             'DateBlank':
                 Answer := Format(V.DateBlank.AsDateTime(), 0, 9);
             'DateSet':
@@ -1882,26 +1780,6 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.DtBlank.AsDateTime(), 0, 9);
             'DtSet':
                 Answer := Format(V.DtSet.AsDateTime(), 0, 9);
-            'Dur0':
-                Answer := Format(V.Dur0.AsDateTime(), 0, 9);
-            'DurSet':
-                Answer := Format(V.DurSet.AsDateTime(), 0, 9);
-            'Opt0':
-                Answer := Format(V.Opt0.AsDateTime(), 0, 9);
-            'Opt1':
-                Answer := Format(V.Opt1.AsDateTime(), 0, 9);
-            'Enum0':
-                Answer := Format(V.Enum0.AsDateTime(), 0, 9);
-            'Enum5':
-                Answer := Format(V.Enum5.AsDateTime(), 0, 9);
-            'GuidNull':
-                Answer := Format(V.GuidNull.AsDateTime(), 0, 9);
-            'GuidSet':
-                Answer := Format(V.GuidSet.AsDateTime(), 0, 9);
-            'FormulaEmpty':
-                Answer := Format(V.FormulaEmpty.AsDateTime(), 0, 9);
-            'FormulaSet':
-                Answer := Format(V.FormulaSet.AsDateTime(), 0, 9);
         end;
     end;
 
