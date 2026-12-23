@@ -7,11 +7,10 @@
 // Every cell starts with row 1 'stored', committed. The request page handler makes the call and closes with OK.
 // Readings: one value per cell: whether the run raised, the error code and text, every row (Id:Tag), and for T the TryFunction's value with
 //   its error code and text ("-" where it is not used).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell except T6 and T7. T1, T2, T3 and T5: the
-//   used TryFunction refuses the subscriber's write as outside a report, the isolation swallows the error (the TryFunction returns true,
-//   TryFunctionWrite stays readable), and the name in the text is the caller of the procedure that uses the TryFunction. T4 keeps the row.
-//   N1 to N6 raise DB:BWTMissing and write nothing.
-// PREDICTED, not measured yet: T6 and T7, in a test with TransactionModel::None. T6 as T5; T7 (the result not used) keeps the row.
+// MEASURED in run 51211610867, the same on BC 27.5, 28.5 and 29.0: every cell as written here. T1, T2, T3, T5 and T6: the used TryFunction
+//   refuses the subscriber's write as outside a report, the isolation swallows the error (the TryFunction returns true, TryFunctionWrite stays
+//   readable), and the name in the text is the caller of the procedure that uses the TryFunction, also in a test with TransactionModel::None
+//   (T6). T4 and T7, the result not used, keep the row. N1 to N6 raise DB:BWTMissing and write nothing.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
