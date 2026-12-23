@@ -227,7 +227,7 @@ xmlport 80657 "LT XN7B Sid"
     }
 }
 
-codeunit 80654 "LT XN7B State"
+codeunit 80657 "LT XN7B State"
 {
     SingleInstance = true;
 

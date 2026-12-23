@@ -6,7 +6,7 @@
 //   Measured in standalone apps on BC 28.5.
 // BC versions: 27, 28, 29
 
-codeunit 80655 "LT XN7B Tests"
+codeunit 80658 "LT XN7B Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
