@@ -252,3 +252,82 @@ page 69838 "PAG Delegated Scan Delayed"
         Store.ApplyScan(Rec, ScanInput);
     end;
 }
+
+page 69824 "PAG Delegated Scan Parts Only"
+{
+    PageType = Document;
+    SourceTable = "PAG Delegated Scan Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(DocumentNo; Rec."No.") { ApplicationArea = All; }
+                field(Marker; Rec.Marker) { ApplicationArea = All; }
+                field(Scan; ScanInput)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ValidateScan();
+                    end;
+                }
+            }
+            part(Lines; "PAG Delegated Scan Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Header No." = field("No.");
+            }
+            part(Detail; "PAG Delegated Scan Detail")
+            {
+                ApplicationArea = All;
+                SubPageLink = "No." = field("No.");
+            }
+        }
+    }
+
+    var
+        ScanInput: Text[20];
+
+    local procedure ValidateScan()
+    var
+        Store: Codeunit "PAG Delegated Scan Store";
+    begin
+        Store.ApplyScan(Rec, ScanInput);
+    end;
+}
+
+page 69825 "PAG Delegated Scan Launcher"
+{
+    PageType = Card;
+    SourceTable = "PAG Delegated Scan Line";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(LineNo; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(CreateDocument)
+            {
+                ApplicationArea = All;
+                RunObject = page "PAG Delegated Scan Document";
+                RunPageMode = Create;
+            }
+        }
+    }
+}
