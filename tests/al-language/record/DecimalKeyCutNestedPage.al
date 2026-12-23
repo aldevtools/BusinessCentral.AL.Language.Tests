@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects table 52397, pages 52362-52363, codeunit 52378, codeunit 52382
+// Fixtures used: Probe Observer (69160, support app); own objects table 52418, pages 52362-52363, codeunit 52378, codeunit 52382
 // Probe: AL Runner pull request 10988. A list page over the rows of a filter, opened by the test (RunModal, TestPage OpenView + SetFilter) and by code inside a
 // record statement (an OnValidate trigger, an OnInsert trigger of Insert(true)). A key is <column> <filter form><decimals>,
 // a value the Ids the page shows, in page order, and the filter text.
@@ -68,7 +68,7 @@ page 52363 "DKR S List"
         FilterText: Text;
 }
 
-table 52397 "DKR Trigger Host"
+table 52418 "DKR Trigger Host"
 {
     DataClassification = SystemMetadata;
 
