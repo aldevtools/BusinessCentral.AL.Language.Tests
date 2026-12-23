@@ -9,11 +9,9 @@
 // Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" when none
 //   ran), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
 //   value; in V3 to V5, V12, V14 and V24 the Variant handed over; in V25 the subscriber's parameter).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: V1 to V21, then on an own CRM table. Without a
-//   connection a move by value of a CRM record raises Argument: a record into a Variant or a record parameter, a filled Variant into a
-//   Variant; only handing the filled Variant to a var parameter does not. A temporary record raises nothing (V20).
-// PREDICTED, not measured yet: V22 to V25. V22 and V23 (the result discarded) and V24 (a filled Variant into a record parameter) raise
-//   Argument; V25 (the event of V10 with a temporary record) runs the subscriber.
+// MEASURED in run 51248213273, the same on BC 27.5, 28.5 and 29.0: every cell as written here. Without a connection a move by value of a
+//   CRM record raises Argument: a record or a filled Variant into a Variant or a record parameter, also as the result of a procedure whose
+//   result is discarded; only handing the filled Variant to a var parameter does not. A temporary record raises nothing (V20, V25).
 // BC versions: 27, 28, 29 by CI
 
 // local object: whether the called procedure ran; a single instance, so the called codeunits see it.
