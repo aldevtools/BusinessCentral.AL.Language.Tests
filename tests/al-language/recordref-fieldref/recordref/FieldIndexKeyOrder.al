@@ -63,6 +63,8 @@
 //   needs a default table connection for RR.GetTable and also for the assignment to a local or global Variant or a by-value Variant parameter
 //   (the called procedure does not run); without one it raises Argument, as does GetTable of a Variant filled while a connection was
 //   registered. A registered connection that is not the default does not count.
+// The target of the assignment is a `var` Variant parameter (TryAssignCrm) in Order_TableTypeCRM_VariantGetTableNoConnection_RaisesAtAssignment,
+//   and in the TestConnection and NotDefaultConnection cells that share its helper.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
