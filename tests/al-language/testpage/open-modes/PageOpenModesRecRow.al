@@ -3,8 +3,8 @@
 // Fixtures used: Assert
 // local object: the pages under test (OnOpenPage is what each row measures) and their table.
 // Probe (al-runner issue 10776): which row OpenNew of a StandardDialog or NavigatePage shows when OnOpenPage leaves Rec on a
-// row of a source with two rows (No. 1 and 2). Each row asserts the key and Label shown after OpenNew, and the database rows
-// after SetValue and Close. Measured on BC 28.5.
+// row of a source with two rows (No. 1 and 2). Each row asserts the key and Label shown after OpenNew, and after SetValue: the
+// database rows after Close, or, for a temporary source, the page's values. Measured on BC 28.5.
 
 table 75010 "PAG OMr Row"
 {
@@ -166,8 +166,8 @@ codeunit 75009 "PAG OMr RecRow"
         P.OpenNew();
         Assert.AreEqual('2 two', P.KeyCtl.Value() + ' ' + P.LabelCtl.Value(), 'NavTempCoded shown');
         P.LabelCtl.SetValue('Draft');
+        Assert.AreEqual('2 Draft', P.KeyCtl.Value() + ' ' + P.LabelCtl.Value(), 'NavTempCoded set');
         P.Close();
-        Assert.AreEqual('1:one,2:two,', Rows(), 'NavTempCoded stored');
     end;
 
     local procedure Row_DlgTempCoded()
@@ -177,8 +177,8 @@ codeunit 75009 "PAG OMr RecRow"
         P.OpenNew();
         Assert.AreEqual('2 two', P.KeyCtl.Value() + ' ' + P.LabelCtl.Value(), 'DlgTempCoded shown');
         P.LabelCtl.SetValue('Draft');
+        Assert.AreEqual('2 Draft', P.KeyCtl.Value() + ' ' + P.LabelCtl.Value(), 'DlgTempCoded set');
         P.Close();
-        Assert.AreEqual('1:one,2:two,', Rows(), 'DlgTempCoded stored');
     end;
 
     local procedure Row_DlgUnsaved()
