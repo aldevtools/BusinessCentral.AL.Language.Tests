@@ -1,0 +1,207 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
+// Scope: in-scope
+// Fixtures used: self-contained table 77650, codeunit 77651
+// Probe: runner issue 10540 (review of its fix). How a Text reaches a Media or MediaSet field through a FieldRef: from a Variant, a Code
+//        inside a Variant, the value of another FieldRef, a literal, a Label and a procedure result; whether FieldRef.Validate runs
+//        OnValidate; and what "Tenant Media Set" shows for the media id of a single Media field.
+// Facts: a Text or Code inside a Variant raises Evaluate:Argument (value assignment, Value method call and Validate), also for the zero
+//        GUID text and the empty text; a Code shows in upper case. A Text written any other way is accepted. FieldRef.Validate of the zero
+//        GUID text runs OnValidate, a text that is no GUID raises InvalidGuidFormat before it. A media id is no "Tenant Media Set" ID.
+// Measured: BC 28.5 (a standalone app); the corpus CI legs run BC 27, 28 and 29.
+// BC versions: 27, 28, 29
+
+table 77650 "LT FMW Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Pic; Media) { }
+        field(3; Pics; MediaSet) { }
+        field(4; Txt; Text[100]) { }
+        field(5; Cd; Code[50]) { }
+        field(6; Src; Blob) { }
+        field(7; Trig; Media)
+        {
+            trigger OnValidate()
+            begin
+                Txt := 'validated';
+            end;
+        }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 77651 "LT FMW Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+
+    local procedure Zero(): Text
+    begin
+        exit('{00000000-0000-0000-0000-000000000000}');
+    end;
+
+    local procedure NewRow(var Row: Record "LT FMW Row" temporary; var RecRef: RecordRef; var FR: FieldRef; FieldNo: Integer)
+    begin
+        Row.Init();
+        Row.Id := 1;
+        Row.Insert();
+        RecRef.GetTable(Row);
+        FR := RecRef.Field(FieldNo);
+    end;
+
+    local procedure AssertEvaluate(Input: Text; TypeName: Text)
+    begin
+        Assert.AreEqual('Evaluate:Argument', GetLastErrorCode(), 'code');
+        Assert.AreEqual('The value "' + Input + '" can''t be evaluated into type ' + TypeName + '.', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure Variant_Text_ValueAssign_Media()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        V: Variant;
+    begin
+        NewRow(Row, RecRef, FR, 2);
+        V := Zero();
+        asserterror FR.Value := V;
+        AssertEvaluate(Zero(), 'Media');
+    end;
+
+    [Test]
+    procedure Variant_Text_ValueCall_MediaSet()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        V: Variant;
+    begin
+        NewRow(Row, RecRef, FR, 3);
+        V := 'abc';
+        asserterror FR.Value(V);
+        AssertEvaluate('abc', 'MediaSet');
+    end;
+
+    [Test]
+    procedure Variant_EmptyText_Validate_Media()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        V: Variant;
+    begin
+        NewRow(Row, RecRef, FR, 2);
+        V := '';
+        asserterror FR.Validate(V);
+        AssertEvaluate('', 'Media');
+    end;
+
+    [Test]
+    procedure Variant_Code_ValueAssign_Media()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        V: Variant;
+        C: Code[50];
+    begin
+        NewRow(Row, RecRef, FR, 2);
+        C := 'abc';
+        V := C;
+        asserterror FR.Value := V;
+        AssertEvaluate('ABC', 'Media');
+    end;
+
+    [Test]
+    procedure FieldRefValueOfText_Media()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        Src: FieldRef;
+    begin
+        NewRow(Row, RecRef, FR, 2);
+        Src := RecRef.Field(4);
+        Src.Value := Zero();
+        FR.Value := Src.Value;
+        RecRef.SetTable(Row);
+        Assert.IsTrue(IsNullGuid(Row.Pic.MediaId()), 'field');
+    end;
+
+    [Test]
+    procedure LiteralLabelAndReturn_Media()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+        ZeroLbl: Label '{00000000-0000-0000-0000-000000000000}', Locked = true;
+    begin
+        NewRow(Row, RecRef, FR, 2);
+        FR.Value := '{00000000-0000-0000-0000-000000000000}';
+        FR.Validate(ZeroLbl);
+        FR.Value(Zero());
+        RecRef.SetTable(Row);
+        Assert.IsTrue(IsNullGuid(Row.Pic.MediaId()), 'field');
+    end;
+
+    [Test]
+    procedure Text_Validate_RunsOnValidate()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+    begin
+        NewRow(Row, RecRef, FR, 7);
+        FR.Validate(Zero());
+        RecRef.SetTable(Row);
+        Assert.AreEqual('validated', Row.Txt, 'OnValidate');
+    end;
+
+    [Test]
+    procedure NoGuidText_Validate_RaisesBeforeOnValidate()
+    var
+        Row: Record "LT FMW Row" temporary;
+        RecRef: RecordRef;
+        FR: FieldRef;
+    begin
+        NewRow(Row, RecRef, FR, 7);
+        asserterror FR.Validate('abc');
+        Assert.AreEqual('InvalidGuidFormat', GetLastErrorCode(), 'code');
+        RecRef.SetTable(Row);
+        Assert.AreEqual('', Row.Txt, 'OnValidate ran');
+    end;
+
+    [Test]
+    procedure TenantMediaSet_NewId_MarkedOnly()
+    var
+        TenantMediaSet: Record "Tenant Media Set";
+    begin
+        TenantMediaSet.SetRange(ID, CreateGuid());
+        TenantMediaSet.MarkedOnly(true);
+        Assert.IsTrue(TenantMediaSet.IsEmpty(), 'row');
+    end;
+
+    [Test]
+    procedure TenantMediaSet_MediaId_NoRow()
+    var
+        Row: Record "LT FMW Row" temporary;
+        TenantMediaSet: Record "Tenant Media Set";
+        Outs: OutStream;
+        Ins: InStream;
+    begin
+        Row.Src.CreateOutStream(Outs);
+        Outs.WriteText('content');
+        Row.Src.CreateInStream(Ins);
+        Row.Pic.ImportStream(Ins, 'd');
+        TenantMediaSet.SetRange(ID, Row.Pic.MediaId());
+        Assert.IsFalse(TenantMediaSet.FindFirst(), 'row');
+        Assert.AreEqual(0, TenantMediaSet.Count(), 'count');
+    end;
+}
