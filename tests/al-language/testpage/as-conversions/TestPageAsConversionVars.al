@@ -824,6 +824,51 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Dec27()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dec27.Value());
+        ReadAsIntegerV('Dec27', '');
+        ReadAsDecimalV('Dec27', '');
+        ReadAsBooleanV('Dec27', '');
+        ReadAsDateV('Dec27', '');
+        ReadAsTimeV('Dec27', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Dec35()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dec35.Value());
+        ReadAsIntegerV('Dec35', '');
+        ReadAsDecimalV('Dec35', '');
+        ReadAsBooleanV('Dec35', '');
+        ReadAsDateV('Dec35', '');
+        ReadAsTimeV('Dec35', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DecNegative()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DecNegative.Value());
+        ReadAsIntegerV('DecNegative', '');
+        ReadAsDecimalV('DecNegative', '');
+        ReadAsBooleanV('DecNegative', '');
+        ReadAsDateV('DecNegative', '');
+        ReadAsTimeV('DecNegative', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure TestField_As_VarBoolFalse_ResultPerMethod()
     begin
         Initialize();
@@ -1313,6 +1358,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.IntNegative.AsInteger(), 0, 9);
             'DecThousand':
                 Answer := Format(V.DecThousand.AsInteger(), 0, 9);
+            'Dec27':
+                Answer := Format(V.Dec27.AsInteger(), 0, 9);
+            'Dec35':
+                Answer := Format(V.Dec35.AsInteger(), 0, 9);
+            'DecNegative':
+                Answer := Format(V.DecNegative.AsInteger(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsInteger(), 0, 9);
             'BoolTrue':
@@ -1410,6 +1461,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.IntNegative.AsDecimal(), 0, 9);
             'DecThousand':
                 Answer := Format(V.DecThousand.AsDecimal(), 0, 9);
+            'Dec27':
+                Answer := Format(V.Dec27.AsDecimal(), 0, 9);
+            'Dec35':
+                Answer := Format(V.Dec35.AsDecimal(), 0, 9);
+            'DecNegative':
+                Answer := Format(V.DecNegative.AsDecimal(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsDecimal(), 0, 9);
             'BoolTrue':
@@ -1507,6 +1564,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.IntNegative.AsBoolean(), 0, 9);
             'DecThousand':
                 Answer := Format(V.DecThousand.AsBoolean(), 0, 9);
+            'Dec27':
+                Answer := Format(V.Dec27.AsBoolean(), 0, 9);
+            'Dec35':
+                Answer := Format(V.Dec35.AsBoolean(), 0, 9);
+            'DecNegative':
+                Answer := Format(V.DecNegative.AsBoolean(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsBoolean(), 0, 9);
             'BoolTrue':
@@ -1616,6 +1679,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.IntNegative.AsDate(), 0, 9);
             'DecThousand':
                 Answer := Format(V.DecThousand.AsDate(), 0, 9);
+            'Dec27':
+                Answer := Format(V.Dec27.AsDate(), 0, 9);
+            'Dec35':
+                Answer := Format(V.Dec35.AsDate(), 0, 9);
+            'DecNegative':
+                Answer := Format(V.DecNegative.AsDate(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsDate(), 0, 9);
             'BoolTrue':
@@ -1725,6 +1794,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.IntNegative.AsTime(), 0, 9);
             'DecThousand':
                 Answer := Format(V.DecThousand.AsTime(), 0, 9);
+            'Dec27':
+                Answer := Format(V.Dec27.AsTime(), 0, 9);
+            'Dec35':
+                Answer := Format(V.Dec35.AsTime(), 0, 9);
+            'DecNegative':
+                Answer := Format(V.DecNegative.AsTime(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsTime(), 0, 9);
             'BoolTrue':

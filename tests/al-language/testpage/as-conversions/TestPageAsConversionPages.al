@@ -56,24 +56,27 @@ table 84381 "LT ASC Row"
         field(32; Int1000; Integer) { DataClassification = SystemMetadata; }
         field(33; IntNegative; Integer) { DataClassification = SystemMetadata; }
         field(34; DecThousand; Decimal) { DataClassification = SystemMetadata; }
-        field(35; BoolFalse; Boolean) { DataClassification = SystemMetadata; }
-        field(36; BoolTrue; Boolean) { DataClassification = SystemMetadata; }
-        field(37; DateBlank; Date) { DataClassification = SystemMetadata; }
-        field(38; DateSet; Date) { DataClassification = SystemMetadata; }
-        field(39; TimeBlank; Time) { DataClassification = SystemMetadata; }
-        field(40; TimeSet; Time) { DataClassification = SystemMetadata; }
-        field(41; DtBlank; DateTime) { DataClassification = SystemMetadata; }
-        field(42; DtSet; DateTime) { DataClassification = SystemMetadata; }
-        field(43; Dur0; Duration) { DataClassification = SystemMetadata; }
-        field(44; DurSet; Duration) { DataClassification = SystemMetadata; }
-        field(45; Opt0; Option) { DataClassification = SystemMetadata; OptionMembers = Zero,One,Two; }
-        field(46; Opt1; Option) { DataClassification = SystemMetadata; OptionMembers = Zero,One,Two; }
-        field(47; Enum0; Enum "LT ASC Kind") { DataClassification = SystemMetadata; }
-        field(48; Enum5; Enum "LT ASC Kind") { DataClassification = SystemMetadata; }
-        field(49; GuidNull; Guid) { DataClassification = SystemMetadata; }
-        field(50; GuidSet; Guid) { DataClassification = SystemMetadata; }
-        field(51; FormulaEmpty; DateFormula) { DataClassification = SystemMetadata; }
-        field(52; FormulaSet; DateFormula) { DataClassification = SystemMetadata; }
+        field(35; Dec27; Decimal) { DataClassification = SystemMetadata; }
+        field(36; Dec35; Decimal) { DataClassification = SystemMetadata; }
+        field(37; DecNegative; Decimal) { DataClassification = SystemMetadata; }
+        field(38; BoolFalse; Boolean) { DataClassification = SystemMetadata; }
+        field(39; BoolTrue; Boolean) { DataClassification = SystemMetadata; }
+        field(40; DateBlank; Date) { DataClassification = SystemMetadata; }
+        field(41; DateSet; Date) { DataClassification = SystemMetadata; }
+        field(42; TimeBlank; Time) { DataClassification = SystemMetadata; }
+        field(43; TimeSet; Time) { DataClassification = SystemMetadata; }
+        field(44; DtBlank; DateTime) { DataClassification = SystemMetadata; }
+        field(45; DtSet; DateTime) { DataClassification = SystemMetadata; }
+        field(46; Dur0; Duration) { DataClassification = SystemMetadata; }
+        field(47; DurSet; Duration) { DataClassification = SystemMetadata; }
+        field(48; Opt0; Option) { DataClassification = SystemMetadata; OptionMembers = Zero,One,Two; }
+        field(49; Opt1; Option) { DataClassification = SystemMetadata; OptionMembers = Zero,One,Two; }
+        field(50; Enum0; Enum "LT ASC Kind") { DataClassification = SystemMetadata; }
+        field(51; Enum5; Enum "LT ASC Kind") { DataClassification = SystemMetadata; }
+        field(52; GuidNull; Guid) { DataClassification = SystemMetadata; }
+        field(53; GuidSet; Guid) { DataClassification = SystemMetadata; }
+        field(54; FormulaEmpty; DateFormula) { DataClassification = SystemMetadata; }
+        field(55; FormulaSet; DateFormula) { DataClassification = SystemMetadata; }
     }
 
     keys
@@ -126,6 +129,9 @@ page 84382 "LT ASC Vars"
                 field(Int1000; Int1000) { ApplicationArea = All; }
                 field(IntNegative; IntNegative) { ApplicationArea = All; }
                 field(DecThousand; DecThousand) { ApplicationArea = All; }
+                field(Dec27; Dec27) { ApplicationArea = All; }
+                field(Dec35; Dec35) { ApplicationArea = All; }
+                field(DecNegative; DecNegative) { ApplicationArea = All; }
                 field(BoolFalse; BoolFalse) { ApplicationArea = All; }
                 field(BoolTrue; BoolTrue) { ApplicationArea = All; }
                 field(DateBlank; DateBlank) { ApplicationArea = All; }
@@ -182,6 +188,9 @@ page 84382 "LT ASC Vars"
         Int1000: Integer;
         IntNegative: Integer;
         DecThousand: Decimal;
+        Dec27: Decimal;
+        Dec35: Decimal;
+        DecNegative: Decimal;
         BoolFalse: Boolean;
         BoolTrue: Boolean;
         DateBlank: Date;
@@ -232,6 +241,9 @@ page 84382 "LT ASC Vars"
         Int1000 := 1000;
         IntNegative := -5;
         DecThousand := 1234.5;
+        Dec27 := 2.7;
+        Dec35 := 3.5;
+        DecNegative := -2.5;
         BoolTrue := true;
         DateSet := DMY2Date(1, 2, 2024);
         TimeSet := 102030T;
@@ -289,6 +301,9 @@ page 84383 "LT ASC Fields"
                 field(Int1000; Rec.Int1000) { ApplicationArea = All; }
                 field(IntNegative; Rec.IntNegative) { ApplicationArea = All; }
                 field(DecThousand; Rec.DecThousand) { ApplicationArea = All; }
+                field(Dec27; Rec.Dec27) { ApplicationArea = All; }
+                field(Dec35; Rec.Dec35) { ApplicationArea = All; }
+                field(DecNegative; Rec.DecNegative) { ApplicationArea = All; }
                 field(BoolFalse; Rec.BoolFalse) { ApplicationArea = All; }
                 field(BoolTrue; Rec.BoolTrue) { ApplicationArea = All; }
                 field(DateBlank; Rec.DateBlank) { ApplicationArea = All; }

@@ -989,6 +989,9 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.Int1000 := 1000;
         Row.IntNegative := -5;
         Row.DecThousand := 1234.5;
+        Row.Dec27 := 2.7;
+        Row.Dec35 := 3.5;
+        Row.DecNegative := -2.5;
         Row.BoolTrue := true;
         Row.DateSet := DMY2Date(1, 2, 2024);
         Row.TimeSet := 102030T;

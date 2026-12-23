@@ -857,6 +857,54 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Dec27()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dec27.Value());
+        ReadAsIntegerF('Dec27', '');
+        ReadAsDecimalF('Dec27', '');
+        ReadAsBooleanF('Dec27', '');
+        ReadAsDateF('Dec27', '');
+        ReadAsTimeF('Dec27', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Dec35()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dec35.Value());
+        ReadAsIntegerF('Dec35', '');
+        ReadAsDecimalF('Dec35', '');
+        ReadAsBooleanF('Dec35', '');
+        ReadAsDateF('Dec35', '');
+        ReadAsTimeF('Dec35', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_DecNegative()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DecNegative.Value());
+        ReadAsIntegerF('DecNegative', '');
+        ReadAsDecimalF('DecNegative', '');
+        ReadAsBooleanF('DecNegative', '');
+        ReadAsDateF('DecNegative', '');
+        ReadAsTimeF('DecNegative', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure TestField_As_FieldBoolFalse_ResultPerMethod()
     begin
         Initialize();
@@ -1329,6 +1377,9 @@ codeunit 84390 "LT ASC Field Tests"
         Row.Int1000 := 1000;
         Row.IntNegative := -5;
         Row.DecThousand := 1234.5;
+        Row.Dec27 := 2.7;
+        Row.Dec35 := 3.5;
+        Row.DecNegative := -2.5;
         Row.BoolTrue := true;
         Row.DateSet := DMY2Date(1, 2, 2024);
         Row.TimeSet := 102030T;
@@ -1411,6 +1462,12 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.IntNegative.AsInteger(), 0, 9);
             'DecThousand':
                 Answer := Format(F.DecThousand.AsInteger(), 0, 9);
+            'Dec27':
+                Answer := Format(F.Dec27.AsInteger(), 0, 9);
+            'Dec35':
+                Answer := Format(F.Dec35.AsInteger(), 0, 9);
+            'DecNegative':
+                Answer := Format(F.DecNegative.AsInteger(), 0, 9);
             'BoolFalse':
                 Answer := Format(F.BoolFalse.AsInteger(), 0, 9);
             'BoolTrue':
@@ -1508,6 +1565,12 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.IntNegative.AsDecimal(), 0, 9);
             'DecThousand':
                 Answer := Format(F.DecThousand.AsDecimal(), 0, 9);
+            'Dec27':
+                Answer := Format(F.Dec27.AsDecimal(), 0, 9);
+            'Dec35':
+                Answer := Format(F.Dec35.AsDecimal(), 0, 9);
+            'DecNegative':
+                Answer := Format(F.DecNegative.AsDecimal(), 0, 9);
             'BoolFalse':
                 Answer := Format(F.BoolFalse.AsDecimal(), 0, 9);
             'BoolTrue':
@@ -1605,6 +1668,12 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.IntNegative.AsBoolean(), 0, 9);
             'DecThousand':
                 Answer := Format(F.DecThousand.AsBoolean(), 0, 9);
+            'Dec27':
+                Answer := Format(F.Dec27.AsBoolean(), 0, 9);
+            'Dec35':
+                Answer := Format(F.Dec35.AsBoolean(), 0, 9);
+            'DecNegative':
+                Answer := Format(F.DecNegative.AsBoolean(), 0, 9);
             'BoolFalse':
                 Answer := Format(F.BoolFalse.AsBoolean(), 0, 9);
             'BoolTrue':
@@ -1714,6 +1783,12 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.IntNegative.AsDate(), 0, 9);
             'DecThousand':
                 Answer := Format(F.DecThousand.AsDate(), 0, 9);
+            'Dec27':
+                Answer := Format(F.Dec27.AsDate(), 0, 9);
+            'Dec35':
+                Answer := Format(F.Dec35.AsDate(), 0, 9);
+            'DecNegative':
+                Answer := Format(F.DecNegative.AsDate(), 0, 9);
             'BoolFalse':
                 Answer := Format(F.BoolFalse.AsDate(), 0, 9);
             'BoolTrue':
@@ -1823,6 +1898,12 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.IntNegative.AsTime(), 0, 9);
             'DecThousand':
                 Answer := Format(F.DecThousand.AsTime(), 0, 9);
+            'Dec27':
+                Answer := Format(F.Dec27.AsTime(), 0, 9);
+            'Dec35':
+                Answer := Format(F.Dec35.AsTime(), 0, 9);
+            'DecNegative':
+                Answer := Format(F.DecNegative.AsTime(), 0, 9);
             'BoolFalse':
                 Answer := Format(F.BoolFalse.AsTime(), 0, 9);
             'BoolTrue':
