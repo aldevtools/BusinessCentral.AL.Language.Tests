@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the tables, codeunits and enums of cross-app fixture A (ids 65010-65020, 65222-65239 and 65266-65270) and the table extensions of fixture B
+// Fixtures used: Probe Observer (69160); the tables, codeunits and enums of cross-app fixture A (ids 65010-65020, 85139-85160) and the table extensions of fixture B
 //   (tests/al-language-xapp-a/TrsXaObjects.al, tests/al-language-xapp-b/TrsXbExtensions.al); Base Application's Customer and Contact (extended by fixture B)
 // Probe: al-runner (TransferFields of a removed source field into a live field of another type in the OnInsert trigger of the source, after
 //   TransferFieldsRemovedCrossApp.al). The source table and the target table are tables of fixture A; the removed Code[10] field (65030) and the

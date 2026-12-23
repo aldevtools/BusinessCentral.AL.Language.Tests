@@ -71,7 +71,7 @@ tableextension 65048 "REC TRS T5 Ext" extends "REC TRS Tgt Text5"
     }
 }
 
-tableextension 65249 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
+tableextension 85174 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
 {
     fields
     {
@@ -84,7 +84,7 @@ tableextension 65249 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
     }
 }
 
-tableextension 65247 "REC TRS Live Ext" extends "REC TRS Tgt Live"
+tableextension 85172 "REC TRS Live Ext" extends "REC TRS Tgt Live"
 {
     fields
     {
@@ -98,7 +98,7 @@ tableextension 65247 "REC TRS Live Ext" extends "REC TRS Tgt Live"
     }
 }
 
-tableextension 65248 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
+tableextension 85173 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
 {
     fields
     {
@@ -113,7 +113,7 @@ tableextension 65248 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
 }
 
 // The two Base Application tables of the real chain: the removed Code[10] field of the customer and the live Code[20] field of the contact.
-tableextension 65245 "REC TRS Customer Ext" extends Customer
+tableextension 85170 "REC TRS Customer Ext" extends Customer
 {
     fields
     {
@@ -121,7 +121,7 @@ tableextension 65245 "REC TRS Customer Ext" extends Customer
     }
 }
 
-tableextension 65246 "REC TRS Contact Ext" extends Contact
+tableextension 85171 "REC TRS Contact Ext" extends Contact
 {
     fields
     {
@@ -131,7 +131,7 @@ tableextension 65246 "REC TRS Contact Ext" extends Contact
 
 // ---- round 2 ----
 
-tableextension 65240 "REC TRS Frm Src Ext" extends "REC TRS Frm Src"
+tableextension 85165 "REC TRS Frm Src Ext" extends "REC TRS Frm Src"
 {
     fields
     {
@@ -139,7 +139,7 @@ tableextension 65240 "REC TRS Frm Src Ext" extends "REC TRS Frm Src"
     }
 }
 
-tableextension 65241 "REC TRS Frm Tgt Ext" extends "REC TRS Frm Tgt"
+tableextension 85166 "REC TRS Frm Tgt Ext" extends "REC TRS Frm Tgt"
 {
     fields
     {
@@ -147,7 +147,7 @@ tableextension 65241 "REC TRS Frm Tgt Ext" extends "REC TRS Frm Tgt"
     }
 }
 
-tableextension 65242 "REC TRS Enum Src Ext" extends "REC TRS Enum Src"
+tableextension 85167 "REC TRS Enum Src Ext" extends "REC TRS Enum Src"
 {
     fields
     {
@@ -156,7 +156,7 @@ tableextension 65242 "REC TRS Enum Src Ext" extends "REC TRS Enum Src"
     }
 }
 
-tableextension 65243 "REC TRS Enum Live Ext" extends "REC TRS Enum Live"
+tableextension 85168 "REC TRS Enum Live Ext" extends "REC TRS Enum Live"
 {
     fields
     {
@@ -165,7 +165,7 @@ tableextension 65243 "REC TRS Enum Live Ext" extends "REC TRS Enum Live"
     }
 }
 
-tableextension 65244 "REC TRS Enum Rem Ext" extends "REC TRS Enum Rem"
+tableextension 85169 "REC TRS Enum Rem Ext" extends "REC TRS Enum Rem"
 {
     fields
     {
@@ -176,7 +176,7 @@ tableextension 65244 "REC TRS Enum Rem Ext" extends "REC TRS Enum Rem"
 
 // ---- Integer primary keys ----
 
-tableextension 65250 "REC TRS Int Src Ext" extends "REC TRS Int Src"
+tableextension 85175 "REC TRS Int Src Ext" extends "REC TRS Int Src"
 {
     fields
     {
@@ -184,7 +184,7 @@ tableextension 65250 "REC TRS Int Src Ext" extends "REC TRS Int Src"
     }
 }
 
-tableextension 65251 "REC TRS Int Tgt Ext" extends "REC TRS Int Tgt"
+tableextension 85176 "REC TRS Int Tgt Ext" extends "REC TRS Int Tgt"
 {
     fields
     {

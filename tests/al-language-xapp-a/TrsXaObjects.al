@@ -43,7 +43,7 @@ codeunit 65019 "REC TRS Mode"
     end;
 }
 
-table 65266 "REC TRS Src"
+table 85154 "REC TRS Src"
 {
     DataClassification = SystemMetadata;
 
@@ -220,7 +220,7 @@ table 65266 "REC TRS Src"
     end;
 }
 
-table 65267 "REC TRS Main Tgt"
+table 85155 "REC TRS Main Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -234,7 +234,7 @@ table 65267 "REC TRS Main Tgt"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65268 "REC TRS Tgt Code5"
+table 85156 "REC TRS Tgt Code5"
 {
     DataClassification = SystemMetadata;
 
@@ -248,7 +248,7 @@ table 65268 "REC TRS Tgt Code5"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65269 "REC TRS Tgt Code250"
+table 85157 "REC TRS Tgt Code250"
 {
     DataClassification = SystemMetadata;
 
@@ -262,7 +262,7 @@ table 65269 "REC TRS Tgt Code250"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65270 "REC TRS Tgt Text5"
+table 85158 "REC TRS Tgt Text5"
 {
     DataClassification = SystemMetadata;
 
@@ -479,7 +479,7 @@ codeunit 65020 "REC TRS Update"
 
 // ---- round 2 ----
 
-enum 65222 "REC TRS Fixed Kind"
+enum 85139 "REC TRS Fixed Kind"
 {
     Extensible = false;
     value(0; One) { }
@@ -487,7 +487,7 @@ enum 65222 "REC TRS Fixed Kind"
 }
 
 // Holds what the triggers of the frame tables of round 2 do: the frame (which trigger copies), the operation the runner codeunits run and a key.
-codeunit 65225 "REC TRS Frame Mode"
+codeunit 85142 "REC TRS Frame Mode"
 {
     SingleInstance = true;
 
@@ -520,7 +520,7 @@ codeunit 65225 "REC TRS Frame Mode"
 }
 
 // The source of the frame cells: its triggers copy Rec or xRec into the main target (stored by the trigger), when the frame says so.
-table 65223 "REC TRS Frm Src"
+table 85140 "REC TRS Frm Src"
 {
     DataClassification = SystemMetadata;
 
@@ -635,7 +635,7 @@ table 65223 "REC TRS Frm Src"
 }
 
 // Reads the stored target row with Get, transfers the source into it and modifies it, the way the update of a contact from a changed customer does.
-codeunit 65236 "REC TRS Modify Update"
+codeunit 85153 "REC TRS Modify Update"
 {
     procedure OnModify(var Src: Record "REC TRS Frm Src")
     var
@@ -648,7 +648,7 @@ codeunit 65236 "REC TRS Modify Update"
 }
 
 // The target of the frame cells: its own procedure and triggers call TransferFields from a row of the frame source, when the frame says so.
-table 65224 "REC TRS Frm Tgt"
+table 85141 "REC TRS Frm Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -701,7 +701,7 @@ table 65224 "REC TRS Frm Tgt"
     end;
 }
 
-table 65226 "REC TRS Enum Src"
+table 85143 "REC TRS Enum Src"
 {
     DataClassification = SystemMetadata;
 
@@ -715,7 +715,7 @@ table 65226 "REC TRS Enum Src"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65227 "REC TRS Enum Live"
+table 85144 "REC TRS Enum Live"
 {
     DataClassification = SystemMetadata;
 
@@ -729,7 +729,7 @@ table 65227 "REC TRS Enum Live"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65228 "REC TRS Enum Rem"
+table 85145 "REC TRS Enum Rem"
 {
     DataClassification = SystemMetadata;
 
@@ -744,7 +744,7 @@ table 65228 "REC TRS Enum Rem"
 }
 
 // Own tables: the source and its targets, and the fields of both, are declared in this one app.
-table 65229 "REC TRS Own Src"
+table 85146 "REC TRS Own Src"
 {
     DataClassification = SystemMetadata;
 
@@ -864,7 +864,7 @@ table 65229 "REC TRS Own Src"
     end;
 }
 
-table 65230 "REC TRS Own Code5"
+table 85147 "REC TRS Own Code5"
 {
     DataClassification = SystemMetadata;
 
@@ -884,7 +884,7 @@ table 65230 "REC TRS Own Code5"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65231 "REC TRS Own Code250"
+table 85148 "REC TRS Own Code250"
 {
     DataClassification = SystemMetadata;
 
@@ -904,7 +904,7 @@ table 65231 "REC TRS Own Code250"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65232 "REC TRS Own Text5"
+table 85149 "REC TRS Own Text5"
 {
     DataClassification = SystemMetadata;
 
@@ -924,7 +924,7 @@ table 65232 "REC TRS Own Text5"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 65233 "REC TRS Own Text2048"
+table 85150 "REC TRS Own Text2048"
 {
     DataClassification = SystemMetadata;
 
@@ -944,7 +944,7 @@ table 65233 "REC TRS Own Text2048"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 65234 "REC TRS Own Update"
+codeunit 85151 "REC TRS Own Update"
 {
     procedure InsertNewTarget(var Src: Record "REC TRS Own Src")
     var
@@ -1040,7 +1040,7 @@ codeunit 65234 "REC TRS Own Update"
 }
 
 // A card on the source table of the main cells: the page's own code copies its Rec into the main target, when the frame says so.
-page 65235 "REC TRS Src Card"
+page 85152 "REC TRS Src Card"
 {
     PageType = Card;
     SourceTable = "REC TRS Src";
@@ -1096,7 +1096,7 @@ page 65235 "REC TRS Src Card"
     end;
 }
 
-table 65271 "REC TRS Int Src"
+table 85159 "REC TRS Int Src"
 {
     DataClassification = SystemMetadata;
 
@@ -1110,7 +1110,7 @@ table 65271 "REC TRS Int Src"
     keys { key(PK; "Entry No.") { Clustered = true; } }
 }
 
-table 65272 "REC TRS Int Tgt"
+table 85160 "REC TRS Int Tgt"
 {
     DataClassification = SystemMetadata;
 
