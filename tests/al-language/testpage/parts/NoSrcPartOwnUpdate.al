@@ -2619,7 +2619,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // A List host with OnFindRecord and OnNextRecord.
     [Test]
-    procedure FindHost_ActionPartUpdate()
+    procedure FindHost_ActionPartUpdate_PartShowsTextHostFindsAgain()
+    // CLAIM: after each action the part shows the text and the host runs OnFindRecord and OnNextRecord again; Next keeps the text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Find List";
@@ -2681,7 +2682,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // The same with the part called from OnAfterGetCurrRecord too.
     [Test]
-    procedure FindHostAGCR_ActionPartUpdate()
+    procedure FindHostAGCR_ActionPartUpdate_NextShowsNextRow()
+    // CLAIM: after each action the part shows the text; Next runs the host call from OnAfterGetCurrRecord and the part shows the next row.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Find AGCR List";
@@ -2743,7 +2745,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // A NavigatePage host.
     [Test]
-    procedure NavigateHost_ActionPartUpdate()
+    procedure NavigateHost_ActionPartUpdate_NextKeepsText()
+    // CLAIM: on a NavigatePage host both actions succeed, the part shows the text and Next keeps it.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Navigate Host";
@@ -2805,7 +2808,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // A NavigatePage host whose OnAfterGetCurrRecord calls the part.
     [Test]
-    procedure NavigateHostAGCR_ActionPartUpdate()
+    procedure NavigateHostAGCR_ActionPartUpdate_NextShowsNextRow()
+    // CLAIM: on a NavigatePage host with the call from OnAfterGetCurrRecord, Next shows the next row in the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Navigate AGCR Host";
@@ -2867,7 +2871,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // A StandardDialog host.
     [Test]
-    procedure DialogHost_ActionPartUpdate()
+    procedure DialogHost_ActionPartUpdate_ActionsNotFound()
+    // CLAIM: a TestPage finds neither action on a StandardDialog host.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Dialog Host";
@@ -2929,7 +2934,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // A part procedure that calls a codeunit, and a part OnAfterGetCurrRecord that changes the shown global.
     [Test]
-    procedure BodyHost_ActionPartUpdate()
+    procedure BodyHost_ActionPartUpdate_PartTriggerNotRunOnNext()
+    // CLAIM: the part's OnAfterGetCurrRecord runs at the open and after the action, not on Next.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Body Host";
@@ -2982,7 +2988,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route OpenEdit on TP NSU Plain Card.
     [Test]
-    procedure Card_OpenEdit_ActionPartUpdate()
+    procedure Card_OpenEdit_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card opened with OpenEdit the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Plain Card";
@@ -3024,7 +3031,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route OpenNew on TP NSU Plain Card.
     [Test]
-    procedure Card_OpenNew_ActionPartUpdate()
+    procedure Card_OpenNew_ActionPartUpdate_PartShowsTypedText()
+    // CLAIM: on a Card opened with OpenNew the action shows the host's typed text in the part.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Plain Card";
@@ -3065,7 +3073,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route PageRunTrap on TP NSU Plain Card.
     [Test]
-    procedure Card_PageRunTrap_ActionPartUpdate()
+    procedure Card_PageRunTrap_ActionPartUpdate_PartShowsRecordText()
+    // CLAIM: on a trapped Page.Run of a Card the part shows the record's text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Plain Card";
@@ -3110,7 +3119,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route RunVarTrap on TP NSU Plain Card.
     [Test]
-    procedure Card_RunVarTrap_ActionPartUpdate()
+    procedure Card_RunVarTrap_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a trapped Page variable Run of a Card the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Plain Card";
@@ -3153,7 +3163,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route OpenEdit on TP NSU Doc Host.
     [Test]
-    procedure Doc_OpenEdit_ActionPartUpdate()
+    procedure Doc_OpenEdit_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Document opened with OpenEdit the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Doc Host";
@@ -3195,7 +3206,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route PageRunTrap on TP NSU Doc Host.
     [Test]
-    procedure Doc_PageRunTrap_ActionPartUpdate()
+    procedure Doc_PageRunTrap_ActionPartUpdate_PartShowsRecordText()
+    // CLAIM: on a trapped Page.Run of a Document the part shows the record's text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Doc Host";
@@ -3240,7 +3252,8 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // Route RunVarTrap on TP NSU Doc Host.
     [Test]
-    procedure Doc_RunVarTrap_ActionPartUpdate()
+    procedure Doc_RunVarTrap_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a trapped Page variable Run of a Document the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Doc Host";
@@ -3284,7 +3297,8 @@ codeunit 62470 "TP NSU Own Update Tests"
     // Route RunModal on the Card.
     [Test]
     [HandlerFunctions('NsuCardModalHandler')]
-    procedure Card_RunModal_ActionPartUpdate()
+    procedure Card_RunModal_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card run with RunModal the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -3303,7 +3317,8 @@ codeunit 62470 "TP NSU Own Update Tests"
     // Route RunModal on the Document.
     [Test]
     [HandlerFunctions('NsuDocModalHandler')]
-    procedure Doc_RunModal_ActionPartUpdate()
+    procedure Doc_RunModal_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Document run with RunModal the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -3322,7 +3337,8 @@ codeunit 62470 "TP NSU Own Update Tests"
     // A Card run modally in lookup mode.
     [Test]
     [HandlerFunctions('NsuCardLookupHandler')]
-    procedure Card_LookupMode_ActionPartUpdate()
+    procedure Card_LookupMode_ActionPartUpdate_PartShowsText()
+    // CLAIM: on a Card run modally in lookup mode the part shows the text.
     var
         Observer: Codeunit "Probe Observer";
         PageVar: Page "TP NSU Plain Card";
@@ -3343,7 +3359,8 @@ codeunit 62470 "TP NSU Own Update Tests"
     // A modal host run, closed and run again from the same variable.
     [Test]
     [HandlerFunctions('NsuCardReopenHandler')]
-    procedure Card_ModalReopen_ActionPartUpdate()
+    procedure Card_ModalReopen_ActionPartUpdate_PartKeepsText()
+    // CLAIM: a second RunModal of the same Page variable opens with the part still showing the first run's text.
     var
         Observer: Codeunit "Probe Observer";
         PageVar: Page "TP NSU Plain Card";
