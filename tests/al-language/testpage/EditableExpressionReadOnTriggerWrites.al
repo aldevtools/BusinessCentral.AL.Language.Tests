@@ -17,8 +17,11 @@
 // Result (27.5, 28.5 and 29.0, alike unless said here):
 //   - a Modify of a later row, in any of the four forms, changes no run count; the rows read after the write show the new value;
 //   - deleted later rows are skipped and the read goes on to the rows behind them;
-//   - when the row trigger of the first row deletes every row, it runs once; 27.5 and 28.5 show an empty page, 29.0 still
-//     shows row 10;
+//   - when the row trigger of the first row deletes every row, it runs once and the page shows no row (RunIdWipe30, RunIdWipe60,
+//     TruncAll30, TruncAll60). On 29.0 two runs differ. Build 29.0.54011.55816, the one this corpus runs (provenance.py), gave
+//     the empty page of 27.5 and 28.5 after the open; its answer to Last was not visible in that run and is predicted from 27.5
+//     and 28.5. Build 29.0.54011.59609 still showed row 10 after the open and after Last (true|10/1), in a small app with only
+//     these pages. The build is the likely cause, not a proven one;
 //   - the refresh of row 1 after an action reads the same rows after a second block read and after Last as right after the open.
 // Not measured: a tree or a part with a writing row trigger; a report or a page run from the trigger; OnAfterGetCurrRecord
 //   writing; a writing trigger together with an action; a refresh from row 2 or later while the client holds 60 rows. A row
@@ -781,18 +784,10 @@ codeunit 70026 "TP RT Trigger Writes"
         Observe('open', Format(true, 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         Observe('last', Format(P.Last(), 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         P.Close();
-#if BC29PLUS // BC 29 still shows the first row after the trigger deleted every row; 27.5 and 28.5 show an empty page
-        Observer.Expect('open', 'true|10/1');
-#else
         Observer.Expect('open', 'true|/');
-#endif
         Observer.Expect('open log', 'n=1 R10;');
         Observer.Expect('open tables', 'rows 0 changed []');
-#if BC29PLUS
-        Observer.Expect('last', 'true|10/1');
-#else
         Observer.Expect('last', 'false|/');
-#endif
         Observer.Expect('last log', 'n=0 ');
         Observer.Expect('last tables', 'rows 0 changed []');
         Observer.Verify();
@@ -808,18 +803,10 @@ codeunit 70026 "TP RT Trigger Writes"
         Observe('open', Format(true, 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         Observe('last', Format(P.Last(), 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         P.Close();
-#if BC29PLUS // BC 29 still shows the first row after the trigger deleted every row; 27.5 and 28.5 show an empty page
-        Observer.Expect('open', 'true|10/1');
-#else
         Observer.Expect('open', 'true|/');
-#endif
         Observer.Expect('open log', 'n=1 R10;');
         Observer.Expect('open tables', 'rows 0 changed []');
-#if BC29PLUS
-        Observer.Expect('last', 'true|10/1');
-#else
         Observer.Expect('last', 'false|/');
-#endif
         Observer.Expect('last log', 'n=0 ');
         Observer.Expect('last tables', 'rows 0 changed []');
         Observer.Verify();
@@ -911,18 +898,10 @@ codeunit 70026 "TP RT Trigger Writes"
         Observe('open', Format(true, 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         Observe('last', Format(P.Last(), 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         P.Close();
-#if BC29PLUS // BC 29 still shows the first row after the trigger deleted every row; 27.5 and 28.5 show an empty page
-        Observer.Expect('open', 'true|10/1');
-#else
         Observer.Expect('open', 'true|/');
-#endif
         Observer.Expect('open log', 'n=1 R10;');
         Observer.Expect('open tables', 'rows 0 changed []');
-#if BC29PLUS
-        Observer.Expect('last', 'true|10/1');
-#else
         Observer.Expect('last', 'false|/');
-#endif
         Observer.Expect('last log', 'n=0 ');
         Observer.Expect('last tables', 'rows 0 changed []');
         Observer.Verify();
@@ -938,18 +917,10 @@ codeunit 70026 "TP RT Trigger Writes"
         Observe('open', Format(true, 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         Observe('last', Format(P.Last(), 0, 9) + '|' + P.LineCtl.Value() + '/' + P.QtyCtl.Value());
         P.Close();
-#if BC29PLUS // BC 29 still shows the first row after the trigger deleted every row; 27.5 and 28.5 show an empty page
-        Observer.Expect('open', 'true|10/1');
-#else
         Observer.Expect('open', 'true|/');
-#endif
         Observer.Expect('open log', 'n=1 R10;');
         Observer.Expect('open tables', 'rows 0 changed []');
-#if BC29PLUS
-        Observer.Expect('last', 'true|10/1');
-#else
         Observer.Expect('last', 'false|/');
-#endif
         Observer.Expect('last log', 'n=0 ');
         Observer.Expect('last tables', 'rows 0 changed []');
         Observer.Verify();
