@@ -3,7 +3,7 @@
 // Twin publishers for events/subscriber-namespace/SnAccess*.al: the Closed side.
 namespace LT.SNA.Closed;
 
-table 86539 "SNA Row"
+table 54105 "SNA Row"
 {
     Access = Internal;
     fields
@@ -37,7 +37,7 @@ codeunit 86538 "SNA Cu"
     end;
 }
 
-table 86540 "SNA Lone Row"
+table 54106 "SNA Lone Row"
 {
     Access = Internal;
     fields
