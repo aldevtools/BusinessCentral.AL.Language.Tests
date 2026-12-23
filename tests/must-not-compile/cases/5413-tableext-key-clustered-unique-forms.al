@@ -11,6 +11,7 @@
 // @expect AL0404 | Property 'Unique' is not allowed on a table extension.
 // @expect AL0404 | Property 'Unique' is not allowed on a table extension.
 // @expect AL0404 | Property 'Unique' is not allowed on a table extension.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-unique-property
 // Clustered and Unique on a key that a table extension adds, in the forms 1491 does not hold (al-runner issue 11264): the value false,
 // another letter case, both on one key, a disabled and a Removed key, a key on a field of the base table and on a system field, the
 // property twice on one key, and a key added to a temporary table.

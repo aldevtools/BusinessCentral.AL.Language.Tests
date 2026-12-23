@@ -1,6 +1,8 @@
 // @expect AL0220 | Syntax error, boolean literal expected
 // @expect AL0220 | Syntax error, boolean literal expected
 // @expect AL0220 | Syntax error, boolean literal expected
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-unique-property
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoincrement-property
 // Unique on a key and AutoIncrement on a field that a table extension adds, set to a value that is no boolean literal: AL0220 and no
 // AL0404 (al-runner issue 11264).
 table 55419 "MNC TXV Base"

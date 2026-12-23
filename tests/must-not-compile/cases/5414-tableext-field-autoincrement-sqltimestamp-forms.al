@@ -7,6 +7,8 @@
 // @expect AL0404 | Property 'SqlTimestamp' is not allowed on a table extension.
 // @expect AL0404 | Property 'SQLTIMESTAMP' is not allowed on a table extension.
 // @expect AL0404 | Property 'SqlTimestamp' is not allowed on a table extension.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoincrement-property
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sqltimestamp-property
 // AutoIncrement and SqlTimestamp on a field that a table extension adds, in the forms 1415 and 1498 do not hold (al-runner issue 11264):
 // the value false, another letter case, a Text field, a FlowFilter, a Removed field, SqlTimestamp on an Integer field, and a field added
 // to a temporary table.
