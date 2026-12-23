@@ -1490,7 +1490,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure Lnk_OpenEdit()
-    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or with a SubPageView, host with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or field (some with a SubPageView), host with a source table, after OpenEdit.
     var
         TP: TestPage "LT PGX Link Card";
         Observer: Codeunit "Probe Observer";
@@ -1517,7 +1517,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure Lnk_OpenView()
-    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or with a SubPageView, host with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or field (some with a SubPageView), host with a source table, after OpenView.
     var
         TP: TestPage "LT PGX Link Card";
         Observer: Codeunit "Probe Observer";
