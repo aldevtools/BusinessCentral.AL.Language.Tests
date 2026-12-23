@@ -21,6 +21,16 @@ tableextension 86112 "LT TW Twin Ext Gamma" extends "LT TW Twin"
         OnExtPing(Log);
     end;
 
+    procedure PingExtBiz(var Log: Text)
+    begin
+        OnExtBiz(Log);
+    end;
+
+    procedure PingExtInt(var Log: Text)
+    begin
+        OnExtInt(Log);
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnExtPing(var Log: Text)
     begin
@@ -28,6 +38,16 @@ tableextension 86112 "LT TW Twin Ext Gamma" extends "LT TW Twin"
 
     [IntegrationEvent(false, false)]
     local procedure OnExtInserted(Code: Code[10])
+    begin
+    end;
+
+    [BusinessEvent(false)]
+    local procedure OnExtBiz(var Log: Text)
+    begin
+    end;
+
+    [InternalEvent(false)]
+    local procedure OnExtInt(var Log: Text)
     begin
     end;
 }

@@ -32,6 +32,11 @@ table 86102 "LT TW Twin"
         OnBiz(Log);
     end;
 
+    procedure PingInt(var Log: Text)
+    begin
+        OnInt(Log);
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnPing(var Log: Text)
     begin
@@ -44,6 +49,11 @@ table 86102 "LT TW Twin"
 
     [IntegrationEvent(false, false)]
     local procedure OnInserted(Code: Code[10])
+    begin
+    end;
+
+    [InternalEvent(false)]
+    local procedure OnInt(var Log: Text)
     begin
     end;
 }

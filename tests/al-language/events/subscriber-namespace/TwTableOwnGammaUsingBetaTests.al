@@ -3,13 +3,16 @@
 // Fixtures used: codeunit 69160 "Probe Observer"; table "LT TW Twin" declared in four apps, each in its own namespace: TW.Alpha (table 86101,
 //   AL Language Twin Alpha), TW.Beta (86102, Beta), TW.Gamma (86103, Gamma) and TW.Delta (86104, Delta, Access = Internal, internalsVisibleTo the
 //   test app); table extensions 86111 (of the Alpha twin) and 86112 (of the Gamma twin) in AL Language Twin Ext. Every twin raises OnPing and
-//   OnBiz ([BusinessEvent]) from a procedure and OnInserted from its OnInsert trigger; the table extensions raise OnExtPing and OnExtInserted.
+//   OnBiz ([BusinessEvent]) from a procedure OnInt ([InternalEvent]) from a procedure and
+//   OnInserted from its OnInsert trigger; the table extensions raise OnExtPing, OnExtBiz ([BusinessEvent]), OnExtInt ([InternalEvent]) and
+//   OnExtInserted. Every fixture app has internalsVisibleTo the test app.
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893 (PR 10639, subscribers of a table name that several namespaces declare).
 // This file is in the namespace TW.Gamma of the third twin and a `using` of TW.Beta (the own namespace and the namespace of another twin).
 // Each test binds this codeunit, raises the events of one twin (named by its qualified name) and records the log the subscribers wrote:
 //   'plain ...' is a subscriber that names the table by its plain name, 'q <Namespace> ...' one that names a twin by its qualified name.
 //   System events (OnAfterInsertEvent) and the events raised from the OnInsert trigger of the twin and of its table extension are covered.
 // Measured on a local BC 27.5, 28.5 and 29.0 as a standalone app set (the values are the same on all three); the pull request CI run confirms them.
+//   The internal event and table extension business/internal event tests were measured on a local BC 28.5 only.
 namespace TW.Gamma;
 using TW.Beta;
 
@@ -152,6 +155,66 @@ codeunit 86125 "LT TW OwnGammaUsingBeta"
     local procedure PlainExtInserted(Code: Code[10])
     begin
         Log += 'plain ext inserted ' + Code + ';';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TW Twin", 'OnInt', '', false, false)]
+    local procedure PlainInt(var Log: Text)
+    begin
+        Log += 'plain int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TW Twin", 'OnExtBiz', '', false, false)]
+    local procedure PlainExtBiz(var Log: Text)
+    begin
+        Log += 'plain ext biz;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT TW Twin", 'OnExtInt', '', false, false)]
+    local procedure PlainExtInt(var Log: Text)
+    begin
+        Log += 'plain ext int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Alpha."LT TW Twin", 'OnInt', '', false, false)]
+    local procedure QAlphaInt(var Log: Text)
+    begin
+        Log += 'q Alpha int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Alpha."LT TW Twin", 'OnExtBiz', '', false, false)]
+    local procedure QAlphaExtBiz(var Log: Text)
+    begin
+        Log += 'q Alpha ext biz;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Alpha."LT TW Twin", 'OnExtInt', '', false, false)]
+    local procedure QAlphaExtInt(var Log: Text)
+    begin
+        Log += 'q Alpha ext int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Beta."LT TW Twin", 'OnInt', '', false, false)]
+    local procedure QBetaInt(var Log: Text)
+    begin
+        Log += 'q Beta int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Gamma."LT TW Twin", 'OnInt', '', false, false)]
+    local procedure QGammaInt(var Log: Text)
+    begin
+        Log += 'q Gamma int;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Gamma."LT TW Twin", 'OnExtBiz', '', false, false)]
+    local procedure QGammaExtBiz(var Log: Text)
+    begin
+        Log += 'q Gamma ext biz;';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::TW.Gamma."LT TW Twin", 'OnExtInt', '', false, false)]
+    local procedure QGammaExtInt(var Log: Text)
+    begin
+        Log += 'q Gamma ext int;';
     end;
 
     [Test]
@@ -325,6 +388,111 @@ codeunit 86125 "LT TW OwnGammaUsingBeta"
         UnbindSubscription(this);
         Observer.Observe('table extension ping', Log);
         Observer.Expect('table extension ping', 'plain ext ping;q Gamma ext ping;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Int_Alpha()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Alpha."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingInt(Log);
+        UnbindSubscription(this);
+        Observer.Observe('internal event', Log);
+        Observer.Expect('internal event', 'q Alpha int;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtBiz_Alpha()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Alpha."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingExtBiz(Log);
+        UnbindSubscription(this);
+        Observer.Observe('table extension business event', Log);
+        Observer.Expect('table extension business event', 'q Alpha ext biz;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtInt_Alpha()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Alpha."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingExtInt(Log);
+        UnbindSubscription(this);
+        Observer.Observe('table extension internal event', Log);
+        Observer.Expect('table extension internal event', 'q Alpha ext int;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Int_Beta()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Beta."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingInt(Log);
+        UnbindSubscription(this);
+        Observer.Observe('internal event', Log);
+        Observer.Expect('internal event', 'q Beta int;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Int_Gamma()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Gamma."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingInt(Log);
+        UnbindSubscription(this);
+        Observer.Observe('internal event', Log);
+        Observer.Expect('internal event', 'plain int;q Gamma int;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtBiz_Gamma()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Gamma."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingExtBiz(Log);
+        UnbindSubscription(this);
+        Observer.Observe('table extension business event', Log);
+        Observer.Expect('table extension business event', 'plain ext biz;q Gamma ext biz;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExtInt_Gamma()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record TW.Gamma."LT TW Twin";
+    begin
+        Log := '';
+        BindSubscription(this);
+        T.PingExtInt(Log);
+        UnbindSubscription(this);
+        Observer.Observe('table extension internal event', Log);
+        Observer.Expect('table extension internal event', 'plain ext int;q Gamma ext int;');
         Observer.Verify();
     end;
 }
