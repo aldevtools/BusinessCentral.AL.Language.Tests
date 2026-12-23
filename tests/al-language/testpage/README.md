@@ -13,6 +13,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `parts/`: page parts and subpages (49 AL files).
 - `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
+- `bgtask-query-cache/`: what a page background task worker's Get and FindFirst see after earlier reads and table changes, committed or not (21 AL files).
 - `currpage-update-header-field/`: CurrPage.Update from a header field of a List page, per page property, trigger, extension and subscriber shape (12 AL files).
 - `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (1 AL file).
 - `as-conversions/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (4 AL files).
