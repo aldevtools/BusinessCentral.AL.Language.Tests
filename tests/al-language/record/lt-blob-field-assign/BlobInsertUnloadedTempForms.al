@@ -24,6 +24,11 @@
 //   no stream write while the record's own Blob reads empty; and H_DatabaseModify_FindSet and H_DatabaseModify_Get, where Db.Modify() raises
 //   no error, Db's own Blobs read Yes and empty and the database row keeps its content ('db', 'db-raw', 'db-ext').
 //   C_FindSet also matches the reading of BC 28.4 in issue 11072.
+// SetTable_* (runner pull request 11079): temporary rows A (T1 to T3 with content), RR.GetTable(A), T1 read by RR.Get or RR.FindSet without
+//   CalcField, then RR.SetTable into a temporary record C, without share (C has its own row T1 'own') or with share (A's table). Then C.Modify of
+//   a new Note, or C.Insert under T9; the row is read again, with its Note.
+// MEASURED in run 51221658507, the same on BC 27.5, 28.5 and 29.0: every SetTable_* cell; a Blob that was never loaded is not written, as
+//   for := and Copy. A Blob that CalcField loaded is written by C.Modify, also over content another variable wrote since.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
@@ -831,5 +836,459 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         Observer.Expect('stored_raw', 'hasValue=Yes text=[mem-raw]');
         Observer.Expect('stored_ext', 'hasValue=Yes text=[mem-ext]');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_Get_Modify_KeepsContent()
+    // CLAIM: SetTable(C) after RR.Get without CalcField, then C.Modify of a new Note: C's own row T1 keeps its content.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByGet(A, RR);
+        RR.SetTable(C);
+        Observer.Observe('note after SetTable', C.Note);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('note after SetTable', 'a');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[own]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[own-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[own-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_Get_Insert_NoContent()
+    // CLAIM: SetTable(C) after RR.Get without CalcField, then C.Insert under the key T9: no content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByGet(A, RR);
+        RR.SetTable(C);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=No text=[]');
+        Observer.Expect('stored_raw', 'hasValue=No text=[]');
+        Observer.Expect('stored_ext', 'hasValue=No text=[]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_FindSet_Modify_KeepsContent()
+    // CLAIM: SetTable(C) after RR.FindSet without CalcField, then C.Modify of a new Note: C's own row T1 keeps its content.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByFindSet(A, RR);
+        RR.SetTable(C);
+        Observer.Observe('note after SetTable', C.Note);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('note after SetTable', 'a');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[own]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[own-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[own-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_FindSet_Insert_NoContent()
+    // CLAIM: SetTable(C) after RR.FindSet without CalcField, then C.Insert under the key T9: no content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByFindSet(A, RR);
+        RR.SetTable(C);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=No text=[]');
+        Observer.Expect('stored_raw', 'hasValue=No text=[]');
+        Observer.Expect('stored_ext', 'hasValue=No text=[]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_CalcField_Modify_StoresContent()
+    // CLAIM: Control: CalcField on the RecordRef before SetTable(C), then C.Modify: the source content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByGet(A, RR);
+        CalcAll(RR);
+        RR.SetTable(C);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Own_CalcField_Insert_StoresContent()
+    // CLAIM: Control: CalcField on the RecordRef before SetTable(C), then C.Insert under T9: the source content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        SeedOwnRow(C);
+        ReadByGet(A, RR);
+        CalcAll(RR);
+        RR.SetTable(C);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_Get_Modify_KeepsContent()
+    // CLAIM: SetTable(C, true) after RR.Get without CalcField, then C.Modify of a new Note: the shared row T1 keeps its content.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByGet(A, RR);
+        RR.SetTable(C, true);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_Get_Insert_NoContent()
+    // CLAIM: SetTable(C, true) after RR.Get without CalcField, then C.Insert under the key T9: no content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByGet(A, RR);
+        RR.SetTable(C, true);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=No text=[]');
+        Observer.Expect('stored_raw', 'hasValue=No text=[]');
+        Observer.Expect('stored_ext', 'hasValue=No text=[]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_Get_OtherWrote_Modify_KeepsNewer()
+    // CLAIM: SetTable(C, true) after RR.Get; another variable writes T1's Blobs before C.Modify: the newer content stays.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByGet(A, RR);
+        RR.SetTable(C, true);
+        WriteNewer(A);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[newer]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[newer-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[newer-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_FindSet_Modify_KeepsContent()
+    // CLAIM: SetTable(C, true) after RR.FindSet without CalcField, then C.Modify of a new Note: the shared row T1 keeps its content.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByFindSet(A, RR);
+        RR.SetTable(C, true);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_FindSet_Insert_NoContent()
+    // CLAIM: SetTable(C, true) after RR.FindSet without CalcField, then C.Insert under the key T9: no content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByFindSet(A, RR);
+        RR.SetTable(C, true);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=No text=[]');
+        Observer.Expect('stored_raw', 'hasValue=No text=[]');
+        Observer.Expect('stored_ext', 'hasValue=No text=[]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_FindSet_OtherWrote_Modify_KeepsNewer()
+    // CLAIM: SetTable(C, true) after RR.FindSet; another variable writes T1's Blobs before C.Modify: the newer content stays.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByFindSet(A, RR);
+        RR.SetTable(C, true);
+        WriteNewer(A);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[newer]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[newer-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[newer-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_CalcField_OtherWrote_Modify_WritesLoadedContent()
+    // CLAIM: CalcField on the RecordRef before SetTable(C, true); another variable writes T1's Blobs before C.Modify: the Modify writes the
+    //   content CalcField had loaded over the newer content.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByGet(A, RR);
+        CalcAll(RR);
+        RR.SetTable(C, true);
+        WriteNewer(A);
+        C.Note := 'changed';
+        C.Modify();
+        ReadStored(Observer, C, 'T1');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_Shared_CalcField_Insert_StoresContent()
+    // CLAIM: Control: CalcField on the RecordRef before SetTable(C, true), then C.Insert under T9: the source content is stored.
+    var
+        Observer: Codeunit "Probe Observer";
+        A: Record "LT BIU Row" temporary;
+        C: Record "LT BIU Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedSource(A);
+        ReadByGet(A, RR);
+        CalcAll(RR);
+        RR.SetTable(C, true);
+        C."No." := 'T9';
+        C.Note := 'changed';
+        C.Insert();
+        ReadStored(Observer, C, 'T9');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[a1]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[a1-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[a1-ext]');
+        Observer.Expect('note', 'changed');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    begin
+        ClearLastError();
+    end;
+
+    // The source: temporary rows T1 to T3 with content 'a1', 'a2', 'a3'.
+    local procedure SeedSource(var A: Record "LT BIU Row" temporary)
+    var
+        Probe: Codeunit "LT BIU Probe";
+        I: Integer;
+        Content: Text;
+    begin
+        for I := 1 to 3 do begin
+            A.Init();
+            A."No." := 'T' + Format(I);
+            A.Note := 'a';
+            Content := 'a' + Format(I);
+            Clear(A.Body);
+            Clear(A.Raw);
+            Clear(A.Ext);
+            Probe.Write(A, Content, Content + '-raw', Content + '-ext');
+            A.Insert();
+        end;
+    end;
+
+    // C's own row T1, in a temporary table of its own.
+    local procedure SeedOwnRow(var C: Record "LT BIU Row" temporary)
+    var
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        C.Init();
+        C."No." := 'T1';
+        C.Note := 'c';
+        Probe.Write(C, 'own', 'own-raw', 'own-ext');
+        C.Insert();
+    end;
+
+    local procedure ReadByGet(var A: Record "LT BIU Row" temporary; var RR: RecordRef)
+    var
+        Id: RecordId;
+    begin
+        A.Get('T1');
+        Id := A.RecordId();
+        Clear(A);
+        RR.GetTable(A);
+        RR.Get(Id);
+    end;
+
+    local procedure ReadByFindSet(var A: Record "LT BIU Row" temporary; var RR: RecordRef)
+    var
+        KeyRef: FieldRef;
+    begin
+        Clear(A);
+        RR.GetTable(A);
+        KeyRef := RR.Field(1);
+        KeyRef.SetRange('T1');
+        RR.FindSet();
+    end;
+
+    local procedure CalcAll(var RR: RecordRef)
+    var
+        FieldRef: FieldRef;
+    begin
+        FieldRef := RR.Field(2);
+        FieldRef.CalcField();
+        FieldRef := RR.Field(3);
+        FieldRef.CalcField();
+        FieldRef := RR.Field(73780);
+        FieldRef.CalcField();
+    end;
+
+    // Another variable on the source's table writes T1's Blobs anew.
+    local procedure WriteNewer(var A: Record "LT BIU Row" temporary)
+    var
+        B: Record "LT BIU Row" temporary;
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        B.Copy(A, true);
+        B.Reset();
+        B.Get('T1');
+        B.CalcFields(Body, Raw, Ext);
+        Probe.Write(B, 'newer', 'newer-raw', 'newer-ext');
+        B.Modify();
+    end;
+
+    // The row No read again through T, then its Note.
+    local procedure ReadStored(var Observer: Codeunit "Probe Observer"; var T: Record "LT BIU Row" temporary; No: Code[20])
+    var
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        Probe.StoredTemp(Observer, T, No);
+        Observer.Observe('note', T.Note);
     end;
 }

@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects 80105-80199 (sweep tables, extensions), 80525-80570 (tables, codeunits 80538-80541, 80557, 80559)
+// local object: the buffer size depends on the table schema and triggers, so each field count, extension and switch needs its own table.
 // Probe: AL Runner issue 10600 cells M1-M3: size of BC's insert buffer, what switches it off, which statements send the waiting rows.
 // Measured on BC 27.5, 28.5 and 29.0 on Linux (standalone app; value = majority of the three runs; the only differences are another session's write
 // adding one to a rise, so every test runs up to four times). Names: x-rises = Insert number:+rise of LastUsedRowVersion(); x-first, x-size, x-gap =

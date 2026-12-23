@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-designing-parts
 // Scope: in-scope. Fixtures of the two-part host cells: two tables, three ListParts, fifteen host pages.
 // Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001); own objects 99852 to 99887 (LT PRT *)
+// local object: two head and part tables with OnValidate writes, three ListParts and the host pages; each host page is one measured shape.
 // Probe: al-runner issue 11049 (hosts with two parts; part of 11038). Rows: heads H1 and H2 (Group Code OLD1, OLD2). Part table A (LT PRT Line):
 //   H1/B OLD1, H2/B OLD2 qty 2, H2/D OLD2 qty 3. Part table B (LT PRT Line B): the same keys with TWO1, TWO2, TWO2. Each cell opens the host filtered to H2,
 //   optionally shows part 2 by a drilldown (CurrPage.Update(false)), reads parts, sets one host field, reads both parts. Trace: o<n> OnOpenPage, r<n> OnAfterGetRecord,
