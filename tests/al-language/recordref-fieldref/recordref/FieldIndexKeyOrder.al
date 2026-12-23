@@ -39,7 +39,7 @@
 //     ExtensionKey (extkey): the key is field 3 of 1 to 3; an extension adds field 59296 and a key on it
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 //     ProcedureExtensionTemporary, KeyExtensionTemporary, ProcedureExtensionCRM, ProcedureExtensionNormal (procexttemp, keyexttemp,
-//       procextcrm, procextnormal): tables of three TableTypes with the fields 1 to 3 and the key 3, each with an extension that declares no
+//       procextcrm, procextnormal) and KeyExtensionCRM (keyextcrm): tables of three TableTypes with the fields 1 to 3 and the key 3, each with an extension that declares no
 //       field: a procedure, or a key on field 2
 //   GetTableTemporary: RR.GetTable of a temporary variable of "LT FIX TT Crm" and of "LT FIX Table Type Temp"; GetTableNoConnection and
 //     GetTableTestConnection: of a plain variable of the CRM table, without a table connection and with the default CRM test connection;
@@ -58,12 +58,12 @@
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
-// MEASURED by an earlier CI run, the same on 27.5, 28.5 and 29.0: the four Extension cells without a field and the two GetTableTemporary cells
-//   give the order as without an extension; GetTable without a table connection raises, and with the default test connection the key is first.
-// PREDICTED, not measured yet: a registered connection that is not the default, and a record in a Variant, give what a plain variable without
-//   a default connection, or with one, gives: the same error, the same order.
-// PREDICTED, not measured yet: the two GetTableTemporary cells, as RR.Open(id, true). The other two GetTable cells only observe.
-// Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
+// MEASURED by earlier CI runs, the same on 27.5, 28.5 and 29.0: the four Extension cells without a field and the two GetTableTemporary cells
+//   give the order as without an extension. A CRM record needs a default table connection for RR.GetTable and also for the assignment to a
+//   Variant; without one it raises Argument, and a registered connection that is not the default does not count.
+// PREDICTED, not measured yet: KeyExtensionCRM gives the same order as without the extension.
+// PREDICTED, not measured yet: without a connection the assignment to a local or a global Variant and a by-value Variant parameter raise
+//   Argument (the called procedure does not run), and so does RR.GetTable of a Variant filled while a connection was registered.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
@@ -568,6 +568,31 @@ tableextension 59299 "LT FIX Proc Crm Ext" extends "LT FIX Proc Crm"
     end;
 }
 
+table 59301 "LT FIX Key Crm"
+{
+    TableType = CRM;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59301 "LT FIX Key Crm Ext" extends "LT FIX Key Crm"
+{
+    keys
+    {
+        key(LTFIXByB; B) { }
+    }
+}
+
 table 59302 "LT FIX Proc Normal"
 {
     TableType = Normal;
@@ -597,6 +622,10 @@ codeunit 59266 "LT FIX Field Index Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+
+    var
+        GlobalHolder: Variant;
+        CalleeRan: Boolean;
 
     [TryFunction]
     local procedure TryAssign(var FR: FieldRef; X: Integer)
@@ -951,6 +980,16 @@ codeunit 59266 "LT FIX Field Index Tests"
     end;
 
     [Test]
+    procedure Order_KeyExtensionCRM_KeyFirst()
+    // CLAIM: A TableType = CRM table with an extension of only a key on field 2, opened as temporary: the primary key stays first.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX Key Crm");
+        CheckOrder(RR, 'keyextcrm', '3', '3,1,2');
+    end;
+
+    [Test]
     procedure Order_ProcedureExtensionNormal_KeyFirst()
     // CLAIM: Control: a TableType = Normal table with an extension of only a procedure: the same order.
     var
@@ -1020,19 +1059,29 @@ codeunit 59266 "LT FIX Field Index Tests"
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_VariantGetTableNoConnection_Observed()
-    // CLAIM: RR.GetTable of a Variant that holds the CRM record, no table connection: the assignment, then the numbers or the error.
+    procedure Order_TableTypeCRM_VariantGetTableNoConnection_RaisesAtAssignment()
+    // CLAIM: A Variant cannot take the CRM record without a table connection: the assignment raises Argument, and GetTable of the Variant
+    //   then raises NotInitialized.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         ObserveCrmVariantGetTable(Observer);
-        Observer.Finish();
+        Observer.Expect('assigned', 'No');
+        Observer.Expect('assign error|text', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Expect('assign error|code', 'Argument');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'Microsoft.Dynamics.Nav.Runtime.NavVariant variable not initialized.');
+        Observer.Expect('error|code', 'NotInitialized');
+        Observer.Expect('count', '');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_VariantGetTableTestConnection_Observed()
-    // CLAIM: The same with the CRM test connection registered and set as default.
+    procedure Order_TableTypeCRM_VariantGetTableTestConnection_KeyFirst()
+    // CLAIM: With the default CRM test connection the Variant takes the record and RR.GetTable(V) gives three fields, the key first (2, 3,
+    //   1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1041,12 +1090,20 @@ codeunit 59266 "LT FIX Field Index Tests"
         SetDefaultTableConnection(TableConnectionType::CRM, 'LTFIX');
         ObserveCrmVariantGetTable(Observer);
         UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
-        Observer.Finish();
+        Observer.Expect('assigned', 'Yes');
+        Observer.Expect('assign error|text', '');
+        Observer.Expect('assign error|code', '');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('count', '3');
+        Observer.Expect('order', '2,3,1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_GetTableNotDefaultConnection_Observed()
-    // CLAIM: RR.GetTable of a plain variable of the CRM table, a CRM test connection registered but not set as default.
+    procedure Order_TableTypeCRM_GetTableNotDefaultConnection_RaisesArgument()
+    // CLAIM: A CRM test connection that is registered but not the default does not count: RR.GetTable of a plain variable raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1054,12 +1111,17 @@ codeunit 59266 "LT FIX Field Index Tests"
         RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
         ObserveCrmGetTable(Observer);
         UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Expect('error|code', 'Argument');
+        Observer.Expect('count', '');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_VariantGetTableNotDefaultConnection_Observed()
-    // CLAIM: The same through a Variant that holds the record.
+    procedure Order_TableTypeCRM_VariantGetTableNotDefaultConnection_RaisesAtAssignment()
+    // CLAIM: The same through a Variant: the assignment raises Argument, and GetTable then raises NotInitialized.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1067,7 +1129,113 @@ codeunit 59266 "LT FIX Field Index Tests"
         RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
         ObserveCrmVariantGetTable(Observer);
         UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
-        Observer.Finish();
+        Observer.Expect('assigned', 'No');
+        Observer.Expect('assign error|text', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Expect('assign error|code', 'Argument');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'Microsoft.Dynamics.Nav.Runtime.NavVariant variable not initialized.');
+        Observer.Expect('error|code', 'NotInitialized');
+        Observer.Expect('count', '');
+        Observer.Expect('order', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_LocalVariantAssignNoConnection_RaisesArgument()
+    // CLAIM: The CRM record assigned to a local Variant in the same procedure, no table connection: the assignment raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT FIX TT Crm";
+        Holder: Variant;
+    begin
+        Initialize();
+        ClearLastError();
+        asserterror begin
+            Holder := Row;
+            Error('ran');
+        end;
+        Observer.Observe('reading', Outcome());
+        Observer.Expect('reading', 'No | Argument | Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_GlobalVariantAssignNoConnection_RaisesArgument()
+    // CLAIM: The same into a global Variant.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT FIX TT Crm";
+    begin
+        Initialize();
+        ClearLastError();
+        asserterror begin
+            GlobalHolder := Row;
+            Error('ran');
+        end;
+        Observer.Observe('reading', Outcome());
+        Observer.Expect('reading', 'No | Argument | Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_VariantByValueNoConnection_RaisesArgumentBeforeCallee()
+    // CLAIM: The CRM record passed to a by-value Variant parameter, no table connection: raises Argument, and the called procedure does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT FIX TT Crm";
+    begin
+        Initialize();
+        CalleeRan := false;
+        ClearLastError();
+        asserterror begin
+            TakeByValue(Row);
+            Error('ran');
+        end;
+        Observer.Observe('reading', 'callee ran=' + Format(CalleeRan) + ' | ' + CodeAndText());
+        Observer.Expect('reading', 'callee ran=No | Argument | Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_VariantGetTableAfterUnregister_RaisesArgument()
+    // CLAIM: A Variant filled with the default test connection, the connection unregistered, then RR.GetTable(V): raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT FIX TT Crm";
+        Holder: Variant;
+        RR: RecordRef;
+    begin
+        Initialize();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'LTFIX');
+        Holder := Row;
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        ClearLastError();
+        asserterror begin
+            RR.GetTable(Holder);
+            Error('ran');
+        end;
+        Observer.Observe('reading', Outcome());
+        Observer.Expect('reading', 'No | Argument | Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    // "Yes" when the call returned, else "No | code | text".
+    local procedure Outcome(): Text
+    begin
+        if GetLastErrorText() = 'ran' then
+            exit('Yes');
+        exit('No | ' + CodeAndText());
+    end;
+
+    local procedure CodeAndText(): Text
+    begin
+        exit(GetLastErrorCode() + ' | ' + GetLastErrorText());
+    end;
+
+    local procedure TakeByValue(Holder: Variant)
+    begin
+        CalleeRan := true;
     end;
 
     // A connection left by an aborted test is dropped.
