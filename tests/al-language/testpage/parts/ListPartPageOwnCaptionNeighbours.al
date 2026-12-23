@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-caption-method
 // Scope: in-scope (Cloud). TestPage.Caption of a ListPart page opened by itself (not shown as a part): the neighbours of
 //   ListPartPageOwnCaption.al (corpus PR 2244).
-// Fixtures used: Probe Observer (69160); own tables 82830 to 82834, pages 82835 to 82848, page extension 82849, codeunit 82850
+// Fixtures used: Probe Observer (69160); own tables 82830 to 82834, pages 82835 to 82848 and 82851 to 82855, page extension 82849, codeunit 82850
 // local object: the ListPart pages under test (their key, caption source, data caption properties, source table view, temporary
 //   source table and extension are what the cells measure) and the tables with the keys and data caption fields they show.
 // Probe (al-runner issue 10829): ListPartPageOwnCaption.al shows a ListPart page opened by itself with OpenView or OpenEdit
@@ -440,6 +440,134 @@ pageextension 82849 "LT LPN Ext Lines Ext" extends "LT LPN Ext Lines"
             field(Description; Rec.Description) { ApplicationArea = All; }
         }
     }
+}
+
+page 82851 "LT LPN Note Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+                field(Note; NoteText) { }
+                field(Number; NumberValue) { }
+            }
+        }
+    }
+
+    var
+        NoteText: Text[30];
+        NumberValue: Integer;
+}
+
+page 82852 "LT LPN Fdcf Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    DataCaptionFields = "Doc No.";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+}
+
+page 82853 "LT LPN Fdcf Set Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    DataCaptionFields = "Doc No.";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := 'LT LPN Fdcf Set Caption';
+    end;
+}
+
+page 82854 "LT LPN Blank Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := '';
+    end;
+}
+
+page 82855 "LT LPN Space Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT LPN Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("Doc No."; Rec."Doc No.") { }
+                field("Line No."; Rec."Line No.") { }
+                field(Description; Rec.Description) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Caption := '   ';
+    end;
 }
 
 codeunit 82850 "LT LPN Tests"
@@ -1025,6 +1153,382 @@ codeunit 82850 "LT LPN Tests"
     end;
 
     // Lines R1/10000 (D11), R1/20000 (D12) and R2/10000 (D21) in both line tables; K1 and K2; 12345 and 23456; Alpha and Beta.
+    // New() after OpenEdit over no row.
+    [Test]
+    procedure OpenEdit_EmptyTable_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() after OpenEdit, a filter on Description that no row meets.
+    [Test]
+    procedure OpenEdit_NoMatch_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filterdesc', TryLines(P, 'filterdesc', 'NONE', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() after OpenEdit over one row.
+    [Test]
+    procedure OpenEdit_OneRow_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        EmptyLines();
+        InsertLine('R1', 10000, 'D11');
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() from the last row.
+    [Test]
+    procedure OpenEdit_Last_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('last', TryLines(P, 'last', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() from a middle row.
+    [Test]
+    procedure OpenEdit_Middle_New_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New() twice.
+    [Test]
+    procedure OpenEdit_NewTwice_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('new', TryLines(P, 'new', '', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        Note('close', TryLines(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New(), then SetValue on a page variable.
+    [Test]
+    procedure OpenEdit_New_SetVariable_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setnote', TryNote(P, 'setnote', 'X1', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // New(), then a refused SetValue on an Integer page variable.
+    [Test]
+    procedure OpenEdit_New_SetVariableRefused_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setnumber', TryNote(P, 'setnumber', 'abc', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New(), then a refused SetValue on a key field.
+    [Test]
+    procedure OpenEdit_New_SetLineNoRefused_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setline', TryNote(P, 'setline', 'abc', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // New(), then SetValue on Description.
+    [Test]
+    procedure OpenEdit_New_SetDescription_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('setdesc', TryNote(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // SetValue on a page variable, then New().
+    [Test]
+    procedure OpenEdit_SetVariable_New_Caption()
+    var
+        P: TestPage "LT LPN Note Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryNote(P, 'openedit', '', Result), Result);
+        Note('setnote', TryNote(P, 'setnote', 'X1', Result), Result);
+        Note('new', TryNote(P, 'new', '', Result), Result);
+        Note('Row', TryNote(P, 'Row', '', Result), Result);
+        Note('Caption', TryNote(P, 'Caption', '', Result), Result);
+        Note('close', TryNote(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // The page's DataCaptionFields and a filter on the key, then SetValue.
+    [Test]
+    procedure OpenEdit_FdcfFilter_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryFdcf(P, 'openedit', '', Result), Result);
+        Note('filter', TryFdcf(P, 'filter', 'R1', Result), Result);
+        Note('setdesc', TryFdcf(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryFdcf(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcf(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // The page's DataCaptionFields, no filter, then SetValue.
+    [Test]
+    procedure OpenEdit_Fdcf_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryFdcf(P, 'openedit', '', Result), Result);
+        Note('setdesc', TryFdcf(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryFdcf(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcf(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // A filter on the key, then SetValue.
+    [Test]
+    procedure OpenEdit_Filter_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('filter', TryLines(P, 'filter', 'R1', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // A move, then SetValue.
+    [Test]
+    procedure OpenEdit_GoToRecord_SetValue_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('gotorecord', TryLines(P, 'gotorecord', '', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // SetValue twice.
+    [Test]
+    procedure OpenEdit_SetValueTwice_Caption()
+    var
+        P: TestPage "LT LPN Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openedit', TryLines(P, 'openedit', '', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X1', Result), Result);
+        Note('setdesc', TryLines(P, 'setdesc', 'X2', Result), Result);
+        Note('Row', TryLines(P, 'Row', '', Result), Result);
+        Note('Caption', TryLines(P, 'Caption', '', Result), Result);
+        P.Close();
+        Observer.Observe('close', '');
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption, the page's DataCaptionFields and a filter on the key.
+    [Test]
+    procedure OpenView_FdcfFilter_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryFdcfSet(P, 'openview', '', Result), Result);
+        Note('filter', TryFdcfSet(P, 'filter', 'R1', Result), Result);
+        Note('Row', TryFdcfSet(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcfSet(P, 'Caption', '', Result), Result);
+        Note('close', TryFdcfSet(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption and the page's DataCaptionFields, no filter.
+    [Test]
+    procedure OpenView_Fdcf_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Fdcf Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryFdcfSet(P, 'openview', '', Result), Result);
+        Note('Row', TryFdcfSet(P, 'Row', '', Result), Result);
+        Note('Caption', TryFdcfSet(P, 'Caption', '', Result), Result);
+        Note('close', TryFdcfSet(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption and a filter on the key.
+    [Test]
+    procedure OpenView_Filter_CurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySetC(P, 'openview', '', Result), Result);
+        Note('filter', TrySetC(P, 'filter', 'R1', Result), Result);
+        Note('Row', TrySetC(P, 'Row', '', Result), Result);
+        Note('Caption', TrySetC(P, 'Caption', '', Result), Result);
+        Note('close', TrySetC(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption, then Next().
+    [Test]
+    procedure OpenView_CurrPageCaption_Next_Caption()
+    var
+        P: TestPage "LT LPN Set Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySetC(P, 'openview', '', Result), Result);
+        Note('next', TrySetC(P, 'next', '', Result), Result);
+        Note('Row', TrySetC(P, 'Row', '', Result), Result);
+        Note('Caption', TrySetC(P, 'Caption', '', Result), Result);
+        Note('close', TrySetC(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption := ''.
+    [Test]
+    procedure OpenView_BlankCurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Blank Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TryBlank(P, 'openview', '', Result), Result);
+        Note('Row', TryBlank(P, 'Row', '', Result), Result);
+        Note('Caption', TryBlank(P, 'Caption', '', Result), Result);
+        Note('close', TryBlank(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
+    // CurrPage.Caption := three spaces.
+    [Test]
+    procedure OpenView_SpaceCurrPageCaption_Caption()
+    var
+        P: TestPage "LT LPN Space Lines";
+        Result: Text;
+    begin
+        Initialize();
+        Note('openview', TrySpace(P, 'openview', '', Result), Result);
+        Note('Row', TrySpace(P, 'Row', '', Result), Result);
+        Note('Caption', TrySpace(P, 'Caption', '', Result), Result);
+        Note('close', TrySpace(P, 'close', '', Result), Result);
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT LPN Line";
@@ -1114,6 +1618,8 @@ codeunit 82850 "LT LPN Tests"
                 Result := Format(P.Previous());
             'setdesc':
                 P.Description.SetValue(Arg);
+            'filterdesc':
+                P.Filter.SetFilter(Description, Arg);
             'Row':
                 Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
             'Caption':
@@ -1335,5 +1841,156 @@ codeunit 82850 "LT LPN Tests"
             'close':
                 P.Close();
         end;
+    end;
+
+    [TryFunction]
+    local procedure TryNote(var P: TestPage "LT LPN Note Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+            'new':
+                P.New();
+            'setnote':
+                P.Note.SetValue(Arg);
+            'setnumber':
+                P.Number.SetValue(Arg);
+            'setline':
+                P."Line No.".SetValue(Arg);
+            'setdesc':
+                P.Description.SetValue(Arg);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFdcf(var P: TestPage "LT LPN Fdcf Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+            'setdesc':
+                P.Description.SetValue(Arg);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFdcfSet(var P: TestPage "LT LPN Fdcf Set Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySetC(var P: TestPage "LT LPN Set Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryBlank(var P: TestPage "LT LPN Blank Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySpace(var P: TestPage "LT LPN Space Lines"; What: Text; Arg: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'openview':
+                P.OpenView();
+            'openedit':
+                P.OpenEdit();
+            'filter':
+                P.Filter.SetFilter("Doc No.", Arg);
+            'next':
+                Result := Format(P.Next());
+            'Row':
+                Result := P."Doc No.".Value() + '/' + P."Line No.".Value();
+            'Caption':
+                Result := P.Caption();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    local procedure EmptyLines()
+    var
+        Line: Record "LT LPN Line";
+    begin
+        Line.DeleteAll();
     end;
 }
