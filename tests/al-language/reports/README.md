@@ -6,7 +6,7 @@ The report object: running, dataset and data items, request pages, layouts and S
 
 - (area folder itself): 98 AL files that are about the area as a whole or were not given a topic yet.
 - `bare-report-member/`: report members used without a variable (1 AL file).
-- `dataset/`: datasets, data items and columns (15 AL files).
+- `dataset/`: datasets, data items and columns (17 AL files).
 - `extension-settableview/`: SetTableView of report extensions (2 AL files).
 - `extensions/`: extension objects of this object type (10 AL files).
 - `html-email-body/`: the Html of a report saved as an email body, and Email Message's rgba replace on it (2 AL files).
@@ -16,7 +16,8 @@ The report object: running, dataset and data items, request pages, layouts and S
 - `reporthandler/`: ReportHandler and processing-only request pages (6 AL files).
 - `request-page/`: request pages (71 AL files).
 - `runtime/`: running a report and its members (35 AL files).
-- `transaction-type/`: where a report's TransactionType refuses a write (1 AL file).
+- `transaction-type/`: where a report's TransactionType and its request page handler refuse a write (`ReportSnapshotWritePlaces.al`,
+  `ReportRequestHandlerWrites.al`, `ReportHandlerWritePlaces.al`; 3 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
