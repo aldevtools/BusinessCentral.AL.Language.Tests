@@ -30,13 +30,15 @@
 //     of each run, the deleted markers (rows 41-60 left after the open, none after Last()); the writes through a codeunit
 //     procedure show the same as the direct ones;
 //   - the page whose trigger only reads another table runs it for the same rows as the Insert cell of 30 rows.
+// Not measured: a Commit between seeding the rows and OpenEdit (every open here runs inside an uncommitted write
+//   transaction); a page with InsertAllowed = true.
 // Not measured: any move other than Last(); OpenView, OpenNew, TestPage.Trap, RunModal and Page.Run; writes from page
 //   extensions or event subscribers; several writes per trigger; OnAfterGetCurrRecord on the page; Rename and ModifyAll;
 //   RunTrigger = true and subscribers of the written table; a Delete() whose result is not read; a temporary source table, a
 //   tree, a List page or another page type; other Editable expressions; filters; other row counts than 30 and 60 (the
 //   codeunit, Modify, Delete and DeleteAll cells have 60 rows only); without the expression any write but the direct Insert;
 //   a write that raises. A Get that finds no record in OnAfterGetRecord (marker of row 25 missing, 30 rows, with and without the
-//   expression) has no test: the test stopped with an uncatchable FormAbortException "Page <page name> has to close." on 27.5,
+//   expression) has no test: the test stopped with an uncatchable FormAbortException (observe round) "Page <page name> has to close." on 27.5,
 //   28.5 and 29.0.
 // BC versions: 27, 28, 29
 
