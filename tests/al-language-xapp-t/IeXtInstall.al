@@ -70,6 +70,8 @@ codeunit 50284 "LT IE XT Subs"
         Result := Letter(Result, '81d95739-d271-4364-bc3b-8aafc69f5ca7', 'P');
         Result := Letter(Result, 'b3df6315-d3ae-434a-9c44-1d8e8bfb488f', 'Q');
         Result := Letter(Result, '8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b', 'R');
+        Result := Letter(Result, 'a208cf1e-1b90-45ac-be85-129a4f96fe00', 'U');
+        Result := Letter(Result, '5b0e7c3d-91a4-4f6e-b2d8-3c7a1e9f4d26', 'V');
         Result := Letter(Result, '0b3f52e8-9d3a-4f61-b8e2-5a07c3d91f45', 'M');
         Result := Letter(Result, 'f2a8c113-3c17-4e9a-a5d4-e81b26f07c39', 'F');
         Result := Letter(Result, '3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38', 'S');
