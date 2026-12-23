@@ -10,11 +10,12 @@
 // Readings: whether the cell raised, the error code and text; for events also what ran and whether the error call stack names the
 //   subscriber (B29, B30: the called procedure); for Copy the receiver's Name afterwards, read after connecting when it is stored; where a
 //   C or D20 cell reads something, that value (R and G cells too).
-// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: E1 to E12, T1 to T8, every Copy cell, B1 to B30, C1 to
-//   C25, D1 to D20 and F1. A stored CRM record is opened at its first use, which needs the connection; an open record keeps its connection,
-//   and Clear changes nothing. A move that makes a new stored record needs it every time, and so do Validate and Modify. A publisher
-//   without a subscriber checks nothing; a record of another table is refused before the connection is asked for.
-// PREDICTED, not measured yet: R1 to R8 and G1 to G12.
+// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here, except that the corrected expectation
+//   of G6 has not run in this form. A stored CRM record is opened at its first use, which needs the connection; an open record keeps its
+//   connection, and Clear changes nothing. It keeps the rows of the connection it was opened under, also after that one is unregistered, is
+//   no longer the default, or a new one with the same name is registered (which starts empty). A move that makes a new stored record needs
+//   a connection every time; Validate, Modify and Rename raise; so do SetTable into a fresh record and Duplicate of a RecordRef. A
+//   publisher without a subscriber checks nothing; a record of another table is refused before the connection is asked for.
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that is not the CRM table, for the moves between different tables.
@@ -3260,8 +3261,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure R3_SetTableIntoFresh_RaisesArgument()
-    // CLAIM: (R3, unsure) A RecordRef takes a record by GetTable while connected; SetTable into a fresh record, then without the
-    //   connection: the connection error.
+    // CLAIM: (R3) A RecordRef takes a record by GetTable while connected; SetTable into a fresh record, then without the connection: the
+    //   connection error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3287,8 +3288,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure R4_SetTableIntoBound_Runs()
-    // CLAIM: (R4, unsure) A RecordRef takes a record by GetTable while connected; SetTable into another bound record, then without the
-    //   connection: no error.
+    // CLAIM: (R4) A RecordRef takes a record by GetTable while connected; SetTable into another bound record, then without the connection:
+    //   no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3315,7 +3316,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure R5_ReadFieldAfterOpen_Runs()
-    // CLAIM: (R5, unsure) A RecordRef only opened while connected; reading its field Name, then without the connection: no error.
+    // CLAIM: (R5) A RecordRef only opened while connected; reading its field Name, then without the connection: no error.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3364,7 +3365,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure R7_CountAfterGetTable_Runs()
-    // CLAIM: (R7, unsure) A RecordRef takes a record by GetTable while connected; Count, then without the connection: no error.
+    // CLAIM: (R7) A RecordRef takes a record by GetTable while connected; Count, then without the connection: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3391,8 +3392,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure R8_DuplicateAfterGetTable_RaisesArgument()
-    // CLAIM: (R8, unsure) A RecordRef takes a record by GetTable while connected; Duplicate into another RecordRef, then without the
-    //   connection: the connection error.
+    // CLAIM: (R8) A RecordRef takes a record by GetTable while connected; Duplicate into another RecordRef, then without the connection:
+    //   the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3418,7 +3419,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G1_CountRow_Runs()
-    // CLAIM: (G1, unsure) A row inserted through a bound record; without the connection Count of it: no error.
+    // CLAIM: (G1) A row inserted through a bound record; without the connection Count of it: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3444,7 +3445,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G2_FindRow_Runs()
-    // CLAIM: (G2, unsure) A row inserted through a bound record; without the connection FindFirst and Name: no error.
+    // CLAIM: (G2) A row inserted through a bound record; without the connection FindFirst and Name: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3471,7 +3472,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G3_InsertThenCount_Runs()
-    // CLAIM: (G3, unsure) No row; without the connection Insert through the bound record, then Count: no error.
+    // CLAIM: (G3) No row; without the connection Insert through the bound record, then Count: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3497,7 +3498,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G4_InsertThenCountSecond_Runs()
-    // CLAIM: (G4, unsure) No row; without the connection Insert through a bound record, then Count of a second bound record: no error.
+    // CLAIM: (G4) No row; without the connection Insert through a bound record, then Count of a second bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3525,7 +3526,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G5_CountAfterReregister_Runs()
-    // CLAIM: (G5, unsure) A row; the connection unregistered and registered again as default: Count of the bound record: no error.
+    // CLAIM: (G5) A row; the connection unregistered and registered again as default: Count of the bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3551,8 +3552,9 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure G6_CountFreshAfterReregister_Runs()
-    // CLAIM: (G6, unsure) A row; the connection unregistered and registered again as default: Count of a fresh record: no error.
+    procedure G6_CountFreshAfterReregister_CountsZero_Runs()
+    // CLAIM: (G6) A row; the connection unregistered and registered again as default: Count of a fresh record: no error, it counts 0: a new
+    //   registration starts empty.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3574,13 +3576,13 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        Observer.Expect('reading', 'raised=No; code=; text=; value=0');
         Observer.Verify();
     end;
 
     [Test]
     procedure G7_CountWithOtherDefault_Runs()
-    // CLAIM: (G7, unsure) A row under connection A; A unregistered, B registered and default: Count of the bound record: no error.
+    // CLAIM: (G7) A row under connection A; A unregistered, B registered and default: Count of the bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3609,7 +3611,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G8_CountIgnoresRowOfOtherConnection_Runs()
-    // CLAIM: (G8, unsure) No row under A, one row under B inserted through another record: Count of the record bound under A: no error.
+    // CLAIM: (G8) No row under A, one row under B inserted through another record: Count of the record bound under A: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3642,7 +3644,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G9_DeleteRow_Runs()
-    // CLAIM: (G9, unsure) A row; without the connection Delete through the bound record: no error.
+    // CLAIM: (G9) A row; without the connection Delete through the bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3666,7 +3668,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G10_RenameRow_RaisesArgument()
-    // CLAIM: (G10, unsure) A row; without the connection Rename through the bound record: the connection error.
+    // CLAIM: (G10) A row; without the connection Rename through the bound record: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3690,7 +3692,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G11_FindThenModify_RaisesArgument()
-    // CLAIM: (G11, unsure) A row; without the connection FindFirst, then Modify: the connection error.
+    // CLAIM: (G11) A row; without the connection FindFirst, then Modify: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -3715,7 +3717,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure G12_CountNotDefault_Runs()
-    // CLAIM: (G12, unsure) A row under A, A still registered, B registered and default with no row: Count of the bound record: no error.
+    // CLAIM: (G12) A row under A, A still registered, B registered and default with no row: Count of the bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
