@@ -1490,6 +1490,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure Lnk_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or with a SubPageView, host with a source table, after OpenEdit.
     var
         TP: TestPage "LT PGX Link Card";
         Observer: Codeunit "Probe Observer";
@@ -1516,6 +1517,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure Lnk_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields under host groups, parts linked by const or with a SubPageView, host with a source table, after OpenView.
     var
         TP: TestPage "LT PGX Link Card";
         Observer: Codeunit "Probe Observer";
@@ -1542,6 +1544,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure LnkNS_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields under host groups on a host without a source table, after OpenEdit.
     var
         TP: TestPage "LT PGX Link NoSrc";
         Observer: Codeunit "Probe Observer";
@@ -1559,6 +1562,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure LnkNS_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields under host groups on a host without a source table, after OpenView.
     var
         TP: TestPage "LT PGX Link NoSrc";
         Observer: Codeunit "Probe Observer";
@@ -1576,6 +1580,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFC_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenEdit.
     var
         TP: TestPage "LT PGX EdF Card";
         Observer: Codeunit "Probe Observer";
@@ -1592,6 +1597,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFC_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table that says Editable = false, after OpenView.
     var
         TP: TestPage "LT PGX EdF Card";
         Observer: Codeunit "Probe Observer";
@@ -1608,6 +1614,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFD_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table that says Editable = false, after OpenEdit.
     var
         TP: TestPage "LT PGX EdF Doc";
         Observer: Codeunit "Probe Observer";
@@ -1624,6 +1631,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFD_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table that says Editable = false, after OpenView.
     var
         TP: TestPage "LT PGX EdF Doc";
         Observer: Codeunit "Probe Observer";
@@ -1640,6 +1648,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFP_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table that says Editable = false, after OpenEdit.
     var
         TP: TestPage "LT PGX EdF Plus";
         Observer: Codeunit "Probe Observer";
@@ -1656,6 +1665,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure EdFP_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table that says Editable = false, after OpenView.
     var
         TP: TestPage "LT PGX EdF Plus";
         Observer: Codeunit "Probe Observer";
@@ -1672,6 +1682,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlC_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table (control), after OpenEdit.
     var
         TP: TestPage "LT PGX Ctl Card";
         Observer: Codeunit "Probe Observer";
@@ -1688,6 +1699,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlC_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Card without a source table (control), after OpenView.
     var
         TP: TestPage "LT PGX Ctl Card";
         Observer: Codeunit "Probe Observer";
@@ -1704,6 +1716,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlD_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table (control), after OpenEdit.
     var
         TP: TestPage "LT PGX Ctl Doc";
         Observer: Codeunit "Probe Observer";
@@ -1720,6 +1733,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlD_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a Document without a source table (control), after OpenView.
     var
         TP: TestPage "LT PGX Ctl Doc";
         Observer: Codeunit "Probe Observer";
@@ -1736,6 +1750,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlP_OpenEdit()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table (control), after OpenEdit.
     var
         TP: TestPage "LT PGX Ctl Plus";
         Observer: Codeunit "Probe Observer";
@@ -1752,6 +1767,7 @@ codeunit 80480 "LT PGX Group Tests"
 
     [Test]
     procedure CtlP_OpenView()
+    // CLAIM: Editable() and Enabled() of part fields on a ListPlus without a source table (control), after OpenView.
     var
         TP: TestPage "LT PGX Ctl Plus";
         Observer: Codeunit "Probe Observer";

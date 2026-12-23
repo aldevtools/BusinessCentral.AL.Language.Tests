@@ -60,9 +60,10 @@
 //   on the hosts over a table also no row, Next(), GoToKey(), a filter on the host, Page.Run with a record and a Page
 //   variable's SetRecord before Run.
 //   Result of round 3 (BC 27.5, 28.5 and 29.0 the same): under the read-only host every Editable() read is No, on every
-//   route and host state (the host's own page variable still reads Visible() and Enabled() Yes). Under the editable host every read is Yes, except after the View action, where the part's field of
-//   Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
-//   reads No there as well).
+//   route and host state (the host's own page variable still reads Visible() and Enabled() Yes). Under the editable host every read is Yes, except after
+//   the View action, where the part's field of Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
+//   reads No there as well), and on a host over a table that stands on no row, where the host's own field of Rec reads No
+//   and every other read stays Yes.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -3329,6 +3330,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoPageHandler')]
     procedure PageHandlerRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host run by Page.Run into a PageHandler.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3344,6 +3346,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure VarRunTrapRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host run by a Page variable's Run into a Trap.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3362,6 +3365,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoPageHandler')]
     procedure VarRunHandlerRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host run by a Page variable's Run into a PageHandler.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3378,6 +3382,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoModalHandler')]
     procedure VarRunModalRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host run by a Page variable's RunModal.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3393,6 +3398,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure ViewActionRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host opened by OpenEdit, then the View action.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3410,6 +3416,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure HostReadsRo()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host opened by OpenEdit, after reads of the host itself.
     var
         Host: TestPage "LT RHP RO Host";
         HostPage: Page "LT RHP RO Host";
@@ -3429,6 +3436,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdPageHandler')]
     procedure PageHandlerEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host run by Page.Run into a PageHandler.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3444,6 +3452,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure VarRunTrapEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host run by a Page variable's Run into a Trap.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3462,6 +3471,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdPageHandler')]
     procedure VarRunHandlerEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host run by a Page variable's Run into a PageHandler.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3478,6 +3488,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdModalHandler')]
     procedure VarRunModalEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host run by a Page variable's RunModal.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3493,6 +3504,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure ViewActionEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host opened by OpenEdit, then the View action.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3510,6 +3522,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure HostReadsEd()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host opened by OpenEdit, after reads of the host itself.
     var
         Host: TestPage "LT RHP Host";
         HostPage: Page "LT RHP Host";
@@ -3529,6 +3542,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoSrcPageHandler')]
     procedure PageHandlerRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by Page.Run into a PageHandler.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3544,6 +3558,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure VarRunTrapRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by a Page variable's Run into a Trap.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3562,6 +3577,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoSrcPageHandler')]
     procedure VarRunHandlerRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by a Page variable's Run into a PageHandler.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3578,6 +3594,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadRoSrcModalHandler')]
     procedure VarRunModalRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by a Page variable's RunModal.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3593,6 +3610,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure ViewActionRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit, then the View action.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3610,6 +3628,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure HostReadsRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit, after reads of the host itself.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3628,6 +3647,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure NoRowRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit on no row.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3646,6 +3666,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure NextRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit, after Next().
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3665,6 +3686,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure GoToKeyRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit, after GoToKey.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3684,6 +3706,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure FilteredRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table opened by OpenEdit, after a filter the test sets.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3702,6 +3725,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure RunRecordTrapRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by Page.Run with a record into a Trap.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3719,6 +3743,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure SetRecordRunTrapRoSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the read-only host over a table run by a Page variable's SetRecord and Run into a Trap.
     var
         Host: TestPage "LT RHP RO Src Host";
         HostPage: Page "LT RHP RO Src Host";
@@ -3738,6 +3763,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdSrcPageHandler')]
     procedure PageHandlerEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by Page.Run into a PageHandler.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3753,6 +3779,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure VarRunTrapEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by a Page variable's Run into a Trap.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3771,6 +3798,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdSrcPageHandler')]
     procedure VarRunHandlerEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by a Page variable's Run into a PageHandler.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3787,6 +3815,7 @@ codeunit 80792 "LT RHP Tests"
     [Test]
     [HandlerFunctions('ReadEdSrcModalHandler')]
     procedure VarRunModalEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by a Page variable's RunModal.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3802,6 +3831,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure ViewActionEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit, then the View action.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3819,6 +3849,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure HostReadsEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit, after reads of the host itself.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3837,6 +3868,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure NoRowEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit on no row.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3855,6 +3887,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure NextEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit, after Next().
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3874,6 +3907,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure GoToKeyEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit, after GoToKey.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3893,6 +3927,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure FilteredEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table opened by OpenEdit, after a filter the test sets.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3911,6 +3946,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure RunRecordTrapEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by Page.Run with a record into a Trap.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
@@ -3928,6 +3964,7 @@ codeunit 80792 "LT RHP Tests"
 
     [Test]
     procedure SetRecordRunTrapEdSrc()
+    // CLAIM: Editable() of the host's and its parts' controls, the editable host over a table run by a Page variable's SetRecord and Run into a Trap.
     var
         Host: TestPage "LT RHP Src Host";
         HostPage: Page "LT RHP Src Host";
