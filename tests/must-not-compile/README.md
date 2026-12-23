@@ -60,7 +60,7 @@ is only a reference.
 | 0030 to 0033 | AL0118 | an unknown bare procedure name inside a table, a page, a report and a page extension |
 | 4028, 4029 | AL0261 | a permission set, and a permission set extension of a set of another app, list one set twice in `IncludedPermissionSets` (one diagnostic per occurrence) |
 | 4030 | AL0740 | a permission set includes and excludes one set (one diagnostic per property) |
-| 4023 to 4026 | AL0261 | a set listed three times, twice in two spellings, twice in `ExcludedPermissionSets`, two sets each twice (one diagnostic per occurrence) |
+| 4024 to 4026, 4031 | AL0261 | a set listed three times, twice in two spellings, twice in `ExcludedPermissionSets`, two sets each twice (one diagnostic per occurrence) |
 | 4027 | AL0740 | the exclude written before the include, in another case (the text has the declared spelling) |
 | 2980 to 2984 | AL0118 (AL0204) | `ColumnFilter` with a qualified enum value `"Enum"::Member` (filter, const, OR, quoted member, field named like the enum); DataItemTableFilter accepts it |
 | 0034, 0035 | AL0197 | two page extensions / two tables of the same name |
