@@ -8,8 +8,9 @@
 // refusal, a second run, the last error text.
 // BC versions: 27, 28, 29
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
+// singleinstance-shared-on-purpose: every test codeunit resets all fields of the log before it uses it.
 
-codeunit 96016 "DRC Log"
+codeunit 75122 "DRC Log"
 {
     SingleInstance = true;
 
@@ -64,7 +65,7 @@ codeunit 96016 "DRC Log"
     end;
 }
 
-table 96017 "DRC Row"
+table 75123 "DRC Row"
 {
     fields
     {
@@ -76,7 +77,7 @@ table 96017 "DRC Row"
     }
 }
 
-page 96018 "DRC D"
+page 75124 "DRC D"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -140,7 +141,7 @@ page 96018 "DRC D"
         Counter: Integer;
 }
 
-page 96019 "DRC C"
+page 75127 "DRC C"
 {
     PageType = Card;
     UsageCategory = None;
@@ -204,7 +205,7 @@ page 96019 "DRC C"
         Counter: Integer;
 }
 
-page 96020 "DRC L"
+page 75128 "DRC L"
 {
     PageType = List;
     UsageCategory = None;
@@ -268,7 +269,7 @@ page 96020 "DRC L"
         Counter: Integer;
 }
 
-page 96021 "DRC F"
+page 75129 "DRC F"
 {
     PageType = ConfirmationDialog;
     UsageCategory = None;
@@ -332,7 +333,7 @@ page 96021 "DRC F"
         Counter: Integer;
 }
 
-page 96022 "DRC DX"
+page 75131 "DRC DX"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -396,7 +397,7 @@ page 96022 "DRC DX"
         Counter: Integer;
 }
 
-pageextension 96023 "DRC DX Ext" extends "DRC DX"
+pageextension 75133 "DRC DX Ext" extends "DRC DX"
 {
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
@@ -410,7 +411,7 @@ pageextension 96023 "DRC DX Ext" extends "DRC DX"
     end;
 }
 
-page 96024 "DRC CX"
+page 75138 "DRC CX"
 {
     PageType = Card;
     UsageCategory = None;
@@ -474,7 +475,7 @@ page 96024 "DRC CX"
         Counter: Integer;
 }
 
-pageextension 96025 "DRC CX Ext" extends "DRC CX"
+pageextension 75148 "DRC CX Ext" extends "DRC CX"
 {
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
@@ -488,7 +489,7 @@ pageextension 96025 "DRC CX Ext" extends "DRC CX"
     end;
 }
 
-page 96026 "DRC DS"
+page 75149 "DRC DS"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -552,7 +553,7 @@ page 96026 "DRC DS"
         Counter: Integer;
 }
 
-codeunit 96027 "DRC DS Sub"
+codeunit 75151 "DRC DS Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"DRC DS", 'OnQueryClosePageEvent', '', false, false)]
     local procedure OnQC(var AllowClose: Boolean)
@@ -567,7 +568,7 @@ codeunit 96027 "DRC DS Sub"
     end;
 }
 
-page 96029 "DRC CS"
+page 75161 "DRC CS"
 {
     PageType = Card;
     UsageCategory = None;
@@ -631,7 +632,7 @@ page 96029 "DRC CS"
         Counter: Integer;
 }
 
-codeunit 96030 "DRC CS Sub"
+codeunit 75175 "DRC CS Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"DRC CS", 'OnQueryClosePageEvent', '', false, false)]
     local procedure OnQC(var AllowClose: Boolean)
@@ -646,7 +647,7 @@ codeunit 96030 "DRC CS Sub"
     end;
 }
 
-page 96031 "DRC DR"
+page 75176 "DRC DR"
 {
     PageType = StandardDialog;
     SourceTable = "DRC Row";
@@ -711,7 +712,7 @@ page 96031 "DRC DR"
         Counter: Integer;
 }
 
-page 96032 "DRC CR"
+page 75177 "DRC CR"
 {
     PageType = Card;
     SourceTable = "DRC Row";
@@ -776,7 +777,7 @@ page 96032 "DRC CR"
         Counter: Integer;
 }
 
-codeunit 96033 "DRC T 96033"
+codeunit 75181 "DRC T 75181"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -832,7 +833,7 @@ codeunit 96033 "DRC T 96033"
     end;
 }
 
-codeunit 96034 "DRC T 96034"
+codeunit 75182 "DRC T 75182"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -879,7 +880,7 @@ codeunit 96034 "DRC T 96034"
     end;
 }
 
-codeunit 96035 "DRC T 96035"
+codeunit 75186 "DRC T 75186"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -935,7 +936,7 @@ codeunit 96035 "DRC T 96035"
     end;
 }
 
-codeunit 96037 "DRC T 96037"
+codeunit 75187 "DRC T 75187"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -982,7 +983,7 @@ codeunit 96037 "DRC T 96037"
     end;
 }
 
-codeunit 96038 "DRC T 96038"
+codeunit 75188 "DRC T 75188"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1039,7 +1040,7 @@ codeunit 96038 "DRC T 96038"
     end;
 }
 
-codeunit 96039 "DRC T 96039"
+codeunit 75189 "DRC T 75189"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1095,7 +1096,7 @@ codeunit 96039 "DRC T 96039"
     end;
 }
 
-codeunit 96040 "DRC T 96040"
+codeunit 75195 "DRC T 75195"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1142,7 +1143,7 @@ codeunit 96040 "DRC T 96040"
     end;
 }
 
-codeunit 96041 "DRC T 96041"
+codeunit 75196 "DRC T 75196"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1198,7 +1199,7 @@ codeunit 96041 "DRC T 96041"
     end;
 }
 
-codeunit 96042 "DRC T 96042"
+codeunit 75203 "DRC T 75203"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1245,7 +1246,7 @@ codeunit 96042 "DRC T 96042"
     end;
 }
 
-codeunit 96043 "DRC T 96043"
+codeunit 75204 "DRC T 75204"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1302,7 +1303,7 @@ codeunit 96043 "DRC T 96043"
     end;
 }
 
-codeunit 96044 "DRC T 96044"
+codeunit 75207 "DRC T 75207"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1358,7 +1359,7 @@ codeunit 96044 "DRC T 96044"
     end;
 }
 
-codeunit 96045 "DRC T 96045"
+codeunit 75208 "DRC T 75208"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1405,7 +1406,7 @@ codeunit 96045 "DRC T 96045"
     end;
 }
 
-codeunit 96046 "DRC T 96046"
+codeunit 75209 "DRC T 75209"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1461,7 +1462,7 @@ codeunit 96046 "DRC T 96046"
     end;
 }
 
-codeunit 96063 "DRC T 96063"
+codeunit 75213 "DRC T 75213"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1508,7 +1509,7 @@ codeunit 96063 "DRC T 96063"
     end;
 }
 
-codeunit 96064 "DRC T 96064"
+codeunit 75214 "DRC T 75214"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1565,7 +1566,7 @@ codeunit 96064 "DRC T 96064"
     end;
 }
 
-codeunit 96065 "DRC T 96065"
+codeunit 75215 "DRC T 75215"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1621,7 +1622,7 @@ codeunit 96065 "DRC T 96065"
     end;
 }
 
-codeunit 96066 "DRC T 96066"
+codeunit 75220 "DRC T 75220"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1668,7 +1669,7 @@ codeunit 96066 "DRC T 96066"
     end;
 }
 
-codeunit 96067 "DRC T 96067"
+codeunit 75221 "DRC T 75221"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1724,7 +1725,7 @@ codeunit 96067 "DRC T 96067"
     end;
 }
 
-codeunit 96068 "DRC T 96068"
+codeunit 75222 "DRC T 75222"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1771,7 +1772,7 @@ codeunit 96068 "DRC T 96068"
     end;
 }
 
-codeunit 96069 "DRC T 96069"
+codeunit 75230 "DRC T 75230"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1828,7 +1829,7 @@ codeunit 96069 "DRC T 96069"
     end;
 }
 
-codeunit 96070 "DRC T 96070"
+codeunit 75231 "DRC T 75231"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1890,7 +1891,7 @@ codeunit 96070 "DRC T 96070"
     end;
 }
 
-codeunit 96074 "DRC T 96074"
+codeunit 75242 "DRC T 75242"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1952,7 +1953,7 @@ codeunit 96074 "DRC T 96074"
     end;
 }
 
-codeunit 96075 "DRC T 96075"
+codeunit 75306 "DRC T 75306"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2014,7 +2015,7 @@ codeunit 96075 "DRC T 96075"
     end;
 }
 
-codeunit 96076 "DRC T 96076"
+codeunit 75366 "DRC T 75366"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2076,7 +2077,7 @@ codeunit 96076 "DRC T 96076"
     end;
 }
 
-codeunit 96077 "DRC T 96077"
+codeunit 75374 "DRC T 75374"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2138,7 +2139,7 @@ codeunit 96077 "DRC T 96077"
     end;
 }
 
-codeunit 96078 "DRC T 96078"
+codeunit 75392 "DRC T 75392"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2208,7 +2209,7 @@ codeunit 96078 "DRC T 96078"
     end;
 }
 
-codeunit 96079 "DRC T 96079"
+codeunit 75404 "DRC T 75404"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2277,7 +2278,7 @@ codeunit 96079 "DRC T 96079"
     end;
 }
 
-codeunit 96083 "DRC T 96083"
+codeunit 75434 "DRC T 75434"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2340,7 +2341,7 @@ codeunit 96083 "DRC T 96083"
     end;
 }
 
-codeunit 96084 "DRC T 96084"
+codeunit 75451 "DRC T 75451"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2403,7 +2404,7 @@ codeunit 96084 "DRC T 96084"
     end;
 }
 
-codeunit 96085 "DRC T 96085"
+codeunit 75452 "DRC T 75452"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2465,7 +2466,7 @@ codeunit 96085 "DRC T 96085"
     end;
 }
 
-codeunit 96086 "DRC T 96086"
+codeunit 75460 "DRC T 75460"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2528,7 +2529,7 @@ codeunit 96086 "DRC T 96086"
     end;
 }
 
-codeunit 96087 "DRC T 96087"
+codeunit 75461 "DRC T 75461"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2591,7 +2592,7 @@ codeunit 96087 "DRC T 96087"
     end;
 }
 
-codeunit 96088 "DRC T 96088"
+codeunit 75462 "DRC T 75462"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2661,7 +2662,7 @@ codeunit 96088 "DRC T 96088"
     end;
 }
 
-codeunit 96089 "DRC T 96089"
+codeunit 75463 "DRC T 75463"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2731,7 +2732,7 @@ codeunit 96089 "DRC T 96089"
     end;
 }
 
-codeunit 96090 "DRC T 96090"
+codeunit 75467 "DRC T 75467"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2793,7 +2794,7 @@ codeunit 96090 "DRC T 96090"
     end;
 }
 
-codeunit 96091 "DRC T 96091"
+codeunit 75468 "DRC T 75468"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2855,7 +2856,7 @@ codeunit 96091 "DRC T 96091"
     end;
 }
 
-codeunit 96092 "DRC T 96092"
+codeunit 75491 "DRC T 75491"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2917,7 +2918,7 @@ codeunit 96092 "DRC T 96092"
     end;
 }
 
-codeunit 96093 "DRC T 96093"
+codeunit 75492 "DRC T 75492"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2980,7 +2981,7 @@ codeunit 96093 "DRC T 96093"
     end;
 }
 
-codeunit 96094 "DRC T 96094"
+codeunit 75493 "DRC T 75493"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3042,7 +3043,7 @@ codeunit 96094 "DRC T 96094"
     end;
 }
 
-codeunit 96095 "DRC T 96095"
+codeunit 75502 "DRC T 75502"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3112,7 +3113,7 @@ codeunit 96095 "DRC T 96095"
     end;
 }
 
-codeunit 96096 "DRC T 96096"
+codeunit 75503 "DRC T 75503"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3181,7 +3182,7 @@ codeunit 96096 "DRC T 96096"
     end;
 }
 
-codeunit 96097 "DRC T 96097"
+codeunit 75504 "DRC T 75504"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3243,7 +3244,7 @@ codeunit 96097 "DRC T 96097"
     end;
 }
 
-codeunit 96098 "DRC T 96098"
+codeunit 75505 "DRC T 75505"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3305,7 +3306,7 @@ codeunit 96098 "DRC T 96098"
     end;
 }
 
-codeunit 96099 "DRC T 96099"
+codeunit 75506 "DRC T 75506"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3367,7 +3368,7 @@ codeunit 96099 "DRC T 96099"
     end;
 }
 
-codeunit 96102 "DRC T 96102"
+codeunit 75507 "DRC T 75507"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3430,7 +3431,7 @@ codeunit 96102 "DRC T 96102"
     end;
 }
 
-codeunit 96103 "DRC T 96103"
+codeunit 75515 "DRC T 75515"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3493,7 +3494,7 @@ codeunit 96103 "DRC T 96103"
     end;
 }
 
-codeunit 96104 "DRC T 96104"
+codeunit 75517 "DRC T 75517"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3563,7 +3564,7 @@ codeunit 96104 "DRC T 96104"
     end;
 }
 
-codeunit 96105 "DRC T 96105"
+codeunit 75518 "DRC T 75518"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3633,7 +3634,7 @@ codeunit 96105 "DRC T 96105"
     end;
 }
 
-codeunit 96106 "DRC T 96106"
+codeunit 75520 "DRC T 75520"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3686,7 +3687,7 @@ codeunit 96106 "DRC T 96106"
     end;
 }
 
-codeunit 96107 "DRC T 96107"
+codeunit 75521 "DRC T 75521"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3739,7 +3740,7 @@ codeunit 96107 "DRC T 96107"
     end;
 }
 
-codeunit 96108 "DRC T 96108"
+codeunit 75522 "DRC T 75522"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3792,7 +3793,7 @@ codeunit 96108 "DRC T 96108"
     end;
 }
 
-codeunit 96109 "DRC T 96109"
+codeunit 75523 "DRC T 75523"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3846,7 +3847,7 @@ codeunit 96109 "DRC T 96109"
     end;
 }
 
-codeunit 96110 "DRC T 96110"
+codeunit 75524 "DRC T 75524"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3908,7 +3909,7 @@ codeunit 96110 "DRC T 96110"
     end;
 }
 
-codeunit 96111 "DRC T 96111"
+codeunit 75525 "DRC T 75525"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3970,7 +3971,7 @@ codeunit 96111 "DRC T 96111"
     end;
 }
 
-codeunit 96112 "DRC T 96112"
+codeunit 75526 "DRC T 75526"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4032,7 +4033,7 @@ codeunit 96112 "DRC T 96112"
     end;
 }
 
-codeunit 96113 "DRC T 96113"
+codeunit 75527 "DRC T 75527"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4095,7 +4096,7 @@ codeunit 96113 "DRC T 96113"
     end;
 }
 
-codeunit 96114 "DRC T 96114"
+codeunit 75531 "DRC T 75531"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4159,7 +4160,7 @@ codeunit 96114 "DRC T 96114"
     end;
 }
 
-codeunit 96115 "DRC T 96115"
+codeunit 75532 "DRC T 75532"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4223,7 +4224,7 @@ codeunit 96115 "DRC T 96115"
     end;
 }
 
-codeunit 96116 "DRC T 96116"
+codeunit 75533 "DRC T 75533"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4287,7 +4288,7 @@ codeunit 96116 "DRC T 96116"
     end;
 }
 
-codeunit 96117 "DRC T 96117"
+codeunit 75534 "DRC T 75534"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4351,7 +4352,7 @@ codeunit 96117 "DRC T 96117"
     end;
 }
 
-codeunit 96118 "DRC T 96118"
+codeunit 75535 "DRC T 75535"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4415,7 +4416,7 @@ codeunit 96118 "DRC T 96118"
     end;
 }
 
-codeunit 96119 "DRC T 96119"
+codeunit 75536 "DRC T 75536"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4479,7 +4480,7 @@ codeunit 96119 "DRC T 96119"
     end;
 }
 
-codeunit 96124 "DRC T 96124"
+codeunit 75537 "DRC T 75537"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4543,7 +4544,7 @@ codeunit 96124 "DRC T 96124"
     end;
 }
 
-codeunit 96125 "DRC T 96125"
+codeunit 75538 "DRC T 75538"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4607,7 +4608,7 @@ codeunit 96125 "DRC T 96125"
     end;
 }
 
-codeunit 96126 "DRC T 96126"
+codeunit 75539 "DRC T 75539"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4671,7 +4672,7 @@ codeunit 96126 "DRC T 96126"
     end;
 }
 
-codeunit 96127 "DRC T 96127"
+codeunit 75540 "DRC T 75540"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4727,7 +4728,7 @@ codeunit 96127 "DRC T 96127"
     end;
 }
 
-codeunit 96128 "DRC T 96128"
+codeunit 75545 "DRC T 75545"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4789,7 +4790,7 @@ codeunit 96128 "DRC T 96128"
     end;
 }
 
-codeunit 96129 "DRC T 96129"
+codeunit 75552 "DRC T 75552"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4851,7 +4852,7 @@ codeunit 96129 "DRC T 96129"
     end;
 }
 
-codeunit 96130 "DRC T 96130"
+codeunit 75553 "DRC T 75553"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4901,7 +4902,7 @@ codeunit 96130 "DRC T 96130"
     end;
 }
 
-codeunit 96148 "DRC T 96148"
+codeunit 75554 "DRC T 75554"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4957,7 +4958,7 @@ codeunit 96148 "DRC T 96148"
     end;
 }
 
-codeunit 96149 "DRC T 96149"
+codeunit 75555 "DRC T 75555"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5013,7 +5014,7 @@ codeunit 96149 "DRC T 96149"
     end;
 }
 
-codeunit 96150 "DRC T 96150"
+codeunit 75556 "DRC T 75556"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5076,7 +5077,7 @@ codeunit 96150 "DRC T 96150"
     end;
 }
 
-codeunit 96151 "DRC T 96151"
+codeunit 75557 "DRC T 75557"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5139,7 +5140,7 @@ codeunit 96151 "DRC T 96151"
     end;
 }
 
-codeunit 96152 "DRC T 96152"
+codeunit 75558 "DRC T 75558"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5195,7 +5196,7 @@ codeunit 96152 "DRC T 96152"
     end;
 }
 
-codeunit 96153 "DRC T 96153"
+codeunit 75559 "DRC T 75559"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5251,7 +5252,7 @@ codeunit 96153 "DRC T 96153"
     end;
 }
 
-codeunit 96154 "DRC T 96154"
+codeunit 75560 "DRC T 75560"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5313,7 +5314,7 @@ codeunit 96154 "DRC T 96154"
     end;
 }
 
-codeunit 96155 "DRC T 96155"
+codeunit 75561 "DRC T 75561"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5375,7 +5376,7 @@ codeunit 96155 "DRC T 96155"
     end;
 }
 
-codeunit 96156 "DRC T 96156"
+codeunit 75562 "DRC T 75562"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5425,7 +5426,7 @@ codeunit 96156 "DRC T 96156"
     end;
 }
 
-codeunit 96157 "DRC T 96157"
+codeunit 75563 "DRC T 75563"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5481,7 +5482,7 @@ codeunit 96157 "DRC T 96157"
     end;
 }
 
-codeunit 96158 "DRC T 96158"
+codeunit 75564 "DRC T 75564"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5537,7 +5538,7 @@ codeunit 96158 "DRC T 96158"
     end;
 }
 
-codeunit 96159 "DRC T 96159"
+codeunit 75565 "DRC T 75565"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5600,7 +5601,7 @@ codeunit 96159 "DRC T 96159"
     end;
 }
 
-codeunit 96161 "DRC T 96161"
+codeunit 75566 "DRC T 75566"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5663,7 +5664,7 @@ codeunit 96161 "DRC T 96161"
     end;
 }
 
-codeunit 96166 "DRC T 96166"
+codeunit 75567 "DRC T 75567"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5719,7 +5720,7 @@ codeunit 96166 "DRC T 96166"
     end;
 }
 
-codeunit 96167 "DRC T 96167"
+codeunit 75570 "DRC T 75570"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5775,7 +5776,7 @@ codeunit 96167 "DRC T 96167"
     end;
 }
 
-codeunit 96168 "DRC T 96168"
+codeunit 75612 "DRC T 75612"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5837,7 +5838,7 @@ codeunit 96168 "DRC T 96168"
     end;
 }
 
-codeunit 96169 "DRC T 96169"
+codeunit 75622 "DRC T 75622"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5899,7 +5900,7 @@ codeunit 96169 "DRC T 96169"
     end;
 }
 
-codeunit 96170 "DRC T 96170"
+codeunit 75627 "DRC T 75627"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5949,7 +5950,7 @@ codeunit 96170 "DRC T 96170"
     end;
 }
 
-codeunit 96209 "DRC T 96209"
+codeunit 75628 "DRC T 75628"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6005,7 +6006,7 @@ codeunit 96209 "DRC T 96209"
     end;
 }
 
-codeunit 96234 "DRC T 96234"
+codeunit 75629 "DRC T 75629"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6061,7 +6062,7 @@ codeunit 96234 "DRC T 96234"
     end;
 }
 
-codeunit 96239 "DRC T 96239"
+codeunit 75633 "DRC T 75633"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6124,7 +6125,7 @@ codeunit 96239 "DRC T 96239"
     end;
 }
 
-codeunit 96241 "DRC T 96241"
+codeunit 75634 "DRC T 75634"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6187,7 +6188,7 @@ codeunit 96241 "DRC T 96241"
     end;
 }
 
-codeunit 96242 "DRC T 96242"
+codeunit 75635 "DRC T 75635"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6243,7 +6244,7 @@ codeunit 96242 "DRC T 96242"
     end;
 }
 
-codeunit 96250 "DRC T 96250"
+codeunit 75636 "DRC T 75636"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6299,7 +6300,7 @@ codeunit 96250 "DRC T 96250"
     end;
 }
 
-codeunit 96251 "DRC T 96251"
+codeunit 75637 "DRC T 75637"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6361,7 +6362,7 @@ codeunit 96251 "DRC T 96251"
     end;
 }
 
-codeunit 96252 "DRC T 96252"
+codeunit 75638 "DRC T 75638"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6423,7 +6424,7 @@ codeunit 96252 "DRC T 96252"
     end;
 }
 
-codeunit 96253 "DRC T 96253"
+codeunit 75639 "DRC T 75639"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6473,7 +6474,7 @@ codeunit 96253 "DRC T 96253"
     end;
 }
 
-codeunit 96254 "DRC T 96254"
+codeunit 75642 "DRC T 75642"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6529,7 +6530,7 @@ codeunit 96254 "DRC T 96254"
     end;
 }
 
-codeunit 96255 "DRC T 96255"
+codeunit 75644 "DRC T 75644"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6585,7 +6586,7 @@ codeunit 96255 "DRC T 96255"
     end;
 }
 
-codeunit 96256 "DRC T 96256"
+codeunit 75645 "DRC T 75645"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6648,7 +6649,7 @@ codeunit 96256 "DRC T 96256"
     end;
 }
 
-codeunit 96257 "DRC T 96257"
+codeunit 75646 "DRC T 75646"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6711,7 +6712,7 @@ codeunit 96257 "DRC T 96257"
     end;
 }
 
-codeunit 96258 "DRC T 96258"
+codeunit 75647 "DRC T 75647"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6767,7 +6768,7 @@ codeunit 96258 "DRC T 96258"
     end;
 }
 
-codeunit 96259 "DRC T 96259"
+codeunit 75648 "DRC T 75648"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6829,7 +6830,7 @@ codeunit 96259 "DRC T 96259"
     end;
 }
 
-codeunit 96261 "DRC T 96261"
+codeunit 75649 "DRC T 75649"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6885,7 +6886,7 @@ codeunit 96261 "DRC T 96261"
     end;
 }
 
-codeunit 96263 "DRC T 96263"
+codeunit 75657 "DRC T 75657"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6947,7 +6948,7 @@ codeunit 96263 "DRC T 96263"
     end;
 }
 
-codeunit 96264 "DRC T 96264"
+codeunit 75658 "DRC T 75658"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7010,7 +7011,7 @@ codeunit 96264 "DRC T 96264"
     end;
 }
 
-codeunit 96265 "DRC T 96265"
+codeunit 75659 "DRC T 75659"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7066,7 +7067,7 @@ codeunit 96265 "DRC T 96265"
     end;
 }
 
-codeunit 96266 "DRC T 96266"
+codeunit 75660 "DRC T 75660"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7129,7 +7130,7 @@ codeunit 96266 "DRC T 96266"
     end;
 }
 
-codeunit 96267 "DRC T 96267"
+codeunit 75661 "DRC T 75661"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7177,7 +7178,7 @@ codeunit 96267 "DRC T 96267"
     end;
 }
 
-codeunit 96268 "DRC T 96268"
+codeunit 75662 "DRC T 75662"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7225,7 +7226,7 @@ codeunit 96268 "DRC T 96268"
     end;
 }
 
-codeunit 96269 "DRC T 96269"
+codeunit 75663 "DRC T 75663"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7273,7 +7274,7 @@ codeunit 96269 "DRC T 96269"
     end;
 }
 
-codeunit 96270 "DRC T 96270"
+codeunit 75666 "DRC T 75666"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7321,7 +7322,7 @@ codeunit 96270 "DRC T 96270"
     end;
 }
 
-codeunit 96271 "DRC T 96271"
+codeunit 75667 "DRC T 75667"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7369,7 +7370,7 @@ codeunit 96271 "DRC T 96271"
     end;
 }
 
-codeunit 96272 "DRC T 96272"
+codeunit 75668 "DRC T 75668"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7417,7 +7418,7 @@ codeunit 96272 "DRC T 96272"
     end;
 }
 
-codeunit 96273 "DRC T 96273"
+codeunit 75669 "DRC T 75669"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7465,7 +7466,7 @@ codeunit 96273 "DRC T 96273"
     end;
 }
 
-codeunit 96274 "DRC T 96274"
+codeunit 75670 "DRC T 75670"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7513,7 +7514,7 @@ codeunit 96274 "DRC T 96274"
     end;
 }
 
-codeunit 96275 "DRC T 96275"
+codeunit 75672 "DRC T 75672"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7563,7 +7564,7 @@ codeunit 96275 "DRC T 96275"
     end;
 }
 
-codeunit 96276 "DRC T 96276"
+codeunit 75673 "DRC T 75673"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7613,7 +7614,7 @@ codeunit 96276 "DRC T 96276"
     end;
 }
 
-codeunit 96277 "DRC T 96277"
+codeunit 75674 "DRC T 75674"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7664,7 +7665,7 @@ codeunit 96277 "DRC T 96277"
     end;
 }
 
-codeunit 96278 "DRC T 96278"
+codeunit 75675 "DRC T 75675"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7714,7 +7715,7 @@ codeunit 96278 "DRC T 96278"
     end;
 }
 
-codeunit 96279 "DRC T 96279"
+codeunit 75676 "DRC T 75676"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7764,7 +7765,7 @@ codeunit 96279 "DRC T 96279"
     end;
 }
 
-codeunit 96281 "DRC T 96281"
+codeunit 75677 "DRC T 75677"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7814,7 +7815,7 @@ codeunit 96281 "DRC T 96281"
     end;
 }
 
-codeunit 96284 "DRC T 96284"
+codeunit 75678 "DRC T 75678"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7870,7 +7871,7 @@ codeunit 96284 "DRC T 96284"
     end;
 }
 
-codeunit 96285 "DRC T 96285"
+codeunit 75679 "DRC T 75679"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7932,7 +7933,7 @@ codeunit 96285 "DRC T 96285"
     end;
 }
 
-codeunit 96286 "DRC T 96286"
+codeunit 75686 "DRC T 75686"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7988,7 +7989,7 @@ codeunit 96286 "DRC T 96286"
     end;
 }
 
-codeunit 96287 "DRC T 96287"
+codeunit 75687 "DRC T 75687"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8051,7 +8052,7 @@ codeunit 96287 "DRC T 96287"
     end;
 }
 
-codeunit 96288 "DRC T 96288"
+codeunit 75688 "DRC T 75688"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8107,7 +8108,7 @@ codeunit 96288 "DRC T 96288"
     end;
 }
 
-codeunit 96289 "DRC T 96289"
+codeunit 75689 "DRC T 75689"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8169,7 +8170,7 @@ codeunit 96289 "DRC T 96289"
     end;
 }
 
-codeunit 96297 "DRC T 96297"
+codeunit 75692 "DRC T 75692"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8225,7 +8226,7 @@ codeunit 96297 "DRC T 96297"
     end;
 }
 
-codeunit 96299 "DRC T 96299"
+codeunit 75693 "DRC T 75693"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8288,7 +8289,7 @@ codeunit 96299 "DRC T 96299"
     end;
 }
 
-codeunit 96303 "DRC T 96303"
+codeunit 75694 "DRC T 75694"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8357,7 +8358,7 @@ codeunit 96303 "DRC T 96303"
     end;
 }
 
-codeunit 96304 "DRC T 96304"
+codeunit 75695 "DRC T 75695"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8433,7 +8434,7 @@ codeunit 96304 "DRC T 96304"
     end;
 }
 
-codeunit 96308 "DRC T 96308"
+codeunit 75696 "DRC T 75696"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8509,7 +8510,7 @@ codeunit 96308 "DRC T 96308"
     end;
 }
 
-codeunit 96309 "DRC T 96309"
+codeunit 75697 "DRC T 75697"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8585,7 +8586,7 @@ codeunit 96309 "DRC T 96309"
     end;
 }
 
-codeunit 96311 "DRC T 96311"
+codeunit 75698 "DRC T 75698"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8661,7 +8662,7 @@ codeunit 96311 "DRC T 96311"
     end;
 }
 
-codeunit 96312 "DRC T 96312"
+codeunit 75699 "DRC T 75699"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8731,7 +8732,7 @@ codeunit 96312 "DRC T 96312"
     end;
 }
 
-codeunit 96313 "DRC T 96313"
+codeunit 75722 "DRC T 75722"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8802,7 +8803,7 @@ codeunit 96313 "DRC T 96313"
     end;
 }
 
-codeunit 96314 "DRC T 96314"
+codeunit 75723 "DRC T 75723"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8884,7 +8885,7 @@ codeunit 96314 "DRC T 96314"
     end;
 }
 
-codeunit 96318 "DRC T 96318"
+codeunit 75724 "DRC T 75724"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8975,7 +8976,7 @@ codeunit 96318 "DRC T 96318"
     end;
 }
 
-codeunit 96319 "DRC T 96319"
+codeunit 75727 "DRC T 75727"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9044,7 +9045,7 @@ codeunit 96319 "DRC T 96319"
     end;
 }
 
-codeunit 96328 "DRC T 96328"
+codeunit 75728 "DRC T 75728"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9120,7 +9121,7 @@ codeunit 96328 "DRC T 96328"
     end;
 }
 
-codeunit 96329 "DRC T 96329"
+codeunit 75729 "DRC T 75729"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9196,7 +9197,7 @@ codeunit 96329 "DRC T 96329"
     end;
 }
 
-codeunit 96330 "DRC T 96330"
+codeunit 75736 "DRC T 75736"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9272,7 +9273,7 @@ codeunit 96330 "DRC T 96330"
     end;
 }
 
-codeunit 96331 "DRC T 96331"
+codeunit 75743 "DRC T 75743"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9348,7 +9349,7 @@ codeunit 96331 "DRC T 96331"
     end;
 }
 
-codeunit 96332 "DRC T 96332"
+codeunit 75744 "DRC T 75744"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9418,7 +9419,7 @@ codeunit 96332 "DRC T 96332"
     end;
 }
 
-codeunit 96333 "DRC T 96333"
+codeunit 75745 "DRC T 75745"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9489,7 +9490,7 @@ codeunit 96333 "DRC T 96333"
     end;
 }
 
-codeunit 96334 "DRC T 96334"
+codeunit 75746 "DRC T 75746"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9571,7 +9572,7 @@ codeunit 96334 "DRC T 96334"
     end;
 }
 
-codeunit 96335 "DRC T 96335"
+codeunit 75747 "DRC T 75747"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9662,7 +9663,7 @@ codeunit 96335 "DRC T 96335"
     end;
 }
 
-codeunit 96336 "DRC T 96336"
+codeunit 75748 "DRC T 75748"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9739,7 +9740,7 @@ codeunit 96336 "DRC T 96336"
     end;
 }
 
-codeunit 96337 "DRC T 96337"
+codeunit 75749 "DRC T 75749"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9816,7 +9817,7 @@ codeunit 96337 "DRC T 96337"
     end;
 }
 
-codeunit 96338 "DRC T 96338"
+codeunit 75750 "DRC T 75750"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9906,7 +9907,7 @@ codeunit 96338 "DRC T 96338"
     end;
 }
 
-codeunit 96339 "DRC T 96339"
+codeunit 75752 "DRC T 75752"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9975,7 +9976,7 @@ codeunit 96339 "DRC T 96339"
     end;
 }
 
-codeunit 96341 "DRC T 96341"
+codeunit 75753 "DRC T 75753"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10051,7 +10052,7 @@ codeunit 96341 "DRC T 96341"
     end;
 }
 
-codeunit 96342 "DRC T 96342"
+codeunit 75754 "DRC T 75754"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10127,7 +10128,7 @@ codeunit 96342 "DRC T 96342"
     end;
 }
 
-codeunit 96343 "DRC T 96343"
+codeunit 75755 "DRC T 75755"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10203,7 +10204,7 @@ codeunit 96343 "DRC T 96343"
     end;
 }
 
-codeunit 96344 "DRC T 96344"
+codeunit 75756 "DRC T 75756"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10279,7 +10280,7 @@ codeunit 96344 "DRC T 96344"
     end;
 }
 
-codeunit 96345 "DRC T 96345"
+codeunit 75757 "DRC T 75757"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10349,7 +10350,7 @@ codeunit 96345 "DRC T 96345"
     end;
 }
 
-codeunit 96346 "DRC T 96346"
+codeunit 75758 "DRC T 75758"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10420,7 +10421,7 @@ codeunit 96346 "DRC T 96346"
     end;
 }
 
-codeunit 96347 "DRC T 96347"
+codeunit 75759 "DRC T 75759"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10502,7 +10503,7 @@ codeunit 96347 "DRC T 96347"
     end;
 }
 
-codeunit 96348 "DRC T 96348"
+codeunit 75786 "DRC T 75786"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10593,7 +10594,7 @@ codeunit 96348 "DRC T 96348"
     end;
 }
 
-codeunit 96349 "DRC T 96349"
+codeunit 75789 "DRC T 75789"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10662,7 +10663,7 @@ codeunit 96349 "DRC T 96349"
     end;
 }
 
-codeunit 96375 "DRC T 96375"
+codeunit 75792 "DRC T 75792"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10738,7 +10739,7 @@ codeunit 96375 "DRC T 96375"
     end;
 }
 
-codeunit 96376 "DRC T 96376"
+codeunit 75793 "DRC T 75793"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10814,7 +10815,7 @@ codeunit 96376 "DRC T 96376"
     end;
 }
 
-codeunit 96377 "DRC T 96377"
+codeunit 75794 "DRC T 75794"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10890,7 +10891,7 @@ codeunit 96377 "DRC T 96377"
     end;
 }
 
-codeunit 96378 "DRC T 96378"
+codeunit 75795 "DRC T 75795"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10966,7 +10967,7 @@ codeunit 96378 "DRC T 96378"
     end;
 }
 
-codeunit 96379 "DRC T 96379"
+codeunit 75796 "DRC T 75796"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11036,7 +11037,7 @@ codeunit 96379 "DRC T 96379"
     end;
 }
 
-codeunit 96384 "DRC T 96384"
+codeunit 75797 "DRC T 75797"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11107,7 +11108,7 @@ codeunit 96384 "DRC T 96384"
     end;
 }
 
-codeunit 96393 "DRC T 96393"
+codeunit 75798 "DRC T 75798"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11189,7 +11190,7 @@ codeunit 96393 "DRC T 96393"
     end;
 }
 
-codeunit 96394 "DRC T 96394"
+codeunit 75799 "DRC T 75799"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11280,7 +11281,7 @@ codeunit 96394 "DRC T 96394"
     end;
 }
 
-codeunit 96396 "DRC T 96396"
+codeunit 75802 "DRC T 75802"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11357,7 +11358,7 @@ codeunit 96396 "DRC T 96396"
     end;
 }
 
-codeunit 96397 "DRC T 96397"
+codeunit 75803 "DRC T 75803"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11434,7 +11435,7 @@ codeunit 96397 "DRC T 96397"
     end;
 }
 
-codeunit 96398 "DRC T 96398"
+codeunit 75804 "DRC T 75804"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11524,7 +11525,7 @@ codeunit 96398 "DRC T 96398"
     end;
 }
 
-codeunit 96399 "DRC T 96399"
+codeunit 75807 "DRC T 75807"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11603,7 +11604,7 @@ codeunit 96399 "DRC T 96399"
     end;
 }
 
-codeunit 96400 "DRC T 96400"
+codeunit 75808 "DRC T 75808"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11682,7 +11683,7 @@ codeunit 96400 "DRC T 96400"
     end;
 }
 
-codeunit 96404 "DRC T 96404"
+codeunit 75809 "DRC T 75809"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11761,7 +11762,7 @@ codeunit 96404 "DRC T 96404"
     end;
 }
 
-codeunit 96406 "DRC T 96406"
+codeunit 75811 "DRC T 75811"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11840,7 +11841,7 @@ codeunit 96406 "DRC T 96406"
     end;
 }
 
-codeunit 96412 "DRC T 96412"
+codeunit 75812 "DRC T 75812"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11909,7 +11910,7 @@ codeunit 96412 "DRC T 96412"
     end;
 }
 
-codeunit 96413 "DRC T 96413"
+codeunit 75813 "DRC T 75813"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11978,7 +11979,7 @@ codeunit 96413 "DRC T 96413"
     end;
 }
 
-codeunit 96414 "DRC T 96414"
+codeunit 75814 "DRC T 75814"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12049,7 +12050,7 @@ codeunit 96414 "DRC T 96414"
     end;
 }
 
-codeunit 96415 "DRC T 96415"
+codeunit 75815 "DRC T 75815"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12108,7 +12109,7 @@ codeunit 96415 "DRC T 96415"
     end;
 }
 
-codeunit 96416 "DRC T 96416"
+codeunit 75816 "DRC T 75816"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12167,7 +12168,7 @@ codeunit 96416 "DRC T 96416"
     end;
 }
 
-codeunit 96417 "DRC T 96417"
+codeunit 75817 "DRC T 75817"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12242,7 +12243,7 @@ codeunit 96417 "DRC T 96417"
     end;
 }
 
-codeunit 96418 "DRC T 96418"
+codeunit 75818 "DRC T 75818"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12301,7 +12302,7 @@ codeunit 96418 "DRC T 96418"
     end;
 }
 
-codeunit 96419 "DRC T 96419"
+codeunit 75819 "DRC T 75819"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12360,7 +12361,7 @@ codeunit 96419 "DRC T 96419"
     end;
 }
 
-codeunit 96423 "DRC T 96423"
+codeunit 75826 "DRC T 75826"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12435,7 +12436,7 @@ codeunit 96423 "DRC T 96423"
     end;
 }
 
-codeunit 96424 "DRC T 96424"
+codeunit 75827 "DRC T 75827"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12498,7 +12499,7 @@ codeunit 96424 "DRC T 96424"
     end;
 }
 
-codeunit 96425 "DRC T 96425"
+codeunit 75828 "DRC T 75828"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12561,7 +12562,7 @@ codeunit 96425 "DRC T 96425"
     end;
 }
 
-codeunit 96426 "DRC T 96426"
+codeunit 75834 "DRC T 75834"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12630,7 +12631,7 @@ codeunit 96426 "DRC T 96426"
     end;
 }
 
-codeunit 96427 "DRC T 96427"
+codeunit 75835 "DRC T 75835"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12706,7 +12707,7 @@ codeunit 96427 "DRC T 96427"
     end;
 }
 
-codeunit 96428 "DRC T 96428"
+codeunit 75836 "DRC T 75836"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12769,7 +12770,7 @@ codeunit 96428 "DRC T 96428"
     end;
 }
 
-codeunit 96429 "DRC T 96429"
+codeunit 75837 "DRC T 75837"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12832,7 +12833,7 @@ codeunit 96429 "DRC T 96429"
     end;
 }
 
-codeunit 96437 "DRC T 96437"
+codeunit 75838 "DRC T 75838"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12902,7 +12903,7 @@ codeunit 96437 "DRC T 96437"
     end;
 }
 
-codeunit 96446 "DRC T 96446"
+codeunit 75839 "DRC T 75839"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12978,7 +12979,7 @@ codeunit 96446 "DRC T 96446"
     end;
 }
 
-codeunit 96447 "DRC T 96447"
+codeunit 75843 "DRC T 75843"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13041,7 +13042,7 @@ codeunit 96447 "DRC T 96447"
     end;
 }
 
-codeunit 96448 "DRC T 96448"
+codeunit 75862 "DRC T 75862"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13104,7 +13105,7 @@ codeunit 96448 "DRC T 96448"
     end;
 }
 
-codeunit 96449 "DRC T 96449"
+codeunit 75863 "DRC T 75863"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13173,7 +13174,7 @@ codeunit 96449 "DRC T 96449"
     end;
 }
 
-codeunit 96454 "DRC T 96454"
+codeunit 75864 "DRC T 75864"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13249,7 +13250,7 @@ codeunit 96454 "DRC T 96454"
     end;
 }
 
-codeunit 96459 "DRC T 96459"
+codeunit 75865 "DRC T 75865"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13312,7 +13313,7 @@ codeunit 96459 "DRC T 96459"
     end;
 }
 
-codeunit 96461 "DRC T 96461"
+codeunit 75866 "DRC T 75866"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13375,7 +13376,7 @@ codeunit 96461 "DRC T 96461"
     end;
 }
 
-codeunit 96462 "DRC T 96462"
+codeunit 75867 "DRC T 75867"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13445,7 +13446,7 @@ codeunit 96462 "DRC T 96462"
     end;
 }
 
-codeunit 96463 "DRC T 96463"
+codeunit 75868 "DRC T 75868"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13521,7 +13522,7 @@ codeunit 96463 "DRC T 96463"
     end;
 }
 
-codeunit 96464 "DRC T 96464"
+codeunit 75875 "DRC T 75875"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13584,7 +13585,7 @@ codeunit 96464 "DRC T 96464"
     end;
 }
 
-codeunit 96465 "DRC T 96465"
+codeunit 75876 "DRC T 75876"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13648,7 +13649,7 @@ codeunit 96465 "DRC T 96465"
     end;
 }
 
-codeunit 96466 "DRC T 96466"
+codeunit 75877 "DRC T 75877"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13711,7 +13712,7 @@ codeunit 96466 "DRC T 96466"
     end;
 }
 
-codeunit 96467 "DRC T 96467"
+codeunit 75878 "DRC T 75878"
 {
     Subtype = Test;
     TestPermissions = Disabled;

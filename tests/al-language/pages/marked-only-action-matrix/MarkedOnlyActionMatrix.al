@@ -8,8 +8,9 @@
 // callbacks, the operation after the action.
 // BC versions: 27, 28, 29
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
+// singleinstance-shared-on-purpose: every test codeunit resets all fields of the log before it uses it.
 
-codeunit 96468 "MOA Log"
+codeunit 75879 "MOA Log"
 {
     SingleInstance = true;
 
@@ -76,7 +77,7 @@ codeunit 96468 "MOA Log"
     end;
 }
 
-table 96469 "MOA Int"
+table 75904 "MOA Int"
 {
     fields
     {
@@ -90,7 +91,7 @@ table 96469 "MOA Int"
     }
 }
 
-table 96472 "MOA Code"
+table 75905 "MOA Code"
 {
     fields
     {
@@ -103,7 +104,7 @@ table 96472 "MOA Code"
     }
 }
 
-page 96473 "MOA Part"
+page 75906 "MOA Part"
 {
     PageType = ListPart;
     SourceTable = Integer;
@@ -138,7 +139,7 @@ page 96473 "MOA Part"
         Log.Add('part' + Format(Rec.Number));
     end;
 }
-page 96474 "MOA P0"
+page 75907 "MOA P0"
 {
     PageType = List;
     SourceTable = Integer;
@@ -273,7 +274,7 @@ page 96474 "MOA P0"
         ShowMarkedOnly: Boolean;
 }
 
-page 96475 "MOA P1"
+page 75908 "MOA P1"
 {
     PageType = List;
     SourceTable = "MOA Int";
@@ -402,7 +403,7 @@ page 96475 "MOA P1"
         ShowMarkedOnly: Boolean;
 }
 
-page 96476 "MOA P2"
+page 75909 "MOA P2"
 {
     PageType = List;
     SourceTable = "MOA Code";
@@ -531,7 +532,7 @@ page 96476 "MOA P2"
         ShowMarkedOnly: Boolean;
 }
 
-page 96477 "MOA P3"
+page 75910 "MOA P3"
 {
     PageType = List;
     SourceTable = "MOA Int";
@@ -661,7 +662,7 @@ page 96477 "MOA P3"
         ShowMarkedOnly: Boolean;
 }
 
-page 96478 "MOA P4"
+page 75911 "MOA P4"
 {
     PageType = List;
     SourceTable = "MOA Int";
@@ -791,7 +792,7 @@ page 96478 "MOA P4"
         ShowMarkedOnly: Boolean;
 }
 
-page 96479 "MOA P5"
+page 75912 "MOA P5"
 {
     PageType = List;
     SourceTable = Integer;
@@ -927,7 +928,7 @@ page 96479 "MOA P5"
         ShowMarkedOnly: Boolean;
 }
 
-page 96488 "MOA P6"
+page 75913 "MOA P6"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1061,7 +1062,7 @@ page 96488 "MOA P6"
         ShowMarkedOnly: Boolean;
 }
 
-page 96489 "MOA P7"
+page 75914 "MOA P7"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1196,7 +1197,7 @@ page 96489 "MOA P7"
         ShowMarkedOnly: Boolean;
 }
 
-page 96490 "MOA P8"
+page 75916 "MOA P8"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1330,7 +1331,7 @@ page 96490 "MOA P8"
         ShowMarkedOnly: Boolean;
 }
 
-page 96491 "MOA P9"
+page 75917 "MOA P9"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1465,7 +1466,7 @@ page 96491 "MOA P9"
         ShowMarkedOnly: Boolean;
 }
 
-page 96492 "MOA P10"
+page 75918 "MOA P10"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1598,7 +1599,7 @@ page 96492 "MOA P10"
         ShowMarkedOnly: Boolean;
 }
 
-page 96493 "MOA P11"
+page 75919 "MOA P11"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1732,7 +1733,7 @@ page 96493 "MOA P11"
         ShowMarkedOnly: Boolean;
 }
 
-page 96494 "MOA P12"
+page 75923 "MOA P12"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1860,7 +1861,7 @@ page 96494 "MOA P12"
         ShowMarkedOnly: Boolean;
 }
 
-page 96495 "MOA P13"
+page 75944 "MOA P13"
 {
     PageType = List;
     SourceTable = Integer;
@@ -1988,7 +1989,7 @@ page 96495 "MOA P13"
         ShowMarkedOnly: Boolean;
 }
 
-pageextension 96496 "MOA P13 Ext" extends "MOA P13"
+pageextension 75946 "MOA P13 Ext" extends "MOA P13"
 {
     trigger OnAfterGetRecord()
     var
@@ -1999,7 +2000,7 @@ pageextension 96496 "MOA P13 Ext" extends "MOA P13"
     end;
 }
 
-page 96497 "MOA P14"
+page 75947 "MOA P14"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2133,7 +2134,7 @@ page 96497 "MOA P14"
         ShowMarkedOnly: Boolean;
 }
 
-pageextension 96498 "MOA P14 Ext" extends "MOA P14"
+pageextension 75948 "MOA P14 Ext" extends "MOA P14"
 {
     trigger OnAfterGetRecord()
     var
@@ -2144,7 +2145,7 @@ pageextension 96498 "MOA P14 Ext" extends "MOA P14"
     end;
 }
 
-page 96499 "MOA P15"
+page 75949 "MOA P15"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2272,7 +2273,7 @@ page 96499 "MOA P15"
         ShowMarkedOnly: Boolean;
 }
 
-codeunit 96505 "MOA P15 Sub"
+codeunit 75950 "MOA P15 Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"MOA P15", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure OnAGR(var Rec: Record Integer)
@@ -2284,7 +2285,7 @@ codeunit 96505 "MOA P15 Sub"
     end;
 }
 
-page 96519 "MOA P16"
+page 75955 "MOA P16"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2418,7 +2419,7 @@ page 96519 "MOA P16"
         ShowMarkedOnly: Boolean;
 }
 
-codeunit 96522 "MOA P16 Sub"
+codeunit 75956 "MOA P16 Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"MOA P16", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure OnAGR(var Rec: Record Integer)
@@ -2430,7 +2431,7 @@ codeunit 96522 "MOA P16 Sub"
     end;
 }
 
-page 96535 "MOA P17"
+page 75958 "MOA P17"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2564,7 +2565,7 @@ page 96535 "MOA P17"
         ShowMarkedOnly: Boolean;
 }
 
-page 96536 "MOA P18"
+page 75959 "MOA P18"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2704,7 +2705,7 @@ page 96536 "MOA P18"
         ShowMarkedOnly: Boolean;
 }
 
-page 96537 "MOA P19"
+page 75964 "MOA P19"
 {
     PageType = List;
     SourceTable = Integer;
@@ -2844,7 +2845,7 @@ page 96537 "MOA P19"
         ShowMarkedOnly: Boolean;
 }
 
-codeunit 96538 "MOA T 96538"
+codeunit 75965 "MOA T 75965"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2907,7 +2908,7 @@ codeunit 96538 "MOA T 96538"
     end;
 }
 
-codeunit 96539 "MOA T 96539"
+codeunit 75966 "MOA T 75966"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2978,7 +2979,7 @@ codeunit 96539 "MOA T 96539"
     end;
 }
 
-codeunit 96540 "MOA T 96540"
+codeunit 75967 "MOA T 75967"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3065,7 +3066,7 @@ codeunit 96540 "MOA T 96540"
     end;
 }
 
-codeunit 96541 "MOA T 96541"
+codeunit 75968 "MOA T 75968"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3147,7 +3148,7 @@ codeunit 96541 "MOA T 96541"
     end;
 }
 
-codeunit 96555 "MOA T 96555"
+codeunit 75969 "MOA T 75969"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3221,7 +3222,7 @@ codeunit 96555 "MOA T 96555"
     end;
 }
 
-codeunit 96556 "MOA T 96556"
+codeunit 75974 "MOA T 75974"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3292,7 +3293,7 @@ codeunit 96556 "MOA T 96556"
     end;
 }
 
-codeunit 96557 "MOA T 96557"
+codeunit 75975 "MOA T 75975"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3353,7 +3354,7 @@ codeunit 96557 "MOA T 96557"
     end;
 }
 
-codeunit 96558 "MOA T 96558"
+codeunit 75976 "MOA T 75976"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3423,7 +3424,7 @@ codeunit 96558 "MOA T 96558"
     end;
 }
 
-codeunit 96559 "MOA T 96559"
+codeunit 75977 "MOA T 75977"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3509,7 +3510,7 @@ codeunit 96559 "MOA T 96559"
     end;
 }
 
-codeunit 96600 "MOA T 96600"
+codeunit 75978 "MOA T 75978"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3590,7 +3591,7 @@ codeunit 96600 "MOA T 96600"
     end;
 }
 
-codeunit 96601 "MOA T 96601"
+codeunit 75979 "MOA T 75979"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3662,7 +3663,7 @@ codeunit 96601 "MOA T 96601"
     end;
 }
 
-codeunit 96602 "MOA T 96602"
+codeunit 75988 "MOA T 75988"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3732,7 +3733,7 @@ codeunit 96602 "MOA T 96602"
     end;
 }
 
-codeunit 96603 "MOA T 96603"
+codeunit 75989 "MOA T 75989"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3786,7 +3787,7 @@ codeunit 96603 "MOA T 96603"
     end;
 }
 
-codeunit 96604 "MOA T 96604"
+codeunit 75994 "MOA T 75994"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3848,7 +3849,7 @@ codeunit 96604 "MOA T 96604"
     end;
 }
 
-codeunit 96610 "MOA T 96610"
+codeunit 75995 "MOA T 75995"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3927,7 +3928,7 @@ codeunit 96610 "MOA T 96610"
     end;
 }
 
-codeunit 96612 "MOA T 96612"
+codeunit 75996 "MOA T 75996"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4000,7 +4001,7 @@ codeunit 96612 "MOA T 96612"
     end;
 }
 
-codeunit 96613 "MOA T 96613"
+codeunit 75997 "MOA T 75997"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4065,7 +4066,7 @@ codeunit 96613 "MOA T 96613"
     end;
 }
 
-codeunit 96616 "MOA T 96616"
+codeunit 75998 "MOA T 75998"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4128,7 +4129,7 @@ codeunit 96616 "MOA T 96616"
     end;
 }
 
-codeunit 96617 "MOA T 96617"
+codeunit 75999 "MOA T 75999"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4182,7 +4183,7 @@ codeunit 96617 "MOA T 96617"
     end;
 }
 
-codeunit 96618 "MOA T 96618"
+codeunit 76006 "MOA T 76006"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4244,7 +4245,7 @@ codeunit 96618 "MOA T 96618"
     end;
 }
 
-codeunit 96619 "MOA T 96619"
+codeunit 76007 "MOA T 76007"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4323,7 +4324,7 @@ codeunit 96619 "MOA T 96619"
     end;
 }
 
-codeunit 96621 "MOA T 96621"
+codeunit 76008 "MOA T 76008"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4396,7 +4397,7 @@ codeunit 96621 "MOA T 96621"
     end;
 }
 
-codeunit 96622 "MOA T 96622"
+codeunit 76009 "MOA T 76009"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4461,7 +4462,7 @@ codeunit 96622 "MOA T 96622"
     end;
 }
 
-codeunit 96623 "MOA T 96623"
+codeunit 76125 "MOA T 76125"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4524,7 +4525,7 @@ codeunit 96623 "MOA T 96623"
     end;
 }
 
-codeunit 96625 "MOA T 96625"
+codeunit 76126 "MOA T 76126"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4585,7 +4586,7 @@ codeunit 96625 "MOA T 96625"
     end;
 }
 
-codeunit 96626 "MOA T 96626"
+codeunit 76127 "MOA T 76127"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4654,7 +4655,7 @@ codeunit 96626 "MOA T 96626"
     end;
 }
 
-codeunit 96627 "MOA T 96627"
+codeunit 76128 "MOA T 76128"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4740,7 +4741,7 @@ codeunit 96627 "MOA T 96627"
     end;
 }
 
-codeunit 96628 "MOA T 96628"
+codeunit 76129 "MOA T 76129"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4821,7 +4822,7 @@ codeunit 96628 "MOA T 96628"
     end;
 }
 
-codeunit 96629 "MOA T 96629"
+codeunit 76135 "MOA T 76135"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4893,7 +4894,7 @@ codeunit 96629 "MOA T 96629"
     end;
 }
 
-codeunit 96631 "MOA T 96631"
+codeunit 76139 "MOA T 76139"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4963,7 +4964,7 @@ codeunit 96631 "MOA T 96631"
     end;
 }
 
-codeunit 96632 "MOA T 96632"
+codeunit 76144 "MOA T 76144"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5037,7 +5038,7 @@ codeunit 96632 "MOA T 96632"
     end;
 }
 
-codeunit 96633 "MOA T 96633"
+codeunit 76148 "MOA T 76148"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5119,7 +5120,7 @@ codeunit 96633 "MOA T 96633"
     end;
 }
 
-codeunit 96634 "MOA T 96634"
+codeunit 76149 "MOA T 76149"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5217,7 +5218,7 @@ codeunit 96634 "MOA T 96634"
     end;
 }
 
-codeunit 96635 "MOA T 96635"
+codeunit 76150 "MOA T 76150"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5282,7 +5283,7 @@ codeunit 96635 "MOA T 96635"
     end;
 }
 
-codeunit 96636 "MOA T 96636"
+codeunit 76151 "MOA T 76151"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5355,7 +5356,7 @@ codeunit 96636 "MOA T 96636"
     end;
 }
 
-codeunit 96637 "MOA T 96637"
+codeunit 76152 "MOA T 76152"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5445,7 +5446,7 @@ codeunit 96637 "MOA T 96637"
     end;
 }
 
-codeunit 96638 "MOA T 96638"
+codeunit 76153 "MOA T 76153"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5554,7 +5555,7 @@ codeunit 96638 "MOA T 96638"
     end;
 }
 
-codeunit 96639 "MOA T 96639"
+codeunit 76154 "MOA T 76154"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5635,7 +5636,7 @@ codeunit 96639 "MOA T 96639"
     end;
 }
 
-codeunit 96641 "MOA T 96641"
+codeunit 76155 "MOA T 76155"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5709,7 +5710,7 @@ codeunit 96641 "MOA T 96641"
     end;
 }
 
-codeunit 96642 "MOA T 96642"
+codeunit 76156 "MOA T 76156"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5783,7 +5784,7 @@ codeunit 96642 "MOA T 96642"
     end;
 }
 
-codeunit 96644 "MOA T 96644"
+codeunit 76157 "MOA T 76157"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5865,7 +5866,7 @@ codeunit 96644 "MOA T 96644"
     end;
 }
 
-codeunit 96645 "MOA T 96645"
+codeunit 76158 "MOA T 76158"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5963,7 +5964,7 @@ codeunit 96645 "MOA T 96645"
     end;
 }
 
-codeunit 96646 "MOA T 96646"
+codeunit 76159 "MOA T 76159"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6028,7 +6029,7 @@ codeunit 96646 "MOA T 96646"
     end;
 }
 
-codeunit 96647 "MOA T 96647"
+codeunit 76161 "MOA T 76161"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6101,7 +6102,7 @@ codeunit 96647 "MOA T 96647"
     end;
 }
 
-codeunit 96648 "MOA T 96648"
+codeunit 76162 "MOA T 76162"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6191,7 +6192,7 @@ codeunit 96648 "MOA T 96648"
     end;
 }
 
-codeunit 96649 "MOA T 96649"
+codeunit 76163 "MOA T 76163"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6300,7 +6301,7 @@ codeunit 96649 "MOA T 96649"
     end;
 }
 
-codeunit 96650 "MOA T 96650"
+codeunit 76164 "MOA T 76164"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6381,7 +6382,7 @@ codeunit 96650 "MOA T 96650"
     end;
 }
 
-codeunit 96651 "MOA T 96651"
+codeunit 76165 "MOA T 76165"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6455,7 +6456,7 @@ codeunit 96651 "MOA T 96651"
     end;
 }
 
-codeunit 96653 "MOA T 96653"
+codeunit 76166 "MOA T 76166"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6529,7 +6530,7 @@ codeunit 96653 "MOA T 96653"
     end;
 }
 
-codeunit 96654 "MOA T 96654"
+codeunit 76167 "MOA T 76167"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6611,7 +6612,7 @@ codeunit 96654 "MOA T 96654"
     end;
 }
 
-codeunit 96655 "MOA T 96655"
+codeunit 76168 "MOA T 76168"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6709,7 +6710,7 @@ codeunit 96655 "MOA T 96655"
     end;
 }
 
-codeunit 96656 "MOA T 96656"
+codeunit 76169 "MOA T 76169"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6774,7 +6775,7 @@ codeunit 96656 "MOA T 96656"
     end;
 }
 
-codeunit 96657 "MOA T 96657"
+codeunit 76213 "MOA T 76213"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6847,7 +6848,7 @@ codeunit 96657 "MOA T 96657"
     end;
 }
 
-codeunit 96658 "MOA T 96658"
+codeunit 76214 "MOA T 76214"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6937,7 +6938,7 @@ codeunit 96658 "MOA T 96658"
     end;
 }
 
-codeunit 96659 "MOA T 96659"
+codeunit 76215 "MOA T 76215"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7046,7 +7047,7 @@ codeunit 96659 "MOA T 96659"
     end;
 }
 
-codeunit 96661 "MOA T 96661"
+codeunit 76216 "MOA T 76216"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7127,7 +7128,7 @@ codeunit 96661 "MOA T 96661"
     end;
 }
 
-codeunit 96662 "MOA T 96662"
+codeunit 76217 "MOA T 76217"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7201,7 +7202,7 @@ codeunit 96662 "MOA T 96662"
     end;
 }
 
-codeunit 96663 "MOA T 96663"
+codeunit 76218 "MOA T 76218"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7275,7 +7276,7 @@ codeunit 96663 "MOA T 96663"
     end;
 }
 
-codeunit 96664 "MOA T 96664"
+codeunit 76219 "MOA T 76219"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7357,7 +7358,7 @@ codeunit 96664 "MOA T 96664"
     end;
 }
 
-codeunit 96665 "MOA T 96665"
+codeunit 76221 "MOA T 76221"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7455,7 +7456,7 @@ codeunit 96665 "MOA T 96665"
     end;
 }
 
-codeunit 96666 "MOA T 96666"
+codeunit 76222 "MOA T 76222"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7520,7 +7521,7 @@ codeunit 96666 "MOA T 96666"
     end;
 }
 
-codeunit 96667 "MOA T 96667"
+codeunit 76223 "MOA T 76223"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7593,7 +7594,7 @@ codeunit 96667 "MOA T 96667"
     end;
 }
 
-codeunit 96668 "MOA T 96668"
+codeunit 76224 "MOA T 76224"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7683,7 +7684,7 @@ codeunit 96668 "MOA T 96668"
     end;
 }
 
-codeunit 96669 "MOA T 96669"
+codeunit 76225 "MOA T 76225"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7792,7 +7793,7 @@ codeunit 96669 "MOA T 96669"
     end;
 }
 
-codeunit 96671 "MOA T 96671"
+codeunit 76226 "MOA T 76226"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7873,7 +7874,7 @@ codeunit 96671 "MOA T 96671"
     end;
 }
 
-codeunit 96672 "MOA T 96672"
+codeunit 76227 "MOA T 76227"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7947,7 +7948,7 @@ codeunit 96672 "MOA T 96672"
     end;
 }
 
-codeunit 96673 "MOA T 96673"
+codeunit 76228 "MOA T 76228"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8010,7 +8011,7 @@ codeunit 96673 "MOA T 96673"
     end;
 }
 
-codeunit 96674 "MOA T 96674"
+codeunit 76229 "MOA T 76229"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8073,7 +8074,7 @@ codeunit 96674 "MOA T 96674"
     end;
 }
 
-codeunit 96675 "MOA T 96675"
+codeunit 76230 "MOA T 76230"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8136,7 +8137,7 @@ codeunit 96675 "MOA T 96675"
     end;
 }
 
-codeunit 96676 "MOA T 96676"
+codeunit 76231 "MOA T 76231"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8199,7 +8200,7 @@ codeunit 96676 "MOA T 96676"
     end;
 }
 
-codeunit 96677 "MOA T 96677"
+codeunit 76232 "MOA T 76232"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8262,7 +8263,7 @@ codeunit 96677 "MOA T 96677"
     end;
 }
 
-codeunit 96678 "MOA T 96678"
+codeunit 76233 "MOA T 76233"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8325,7 +8326,7 @@ codeunit 96678 "MOA T 96678"
     end;
 }
 
-codeunit 96679 "MOA T 96679"
+codeunit 76234 "MOA T 76234"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8388,7 +8389,7 @@ codeunit 96679 "MOA T 96679"
     end;
 }
 
-codeunit 96681 "MOA T 96681"
+codeunit 76235 "MOA T 76235"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8451,7 +8452,7 @@ codeunit 96681 "MOA T 96681"
     end;
 }
 
-codeunit 96682 "MOA T 96682"
+codeunit 76236 "MOA T 76236"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8514,7 +8515,7 @@ codeunit 96682 "MOA T 96682"
     end;
 }
 
-codeunit 96683 "MOA T 96683"
+codeunit 76237 "MOA T 76237"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8577,7 +8578,7 @@ codeunit 96683 "MOA T 96683"
     end;
 }
 
-codeunit 96684 "MOA T 96684"
+codeunit 76238 "MOA T 76238"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8640,7 +8641,7 @@ codeunit 96684 "MOA T 96684"
     end;
 }
 
-codeunit 96686 "MOA T 96686"
+codeunit 76270 "MOA T 76270"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8703,7 +8704,7 @@ codeunit 96686 "MOA T 96686"
     end;
 }
 
-codeunit 96687 "MOA T 96687"
+codeunit 76272 "MOA T 76272"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8766,7 +8767,7 @@ codeunit 96687 "MOA T 96687"
     end;
 }
 
-codeunit 96688 "MOA T 96688"
+codeunit 76288 "MOA T 76288"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8829,7 +8830,7 @@ codeunit 96688 "MOA T 96688"
     end;
 }
 
-codeunit 96689 "MOA T 96689"
+codeunit 76289 "MOA T 76289"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8899,7 +8900,7 @@ codeunit 96689 "MOA T 96689"
     end;
 }
 
-codeunit 96691 "MOA T 96691"
+codeunit 76295 "MOA T 76295"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8980,7 +8981,7 @@ codeunit 96691 "MOA T 96691"
     end;
 }
 
-codeunit 96692 "MOA T 96692"
+codeunit 76308 "MOA T 76308"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9043,7 +9044,7 @@ codeunit 96692 "MOA T 96692"
     end;
 }
 
-codeunit 96693 "MOA T 96693"
+codeunit 76309 "MOA T 76309"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9117,7 +9118,7 @@ codeunit 96693 "MOA T 96693"
     end;
 }
 
-codeunit 96694 "MOA T 96694"
+codeunit 76310 "MOA T 76310"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9186,7 +9187,7 @@ codeunit 96694 "MOA T 96694"
     end;
 }
 
-codeunit 96740 "MOA T 96740"
+codeunit 76311 "MOA T 76311"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9256,7 +9257,7 @@ codeunit 96740 "MOA T 96740"
     end;
 }
 
-codeunit 96742 "MOA T 96742"
+codeunit 76312 "MOA T 76312"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9337,7 +9338,7 @@ codeunit 96742 "MOA T 96742"
     end;
 }
 
-codeunit 96746 "MOA T 96746"
+codeunit 76313 "MOA T 76313"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9407,7 +9408,7 @@ codeunit 96746 "MOA T 96746"
     end;
 }
 
-codeunit 96749 "MOA T 96749"
+codeunit 76314 "MOA T 76314"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9488,7 +9489,7 @@ codeunit 96749 "MOA T 96749"
     end;
 }
 
-codeunit 96750 "MOA T 96750"
+codeunit 76315 "MOA T 76315"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9551,7 +9552,7 @@ codeunit 96750 "MOA T 96750"
     end;
 }
 
-codeunit 96751 "MOA T 96751"
+codeunit 76316 "MOA T 76316"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9625,7 +9626,7 @@ codeunit 96751 "MOA T 96751"
     end;
 }
 
-codeunit 96752 "MOA T 96752"
+codeunit 76317 "MOA T 76317"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9694,7 +9695,7 @@ codeunit 96752 "MOA T 96752"
     end;
 }
 
-codeunit 96753 "MOA T 96753"
+codeunit 76318 "MOA T 76318"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9765,7 +9766,7 @@ codeunit 96753 "MOA T 96753"
     end;
 }
 
-codeunit 96754 "MOA T 96754"
+codeunit 76319 "MOA T 76319"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9848,7 +9849,7 @@ codeunit 96754 "MOA T 96754"
     end;
 }
 
-codeunit 96755 "MOA T 96755"
+codeunit 76320 "MOA T 76320"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9920,7 +9921,7 @@ codeunit 96755 "MOA T 96755"
     end;
 }
 
-codeunit 96756 "MOA T 96756"
+codeunit 76321 "MOA T 76321"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10003,7 +10004,7 @@ codeunit 96756 "MOA T 96756"
     end;
 }
 
-codeunit 96757 "MOA T 96757"
+codeunit 76322 "MOA T 76322"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10067,7 +10068,7 @@ codeunit 96757 "MOA T 96757"
     end;
 }
 
-codeunit 96758 "MOA T 96758"
+codeunit 76323 "MOA T 76323"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10143,7 +10144,7 @@ codeunit 96758 "MOA T 96758"
     end;
 }
 
-codeunit 96759 "MOA T 96759"
+codeunit 76324 "MOA T 76324"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10213,7 +10214,7 @@ codeunit 96759 "MOA T 96759"
     end;
 }
 
-codeunit 96760 "MOA T 96760"
+codeunit 76325 "MOA T 76325"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10284,7 +10285,7 @@ codeunit 96760 "MOA T 96760"
     end;
 }
 
-codeunit 96761 "MOA T 96761"
+codeunit 76326 "MOA T 76326"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10367,7 +10368,7 @@ codeunit 96761 "MOA T 96761"
     end;
 }
 
-codeunit 96762 "MOA T 96762"
+codeunit 76327 "MOA T 76327"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10439,7 +10440,7 @@ codeunit 96762 "MOA T 96762"
     end;
 }
 
-codeunit 96763 "MOA T 96763"
+codeunit 76328 "MOA T 76328"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10522,7 +10523,7 @@ codeunit 96763 "MOA T 96763"
     end;
 }
 
-codeunit 96764 "MOA T 96764"
+codeunit 76329 "MOA T 76329"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10586,7 +10587,7 @@ codeunit 96764 "MOA T 96764"
     end;
 }
 
-codeunit 96766 "MOA T 96766"
+codeunit 76337 "MOA T 76337"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10662,7 +10663,7 @@ codeunit 96766 "MOA T 96766"
     end;
 }
 
-codeunit 96767 "MOA T 96767"
+codeunit 76338 "MOA T 76338"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10732,7 +10733,7 @@ codeunit 96767 "MOA T 96767"
     end;
 }
 
-codeunit 96768 "MOA T 96768"
+codeunit 76339 "MOA T 76339"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10803,7 +10804,7 @@ codeunit 96768 "MOA T 96768"
     end;
 }
 
-codeunit 96769 "MOA T 96769"
+codeunit 76346 "MOA T 76346"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10886,7 +10887,7 @@ codeunit 96769 "MOA T 96769"
     end;
 }
 
-codeunit 96770 "MOA T 96770"
+codeunit 76347 "MOA T 76347"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -10958,7 +10959,7 @@ codeunit 96770 "MOA T 96770"
     end;
 }
 
-codeunit 96771 "MOA T 96771"
+codeunit 76348 "MOA T 76348"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11042,7 +11043,7 @@ codeunit 96771 "MOA T 96771"
     end;
 }
 
-codeunit 96773 "MOA T 96773"
+codeunit 76349 "MOA T 76349"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11106,7 +11107,7 @@ codeunit 96773 "MOA T 96773"
     end;
 }
 
-codeunit 96774 "MOA T 96774"
+codeunit 76350 "MOA T 76350"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11182,7 +11183,7 @@ codeunit 96774 "MOA T 96774"
     end;
 }
 
-codeunit 96776 "MOA T 96776"
+codeunit 76351 "MOA T 76351"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11252,7 +11253,7 @@ codeunit 96776 "MOA T 96776"
     end;
 }
 
-codeunit 96777 "MOA T 96777"
+codeunit 76352 "MOA T 76352"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11324,7 +11325,7 @@ codeunit 96777 "MOA T 96777"
     end;
 }
 
-codeunit 96778 "MOA T 96778"
+codeunit 76353 "MOA T 76353"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11411,7 +11412,7 @@ codeunit 96778 "MOA T 96778"
     end;
 }
 
-codeunit 96779 "MOA T 96779"
+codeunit 76354 "MOA T 76354"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11485,7 +11486,7 @@ codeunit 96779 "MOA T 96779"
     end;
 }
 
-codeunit 96780 "MOA T 96780"
+codeunit 76355 "MOA T 76355"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11574,7 +11575,7 @@ codeunit 96780 "MOA T 96780"
     end;
 }
 
-codeunit 96781 "MOA T 96781"
+codeunit 76356 "MOA T 76356"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11639,7 +11640,7 @@ codeunit 96781 "MOA T 96781"
     end;
 }
 
-codeunit 96782 "MOA T 96782"
+codeunit 76357 "MOA T 76357"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11719,7 +11720,7 @@ codeunit 96782 "MOA T 96782"
     end;
 }
 
-codeunit 96783 "MOA T 96783"
+codeunit 76358 "MOA T 76358"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11789,7 +11790,7 @@ codeunit 96783 "MOA T 96783"
     end;
 }
 
-codeunit 96784 "MOA T 96784"
+codeunit 76359 "MOA T 76359"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11852,7 +11853,7 @@ codeunit 96784 "MOA T 96784"
     end;
 }
 
-codeunit 96786 "MOA T 96786"
+codeunit 76363 "MOA T 76363"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11915,7 +11916,7 @@ codeunit 96786 "MOA T 96786"
     end;
 }
 
-codeunit 96787 "MOA T 96787"
+codeunit 76364 "MOA T 76364"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -11979,7 +11980,7 @@ codeunit 96787 "MOA T 96787"
     end;
 }
 
-codeunit 96788 "MOA T 96788"
+codeunit 76365 "MOA T 76365"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12042,7 +12043,7 @@ codeunit 96788 "MOA T 96788"
     end;
 }
 
-codeunit 96789 "MOA T 96789"
+codeunit 76366 "MOA T 76366"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12123,7 +12124,7 @@ codeunit 96789 "MOA T 96789"
     end;
 }
 
-codeunit 96792 "MOA T 96792"
+codeunit 76367 "MOA T 76367"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12204,7 +12205,7 @@ codeunit 96792 "MOA T 96792"
     end;
 }
 
-codeunit 96793 "MOA T 96793"
+codeunit 76368 "MOA T 76368"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12285,7 +12286,7 @@ codeunit 96793 "MOA T 96793"
     end;
 }
 
-codeunit 96794 "MOA T 96794"
+codeunit 76369 "MOA T 76369"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12348,7 +12349,7 @@ codeunit 96794 "MOA T 96794"
     end;
 }
 
-codeunit 96795 "MOA T 96795"
+codeunit 76370 "MOA T 76370"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12419,7 +12420,7 @@ codeunit 96795 "MOA T 96795"
     end;
 }
 
-codeunit 96796 "MOA T 96796"
+codeunit 76371 "MOA T 76371"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12501,7 +12502,7 @@ codeunit 96796 "MOA T 96796"
     end;
 }
 
-codeunit 96797 "MOA T 96797"
+codeunit 76372 "MOA T 76372"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12582,7 +12583,7 @@ codeunit 96797 "MOA T 96797"
     end;
 }
 
-codeunit 96798 "MOA T 96798"
+codeunit 76373 "MOA T 76373"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12663,7 +12664,7 @@ codeunit 96798 "MOA T 96798"
     end;
 }
 
-codeunit 96799 "MOA T 96799"
+codeunit 76374 "MOA T 76374"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12726,7 +12727,7 @@ codeunit 96799 "MOA T 96799"
     end;
 }
 
-codeunit 96800 "MOA T 96800"
+codeunit 76375 "MOA T 76375"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12797,7 +12798,7 @@ codeunit 96800 "MOA T 96800"
     end;
 }
 
-codeunit 96801 "MOA T 96801"
+codeunit 76376 "MOA T 76376"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12878,7 +12879,7 @@ codeunit 96801 "MOA T 96801"
     end;
 }
 
-codeunit 96802 "MOA T 96802"
+codeunit 76377 "MOA T 76377"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -12959,7 +12960,7 @@ codeunit 96802 "MOA T 96802"
     end;
 }
 
-codeunit 96803 "MOA T 96803"
+codeunit 76378 "MOA T 76378"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13040,7 +13041,7 @@ codeunit 96803 "MOA T 96803"
     end;
 }
 
-codeunit 96804 "MOA T 96804"
+codeunit 76379 "MOA T 76379"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13103,7 +13104,7 @@ codeunit 96804 "MOA T 96804"
     end;
 }
 
-codeunit 96805 "MOA T 96805"
+codeunit 76391 "MOA T 76391"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13174,7 +13175,7 @@ codeunit 96805 "MOA T 96805"
     end;
 }
 
-codeunit 96806 "MOA T 96806"
+codeunit 76396 "MOA T 76396"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13256,7 +13257,7 @@ codeunit 96806 "MOA T 96806"
     end;
 }
 
-codeunit 96807 "MOA T 96807"
+codeunit 76397 "MOA T 76397"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13337,7 +13338,7 @@ codeunit 96807 "MOA T 96807"
     end;
 }
 
-codeunit 96823 "MOA T 96823"
+codeunit 76398 "MOA T 76398"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13418,7 +13419,7 @@ codeunit 96823 "MOA T 96823"
     end;
 }
 
-codeunit 96824 "MOA T 96824"
+codeunit 76400 "MOA T 76400"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13481,7 +13482,7 @@ codeunit 96824 "MOA T 96824"
     end;
 }
 
-codeunit 96825 "MOA T 96825"
+codeunit 76401 "MOA T 76401"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13552,7 +13553,7 @@ codeunit 96825 "MOA T 96825"
     end;
 }
 
-codeunit 96826 "MOA T 96826"
+codeunit 76402 "MOA T 76402"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13633,7 +13634,7 @@ codeunit 96826 "MOA T 96826"
     end;
 }
 
-codeunit 96827 "MOA T 96827"
+codeunit 76408 "MOA T 76408"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13714,7 +13715,7 @@ codeunit 96827 "MOA T 96827"
     end;
 }
 
-codeunit 96828 "MOA T 96828"
+codeunit 76415 "MOA T 76415"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13795,7 +13796,7 @@ codeunit 96828 "MOA T 96828"
     end;
 }
 
-codeunit 96829 "MOA T 96829"
+codeunit 76416 "MOA T 76416"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13858,7 +13859,7 @@ codeunit 96829 "MOA T 96829"
     end;
 }
 
-codeunit 96846 "MOA T 96846"
+codeunit 76417 "MOA T 76417"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -13929,7 +13930,7 @@ codeunit 96846 "MOA T 96846"
     end;
 }
 
-codeunit 96870 "MOA T 96870"
+codeunit 76418 "MOA T 76418"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14010,7 +14011,7 @@ codeunit 96870 "MOA T 96870"
     end;
 }
 
-codeunit 96871 "MOA T 96871"
+codeunit 76419 "MOA T 76419"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14091,7 +14092,7 @@ codeunit 96871 "MOA T 96871"
     end;
 }
 
-codeunit 96872 "MOA T 96872"
+codeunit 76429 "MOA T 76429"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14172,7 +14173,7 @@ codeunit 96872 "MOA T 96872"
     end;
 }
 
-codeunit 96873 "MOA T 96873"
+codeunit 76434 "MOA T 76434"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14235,7 +14236,7 @@ codeunit 96873 "MOA T 96873"
     end;
 }
 
-codeunit 96874 "MOA T 96874"
+codeunit 76435 "MOA T 76435"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14305,7 +14306,7 @@ codeunit 96874 "MOA T 96874"
     end;
 }
 
-codeunit 96875 "MOA T 96875"
+codeunit 76436 "MOA T 76436"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14368,7 +14369,7 @@ codeunit 96875 "MOA T 96875"
     end;
 }
 
-codeunit 96876 "MOA T 96876"
+codeunit 76437 "MOA T 76437"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14438,7 +14439,7 @@ codeunit 96876 "MOA T 96876"
     end;
 }
 
-codeunit 96877 "MOA T 96877"
+codeunit 76438 "MOA T 76438"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14525,7 +14526,7 @@ codeunit 96877 "MOA T 96877"
     end;
 }
 
-codeunit 96878 "MOA T 96878"
+codeunit 76439 "MOA T 76439"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14588,7 +14589,7 @@ codeunit 96878 "MOA T 96878"
     end;
 }
 
-codeunit 96879 "MOA T 96879"
+codeunit 76515 "MOA T 76515"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14658,7 +14659,7 @@ codeunit 96879 "MOA T 96879"
     end;
 }
 
-codeunit 96880 "MOA T 96880"
+codeunit 76516 "MOA T 76516"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14745,7 +14746,7 @@ codeunit 96880 "MOA T 96880"
     end;
 }
 
-codeunit 96881 "MOA T 96881"
+codeunit 76517 "MOA T 76517"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14808,7 +14809,7 @@ codeunit 96881 "MOA T 96881"
     end;
 }
 
-codeunit 96882 "MOA T 96882"
+codeunit 76518 "MOA T 76518"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14879,7 +14880,7 @@ codeunit 96882 "MOA T 96882"
     end;
 }
 
-codeunit 96883 "MOA T 96883"
+codeunit 76519 "MOA T 76519"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14966,7 +14967,7 @@ codeunit 96883 "MOA T 96883"
     end;
 }
 
-codeunit 96884 "MOA T 96884"
+codeunit 76521 "MOA T 76521"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15029,7 +15030,7 @@ codeunit 96884 "MOA T 96884"
     end;
 }
 
-codeunit 96885 "MOA T 96885"
+codeunit 76522 "MOA T 76522"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15100,7 +15101,7 @@ codeunit 96885 "MOA T 96885"
     end;
 }
 
-codeunit 96886 "MOA T 96886"
+codeunit 76523 "MOA T 76523"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15187,7 +15188,7 @@ codeunit 96886 "MOA T 96886"
     end;
 }
 
-codeunit 96887 "MOA T 96887"
+codeunit 76524 "MOA T 76524"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15269,7 +15270,7 @@ codeunit 96887 "MOA T 96887"
     end;
 }
 
-codeunit 96888 "MOA T 96888"
+codeunit 76529 "MOA T 76529"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15340,7 +15341,7 @@ codeunit 96888 "MOA T 96888"
     end;
 }
 
-codeunit 96889 "MOA T 96889"
+codeunit 76544 "MOA T 76544"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15419,7 +15420,7 @@ codeunit 96889 "MOA T 96889"
     end;
 }
 
-codeunit 96890 "MOA T 96890"
+codeunit 76545 "MOA T 76545"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15514,7 +15515,7 @@ codeunit 96890 "MOA T 96890"
     end;
 }
 
-codeunit 96891 "MOA T 96891"
+codeunit 76547 "MOA T 76547"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15585,7 +15586,7 @@ codeunit 96891 "MOA T 96891"
     end;
 }
 
-codeunit 96892 "MOA T 96892"
+codeunit 76548 "MOA T 76548"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15664,7 +15665,7 @@ codeunit 96892 "MOA T 96892"
     end;
 }
 
-codeunit 96893 "MOA T 96893"
+codeunit 76549 "MOA T 76549"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15759,7 +15760,7 @@ codeunit 96893 "MOA T 96893"
     end;
 }
 
-codeunit 96894 "MOA T 96894"
+codeunit 76551 "MOA T 76551"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15830,7 +15831,7 @@ codeunit 96894 "MOA T 96894"
     end;
 }
 
-codeunit 96898 "MOA T 96898"
+codeunit 76552 "MOA T 76552"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -15909,7 +15910,7 @@ codeunit 96898 "MOA T 96898"
     end;
 }
 
-codeunit 96899 "MOA T 96899"
+codeunit 76553 "MOA T 76553"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16004,7 +16005,7 @@ codeunit 96899 "MOA T 96899"
     end;
 }
 
-codeunit 96905 "MOA T 96905"
+codeunit 76554 "MOA T 76554"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16075,7 +16076,7 @@ codeunit 96905 "MOA T 96905"
     end;
 }
 
-codeunit 96906 "MOA T 96906"
+codeunit 76555 "MOA T 76555"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16154,7 +16155,7 @@ codeunit 96906 "MOA T 96906"
     end;
 }
 
-codeunit 96907 "MOA T 96907"
+codeunit 76556 "MOA T 76556"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16249,7 +16250,7 @@ codeunit 96907 "MOA T 96907"
     end;
 }
 
-codeunit 96908 "MOA T 96908"
+codeunit 76557 "MOA T 76557"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16320,7 +16321,7 @@ codeunit 96908 "MOA T 96908"
     end;
 }
 
-codeunit 96909 "MOA T 96909"
+codeunit 76558 "MOA T 76558"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16399,7 +16400,7 @@ codeunit 96909 "MOA T 96909"
     end;
 }
 
-codeunit 96914 "MOA T 96914"
+codeunit 76560 "MOA T 76560"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16494,7 +16495,7 @@ codeunit 96914 "MOA T 96914"
     end;
 }
 
-codeunit 96915 "MOA T 96915"
+codeunit 76562 "MOA T 76562"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16566,7 +16567,7 @@ codeunit 96915 "MOA T 96915"
     end;
 }
 
-codeunit 96919 "MOA T 96919"
+codeunit 76563 "MOA T 76563"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16645,7 +16646,7 @@ codeunit 96919 "MOA T 96919"
     end;
 }
 
-codeunit 96938 "MOA T 96938"
+codeunit 76564 "MOA T 76564"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16741,7 +16742,7 @@ codeunit 96938 "MOA T 96938"
     end;
 }
 
-codeunit 96939 "MOA T 96939"
+codeunit 76565 "MOA T 76565"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16821,7 +16822,7 @@ codeunit 96939 "MOA T 96939"
     end;
 }
 
-codeunit 96945 "MOA T 96945"
+codeunit 76566 "MOA T 76566"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16908,7 +16909,7 @@ codeunit 96945 "MOA T 96945"
     end;
 }
 
-codeunit 96946 "MOA T 96946"
+codeunit 76567 "MOA T 76567"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17012,7 +17013,7 @@ codeunit 96946 "MOA T 96946"
     end;
 }
 
-codeunit 96947 "MOA T 96947"
+codeunit 76568 "MOA T 76568"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17083,7 +17084,7 @@ codeunit 96947 "MOA T 96947"
     end;
 }
 
-codeunit 96948 "MOA T 96948"
+codeunit 76569 "MOA T 76569"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17162,7 +17163,7 @@ codeunit 96948 "MOA T 96948"
     end;
 }
 
-codeunit 96949 "MOA T 96949"
+codeunit 76570 "MOA T 76570"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17257,7 +17258,7 @@ codeunit 96949 "MOA T 96949"
     end;
 }
 
-codeunit 96950 "MOA T 96950"
+codeunit 76571 "MOA T 76571"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17328,7 +17329,7 @@ codeunit 96950 "MOA T 96950"
     end;
 }
 
-codeunit 96951 "MOA T 96951"
+codeunit 76572 "MOA T 76572"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17407,7 +17408,7 @@ codeunit 96951 "MOA T 96951"
     end;
 }
 
-codeunit 96952 "MOA T 96952"
+codeunit 76573 "MOA T 76573"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17502,7 +17503,7 @@ codeunit 96952 "MOA T 96952"
     end;
 }
 
-codeunit 96953 "MOA T 96953"
+codeunit 76574 "MOA T 76574"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17564,7 +17565,7 @@ codeunit 96953 "MOA T 96953"
     end;
 }
 
-codeunit 96954 "MOA T 96954"
+codeunit 76575 "MOA T 76575"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17635,7 +17636,7 @@ codeunit 96954 "MOA T 96954"
     end;
 }
 
-codeunit 96955 "MOA T 96955"
+codeunit 76576 "MOA T 76576"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17722,7 +17723,7 @@ codeunit 96955 "MOA T 96955"
     end;
 }
 
-codeunit 96956 "MOA T 96956"
+codeunit 76577 "MOA T 76577"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17792,7 +17793,7 @@ codeunit 96956 "MOA T 96956"
     end;
 }
 
-codeunit 96957 "MOA T 96957"
+codeunit 76578 "MOA T 76578"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17871,7 +17872,7 @@ codeunit 96957 "MOA T 96957"
     end;
 }
 
-codeunit 96958 "MOA T 96958"
+codeunit 76579 "MOA T 76579"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -17950,7 +17951,7 @@ codeunit 96958 "MOA T 96958"
     end;
 }
 
-codeunit 96959 "MOA T 96959"
+codeunit 76588 "MOA T 76588"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18037,7 +18038,7 @@ codeunit 96959 "MOA T 96959"
     end;
 }
 
-codeunit 96963 "MOA T 96963"
+codeunit 76589 "MOA T 76589"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18100,7 +18101,7 @@ codeunit 96963 "MOA T 96963"
     end;
 }
 
-codeunit 96964 "MOA T 96964"
+codeunit 76610 "MOA T 76610"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18171,7 +18172,7 @@ codeunit 96964 "MOA T 96964"
     end;
 }
 
-codeunit 96965 "MOA T 96965"
+codeunit 76611 "MOA T 76611"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18234,7 +18235,7 @@ codeunit 96965 "MOA T 96965"
     end;
 }
 
-codeunit 96966 "MOA T 96966"
+codeunit 76612 "MOA T 76612"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18305,7 +18306,7 @@ codeunit 96966 "MOA T 96966"
     end;
 }
 
-codeunit 96967 "MOA T 96967"
+codeunit 76613 "MOA T 76613"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18368,7 +18369,7 @@ codeunit 96967 "MOA T 96967"
     end;
 }
 
-codeunit 96968 "MOA T 96968"
+codeunit 76614 "MOA T 76614"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18448,7 +18449,7 @@ codeunit 96968 "MOA T 96968"
     end;
 }
 
-codeunit 96969 "MOA T 96969"
+codeunit 76615 "MOA T 76615"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18511,7 +18512,7 @@ codeunit 96969 "MOA T 96969"
     end;
 }
 
-codeunit 96970 "MOA T 96970"
+codeunit 76616 "MOA T 76616"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18591,7 +18592,7 @@ codeunit 96970 "MOA T 96970"
     end;
 }
 
-codeunit 96971 "MOA T 96971"
+codeunit 76627 "MOA T 76627"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18655,7 +18656,7 @@ codeunit 96971 "MOA T 96971"
     end;
 }
 
-codeunit 96972 "MOA T 96972"
+codeunit 76628 "MOA T 76628"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18735,7 +18736,7 @@ codeunit 96972 "MOA T 96972"
     end;
 }
 
-codeunit 96973 "MOA T 96973"
+codeunit 76629 "MOA T 76629"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18798,7 +18799,7 @@ codeunit 96973 "MOA T 96973"
     end;
 }
 
-codeunit 96974 "MOA T 96974"
+codeunit 76630 "MOA T 76630"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18877,7 +18878,7 @@ codeunit 96974 "MOA T 96974"
     end;
 }
 
-codeunit 96975 "MOA T 96975"
+codeunit 76636 "MOA T 76636"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18932,7 +18933,7 @@ codeunit 96975 "MOA T 96975"
     end;
 }
 
-codeunit 96976 "MOA T 96976"
+codeunit 76637 "MOA T 76637"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -18994,7 +18995,7 @@ codeunit 96976 "MOA T 96976"
     end;
 }
 
-codeunit 96977 "MOA T 96977"
+codeunit 76638 "MOA T 76638"
 {
     Subtype = Test;
     TestPermissions = Disabled;
