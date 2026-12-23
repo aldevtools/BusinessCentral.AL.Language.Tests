@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / 'run-artifacts.sh'
 FAILED = []
+CALLS = []  # the artifact id of every download try of the last run()
 
 
 def check(name, cond, detail=''):
@@ -45,7 +46,11 @@ assert '-L' in a and 'Authorization: Bearer tok' in a, a
 id_ = url.rstrip('/').split('/')[-2]
 fake = os.environ['FAKE_DIR']
 answer = dict(l.split() for l in open(os.path.join(fake, 'answers.txt')) if l.strip())
-code = answer.get(id_, '200')
+seq = answer.get(id_, '200').split(',')  # one answer per try, the last one repeats
+with open(os.path.join(fake, 'calls.txt'), 'a') as f:
+    f.write(id_ + '\n')
+n = open(os.path.join(fake, 'calls.txt')).read().split().count(id_)
+code = seq[min(n, len(seq)) - 1]
 if code == 'neterr':
     sys.stderr.write('curl: (6) Could not resolve host\n'); sys.exit(6)
 if code == '200':
@@ -81,13 +86,16 @@ def run(artifacts, answers, args, meta=None):
         (fake / 'answers.txt').write_text(''.join('%s %s\n' % kv for kv in answers.items()))
         (fake / 'meta.txt').write_text(''.join('%s %s\n' % kv for kv in (meta or {}).items()))
         env = {'PATH': '%s:%s' % (bin_, os.environ['PATH']), 'FAKE_DIR': str(fake), 'GH_TOKEN': 'tok',
-               'GITHUB_REPOSITORY': 'o/r', 'GITHUB_RUN_ID': '7', 'GITHUB_API_URL': 'https://api.example'}
+               'GITHUB_REPOSITORY': 'o/r', 'GITHUB_RUN_ID': '7', 'GITHUB_API_URL': 'https://api.example',
+               'RUN_ARTIFACTS_WAITS': '0 0 0 0'}
         p = subprocess.run(['bash', str(SCRIPT), args[0], str(w / 'out')] + args[1:],
                            env=env, capture_output=True, text=True)
         tree = {}
         if (w / 'out').is_dir():
             for d in sorted((w / 'out').iterdir()):
                 tree[d.name] = sorted(f.name for f in d.iterdir())
+        calls = fake / 'calls.txt'
+        CALLS[:] = calls.read_text().split() if calls.is_file() else []
         return p.returncode, p.stdout.split(), tree, p.stderr
     finally:
         shutil.rmtree(w)
@@ -129,6 +137,20 @@ def main():
     for answer in ('500', '403', '410', 'neterr'):
         code, out, _, err = run(ARTS, {'102': answer}, [N, OWN])
         check('download %s: the script fails' % answer, code != 0, (code, out, err))
+
+    for seq, meta in (('500,500,200', None), ('neterr,neterr,200', None), ('503,502,200', None), ('404,404,200', {'101': '200'})):
+        code, out, tree, err = run(ARTS, {'101': seq}, [N, OWN], meta)
+        check('download %s: tried again until it answers' % seq,
+              code == 0 and out[:1] == ['2026-11-18T04:40:00Z-101'] and tree.get('2026-11-18T04:40:00Z-101') == [OWN]
+              and CALLS.count('101') == 3, (code, out, err, CALLS))
+    for answer in ('500', 'neterr', '404'):
+        code, out, _, err = run(ARTS, {'101': answer}, [N, OWN])
+        check('download %s every time: five tries, then the script fails' % answer,
+              code != 0 and CALLS.count('101') == 5, (code, out, err, CALLS))
+    run(ARTS, {'102': '404'}, [N, OWN], {'102': '404'})
+    check('gone artifact: one try', CALLS.count('102') == 1, CALLS)
+    run(ARTS, {'102': '403'}, [N, OWN])
+    check('download 403: one try', CALLS.count('102') == 1, CALLS)
 
     bad = list(ARTS) + [(106, N, '2026-11-18T04:42:00Z', False, b'not a zip')]
     code, out, _, err = run(bad, {}, [N, OWN])
