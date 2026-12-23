@@ -8,12 +8,13 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED in run 51252689869, the same on BC 27.5, 28.5 and 29.0: every cell as written here. The Insert is refused; a database event
-//   subscriber reads as InjectedEventMethodScope, Before and After, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10,
-//   D14 to D17); the page open event raises InvalidFormHandle instead (D11); a page control event raises TestValidation with the same name
-//   in its message (D18, D19); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller (D13); a
-//   ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the TestWrapped: prefix
-//   (C4).
+// MEASURED in run 51252689869, the same on BC 27.5, 28.5 and 29.0: every cell as written here except D20 and D11's 'subscriber'
+//   observation. The Insert is refused; a database event subscriber reads as InjectedEventMethodScope, Before and After, whoever did the
+//   Insert, Validate, Modify, Delete or Rename (D1 to D10, D14 to D17); the page open event raises InvalidFormHandle instead (D11); a page
+//   control event raises TestValidation with the same name in its message (D18, D19); a procedure the subscriber calls names the subscriber
+//   (D12), a direct call names the caller (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error
+//   leaving a handler carries the TestWrapped: prefix (C4).
+// PREDICTED, not measured yet: D11's 'subscriber' observation reads ran, and D20 (the control of D11) raises nothing.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
@@ -60,10 +61,12 @@ codeunit 67977 "RPT HEN Log"
         Tried: Text;
         TriedCode: Text;
         TriedText: Text;
+        Opened: Text;
 
     procedure Set(NewCall: Text)
     begin
         CallName := NewCall;
+        Opened := '';
         Tried := '-';
         TriedCode := '';
         TriedText := '';
@@ -79,6 +82,16 @@ codeunit 67977 "RPT HEN Log"
         TriedCode := GetLastErrorCode();
         TriedText := GetLastErrorText();
         Tried := Format(Value);
+    end;
+
+    procedure SetOpened()
+    begin
+        Opened := 'ran';
+    end;
+
+    procedure OpenedReading(): Text
+    begin
+        exit(Opened);
     end;
 
     procedure TryReading(): Text
@@ -185,6 +198,7 @@ codeunit 67979 "RPT HEN Subscriber"
     var
         Log: Codeunit "RPT HEN Log";
     begin
+        Log.SetOpened();
         if Log.Call() = 'D11' then
             if not TryInsert() then
                 Log.SetTry(false)
@@ -566,7 +580,7 @@ codeunit 67980 "RPT HEN Tests"
     [Test]
     procedure Page_OnOpenPageEvent_RaisesInvalidFormHandle()
     // CLAIM: (D11) An OnOpenPageEvent subscriber of an own page that uses the TryFunction, the page opened through a TestPage in the test
-    //   method inside asserterror: raises InvalidFormHandle, not TryFunctionWrite.
+    //   method inside asserterror: the subscriber runs and the call raises InvalidFormHandle, not TryFunctionWrite.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "RPT HEN Card";
@@ -579,7 +593,9 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
+        Observer.Observe('subscriber', Log.OpenedReading());
         Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
+        Observer.Expect('subscriber', 'ran');
         Observer.Verify();
     end;
 
@@ -773,6 +789,25 @@ codeunit 67980 "RPT HEN Tests"
         end;
         Finish(Returned, Observer);
         Observer.Expect('reading', 'raised=Yes; result=-; code=TestValidation; text=Validation error for Field: Tag,  Message = ''Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction. (Select Refresh to discard errors)''; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_OnOpenPageEvent_SubscriberDoingNothing_OpensPage()
+    // CLAIM: (D20) Control for D11: the same page opened the same way while its OnOpenPageEvent subscriber does nothing: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "RPT HEN Card";
+        Returned: Text;
+    begin
+        Initialize('D20');
+        asserterror begin
+            Card.OpenView();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=No; result=-; code=; text=; rows=1:stored');
         Observer.Verify();
     end;
 
