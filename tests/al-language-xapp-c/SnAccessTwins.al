@@ -67,6 +67,37 @@ codeunit 54142 "SNA Lone Cu"
     end;
 }
 
+table 79950 "SNA Bare Row"
+{
+    fields
+    {
+        field(1; K; Integer) { }
+    }
+
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
+codeunit 79958 "SNA Bare Cu"
+{
+    procedure Ping()
+    begin
+        OnPing();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPing()
+    begin
+    end;
+}
+
 codeunit 54143 "SNA Raise Public"
 {
     procedure Table()
@@ -93,6 +124,20 @@ codeunit 54143 "SNA Raise Public"
     procedure LoneCu()
     var
         Publisher: Codeunit "SNA Lone Cu";
+    begin
+        Publisher.Ping();
+    end;
+
+    procedure BareTable()
+    var
+        Row: Record "SNA Bare Row";
+    begin
+        Row.Ping();
+    end;
+
+    procedure BareCu()
+    var
+        Publisher: Codeunit "SNA Bare Cu";
     begin
         Publisher.Ping();
     end;
