@@ -1205,6 +1205,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalse_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1219,6 +1220,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1234,6 +1236,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1249,6 +1252,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1264,6 +1268,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable set false with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1279,6 +1284,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable set false with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1294,6 +1300,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleEFNoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1308,6 +1315,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalse_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true then false: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1322,6 +1330,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true then false with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1337,6 +1346,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true then false with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1352,6 +1362,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true then false with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1367,6 +1378,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true then false with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1382,6 +1394,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTF')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true then false with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1397,6 +1410,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleTFNoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueThenFalseNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true then false no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1411,6 +1425,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExit_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true after exit: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1425,6 +1440,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true after exit with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1440,6 +1456,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true after exit with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1455,6 +1472,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true after exit with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1470,6 +1488,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true after exit with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1485,6 +1504,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAX')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true after exit with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1500,6 +1520,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAXNoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueAfterExitNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true after exit no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1514,6 +1535,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAll_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1528,6 +1550,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1543,6 +1566,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1558,6 +1582,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1573,6 +1598,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1588,6 +1614,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCA')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1603,6 +1630,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleCANoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableClearedByClearAllNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable cleared by clear all no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1617,6 +1645,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVar_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false by var: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1631,6 +1660,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false by var with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1646,6 +1676,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false by var with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1661,6 +1692,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false by var with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1676,6 +1708,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable set false by var with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1691,6 +1724,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBV')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable set false by var with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1706,6 +1740,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleBVNoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableSetFalseByVarNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable set false by var no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1720,6 +1755,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGR_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true in agr: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1734,6 +1770,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true in agr with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1749,6 +1786,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true in agr with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1764,6 +1802,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true in agr with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1779,6 +1818,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true in agr with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1794,6 +1834,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAG')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later editable true in agr with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin
@@ -1809,6 +1850,7 @@ codeunit 96599 "LT HE1 Tests"
     [Test]
     [HandlerFunctions('HandleAGNoCall')]
     procedure NewLine_SortedLiteralRelationWideLaterEditableTrueInAGRNoValueCall_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later editable true in agr no value call: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HE1 Opener";
     begin

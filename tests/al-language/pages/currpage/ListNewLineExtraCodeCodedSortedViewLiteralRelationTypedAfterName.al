@@ -581,6 +581,7 @@ codeunit 66256 "LT HG1 Tests"
     [Test]
     [HandlerFunctions('HandleSCShown')]
     procedure NewLine_SortedLiteralRelationTypingIntoShownWithItsOnValidateShownBeforeValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation typing into shown with its on validate shown before value: BC saves the row as A/Resolved/Stamped//S/Seen.
     var
         Opener: Codeunit "LT HG1 Opener";
     begin
@@ -595,6 +596,7 @@ codeunit 66256 "LT HG1 Tests"
     [Test]
     [HandlerFunctions('HandleCAShown')]
     procedure NewLine_SortedLiteralRelationTypingIntoShownWithItsOnValidateShownAfterValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation typing into shown with its on validate shown after value: BC saves the row as A/Resolved/Stamped//S/Seen.
     var
         Opener: Codeunit "LT HG1 Opener";
     begin
@@ -609,6 +611,7 @@ codeunit 66256 "LT HG1 Tests"
     [Test]
     [HandlerFunctions('HandleSCNote')]
     procedure NewLine_SortedLiteralRelationTypingIntoNoteAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation typing into note after name: BC saves the row as A/N/Stamped///.
     var
         Opener: Codeunit "LT HG1 Opener";
     begin
@@ -623,6 +626,7 @@ codeunit 66256 "LT HG1 Tests"
     [Test]
     [HandlerFunctions('HandleSCRemark')]
     procedure NewLine_SortedLiteralRelationTypingIntoRemarkWithItsLiteralsAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation typing into remark with its literals after name: BC saves the row as A/Resolved/Stamped///.
     var
         Opener: Codeunit "LT HG1 Opener";
     begin
@@ -1328,6 +1332,7 @@ codeunit 66270 "LT HG2 Tests"
     [Test]
     [HandlerFunctions('HandleSCShown')]
     procedure NewLine_SortedLiteralRelationLaterTypingIntoShownWithItsOnValidateShownBeforeValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later typing into shown with its on validate shown before value: BC saves the row as A/Resolved/Stamped//S/Seen/.
     var
         Opener: Codeunit "LT HG2 Opener";
     begin
@@ -1342,6 +1347,7 @@ codeunit 66270 "LT HG2 Tests"
     [Test]
     [HandlerFunctions('HandleCAShown')]
     procedure NewLine_SortedLiteralRelationLaterTypingIntoShownWithItsOnValidateShownAfterValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later typing into shown with its on validate shown after value: BC saves the row as A/Resolved/Stamped//S/Seen/.
     var
         Opener: Codeunit "LT HG2 Opener";
     begin
@@ -1356,6 +1362,7 @@ codeunit 66270 "LT HG2 Tests"
     [Test]
     [HandlerFunctions('HandleSCNote')]
     procedure NewLine_SortedLiteralRelationLaterTypingIntoNoteAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later typing into note after name: BC saves the row as A/N/Stamped////.
     var
         Opener: Codeunit "LT HG2 Opener";
     begin
@@ -1370,6 +1377,7 @@ codeunit 66270 "LT HG2 Tests"
     [Test]
     [HandlerFunctions('HandleSCRemark')]
     procedure NewLine_SortedLiteralRelationLaterTypingIntoRemarkWithItsLiteralsAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later typing into remark with its literals after name: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HG2 Opener";
     begin
@@ -2094,6 +2102,7 @@ codeunit 66284 "LT HG3 Tests"
     [Test]
     [HandlerFunctions('HandleSCShown')]
     procedure NewLine_SortedLiteralRelationWideTypingIntoShownWithItsOnValidateShownBeforeValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide typing into shown with its on validate shown before value: BC saves the row as A/Resolved/Stamped//S/Seen.
     var
         Opener: Codeunit "LT HG3 Opener";
     begin
@@ -2109,6 +2118,7 @@ codeunit 66284 "LT HG3 Tests"
     [Test]
     [HandlerFunctions('HandleCAShown')]
     procedure NewLine_SortedLiteralRelationWideTypingIntoShownWithItsOnValidateShownAfterValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide typing into shown with its on validate shown after value: BC saves the row as A/Resolved/Stamped//S/Seen.
     var
         Opener: Codeunit "LT HG3 Opener";
     begin
@@ -2124,6 +2134,7 @@ codeunit 66284 "LT HG3 Tests"
     [Test]
     [HandlerFunctions('HandleSCNote')]
     procedure NewLine_SortedLiteralRelationWideTypingIntoNoteAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide typing into note after name: BC saves the row as A/N/Stamped///.
     var
         Opener: Codeunit "LT HG3 Opener";
     begin
@@ -2139,6 +2150,7 @@ codeunit 66284 "LT HG3 Tests"
     [Test]
     [HandlerFunctions('HandleSCRemark')]
     procedure NewLine_SortedLiteralRelationWideTypingIntoRemarkWithItsLiteralsAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide typing into remark with its literals after name: BC saves the row as A/Resolved/Stamped///.
     var
         Opener: Codeunit "LT HG3 Opener";
     begin
@@ -2861,6 +2873,7 @@ codeunit 66298 "LT HG4 Tests"
     [Test]
     [HandlerFunctions('HandleSCShown')]
     procedure NewLine_SortedLiteralRelationWideLaterTypingIntoShownWithItsOnValidateShownBeforeValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later typing into shown with its on validate shown before value: BC saves the row as A/Resolved/Stamped//S/Seen/.
     var
         Opener: Codeunit "LT HG4 Opener";
     begin
@@ -2875,6 +2888,7 @@ codeunit 66298 "LT HG4 Tests"
     [Test]
     [HandlerFunctions('HandleCAShown')]
     procedure NewLine_SortedLiteralRelationWideLaterTypingIntoShownWithItsOnValidateShownAfterValue_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later typing into shown with its on validate shown after value: BC saves the row as A/Resolved/Stamped//S/Seen/.
     var
         Opener: Codeunit "LT HG4 Opener";
     begin
@@ -2889,6 +2903,7 @@ codeunit 66298 "LT HG4 Tests"
     [Test]
     [HandlerFunctions('HandleSCNote')]
     procedure NewLine_SortedLiteralRelationWideLaterTypingIntoNoteAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later typing into note after name: BC saves the row as A/N/Stamped////.
     var
         Opener: Codeunit "LT HG4 Opener";
     begin
@@ -2903,6 +2918,7 @@ codeunit 66298 "LT HG4 Tests"
     [Test]
     [HandlerFunctions('HandleSCRemark')]
     procedure NewLine_SortedLiteralRelationWideLaterTypingIntoRemarkWithItsLiteralsAfterName_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later typing into remark with its literals after name: BC saves the row as A/Resolved/Stamped////.
     var
         Opener: Codeunit "LT HG4 Opener";
     begin

@@ -570,6 +570,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInitValueOnNote_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation init value on note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -585,6 +586,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInitValueOnNoteWithNoRelatedRow_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation init value on note with no related row: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -599,6 +601,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInitValueOnNoteWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation init value on note with related row filtered out: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -614,6 +617,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInitValueOnNoteWithRelatedRowInOtherCase_KeepsTypedCase()
+    // CLAIM: sorted literal relation init value on note with related row in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -629,6 +633,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure NewLine_SortedLiteralRelationInitValueOnNoteWithUnfilteredRelation_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation init value on note with unfiltered relation: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -644,6 +649,7 @@ codeunit 64962 "LT HD1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInitValueOnNoteWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation init value on note with related row starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD1 Opener";
     begin
@@ -1301,6 +1307,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatus_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation info part shows status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1316,6 +1323,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatusWithNoRelatedRow_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation info part shows status with no related row: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1330,6 +1338,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatusWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation info part shows status with related row filtered out: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1345,6 +1354,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatusWithRelatedRowInOtherCase_KeepsTypedCase()
+    // CLAIM: sorted literal relation info part shows status with related row in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1360,6 +1370,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatusWithUnfilteredRelation_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation info part shows status with unfiltered relation: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1375,6 +1386,7 @@ codeunit 64976 "LT HS1 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationInfoPartShowsStatusWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation info part shows status with related row starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS1 Opener";
     begin
@@ -1902,6 +1914,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNote_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later init value on note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -1916,6 +1929,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNoteWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later init value on note with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -1931,6 +1945,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNoteWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later init value on note with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -1946,6 +1961,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNoteWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later init value on note with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -1961,6 +1977,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNoteWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation later init value on note with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -1976,6 +1993,7 @@ codeunit 64989 "LT HD2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInitValueOnNoteWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation later init value on note with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD2 Opener";
     begin
@@ -2511,6 +2529,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatus_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later info part shows status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -2525,6 +2544,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatusWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later info part shows status with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -2540,6 +2560,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatusWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later info part shows status with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -2555,6 +2576,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatusWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation later info part shows status with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -2570,6 +2592,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatusWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation later info part shows status with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -2585,6 +2608,7 @@ codeunit 65355 "LT HS2 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationLaterInfoPartShowsStatusWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation later info part shows status with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS2 Opener";
     begin
@@ -3258,6 +3282,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNote_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide init value on note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3273,6 +3298,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNoteWithNoRelatedRow_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide init value on note with no related row: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3287,6 +3313,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNoteWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide init value on note with related row filtered out: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3302,6 +3329,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNoteWithRelatedRowInOtherCase_KeepsTypedCase()
+    // CLAIM: sorted literal relation wide init value on note with related row in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3317,6 +3345,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNoteWithUnfilteredRelation_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide init value on note with unfiltered relation: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3332,6 +3361,7 @@ codeunit 65369 "LT HD3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInitValueOnNoteWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide init value on note with related row starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HD3 Opener";
     begin
@@ -3999,6 +4029,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatus_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide info part shows status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4014,6 +4045,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatusWithNoRelatedRow_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide info part shows status with no related row: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4028,6 +4060,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatusWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide info part shows status with related row filtered out: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4043,6 +4076,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatusWithRelatedRowInOtherCase_KeepsTypedCase()
+    // CLAIM: sorted literal relation wide info part shows status with related row in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4058,6 +4092,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatusWithUnfilteredRelation_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide info part shows status with unfiltered relation: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4073,6 +4108,7 @@ codeunit 65383 "LT HS3 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideInfoPartShowsStatusWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide info part shows status with related row starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HS3 Opener";
     begin
@@ -4608,6 +4644,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNote_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later init value on note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -4622,6 +4659,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNoteWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later init value on note with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -4637,6 +4675,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNoteWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later init value on note with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -4652,6 +4691,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNoteWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later init value on note with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -4667,6 +4707,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNoteWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later init value on note with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -4682,6 +4723,7 @@ codeunit 65396 "LT HD4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInitValueOnNoteWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later init value on note with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HD4 Opener";
     begin
@@ -5225,6 +5267,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatus_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later info part shows status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin
@@ -5239,6 +5282,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatusWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later info part shows status with related row of the line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin
@@ -5254,6 +5298,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatusWithRelatedRowInactive_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later info part shows status with related row inactive: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin
@@ -5269,6 +5314,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatusWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    // CLAIM: sorted literal relation wide later info part shows status with related row of other line: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin
@@ -5284,6 +5330,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatusWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later info part shows status with related row of the line in other case: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin
@@ -5299,6 +5346,7 @@ codeunit 96581 "LT HS4 Tests"
     [Test]
     [HandlerFunctions('Handle')]
     procedure NewLine_SortedLiteralRelationWideLaterInfoPartShowsStatusWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    // CLAIM: sorted literal relation wide later info part shows status with related row of the line starts with typed: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HS4 Opener";
     begin

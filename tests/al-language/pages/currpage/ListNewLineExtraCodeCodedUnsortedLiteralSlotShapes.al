@@ -817,6 +817,7 @@ codeunit 79633 "LT HF1 Tests"
     [Test]
     [HandlerFunctions('HandleS1')]
     procedure NewLine_UnsortedLiteralPairBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted literal pair between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF1 Opener";
     begin
@@ -831,6 +832,7 @@ codeunit 79633 "LT HF1 Tests"
     [Test]
     [HandlerFunctions('HandleS2')]
     procedure NewLine_UnsortedLiteralPairBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted literal pair between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF1 Opener";
     begin
@@ -845,6 +847,7 @@ codeunit 79633 "LT HF1 Tests"
     [Test]
     [HandlerFunctions('HandleS5')]
     procedure NewLine_UnsortedLiteralPairBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted literal pair between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF1 Opener";
     begin
@@ -859,6 +862,7 @@ codeunit 79633 "LT HF1 Tests"
     [Test]
     [HandlerFunctions('HandleS6')]
     procedure NewLine_UnsortedLiteralPairBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted literal pair between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF1 Opener";
     begin
@@ -2432,6 +2436,7 @@ codeunit 79649 "LT HF2 Tests"
     [Test]
     [HandlerFunctions('HandleS1')]
     procedure NewLine_UnsortedEveryKindLiteralPairBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted every kind literal pair between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF2 Opener";
     begin
@@ -2446,6 +2451,7 @@ codeunit 79649 "LT HF2 Tests"
     [Test]
     [HandlerFunctions('HandleS2')]
     procedure NewLine_UnsortedEveryKindLiteralPairBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted every kind literal pair between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF2 Opener";
     begin
@@ -2460,6 +2466,7 @@ codeunit 79649 "LT HF2 Tests"
     [Test]
     [HandlerFunctions('HandleS5')]
     procedure NewLine_UnsortedEveryKindLiteralPairBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted every kind literal pair between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF2 Opener";
     begin
@@ -2474,6 +2481,7 @@ codeunit 79649 "LT HF2 Tests"
     [Test]
     [HandlerFunctions('HandleS6')]
     procedure NewLine_UnsortedEveryKindLiteralPairBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    // CLAIM: unsorted every kind literal pair between status and entry no: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF2 Opener";
     begin
@@ -2488,6 +2496,7 @@ codeunit 79649 "LT HF2 Tests"
     [Test]
     [HandlerFunctions('HandleS7')]
     procedure NewLine_UnsortedEveryKindLiteralPairBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted every kind literal pair between entry no and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF2 Opener";
     begin
@@ -3455,6 +3464,7 @@ codeunit 81227 "LT HF5 Tests"
     [Test]
     [HandlerFunctions('HandleS1')]
     procedure NewLine_UnsortedLandingRelationRemarkBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted landing relation remark between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF5 Opener";
     begin
@@ -3470,6 +3480,7 @@ codeunit 81227 "LT HF5 Tests"
     [Test]
     [HandlerFunctions('HandleS2')]
     procedure NewLine_UnsortedLandingRelationRemarkBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted landing relation remark between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF5 Opener";
     begin
@@ -3485,6 +3496,7 @@ codeunit 81227 "LT HF5 Tests"
     [Test]
     [HandlerFunctions('HandleS5')]
     procedure NewLine_UnsortedLandingRelationRemarkBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted landing relation remark between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF5 Opener";
     begin
@@ -3500,6 +3512,7 @@ codeunit 81227 "LT HF5 Tests"
     [Test]
     [HandlerFunctions('HandleS6')]
     procedure NewLine_UnsortedLandingRelationRemarkBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted landing relation remark between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF5 Opener";
     begin
@@ -4637,6 +4650,7 @@ codeunit 81244 "LT HF6 Tests"
     [Test]
     [HandlerFunctions('HandleS1')]
     procedure NewLine_UnsortedLaterRelationRemarkBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted later relation remark between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HF6 Opener";
     begin
@@ -4651,6 +4665,7 @@ codeunit 81244 "LT HF6 Tests"
     [Test]
     [HandlerFunctions('HandleS2')]
     procedure NewLine_UnsortedLaterRelationRemarkBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted later relation remark between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HF6 Opener";
     begin
@@ -4665,6 +4680,7 @@ codeunit 81244 "LT HF6 Tests"
     [Test]
     [HandlerFunctions('HandleS5')]
     procedure NewLine_UnsortedLaterRelationRemarkBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted later relation remark between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HF6 Opener";
     begin
@@ -4679,6 +4695,7 @@ codeunit 81244 "LT HF6 Tests"
     [Test]
     [HandlerFunctions('HandleS6')]
     procedure NewLine_UnsortedLaterRelationRemarkBetweenStatusAndChecked_ShowsAndSavesTheRow()
+    // CLAIM: unsorted later relation remark between status and checked: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HF6 Opener";
     begin
@@ -4693,6 +4710,7 @@ codeunit 81244 "LT HF6 Tests"
     [Test]
     [HandlerFunctions('HandleS7')]
     procedure NewLine_UnsortedLaterRelationRemarkBetweenCheckedAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted later relation remark between checked and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied/Checked.
     var
         Opener: Codeunit "LT HF6 Opener";
     begin
@@ -8573,6 +8591,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleP1')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableStyleBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable style between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8587,6 +8606,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleP2')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableStyleBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable style between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8601,6 +8621,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleP5')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableStyleBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable style between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8615,6 +8636,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleP6')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableStyleBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable style between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8629,6 +8651,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleE1')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8643,6 +8666,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleE2')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8657,6 +8681,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleE5')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8671,6 +8696,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleE6')]
     procedure NewLine_UnsortedPagePropertiesRemarkEditableBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark editable between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8685,6 +8711,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleY1')]
     procedure NewLine_UnsortedPagePropertiesRemarkStyleNoneBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark style none between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8699,6 +8726,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleY2')]
     procedure NewLine_UnsortedPagePropertiesRemarkStyleNoneBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark style none between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8713,6 +8741,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleY5')]
     procedure NewLine_UnsortedPagePropertiesRemarkStyleNoneBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark style none between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8727,6 +8756,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleY6')]
     procedure NewLine_UnsortedPagePropertiesRemarkStyleNoneBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark style none between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8741,6 +8771,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleH1')]
     procedure NewLine_UnsortedPagePropertiesHiddenHintBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties hidden hint between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8755,6 +8786,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleH2')]
     procedure NewLine_UnsortedPagePropertiesHiddenHintBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties hidden hint between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8769,6 +8801,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleH5')]
     procedure NewLine_UnsortedPagePropertiesHiddenHintBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties hidden hint between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8783,6 +8816,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleH6')]
     procedure NewLine_UnsortedPagePropertiesHiddenHintBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties hidden hint between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8797,6 +8831,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleV1')]
     procedure NewLine_UnsortedPagePropertiesRemarkOnValidateBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark on validate between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8811,6 +8846,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleV2')]
     procedure NewLine_UnsortedPagePropertiesRemarkOnValidateBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark on validate between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8825,6 +8861,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleV5')]
     procedure NewLine_UnsortedPagePropertiesRemarkOnValidateBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark on validate between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8839,6 +8876,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleV6')]
     procedure NewLine_UnsortedPagePropertiesRemarkOnValidateBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties remark on validate between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8853,6 +8891,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleT1')]
     procedure NewLine_UnsortedPagePropertiesLiteralPairBetweenNameAndNote_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties literal pair between name and note: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8867,6 +8906,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleT2')]
     procedure NewLine_UnsortedPagePropertiesLiteralPairBetweenNoteAndMark_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties literal pair between note and mark: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8881,6 +8921,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleT5')]
     procedure NewLine_UnsortedPagePropertiesLiteralPairBetweenShownAndStatus_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties literal pair between shown and status: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
@@ -8895,6 +8936,7 @@ codeunit 81543 "LT HF9 Tests"
     [Test]
     [HandlerFunctions('HandleT6')]
     procedure NewLine_UnsortedPagePropertiesLiteralPairBetweenStatusAndKind_ShowsAndSavesTheRow()
+    // CLAIM: unsorted page properties literal pair between status and kind: BC saves the row as A/Resolved/Stamped/V/Value V/Applied.
     var
         Opener: Codeunit "LT HF9 Opener";
     begin
