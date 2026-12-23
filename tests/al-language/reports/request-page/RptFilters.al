@@ -893,7 +893,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_SetTableViewFilterText_KeepsTheTextOfOptionAndEnum()
-    // CLAIM: BC keeps a multi-value Option filter as text (B|C), reads a single-value Option or Enum text filter as its ordinal (Beta as 1), and an Integer as set (>3).
+    // CLAIM: BC keeps a multi-value Option filter as text (B|C), reads a single-value Enum text filter as its ordinal (Beta as 1), and an Integer as set (>3).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RpT Flag Row";
