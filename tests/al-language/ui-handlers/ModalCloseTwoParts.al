@@ -7,7 +7,7 @@
 //   asserterror holds a procedure that calls RunModal, the refused close keeps the handler or action error (master:
 //   WbModalHandlerCloseTests.al, cells Twin2352_*_ViaProc_*; ModalCloseErrorOrigin.al separates the call sites).
 
-codeunit 55370 "LT MC Two Trace"
+codeunit 92472 "LT MC Two Trace"
 {
     SingleInstance = true;
 

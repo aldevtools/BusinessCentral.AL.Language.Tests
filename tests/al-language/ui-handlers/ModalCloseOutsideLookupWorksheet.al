@@ -139,7 +139,7 @@ page 55368 "LT MC Wksht NoSrc PartPlain"
     end;
 }
 
-codeunit 55369 "LT MC Wksht Close"
+codeunit 92471 "LT MC Wksht Close"
 {
     Subtype = Test;
     TestPermissions = Disabled;
