@@ -1,5 +1,5 @@
 // Business Central runs the action, shows its message and closes the list.
-codeunit 69865 "Repro Close Other Row Test"
+codeunit 68095 "Repro Close Other Row Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

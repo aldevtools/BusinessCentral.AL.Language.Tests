@@ -1,7 +1,7 @@
 // The part's temporary rows.
 namespace Repro.PartFilterNoSource;
 
-table 69830 "Repro NoSrc Line"
+table 69150 "Repro NoSrc Line"
 {
     DataClassification = CustomerContent;
 

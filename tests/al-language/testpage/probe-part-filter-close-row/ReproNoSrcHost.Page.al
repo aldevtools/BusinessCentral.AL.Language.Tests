@@ -1,7 +1,7 @@
 // A Card without a source table that holds the part and calls its procedure from an action.
 namespace Repro.PartFilterNoSource;
 
-page 69832 "Repro NoSrc Host"
+page 69152 "Repro NoSrc Host"
 {
     PageType = Card;
     ApplicationArea = All;

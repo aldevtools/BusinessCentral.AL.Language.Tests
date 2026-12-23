@@ -1,6 +1,6 @@
 namespace Repro.CloseOtherRow;
 
-table 69860 "Repro Close Row"
+table 68090 "Repro Close Row"
 {
     DataClassification = CustomerContent;
 

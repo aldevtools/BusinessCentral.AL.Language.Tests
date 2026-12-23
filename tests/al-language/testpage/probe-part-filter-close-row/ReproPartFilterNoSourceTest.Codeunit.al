@@ -1,5 +1,5 @@
 // The test filters a part of a page without a source table after the part updated itself.
-codeunit 69835 "Repro Part Filter NoSrc Test"
+codeunit 69155 "Repro Part Filter NoSrc Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

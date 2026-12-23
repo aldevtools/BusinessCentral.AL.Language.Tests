@@ -1,7 +1,7 @@
 // A list with OnAfterGetRecord whose action walks Rec to the last row and closes the page.
 namespace Repro.CloseOtherRow;
 
-page 69861 "Repro Close Rows"
+page 68091 "Repro Close Rows"
 {
     PageType = List;
     SourceTable = "Repro Close Row";

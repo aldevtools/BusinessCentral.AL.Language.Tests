@@ -1,7 +1,7 @@
 // A ListPart over a temporary table. Refill inserts the rows again and ends with CurrPage.Update(false).
 namespace Repro.PartFilterNoSource;
 
-page 69831 "Repro NoSrc Lines"
+page 69151 "Repro NoSrc Lines"
 {
     PageType = ListPart;
     SourceTable = "Repro NoSrc Line";
