@@ -3,7 +3,7 @@
 // Fixtures for IsInstallClockTests.al (al-runner pull request 11291): the order in which the install subscribers of one codeunit run.
 // Their names differ in case, digits, `_`, a space, `-` and an umlaut, and they are declared in neither order.
 
-table 79270 "LT ISC Order"
+table 79272 "LT ISC Order"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
