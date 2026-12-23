@@ -6,6 +6,7 @@ table 52700 "MX IN Row"
     fields { field(1; "No."; Integer) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
+// singleinstance-shared-on-purpose: every test calls Reset() first, so no test reads what another one left.
 codeunit 52700 "MX IN State"
 {
     SingleInstance = true;
