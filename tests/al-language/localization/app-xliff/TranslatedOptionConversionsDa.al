@@ -7,7 +7,7 @@
 //   translation file give the source caption. Format with a length cuts the caption; an unused StrSubstNo argument is ignored.
 // BC versions: 27+
 
-codeunit 78951 "LT DK Value Conversions"
+codeunit 78953 "LT DK Value Conversions"
 {
     Subtype = Test;
     TestPermissions = Disabled;

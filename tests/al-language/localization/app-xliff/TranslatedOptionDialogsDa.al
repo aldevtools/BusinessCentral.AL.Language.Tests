@@ -6,7 +6,7 @@
 //   no substitution values: a Variant or FieldRef.Value argument raises.
 // BC versions: 27+
 
-codeunit 78952 "LT DK Value Dialogs"
+codeunit 78957 "LT DK Value Dialogs"
 {
     Subtype = Test;
     TestPermissions = Disabled;
