@@ -18,7 +18,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Other apps
 
-- Same area in other apps (only what cannot compile in the Cloud app): `tests/al-language-onprem/http/`.
+- Same area in other apps (only what cannot compile in the Cloud app): none.
 - Must-not-compile cases (11, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0124-http-status-code-299-is-not-valid`, `0229-httpclient-no-send2`, `0651-httpclient-defaultnetworkwindowsauth-cloud`, `0652-httpclient-windowsauth-text-cloud`, `0653-httpclient-windowsauth-secrettext-cloud`, `0990-httprequesttype-asinteger-and-integer-assign`, `1389-invalid-return-types`, `1800-http-mock-status-code-redirect`, `1801-http-mock-status-code-not-valid`, `2367-httpclient-timeout-compound-assign`, `2615-httpcontent-clear-result-used`.
 
 ## Adding a test
