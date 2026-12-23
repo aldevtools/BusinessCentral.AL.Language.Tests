@@ -59,6 +59,7 @@ codeunit 73829 "LT KRN Removed Key Index"
         Assert: Codeunit Assert;
         NoActiveKeyErr: Label 'The LT KRN Row table does not have an active key at index %1.', Comment = '%1 = key number', Locked = true;
         OutsideErr: Label 'Index was outside the bounds of the array.', Locked = true;
+        OverflowErr: Label 'Arithmetic operation resulted in an overflow.', Locked = true;
 
     [Test]
     procedure KeyIndexAndActiveCountNoRemovedKey()
@@ -130,6 +131,20 @@ codeunit 73829 "LT KRN Removed Key Index"
         Assert.ExpectedError(OutsideErr);
         asserterror RR.CurrentKeyIndex(11);
         Assert.ExpectedError(OutsideErr);
+        Assert.AreEqual(1, RR.CurrentKeyIndex(), 'the current key stays');
+    end;
+
+    [Test]
+    procedure SmallestIntegerRaisesTheOverflowError()
+    var
+        RR: RecordRef;
+        Smallest: Integer;
+    begin
+        RR.Open(Database::"LT KRN Row");
+        Smallest := -2147483647;
+        Smallest -= 1;
+        asserterror RR.CurrentKeyIndex(Smallest);
+        Assert.ExpectedError(OverflowErr);
         Assert.AreEqual(1, RR.CurrentKeyIndex(), 'the current key stays');
     end;
 }
