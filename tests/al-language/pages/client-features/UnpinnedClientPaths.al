@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/pagefield/devenv-onlookup-pagefield-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75380, pages 75381..75387, page extensions 75388 75389 75390, subscriber
-//   codeunit 75391, log codeunit 75392, test codeunit 75393
+// Fixtures used: Probe Observer (codeunit 69160); own table 75380, pages 75381..75387, page extensions 75388 75389 75390, subscriber; SH Trace (codeunit 53001)
+//   codeunit 75391, log codeunit 53001, test codeunit 75393
 // Probe (al-runner 7630), four page client paths:
 //   1. A subscriber to OnAfterGetCurrRecordEvent of a card with a control bound to a procedure (a function control), and of a temporary
 //      list opened by Trap + Page.Run with an empty and a filled buffer: when it is called.
@@ -57,7 +57,7 @@ page 75381 "PG6 PC Fn Card"
     }
 
     var
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
 
     local procedure NameLength(): Integer
     begin
@@ -113,7 +113,7 @@ page 75383 "PG6 PC Locked Temp List"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('temp-rows=' + Format(Rec.Count()));
     end;
@@ -239,7 +239,7 @@ page 75387 "PG6 PC Row List"
     }
 
     var
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
         RowEditable: Boolean;
         RowEnabled: Boolean;
 
@@ -283,7 +283,7 @@ codeunit 75391 "PG6 PC Subscribers"
     [EventSubscriber(ObjectType::Page, Page::"PG6 PC Fn Card", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure FnCardAfterGetCurrRecord(var Rec: Record "PG6 PC Row")
     var
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ev-agcr(' + Rec."Code" + ')');
     end;
@@ -291,35 +291,9 @@ codeunit 75391 "PG6 PC Subscribers"
     [EventSubscriber(ObjectType::Page, Page::"PG6 PC Temp List", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure TempListAfterGetCurrRecord(var Rec: Record "PG6 PC Row")
     var
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ev-agcr(' + Rec."Code" + ')');
-    end;
-}
-
-codeunit 75392 "PG6 PC Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -330,7 +304,7 @@ codeunit 75393 "PG6 PC Unpinned Paths"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG6 PC Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -344,6 +318,7 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         // asserterror rolls back the uncommitted writes of the test
         Commit();
         Log.Reset();
+        Log.SetSeparator(' ', true);
         ClearLastError();
     end;
 
@@ -369,7 +344,7 @@ codeunit 75393 "PG6 PC Unpinned Paths"
 
     local procedure Say(Name: Text)
     begin
-        Observer.Observe(Name, Log.Take());
+        Observer.Observe(Name, '[' + Log.Take() + ']');
     end;
 
     local procedure SayEnd(Name: Text)
@@ -379,7 +354,7 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         Txt := GetLastErrorText();
         if Txt = 'NO_ERROR' then
             Txt := 'ok';
-        Observer.Observe(Name, Txt + ' ' + Log.Take());
+        Observer.Observe(Name, Txt + ' ' + '[' + Log.Take() + ']');
         ClearLastError();
     end;
 
@@ -388,6 +363,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
     var
         P: TestPage "PG6 PC Fn Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open');
@@ -414,6 +391,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         TempRow: Record "PG6 PC Row" temporary;
         P: TestPage "PG6 PC Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.Trap();
         Page.Run(Page::"PG6 PC Temp List", TempRow);
@@ -435,6 +414,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         TempRow: Record "PG6 PC Row" temporary;
         P: TestPage "PG6 PC Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         TempRow."Code" := 'T1';
         TempRow.Insert();
@@ -460,6 +441,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
     var
         P: TestPage "PG6 PC Locked Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         Observer.Observe('editable', Format(P.Editable()));
@@ -487,6 +470,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         L: TestPage "PG6 PC Edit List";
         P: TestPage "PG6 PC Locked Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         L.OpenView();
         L.GoToKey('A');
@@ -515,6 +500,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
         L: TestPage "PG6 PC Edit List";
         P: TestPage "PG6 PC Open Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         L.OpenView();
         L.GoToKey('A');
@@ -541,6 +528,8 @@ codeunit 75393 "PG6 PC Unpinned Paths"
     var
         P: TestPage "PG6 PC Row List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.GoToKey('A');
@@ -560,17 +549,19 @@ codeunit 75393 "PG6 PC Unpinned Paths"
     var
         P: TestPage "PG6 PC Row List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('open', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('B');
-        Observer.Observe('gotokey-b', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-b', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new-after-b', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('new-after-b', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('A');
-        Observer.Observe('gotokey-a', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-a', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new-after-a', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('new-after-a', Format(P.Name.Editable()) + '/' + Format(P.Name.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.Close();
         Observer.Expect('open', 'Yes/Yes [agr(A) agr(B) agr(C) agr(A) agr(A) agcr(A)]');
         Observer.Expect('gotokey-b', 'No/No [agr(B) agr(B) agcr(B)]');
