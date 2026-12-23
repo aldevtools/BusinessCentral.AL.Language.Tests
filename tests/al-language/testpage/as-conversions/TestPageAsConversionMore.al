@@ -646,6 +646,62 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure TestField_As_PropIntegerTop_ResultPerMethod()
+    // CLAIM: observing.
+    var
+        P: TestPage "LT ASC Prop";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('value', P.IntegerTop.Value());
+        ReadProp(P, 'IntegerTop', 'AsTime');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestField_As_PropIntegerBottom_ResultPerMethod()
+    // CLAIM: observing.
+    var
+        P: TestPage "LT ASC Prop";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('value', P.IntegerBottom.Value());
+        ReadProp(P, 'IntegerBottom', 'AsTime');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestField_As_PropBigAboveInteger_ResultPerMethod()
+    // CLAIM: observing.
+    var
+        P: TestPage "LT ASC Prop";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('value', P.BigAboveInteger.Value());
+        ReadProp(P, 'BigAboveInteger', 'AsTime');
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TestField_As_PropBigBelowInteger_ResultPerMethod()
+    // CLAIM: observing.
+    var
+        P: TestPage "LT ASC Prop";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('value', P.BigBelowInteger.Value());
+        ReadProp(P, 'BigBelowInteger', 'AsTime');
+        P.Close();
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Row: Record "LT ASC Row";
@@ -744,6 +800,14 @@ codeunit 84442 "LT ASC More Tests"
                 Answer := Format(P.PastDay.AsDate(), 0, 9);
             'PastDay.AsTime':
                 Answer := Format(P.PastDay.AsTime(), 0, 9);
+            'IntegerTop.AsTime':
+                Answer := Format(P.IntegerTop.AsTime(), 0, 9);
+            'IntegerBottom.AsTime':
+                Answer := Format(P.IntegerBottom.AsTime(), 0, 9);
+            'BigAboveInteger.AsTime':
+                Answer := Format(P.BigAboveInteger.AsTime(), 0, 9);
+            'BigBelowInteger.AsTime':
+                Answer := Format(P.BigBelowInteger.AsTime(), 0, 9);
         end;
     end;
 
