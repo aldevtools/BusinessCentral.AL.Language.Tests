@@ -264,12 +264,23 @@ codeunit 72581 "LT PnE Format Option"
         Observer.Verify();
     end;
 
+    local procedure Initialize()
+    var
+        FixtureCleanup: Codeunit ALTFixtureCleanup;
+        Row: Record "LT PnE Option Rec";
+    begin
+        FixtureCleanup.Initialize();
+        Row.DeleteAll();
+    end;
+
     [Test]
     procedure Format_OptionMember_OptionCaptionField_FormatNumber_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, 0', Format(R.Opt::"A-B", 0, 0));
         Observer.Observe('second 0, 0', Format(R.Opt::C, 0, 0));
         Observer.Observe('first 0, 1', Format(R.Opt::"A-B", 0, 1));
@@ -295,6 +306,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 2', Format(R.Opt::"A-B", 2));
         Observer.Observe('second 2', Format(R.Opt::C, 2));
         Observer.Observe('first -2', Format(R.Opt::"A-B", -2));
@@ -320,6 +333,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 16, 1', Format(R.Opt::"A-B", 16, 1));
         Observer.Observe('second 16, 1', Format(R.Opt::C, 16, 1));
         Observer.Observe('first 4, 2', Format(R.Opt::"A-B", 4, 2));
@@ -345,6 +360,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, <Text>', Format(R.Opt::"A-B", 0, '<Text>'));
         Observer.Observe('second 0, <Text>', Format(R.Opt::C, 0, '<Text>'));
         Observer.Observe('first 0, <Number>', Format(R.Opt::"A-B", 0, '<Number>'));
@@ -382,6 +399,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, 0', Format(R.OptML::"A-B", 0, 0));
         Observer.Observe('second 0, 0', Format(R.OptML::C, 0, 0));
         Observer.Observe('first 0, 1', Format(R.OptML::"A-B", 0, 1));
@@ -407,6 +426,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 2', Format(R.OptML::"A-B", 2));
         Observer.Observe('second 2', Format(R.OptML::C, 2));
         Observer.Observe('first -2', Format(R.OptML::"A-B", -2));
@@ -432,6 +453,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 16, 1', Format(R.OptML::"A-B", 16, 1));
         Observer.Observe('second 16, 1', Format(R.OptML::C, 16, 1));
         Observer.Observe('first 4, 2', Format(R.OptML::"A-B", 4, 2));
@@ -457,6 +480,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, <Text>', Format(R.OptML::"A-B", 0, '<Text>'));
         Observer.Observe('second 0, <Text>', Format(R.OptML::C, 0, '<Text>'));
         Observer.Observe('first 0, <Number>', Format(R.OptML::"A-B", 0, '<Number>'));
@@ -494,6 +519,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, 0', Format(R.OptSame::X, 0, 0));
         Observer.Observe('second 0, 0', Format(R.OptSame::Y, 0, 0));
         Observer.Observe('first 0, 1', Format(R.OptSame::X, 0, 1));
@@ -519,6 +546,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 2', Format(R.OptSame::X, 2));
         Observer.Observe('second 2', Format(R.OptSame::Y, 2));
         Observer.Observe('first -2', Format(R.OptSame::X, -2));
@@ -544,6 +573,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 16, 1', Format(R.OptSame::X, 16, 1));
         Observer.Observe('second 16, 1', Format(R.OptSame::Y, 16, 1));
         Observer.Observe('first 4, 2', Format(R.OptSame::X, 4, 2));
@@ -569,6 +600,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, <Text>', Format(R.OptSame::X, 0, '<Text>'));
         Observer.Observe('second 0, <Text>', Format(R.OptSame::Y, 0, '<Text>'));
         Observer.Observe('first 0, <Number>', Format(R.OptSame::X, 0, '<Number>'));
@@ -606,6 +639,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, 0', Format(R.OptCaptionBlank::"M 1", 0, 0));
         Observer.Observe('second 0, 0', Format(R.OptCaptionBlank::"M 2", 0, 0));
         Observer.Observe('first 0, 1', Format(R.OptCaptionBlank::"M 1", 0, 1));
@@ -631,6 +666,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 2', Format(R.OptCaptionBlank::"M 1", 2));
         Observer.Observe('second 2', Format(R.OptCaptionBlank::"M 2", 2));
         Observer.Observe('first -2', Format(R.OptCaptionBlank::"M 1", -2));
@@ -656,6 +693,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 16, 1', Format(R.OptCaptionBlank::"M 1", 16, 1));
         Observer.Observe('second 16, 1', Format(R.OptCaptionBlank::"M 2", 16, 1));
         Observer.Observe('first 4, 2', Format(R.OptCaptionBlank::"M 1", 4, 2));
@@ -681,6 +720,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, <Text>', Format(R.OptCaptionBlank::"M 1", 0, '<Text>'));
         Observer.Observe('second 0, <Text>', Format(R.OptCaptionBlank::"M 2", 0, '<Text>'));
         Observer.Observe('first 0, <Number>', Format(R.OptCaptionBlank::"M 1", 0, '<Number>'));
@@ -718,6 +759,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, 0', Format(R.OptShortCaption::A, 0, 0));
         Observer.Observe('second 0, 0', Format(R.OptShortCaption::B, 0, 0));
         Observer.Observe('first 0, 1', Format(R.OptShortCaption::A, 0, 1));
@@ -743,6 +786,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 2', Format(R.OptShortCaption::A, 2));
         Observer.Observe('second 2', Format(R.OptShortCaption::B, 2));
         Observer.Observe('first -2', Format(R.OptShortCaption::A, -2));
@@ -768,6 +813,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 16, 1', Format(R.OptShortCaption::A, 16, 1));
         Observer.Observe('second 16, 1', Format(R.OptShortCaption::B, 16, 1));
         Observer.Observe('first 4, 2', Format(R.OptShortCaption::A, 4, 2));
@@ -793,6 +840,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('first 0, <Text>', Format(R.OptShortCaption::A, 0, '<Text>'));
         Observer.Observe('second 0, <Text>', Format(R.OptShortCaption::B, 0, '<Text>'));
         Observer.Observe('first 0, <Number>', Format(R.OptShortCaption::A, 0, '<Number>'));
@@ -831,6 +880,8 @@ codeunit 72581 "LT PnE Format Option"
         R: Record "LT PnE Option Rec";
         Saved: Integer;
     begin
+        Initialize();
+
         Saved := GlobalLanguage();
         GlobalLanguage(1031);
         Observer.Observe('first 0, 0', Format(R.Opt::"A-B", 0, 0));
@@ -868,6 +919,8 @@ codeunit 72581 "LT PnE Format Option"
         R: Record "LT PnE Option Rec";
         Saved: Integer;
     begin
+        Initialize();
+
         Saved := GlobalLanguage();
         GlobalLanguage(1031);
         Observer.Observe('first 0, 0', Format(R.OptML::"A-B", 0, 0));
@@ -904,6 +957,8 @@ codeunit 72581 "LT PnE Format Option"
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
     begin
+        Initialize();
+
         Observer.Observe('empty', Format(R.Opt::C, 0, ''));
         Observer.Observe('text', Format(R.Opt::C, 0, 'X'));
         Observer.Expect('empty', '');
@@ -918,6 +973,8 @@ codeunit 72581 "LT PnE Format Option"
         R: Record "LT PnE Option Rec";
         S: Text;
     begin
+        Initialize();
+
         asserterror S := Format(R.Opt::C, 0, -1);
         Observer.ObserveError('minus1');
         asserterror S := Format(R.Opt::C, 0, 3);
