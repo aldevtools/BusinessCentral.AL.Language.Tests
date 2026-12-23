@@ -133,7 +133,7 @@ codeunit 70490 "LT CapErr Caption"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure Error_RL_MISSING()
