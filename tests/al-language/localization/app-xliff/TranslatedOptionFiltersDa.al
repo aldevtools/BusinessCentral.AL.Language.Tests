@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), LT DK Row (82861) of TranslatedCaptionsDa.al, Translations/AL Language Coverage Tests.da-DK.xlf
-// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5.
+// Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app on BC 28.5; CI also measured 27.5 and 29.0, same results.
 // Facts: GetFilter and GetFilters on an Option field show the captions of the language that is current when they are called,
 //   however the filter was set (constant, integer, field value, FieldRef.Value, Variant, string) and on Record or FieldRef. A
 //   string filter takes member names and the captions of the current language. A filter on a Code or Text field keeps the text
-//   the value had when the filter was set.
+//   the value had when the filter was set (language switch: TranslatedOptionSwitchDa.al).
 // BC versions: 27+
 
 codeunit 78950 "LT DK Value Filters"

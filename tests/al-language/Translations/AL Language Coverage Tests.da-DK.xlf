@@ -255,6 +255,132 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LOC LabelGen Report Ext - NamedType ReportExtLbl</note>
         </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 1557983838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>B Field</source>
+          <target state="translated">da B Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field B - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 1557983838 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>B Draft,</source>
+          <target state="translated">da B Draft,</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field B - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 3302164666 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F Field</source>
+          <target state="translated">da F Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field F - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 3302164666 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>F Draft,F Posted</source>
+          <target state="translated">da F Draft,da F Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field F - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 1726892861 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>K</source>
+          <target state="translated">da K</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field K - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 2294647435 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Md Field</source>
+          <target state="translated">da Md Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field Md - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 2294647435 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Md Draft,Md Posted</source>
+          <target state="translated">da Md Draft,da Md Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field Md - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 3401131646 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mo Field</source>
+          <target state="translated">da Mo Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field Mo - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 3401131646 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mo A,Mo B,Mo C</source>
+          <target state="translated">da Mo A,da Mo B,da Mo C</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field Mo - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 949215307 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No Field</source>
+          <target state="translated">da No Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field No - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 1895801884 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P Field</source>
+          <target state="translated">da P Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field P - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 1895801884 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P Draft,P Posted</source>
+          <target state="translated">da P Draft,da P Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field P - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 3766960612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Txt</source>
+          <target state="translated">da Txt</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT OC Row - Field Txt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 2166181827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Content</source>
+          <target state="translated">da Content</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Content - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 883711285 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry No.</source>
+          <target state="translated">da Entry No.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Entry No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3858118812 - Field 330930827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 34835163">
+          <source>YP Field</source>
+          <target state="translated">da YP Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Base Ext - Field YP - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3858118812 - Field 330930827 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 34835163">
+          <source>YP Draft,YP Posted</source>
+          <target state="translated">da YP Draft,da YP Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Base Ext - Field YP - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 3858118812 - Change 2294647435 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 34835163">
+          <source>NMdMod Draft,NMdMod Posted</source>
+          <target state="translated">da NMdMod Draft,da NMdMod Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Base Ext - Change Md - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 607463100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 4289804082">
+          <source>XP Field</source>
+          <target state="translated">da XP Field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Row Ext - Field XP - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Field 607463100 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 4289804082">
+          <source>XP Draft,XP Posted</source>
+          <target state="translated">da XP Draft,da XP Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Row Ext - Field XP - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 4289804082 - Change 2294647435 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 4289804082">
+          <source>MdMod Draft,MdMod Posted</source>
+          <target state="translated">da MdMod Draft,da MdMod Posted</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT OC Row Ext - Change Md - Property OptionCaption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
