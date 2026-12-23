@@ -261,45 +261,7 @@ codeunit 75870 "EBN Enum Blank Key Tests"
     end;
 
     [Test]
-    procedure E3_DupKeyD_V()
-    var
-        Head: Record "EBN Head";
-        Line: Record "EBN Line";
-        Host: TestPage "EBN Head Card";
-    begin
-        Head.DeleteAll();
-        Line.DeleteAll();
-        Head."No." := 'H1';
-        Head.Insert();
-        Host.OpenNew();
-        Host.NoCtl.SetValue('H1');
-        Host.Lines.Last();
-        Host.Lines.Next();
-        asserterror Host.Lines.DescrCtl.SetValue('typed');
-        Expect('The row does not exist on the TestPage.', GetLastErrorText());
-    end;
-
-    [Test]
-    procedure E3_DupKeyD_S()
-    var
-        Head: Record "EBN Head";
-        Line: Record "EBN Line";
-        Host: TestPage "EBN Head Card";
-    begin
-        Head.DeleteAll();
-        Line.DeleteAll();
-        Head."No." := 'H1';
-        Head.Insert();
-        Host.OpenNew();
-        Host.NoCtl.SetValue('H1');
-        Host.Lines.Last();
-        Host.Lines.Next();
-        asserterror Host.Lines.DescrCtl.SetValue('typed');
-        Expect('The row does not exist on the TestPage.', GetLastErrorText());
-    end;
-
-    [Test]
-    procedure E3_DupKeyD_N()
+    procedure DupKey_TypedDescr_RowDoesNotExist()
     var
         Head: Record "EBN Head";
         Line: Record "EBN Line";
@@ -688,63 +650,6 @@ codeunit 75870 "EBN Enum Blank Key Tests"
         Host.Close();
         Expect('before=[] after=[] mid= heads=1 [H1]/ lines=0 closed= heads=1 [H1]/ lines=0',
             'before=[' + Before + '] after=[' + After + '] mid=' + Mid + ' closed=' + Observe());
-    end;
-
-    [Test]
-    procedure E2_DupKeyD_V()
-    var
-        Head: Record "EBN Head";
-        Line: Record "EBN Line";
-        Host: TestPage "EBN Head Card";
-    begin
-        Head.DeleteAll();
-        Line.DeleteAll();
-        Head."No." := 'H1';
-        Head.Insert();
-        Host.OpenNew();
-        Host.NoCtl.SetValue('H1');
-        Host.Lines.Last();
-        Host.Lines.Next();
-        asserterror Host.Lines.DescrCtl.SetValue('typed');
-        Expect('The row does not exist on the TestPage.', GetLastErrorText());
-    end;
-
-    [Test]
-    procedure E2_DupKeyD_S()
-    var
-        Head: Record "EBN Head";
-        Line: Record "EBN Line";
-        Host: TestPage "EBN Head Card";
-    begin
-        Head.DeleteAll();
-        Line.DeleteAll();
-        Head."No." := 'H1';
-        Head.Insert();
-        Host.OpenNew();
-        Host.NoCtl.SetValue('H1');
-        Host.Lines.Last();
-        Host.Lines.Next();
-        asserterror Host.Lines.DescrCtl.SetValue('typed');
-        Expect('The row does not exist on the TestPage.', GetLastErrorText());
-    end;
-
-    [Test]
-    procedure E2_DupKeyD_N()
-    var
-        Head: Record "EBN Head";
-        Line: Record "EBN Line";
-        Host: TestPage "EBN Head Card";
-    begin
-        Head.DeleteAll();
-        Line.DeleteAll();
-        Head."No." := 'H1';
-        Head.Insert();
-        Host.OpenNew();
-        Host.NoCtl.SetValue('H1');
-        Host.Lines.Last();
-        Host.Lines.Next();
-        asserterror Host.Lines.DescrCtl.SetValue('typed');
-        Expect('The row does not exist on the TestPage.', GetLastErrorText());
     end;
 
     [Test]
