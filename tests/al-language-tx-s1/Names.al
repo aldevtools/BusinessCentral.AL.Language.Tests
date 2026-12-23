@@ -510,7 +510,7 @@ tableextension 92320 "LT TXN3 Sc" extends "LT TX N3"
     end;
 }
 
-tableextension 65251 "LT TXN4 Sa" extends "LT TX N4"
+tableextension 92327 "LT TXN4 Sa" extends "LT TX N4"
 {
     fields
     {
@@ -561,7 +561,7 @@ tableextension 65251 "LT TXN4 Sa" extends "LT TX N4"
     end;
 }
 
-tableextension 65250 "LT TXN4 Sb" extends "LT TX N4"
+tableextension 92326 "LT TXN4 Sb" extends "LT TX N4"
 {
     fields
     {
