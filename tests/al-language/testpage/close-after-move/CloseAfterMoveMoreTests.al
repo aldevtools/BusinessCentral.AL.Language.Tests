@@ -630,7 +630,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.WalkClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrWalk(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -655,7 +656,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.SameChangedClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrSameChanged(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -680,7 +682,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.CloseOnlyClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrCloseOnly(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -705,7 +708,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.WalkClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadWalk(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -730,7 +734,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.SameChangedClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadSameChanged(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -755,7 +760,8 @@ codeunit 65271 "TPG CAM More Tests"
         Initialize();
         List.OpenView();
         Observer.Observe('open', Log.Take());
-        List.CloseOnlyClose.Invoke();
+        Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadCloseOnly(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -1457,13 +1463,49 @@ codeunit 65271 "TPG CAM More Tests"
     [TryFunction]
     local procedure TryShownMoreFlow(var List: TestPage "TPG CAM MoreFlow"; var Observer: Codeunit "Probe Observer")
     begin
-        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value());
+        Observer.Observe('shown', List.NoF.Value() + '.' + List.NameF.Value() + '.' + List.LinesF.Value());
     end;
 
     [TryFunction]
     local procedure TryCloseMoreFlow(var List: TestPage "TPG CAM MoreFlow")
     begin
         List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrWalk(var List: TestPage "TPG CAM MoreErr")
+    begin
+        List.WalkClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrSameChanged(var List: TestPage "TPG CAM MoreErr")
+    begin
+        List.SameChangedClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrCloseOnly(var List: TestPage "TPG CAM MoreErr")
+    begin
+        List.CloseOnlyClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrNoReadWalk(var List: TestPage "TPG CAM MoreErrNoRead")
+    begin
+        List.WalkClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrNoReadSameChanged(var List: TestPage "TPG CAM MoreErrNoRead")
+    begin
+        List.SameChangedClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMoreErrNoReadCloseOnly(var List: TestPage "TPG CAM MoreErrNoRead")
+    begin
+        List.CloseOnlyClose.Invoke();
     end;
 
     [PageHandler]
