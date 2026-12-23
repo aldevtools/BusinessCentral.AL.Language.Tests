@@ -77,6 +77,7 @@ codeunit 52383 "DKR Stored Value Tests"
         H.Insert();
         H.Get(1);
         Observer.Observe('Extension field', Kind(H.ExtDc));
-        Observer.Finish();
+        Observer.Expect('Extension field', 'hit');
+        Observer.Verify();
     end;
 }

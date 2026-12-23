@@ -4,7 +4,8 @@
 // Probe: AL Runner pull request 10988. A list page over the rows of a filter, opened by the test (RunModal, TestPage OpenView + SetFilter) and by code inside a
 // record statement (an OnValidate trigger, an OnInsert trigger of Insert(true)). A key is <column> <filter form><decimals>,
 // a value the Ids the page shows, in page order, and the filter text.
-// Fact: the page gets the filter as text with the value rounded to 18 decimals.
+// Fact: the page gets the filter as text with the value rounded to 18 decimals. Value set BIG (0.123..., rows 0.01 apart): row 2 reads back
+// and formats as 0.123456789012345679, and the equality filter finds it.
 // Values: Hit = 0.00000000001234567891 (20 decimals), Long = 0.0000000000123456789199999999 (28 decimals, cut to 20 it is Hit), Lo and Hi
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
@@ -2347,7 +2348,7 @@ codeunit 52382 "DKR Nested Page Tests"
 
     [Test]
     [HandlerFunctions('PHandler,SHandler')]
-    procedure PageFilter_TestOpened_TwentyDecimalValuePassedAsTextWithEighteenDecimals()
+    procedure PageFilter_TestOpened_ValueAboveOneTenthShowsRowTwoAtEighteenDecimals()
     var
         Fix: Codeunit "DKR Fixture";
         H: Record "DKR Trigger Host";
@@ -2479,6 +2480,34 @@ codeunit 52382 "DKR Nested Page Tests"
         S.SetRange(Id, 2);
         S.FindFirst();
         Observer.Observe('NoKey stored row 2', Format(S.Loose, 0, 9));
-        Observer.Finish();
+        Observer.Expect('Pk eq28', '2 [Dc: 0.123456789012345679]');
+        Observer.Expect('Pk eq20', '2 [Dc: 0.123456789012345679]');
+        Observer.Expect('Pk ge28', '23 [Dc: >=0.123456789012345679]');
+        Observer.Expect('Pk ge20', '23 [Dc: >=0.123456789012345679]');
+        Observer.Expect('Pk lt28', '1 [Dc: <0.123456789012345679]');
+        Observer.Expect('Pk lt20', '1 [Dc: <0.123456789012345679]');
+        Observer.Expect('Pk stored row 2', '0.123456789012345679');
+        Observer.Expect('Uq eq28', '2 [Uq: 0.123456789012345679]');
+        Observer.Expect('Uq eq20', '2 [Uq: 0.123456789012345679]');
+        Observer.Expect('Uq ge28', '23 [Uq: >=0.123456789012345679]');
+        Observer.Expect('Uq ge20', '23 [Uq: >=0.123456789012345679]');
+        Observer.Expect('Uq lt28', '1 [Uq: <0.123456789012345679]');
+        Observer.Expect('Uq lt20', '1 [Uq: <0.123456789012345679]');
+        Observer.Expect('Uq stored row 2', '0.123456789012345679');
+        Observer.Expect('Plain eq28', '2 [Nk: 0.123456789012345679]');
+        Observer.Expect('Plain eq20', '2 [Nk: 0.123456789012345679]');
+        Observer.Expect('Plain ge28', '23 [Nk: >=0.123456789012345679]');
+        Observer.Expect('Plain ge20', '23 [Nk: >=0.123456789012345679]');
+        Observer.Expect('Plain lt28', '1 [Nk: <0.123456789012345679]');
+        Observer.Expect('Plain lt20', '1 [Nk: <0.123456789012345679]');
+        Observer.Expect('Plain stored row 2', '0.123456789012345679');
+        Observer.Expect('NoKey eq28', '2 [Loose: 0.123456789012345679]');
+        Observer.Expect('NoKey eq20', '2 [Loose: 0.123456789012345679]');
+        Observer.Expect('NoKey ge28', '23 [Loose: >=0.123456789012345679]');
+        Observer.Expect('NoKey ge20', '23 [Loose: >=0.123456789012345679]');
+        Observer.Expect('NoKey lt28', '1 [Loose: <0.123456789012345679]');
+        Observer.Expect('NoKey lt20', '1 [Loose: <0.123456789012345679]');
+        Observer.Expect('NoKey stored row 2', '0.123456789012345679');
+        Observer.Verify();
     end;
 }
