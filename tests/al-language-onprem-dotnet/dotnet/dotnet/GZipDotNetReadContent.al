@@ -10,6 +10,7 @@
 //   - Offset -1, Count -1 and Offset + Count past the array raise ArgumentOutOfRange and take nothing from the stream.
 //   - The Read that raises InvalidData has written its bytes into the array; the variable the result goes to keeps its value. The next Read and
 //     CopyTo raise the same error.
+//   - A raise inside a member (a broken second stored block) gives its bytes in the same way as one for a wrong trailer.
 //   - A Read stops at the end of a member, the next one goes on with the next member. Bytes after a member that are no member are ignored.
 //     A member cut inside its data gives the bytes before the cut, then 0. An empty stream gives 0. Text that is no gzip raises InvalidData.
 //   - CopyTo after a Read copies the rest. Read after CopyTo gives 0. After Dispose both raise ObjectDisposed. On a compressing stream Read raises
@@ -18,6 +19,7 @@
 //     A buffer size changes what is kept before a raise as it does for an OutStream. A closed target raises ObjectDisposed.
 //   - The InStream the GZipStream was made on stays where it was for AL: Position, EOS, Length and the next Read are those before the call. A
 //     stream made on an InStream that was read from decodes from that position on.
+//     A second GZipStream made on the same InStream after a Read by the first one decodes from AL's position too, so from the start.
 // Not covered: AL reading the InStream (or asking its EOS or Position) between two Reads; ReadByte; an array other than Byte[].
 // BC versions: 27.5, 28.5, 29.0
 
@@ -100,11 +102,15 @@ codeunit 99441 "GZip DotNet Read Content"
         exit('len=' + Format(Memory.Length) + ' position=' + Format(PositionBefore) + ' prefix=' + Format(Helper.IsPrefix(Copied, Plain)));
     end;
 
+    // Without carriage returns: a .NET text of two lines ends the first one with the line break of the host's system.
     local procedure Errored(Ok: Boolean): Text
+    var
+        Cr: Text[1];
     begin
         if Ok then
             exit('ok');
-        exit('error:' + CopyStr(GetLastErrorText(), 1, 400) + '|' + GetLastErrorCode());
+        Cr[1] := 13;
+        exit('error:' + CopyStr(GetLastErrorText(), 1, 400).Replace(Cr, '') + '|' + GetLastErrorCode());
     end;
 
     [TryFunction]
@@ -443,14 +449,20 @@ codeunit 99441 "GZip DotNet Read Content"
     end;
 
     [Test]
-    procedure GZipDotNet_InStreamAfterCopyTo()
+    procedure GZipDotNet_InStreamAfterCopyToMemory()
     begin
         InStreamCells('copyto memory', 0);
-        InStreamCells('copyto outstream', 0);
         Observer.Expect('copyto memory position', 'copied 20000 position=1');
         Observer.Expect('copyto memory eos', 'copied 20000 eos=No');
         Observer.Expect('copyto memory byte', 'copied 20000 read=1 byte=\u001F');
         Observer.Expect('copyto memory length', 'copied 20000 length=20028');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_InStreamAfterCopyToOutStream()
+    begin
+        InStreamCells('copyto outstream', 0);
         Observer.Expect('copyto outstream position', 'copied 20000 position=1');
         Observer.Expect('copyto outstream eos', 'copied 20000 eos=No');
         Observer.Expect('copyto outstream byte', 'copied 20000 read=1 byte=\u001F');
@@ -481,6 +493,81 @@ codeunit 99441 "GZip DotNet Read Content"
         Observer.Expect('copyto memory eos', 'copied 20000 eos=No');
         Observer.Expect('copyto memory byte', 'copied 20000 read=1 byte=\u001F');
         Observer.Expect('copyto memory length', 'copied 20000 length=20031');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_BrokenSecondBlock()
+    var
+        Plain: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Broken: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzcGZipStream;
+        Mode: DotNet LtGzcCompressionMode;
+        Buffer: DotNet LtGzcBytes;
+        Memory: DotNet LtGzcMemoryStream;
+        InS: InStream;
+        OutS: OutStream;
+        i: Integer;
+        Ok: Boolean;
+    begin
+        // The stored length of the second block (byte 16400 of the stream on) does not match its complement.
+        Member(20000, 'stored16384', 'valid', Plain, Wrapped);
+        Broken.CreateOutStream(OutS);
+        Append(Wrapped, 16400, OutS);
+        OutS.WriteText('this is no stored block');
+        Broken.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        NewArray(8192, Buffer);
+        for i := 1 to 2 do
+            Observer.Observe('read ' + Format(i), ReadCell(Unzip, Buffer, 0, 8192));
+        NewArray(40, Buffer);
+        Observer.Observe('read 3', ReadCell(Unzip, Buffer, 0, 40));
+        Observer.Observe('read 3 array', Show(Buffer));
+        Observer.Observe('read 4', ReadCell(Unzip, Buffer, 0, 40));
+        Broken.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        Memory := Memory.MemoryStream();
+        ClearLastError();
+        Ok := TryCopyMemory(Unzip, Memory, 4096);
+        Observer.Observe('copyto 4096', Errored(Ok) + ' ' + ShowMemory(Memory, Plain));
+        Observer.Expect('read 1', 'ok n=8177');
+        Observer.Expect('read 2', 'ok n=8192');
+        Observer.Expect('read 3', 'error:A call to System.IO.Compression.GZipStream.Read failed with this message: The archive entry was compressed using an unsupported compression method.|DotNetInvoke:InvalidData n=-1');
+        Observer.Expect('read 3 array', 'zabcdefghijklmn-------------------------');
+        Observer.Expect('read 4', 'error:A call to System.IO.Compression.GZipStream.Read failed with this message: The archive entry was compressed using an unsupported compression method.|DotNetInvoke:InvalidData n=-1');
+        Observer.Expect('copyto 4096', 'error:A call to System.IO.Compression.GZipStream.CopyTo failed with this message: The archive entry was compressed using an unsupported compression method.|DotNetInvoke:InvalidData len=16369 position=16369 prefix=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_SecondGZipStreamOnTheSameInStream()
+    var
+        Plain: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzcGZipStream;
+        Unzip2: DotNet LtGzcGZipStream;
+        Mode: DotNet LtGzcCompressionMode;
+        Buffer: DotNet LtGzcBytes;
+        Memory: DotNet LtGzcMemoryStream;
+        InS: InStream;
+    begin
+        Member(40, 'gz', 'valid', Plain, Wrapped);
+        NewArray(20, Buffer);
+        Wrapped.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        Observer.Observe('first', ReadCell(Unzip, Buffer, 0, 20));
+        Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+        Observer.Observe('second', ReadCell(Unzip2, Buffer, 0, 20));
+        Observer.Observe('second array', Show(Buffer));
+        Memory := Memory.MemoryStream();
+        Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+        Unzip2.CopyTo(Memory);
+        Observer.Observe('third copied', Format(Memory.Length));
+        Observer.Expect('first', 'ok n=20');
+        Observer.Expect('second', 'ok n=20');
+        Observer.Expect('second array', 'abcdefghijklmnopqrst');
+        Observer.Expect('third copied', '40');
         Observer.Verify();
     end;
 
