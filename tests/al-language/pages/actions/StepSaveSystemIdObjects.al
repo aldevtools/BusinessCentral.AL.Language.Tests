@@ -308,3 +308,87 @@ page 80690 "LT XN7G None"
         exit(true);
     end;
 }
+
+page 80691 "LT XN7G Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT XN7G Row";
+    layout
+    {
+        area(Content)
+        {
+            repeater(R) { field(K; Rec.K) { ApplicationArea = All; } field(Val; Rec.Val) { ApplicationArea = All; } }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Act)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    S: Codeunit "LT XN7G State";
+                begin
+                    S.Note('act');
+                end;
+            }
+        }
+    }
+    trigger OnModifyRecord(): Boolean
+    var
+        S: Codeunit "LT XN7G State";
+    begin
+        S.Note('pM');
+        if S.Is('SID') then
+            Rec.SystemId := CreateGuid();
+        if S.Is('PGERR') then
+            Error('boom page');
+        if S.Is('VETO') then
+            exit(false);
+        exit(true);
+    end;
+}
+
+page 80692 "LT XN7G Host"
+{
+    PageType = Card;
+    SourceTable = "LT XN7G Row";
+    layout
+    {
+        area(Content)
+        {
+            field(K; Rec.K) { ApplicationArea = All; } field(Val; Rec.Val) { ApplicationArea = All; } part(Lines; "LT XN7G Lines") { ApplicationArea = All; }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Act)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    S: Codeunit "LT XN7G State";
+                begin
+                    S.Note('act');
+                end;
+            }
+        }
+    }
+    trigger OnModifyRecord(): Boolean
+    var
+        S: Codeunit "LT XN7G State";
+    begin
+        S.Note('pM');
+        if S.Is('SID') then
+            Rec.SystemId := CreateGuid();
+        if S.Is('PGERR') then
+            Error('boom page');
+        if S.Is('VETO') then
+            exit(false);
+        exit(true);
+    end;
+}

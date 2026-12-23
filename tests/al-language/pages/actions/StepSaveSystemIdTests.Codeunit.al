@@ -561,4 +561,27 @@ codeunit 80685 "LT XN7G Tests"
         end;
         Assert.AreEqual('mv=No le=19@1438/You cannot change the value of the SystemId field.__Table: LT XN7G Row__Identification fields and values:_K=''R2'' pe=1 at=R2/pg db=v1,v2,v3, log=pM,tM, cl=ok log= db=v1,v2,v3, | END=Dialog/END', StrSubstNo('%1 | END=%2', Got, Last()), 'answers');
     end;
+
+    [Test]
+    procedure StepSave_Host_PartAct_SID()
+    var
+        C: TestPage "LT XN7G Host";
+        X: Record "LT XN7G Row";
+    begin
+        Init();
+        asserterror begin
+            C.OpenEdit();
+            C.GoToKey('R2');
+            X.Get('R3');
+            C.Val.SetValue('pg');
+            State.Arm('SID');
+            ClearLastError();
+            C.Lines.Act.Invoke();
+            Got += 'mv=ok';
+            Got += ' le=' + Last() + ' pe=' + Format(C.ValidationErrorCount()) + ' at=' + C.K.Value() + '/' + C.Val.Value() + ' db=' + Db() + ' log=' + State.Take();
+            C.Close(); Got += ' cl=ok log=' + State.Take() + ' db=' + Db();
+            Error('END');
+        end;
+        Assert.AreEqual('mv=ok le=19@1438/You cannot change the value of the SystemId field.__Table: LT XN7G Row__Identification fields and values:_K=''R2'' pe=1 at=R2/pg db=v1,v2,v3, log=pM,tM,act, cl=ok log= db=v1,v2,v3, | END=Dialog/END', StrSubstNo('%1 | END=%2', Got, Last()), 'answers');
+    end;
 }
