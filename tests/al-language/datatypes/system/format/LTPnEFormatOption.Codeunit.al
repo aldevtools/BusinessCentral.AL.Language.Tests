@@ -6,7 +6,7 @@
 // "`Format(OptionField, 0, 9)` where `OptionCaption` differs from `OptionMembers`", "`foreach Token in JsonArray`"
 // Facts: Format of ReportLayoutType members, Format of option fields with different caption and member names (formats 0, 1, 2, 9, also with GlobalLanguage 1031), foreach over a JsonArray
 // BC versions: 29 (27 and 28 by CI)
-// Area of the OptionMember_* tests: Format(Rec.Field::Member, Length, FormatNumber or FormatString), written against a local BC 28.5.54976.60419 service tier.
+// Area of the Format_OptionMember_* tests: Format(Rec.Field::Member, Length, FormatNumber or FormatString), written against a local BC 28.5.54976.60419 service tier.
 // They settle the probes-needed row "Format of an Option member" (the forms with a length or a format number). Facts:
 //  - format numbers 0 and 1, <Text>, <Standard Format,0> and <Standard Format,1> give the caption of the session language, or the member name when the field has no caption for it;
 //  - format numbers 2 and 9, <Number>, <Standard Format,2> and <Standard Format,9> give the ordinal;
@@ -265,7 +265,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaption_FormatNumber()
+    procedure Format_OptionMember_OptionCaptionField_FormatNumber_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -290,7 +290,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaption_Length()
+    procedure Format_OptionMember_OptionCaptionField_Length_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -315,7 +315,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaption_LengthAndFormatNumber()
+    procedure Format_OptionMember_OptionCaptionField_LengthAndFormatNumber_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -340,7 +340,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaption_FormatString()
+    procedure Format_OptionMember_OptionCaptionField_FormatString_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -377,7 +377,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaptionML_FormatNumber()
+    procedure Format_OptionMember_OptionCaptionMLField_FormatNumber_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -402,7 +402,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaptionML_Length()
+    procedure Format_OptionMember_OptionCaptionMLField_Length_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -427,7 +427,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaptionML_LengthAndFormatNumber()
+    procedure Format_OptionMember_OptionCaptionMLField_LengthAndFormatNumber_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -452,7 +452,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaptionML_FormatString()
+    procedure Format_OptionMember_OptionCaptionMLField_FormatString_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -489,7 +489,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_NoCaption_FormatNumber()
+    procedure Format_OptionMember_NoCaptionField_FormatNumber_GivesMemberNameOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -514,7 +514,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_NoCaption_Length()
+    procedure Format_OptionMember_NoCaptionField_Length_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -539,7 +539,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_NoCaption_LengthAndFormatNumber()
+    procedure Format_OptionMember_NoCaptionField_LengthAndFormatNumber_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -564,7 +564,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_NoCaption_FormatString()
+    procedure Format_OptionMember_NoCaptionField_FormatString_GivesMemberNameOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -601,7 +601,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_BlankCaption_FormatNumber()
+    procedure Format_OptionMember_BlankCaptionField_FormatNumber_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -626,7 +626,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_BlankCaption_Length()
+    procedure Format_OptionMember_BlankCaptionField_Length_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -651,7 +651,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_BlankCaption_LengthAndFormatNumber()
+    procedure Format_OptionMember_BlankCaptionField_LengthAndFormatNumber_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -676,7 +676,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_BlankCaption_FormatString()
+    procedure Format_OptionMember_BlankCaptionField_FormatString_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -713,7 +713,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_MissingCaption_FormatNumber()
+    procedure Format_OptionMember_MissingCaptionField_FormatNumber_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -738,7 +738,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_MissingCaption_Length()
+    procedure Format_OptionMember_MissingCaptionField_Length_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -763,7 +763,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_MissingCaption_LengthAndFormatNumber()
+    procedure Format_OptionMember_MissingCaptionField_LengthAndFormatNumber_CutsOrPadsOnTheRight()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -788,7 +788,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_MissingCaption_FormatString()
+    procedure Format_OptionMember_MissingCaptionField_FormatString_GivesCaptionOrOrdinal()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -825,7 +825,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaption_German()
+    procedure Format_OptionMember_OptionCaptionField_German_KeepsTheCaption()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -862,7 +862,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_OptionCaptionML_German()
+    procedure Format_OptionMember_OptionCaptionMLField_German_GivesGermanCaption()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -899,7 +899,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_FormatStringWithoutField()
+    procedure Format_OptionMember_StringWithoutField_GivesTheStringItself()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
@@ -912,7 +912,7 @@ codeunit 72581 "LT PnE Format Option"
     end;
 
     [Test]
-    procedure OptionMember_UnknownFormat_ErrorTexts()
+    procedure Format_OptionMember_UnknownFormat_RaisesError()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT PnE Option Rec";
