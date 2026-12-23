@@ -18,10 +18,9 @@
 //   - a Modify of a later row, in any of the four forms, changes no run count; the rows read after the write show the new value;
 //   - deleted later rows are skipped and the read goes on to the rows behind them;
 //   - when the row trigger of the first row deletes every row, it runs once and the page shows no row (RunIdWipe30, RunIdWipe60,
-//     TruncAll30, TruncAll60). On 29.0 two runs differ. Build 29.0.54011.55816, the one this corpus runs (provenance.py), gave
-//     the empty page of 27.5 and 28.5 after the open; its answer to Last was not visible in that run and is predicted from 27.5
-//     and 28.5. Build 29.0.54011.59609 still showed row 10 after the open and after Last (true|10/1), in a small app with only
-//     these pages. The build is the likely cause, not a proven one;
+//     TruncAll30, TruncAll60). On 29.0 the build decides. Build 29.0.54011.55816, the one this corpus runs (provenance.py),
+//     gives the empty page of 27.5 and 28.5, after the open and after Last. Build 29.0.54011.59609 still showed row 10 after the
+//     open and after Last (true|10/1). Both builds ran the same small app with only these pages;
 //   - the refresh of row 1 after an action reads the same rows after a second block read and after Last as right after the open.
 // Not measured: a tree or a part with a writing row trigger; a report or a page run from the trigger; OnAfterGetCurrRecord
 //   writing; a writing trigger together with an action; a refresh from row 2 or later while the client holds 60 rows. A row
