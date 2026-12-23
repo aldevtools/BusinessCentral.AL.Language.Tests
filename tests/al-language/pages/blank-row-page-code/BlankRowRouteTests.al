@@ -13,11 +13,9 @@ codeunit 52613 "BLPR Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "BLPR Log";
         B: Codeunit "BLPR Fill B";
         PendingSteps: Text;
         ShownId: Text;
-        Trail: Text;
         RowCount: Integer;
         FirstAnswer: Boolean;
 
@@ -1394,7 +1392,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1402,16 +1399,14 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
                 'p':
                     P.Sub.PHdr.SetValue('x');
                 'q':
                     P.Sub.PFill.Invoke();
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1428,7 +1423,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1436,12 +1430,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1462,7 +1454,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1470,12 +1461,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1496,7 +1485,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1504,12 +1492,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1526,7 +1512,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1534,12 +1519,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1556,7 +1539,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1564,12 +1546,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1586,7 +1566,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1594,12 +1573,10 @@ codeunit 52613 "BLPR Tests"
                 'A':
                     P.Fill.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1616,7 +1593,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row";
         I: Integer;
     begin
-        Log.Add('|');
         for I := 1 to StrLen(Steps) do
             case Steps[I] of
                 'V':
@@ -1626,7 +1602,7 @@ codeunit 52613 "BLPR Tests"
                 'O':
                     P.Idle.Invoke();
                 'T':
-                    Log.Fill(R);
+                    B.FillRows(R);
                 'D':
                     R.DeleteAll();
                 'e':
@@ -1636,10 +1612,8 @@ codeunit 52613 "BLPR Tests"
                 'r':
                     P.RunObj.Invoke();
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1656,7 +1630,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row B";
         Token: Text;
     begin
-        Log.Add('|');
         foreach Token in Steps.Split(',') do
             case Token of
                 'Vin':
@@ -1678,10 +1651,8 @@ codeunit 52613 "BLPR Tests"
                 'Tmix':
                     B.Fill(R, 3);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1701,7 +1672,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row B";
         Token: Text;
     begin
-        Log.Add('|');
         foreach Token in Steps.Split(',') do
             case Token of
                 'Vin':
@@ -1723,10 +1693,8 @@ codeunit 52613 "BLPR Tests"
                 'Tmix':
                     B.Fill(R, 3);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1746,7 +1714,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row B";
         Token: Text;
     begin
-        Log.Add('|');
         foreach Token in Steps.Split(',') do
             case Token of
                 'Vin':
@@ -1768,10 +1735,8 @@ codeunit 52613 "BLPR Tests"
                 'Tmix':
                     B.Fill(R, 3);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1791,7 +1756,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row B";
         Token: Text;
     begin
-        Log.Add('|');
         foreach Token in Steps.Split(',') do
             case Token of
                 'Vin':
@@ -1813,10 +1777,8 @@ codeunit 52613 "BLPR Tests"
                 'Tmix':
                     B.Fill(R, 3);
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1836,7 +1798,6 @@ codeunit 52613 "BLPR Tests"
         R: Record "BLPR Row B";
         Token: Text;
     begin
-        Log.Add('|');
         foreach Token in Steps.Split(',') do
             case Token of
                 'Vin':
@@ -1868,10 +1829,8 @@ codeunit 52613 "BLPR Tests"
                 'SetFillI':
                     P.SetFillI.SetValue('x');
             end;
-        Log.Add('|');
         FirstAnswer := P.First();
         ShownId := P.Id.Value();
-        Trail := Log.Get();
         RowCount := R.Count();
     end;
 
@@ -1902,6 +1861,5 @@ codeunit 52613 "BLPR Tests"
         RowB.DeleteAll();
         // A failed call (asserterror) rolls back to the last commit: commit the empty tables, or it brings back an earlier test's rows.
         Commit();
-        Log.Reset();
     end;
 }

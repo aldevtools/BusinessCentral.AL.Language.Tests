@@ -76,6 +76,19 @@ codeunit 52610 "BLPR Log"
 // Mode 1: three rows inside the filter (Grp 1, Cd 'A'); 2: all three outside (Grp 2, Cd 'B'); 3: only the first outside.
 codeunit 52612 "BLPR Fill B"
 {
+    // The rows "BLPR Log".Fill inserts, for a test codeunit that does not hold the log.
+    procedure FillRows(var R: Record "BLPR Row")
+    var
+        I: Integer;
+    begin
+        for I := 1 to 3 do begin
+            R.Init();
+            R.Id := I;
+            R.Name := 'r' + Format(I);
+            R.Insert();
+        end;
+    end;
+
     procedure Fill(var R: Record "BLPR Row B"; Mode: Integer)
     var
         Last: Record "BLPR Row B";
