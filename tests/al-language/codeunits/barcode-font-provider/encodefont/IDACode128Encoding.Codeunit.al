@@ -6,7 +6,7 @@
 //   encoder of that set. An empty input raises an error with "Code Set" None and encodes to start, check and stop with A, B and C.
 // BC versions: 27+
 
-codeunit 78974 "LT IDA Code128"
+codeunit 54506 "LT IDA Code128"
 {
     Subtype = Test;
     TestPermissions = Disabled;
