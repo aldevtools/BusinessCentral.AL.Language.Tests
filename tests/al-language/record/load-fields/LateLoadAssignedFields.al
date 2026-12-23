@@ -10,7 +10,8 @@
 //   "text"; "name", "amount" and "loaded Name", "loaded Amount" are the record variable's after the call; "own", "other" and "row 9" are the
 //   rows (Name/Amount/Blob has a value). In a cell that raises the rows are read after the rollback of the asserterror block, so they show the
 //   committed state, not what the call had done before it raised.
-// MEASURED in run 51198990962, the same on BC 27.5, 28.5 and 29.0: every cell as written here. An assigned field does not count as loaded
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell as written here, except the loaded
+//   readings of Record_LoadFields_AssignedAndOtherFieldUnchangedRow_LoadsBoth, which are predicted. An assigned field does not count as loaded
 //   (A1), a Validate without an OnValidate trigger loads all fields (B1), one that runs a trigger loads nothing (G2, G3), and a read or
 //   Validate of an assigned field raises nothing, also for a gone row or another company's; LoadFields of it raises or answers false there.
 //   LoadFields(Name) with nothing assigned loads every field (G1). C, D, E, G4, G5 and G11 raise DB:RecordChanged. With an older row in the
@@ -95,7 +96,7 @@ codeunit 64605 "REC AssignLoad Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure A1_AreFieldsLoaded_AssignedFieldIsNotLoaded()
+    procedure Record_AreFieldsLoaded_AssignedField_IsFalse()
     // CLAIM: (A1) Name assigned, then AreFieldsLoaded(Name) and AreFieldsLoaded(Amount): both false.
     var
         Observer: Codeunit "Probe Observer";
@@ -115,7 +116,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A2_ReadName_ReadsValueWithoutLoading()
+    procedure Record_ReadField_AssignedField_DoesNotLoad()
     // CLAIM: (A2) Name assigned, then Name read: the assigned value, and neither Name nor Amount counts as loaded.
     var
         Observer: Codeunit "Probe Observer";
@@ -136,7 +137,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A3_LoadFieldsName_KeepsValueAndLoadsBoth()
+    procedure Record_LoadFields_AssignedField_KeepsValueAndLoadsBoth()
     // CLAIM: (A3) Name assigned, then the statement LoadFields(Name): Name keeps the assigned value; Name and Amount count as loaded.
     var
         Observer: Codeunit "Probe Observer";
@@ -157,7 +158,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_Unchanged_ReturnsTrue()
+    procedure Record_LoadFields_UsedOnUnchangedRow_ReturnsTrue()
     // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row unchanged: true, Name keeps the assigned value.
     var
         Observer: Codeunit "Probe Observer";
@@ -176,16 +177,18 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_Unchanged_LoadsAmount()
-    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row unchanged: Name keeps the assigned value, Amount is loaded.
+    procedure Record_LoadFields_AssignedAndOtherFieldUnchangedRow_LoadsBoth()
+    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row unchanged: Name keeps the assigned value, and Name and Amount count
+    //   as loaded before anything reads Amount.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
-        Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'LoadNameAmount', 'Name,Amount');
+        Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'LoadNameAmount', 'Name,Loaded');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('name', 'x');
-        Observer.Expect('amount', '10');
+        Observer.Expect('loaded Name', 'Yes');
+        Observer.Expect('loaded Amount', 'Yes');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
         Observer.Expect('row 9', 'gone | gone');
@@ -196,7 +199,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A6_ValidateName_Unchanged_Succeeds()
+    procedure Record_Validate_AssignedFieldUnchangedRow_Succeeds()
     // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row unchanged: no error, Name is the validated value.
     var
         Observer: Codeunit "Probe Observer";
@@ -215,7 +218,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_Gone_ReturnsFalse()
+    procedure Record_LoadFields_UsedOnDeletedRow_ReturnsFalse()
     // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row deleted: false without an error, Name keeps the assigned value.
     var
         Observer: Codeunit "Probe Observer";
@@ -234,7 +237,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_Gone_RaisesJustInTimeFieldLoad()
+    procedure Record_LoadFields_AssignedAndOtherFieldDeletedRow_RaisesJustInTimeFieldLoad()
     // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row deleted: raises JustInTimeFieldLoad; a read of Amount raises too.
     var
         Observer: Codeunit "Probe Observer";
@@ -254,7 +257,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A6_ValidateName_Gone_Succeeds()
+    procedure Record_Validate_AssignedFieldDeletedRow_Succeeds()
     // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row deleted: no error, Name is the validated value.
     var
         Observer: Codeunit "Probe Observer";
@@ -273,7 +276,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_OtherCo_RaisesInconsistentRead()
+    procedure Record_LoadFields_UsedOnOtherCompanyRow_RaisesInconsistentRead()
     // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name) after ChangeCompany to a row with another SystemId: raises InconsistentRead
     //   although the value is used.
     var
@@ -293,7 +296,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_OtherCo_RaisesInconsistentRead()
+    procedure Record_LoadFields_AssignedAndOtherFieldOtherCompanyRow_RaisesInconsistentRead()
     // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount) after ChangeCompany to a row with another SystemId: raises InconsistentRead
     //   naming both; a read of Amount raises it naming Amount.
     var
@@ -314,7 +317,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A6_ValidateName_OtherCo_Succeeds()
+    procedure Record_Validate_AssignedFieldOtherCompanyRow_Succeeds()
     // CLAIM: (A6) Name assigned, then Validate(Name, 'y') after ChangeCompany to a row with another SystemId: no error, Name is the
     //   validated value.
     var
@@ -334,7 +337,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A7_Delete_DeletesRow()
+    procedure Record_Delete_AssignedField_DeletesRow()
     // CLAIM: (A7) Name assigned, then Delete(), the row unchanged: true, the row is gone.
     var
         Observer: Codeunit "Probe Observer";
@@ -352,7 +355,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure A7_Rename_RenamesWithAssignedName()
+    procedure Record_Rename_AssignedField_RenamesWithAssignedValue()
     // CLAIM: (A7) Name assigned, then Rename(9), the row unchanged: true, row 9 holds the assigned Name.
     var
         Observer: Codeunit "Probe Observer";
@@ -370,7 +373,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure B1_AreFieldsLoaded_ValidateLoadsAll()
+    procedure Record_AreFieldsLoaded_ValidatedField_IsTrue()
     // CLAIM: (B1) Validate(Name, 'y') as the first write: Name and Amount count as loaded.
     var
         Observer: Codeunit "Probe Observer";
@@ -390,7 +393,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure B2_LoadFieldsName_KeepsValidatedValue()
+    procedure Record_LoadFields_ValidatedField_KeepsValue()
     // CLAIM: (B2) Validate(Name, 'y'), then LoadFields(Name): Name keeps the validated value.
     var
         Observer: Codeunit "Probe Observer";
@@ -409,7 +412,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure B3_ReadName_Gone_ReadsValidatedValue()
+    procedure Record_ReadField_ValidatedFieldDeletedRow_ReturnsValidatedValue()
     // CLAIM: (B3) Validate(Name, 'y'), the row deleted by another variable, Name read: the validated value, no error.
     var
         Observer: Codeunit "Probe Observer";
@@ -428,7 +431,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure B3_LoadFieldsName_Gone_Succeeds()
+    procedure Record_LoadFields_ValidatedFieldDeletedRow_Succeeds()
     // CLAIM: (B3) Validate(Name, 'y'), the row deleted by another variable, LoadFields(Name): no error.
     var
         Observer: Codeunit "Probe Observer";
@@ -446,7 +449,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure C_Delete_OtherId_RaisesRecordChanged()
+    procedure Record_Delete_BlobLeftOutReinsertedRow_RaisesRecordChanged()
     // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Delete, the row deleted and inserted again after the Get: raises
     //   DB:RecordChanged.
     var
@@ -465,7 +468,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure C_Rename_OtherId_RaisesRecordChanged()
+    procedure Record_Rename_BlobLeftOutReinsertedRow_RaisesRecordChanged()
     // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Rename, the row deleted and inserted again after the Get: raises
     //   DB:RecordChanged.
     var
@@ -484,7 +487,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Delete_OtherId_RaisesRecordChanged()
+    procedure Record_Delete_WholeRowReinserted_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Delete, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -502,7 +505,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Delete_OtherCo_RaisesRecordChanged()
+    procedure Record_Delete_WholeRowOtherCompany_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Delete, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -520,7 +523,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Rename_OtherId_RaisesRecordChanged()
+    procedure Record_Rename_WholeRowReinserted_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Rename, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -538,7 +541,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Rename_OtherCo_RaisesRecordChanged()
+    procedure Record_Rename_WholeRowOtherCompany_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Rename, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -556,7 +559,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Modify_OtherId_RaisesRecordChanged()
+    procedure Record_Modify_WholeRowReinserted_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Modify, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -574,7 +577,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure D_Modify_OtherCo_RaisesRecordChanged()
+    procedure Record_Modify_WholeRowOtherCompany_RaisesRecordChanged()
     // CLAIM: (D) No SetLoadFields, Modify, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -592,7 +595,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure E_BlobLeftOut_Delete_Modified_RaisesRecordChanged()
+    procedure Record_Delete_BlobLeftOutModifiedRow_RaisesRecordChanged()
     // CLAIM: (E) Only the Blob left out, Delete after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -610,7 +613,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure E_BlobLeftOut_Rename_Modified_RaisesRecordChanged()
+    procedure Record_Rename_BlobLeftOutModifiedRow_RaisesRecordChanged()
     // CLAIM: (E) Only the Blob left out, Rename after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -628,7 +631,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure E_WholeRow_Delete_Modified_RaisesRecordChanged()
+    procedure Record_Delete_WholeRowModified_RaisesRecordChanged()
     // CLAIM: (E) No SetLoadFields, Delete after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -646,7 +649,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure E_WholeRow_Rename_Modified_RaisesRecordChanged()
+    procedure Record_Rename_WholeRowModified_RaisesRecordChanged()
     // CLAIM: (E) No SetLoadFields, Rename after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -664,7 +667,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure E_WholeRow_Modify_Modified_RaisesRecordChanged()
+    procedure Record_Modify_WholeRowModified_RaisesRecordChanged()
     // CLAIM: (E) No SetLoadFields, Modify after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -682,7 +685,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G1_LoadFieldsName_NothingAssigned_LoadsEveryField()
+    procedure Record_LoadFields_NothingAssigned_LoadsEveryField()
     // CLAIM: (G1) The statement LoadFields(Name), nothing assigned, the row unchanged: Name and Amount count as loaded.
     var
         Observer: Codeunit "Probe Observer";
@@ -702,7 +705,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G2_TriggerValidate_AreFieldsLoaded_LoadsNothing()
+    procedure Record_AreFieldsLoaded_ValidateWithTrigger_IsFalse()
     // CLAIM: (G2) A table with OnValidate and OnDelete triggers: after Validate(Name, 'y') as the first write, neither Name nor Amount
     //   counts as loaded.
     var
@@ -721,7 +724,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G3_TriggerValidate_Gone_KeepsValidatedValue()
+    procedure Record_Validate_TriggerFieldDeletedRow_KeepsValidatedValue()
     // CLAIM: (G3) The same table, Validate(Name, 'y') on a row another variable deleted after the Get: no error, and Name holds the
     //   validated value.
     var
@@ -739,7 +742,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G4_TriggerDeleteTrue_BlobLeftOut_OtherId_RaisesRecordChanged()
+    procedure Record_Delete_RunTriggerBlobLeftOutReinsertedRow_RaisesRecordChanged()
     // CLAIM: (G4) The same table, only the Blob left out, the row deleted and inserted again after the Get, Delete(true): raises
     //   DB:RecordChanged.
     var
@@ -756,7 +759,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G5_RenameStatement_WholeRow_OtherId_RaisesRecordChanged()
+    procedure Record_Rename_StatementOnReinsertedRow_RaisesRecordChanged()
     // CLAIM: (G5) No SetLoadFields, the row deleted and inserted again after the Get, Rename(9) as a statement: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
@@ -774,7 +777,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G6_Delete_OtherCo_OtherRowOlder_DeletesOtherRow()
+    procedure Record_Delete_OlderRowInOtherCompany_DeletesOtherRow()
     // CLAIM: (G6) No SetLoadFields, Delete after ChangeCompany to a company whose row 1 was inserted before the own row: true, the other
     //   row is gone.
     var
@@ -793,7 +796,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G7_Rename_OtherCo_OtherRowOlder_RenamesOtherRow()
+    procedure Record_Rename_OlderRowInOtherCompany_RenamesOtherRow()
     // CLAIM: (G7) The same with Rename(9): true, the other company's row 9 holds the record's values.
     var
         Observer: Codeunit "Probe Observer";
@@ -811,7 +814,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G8_Modify_OtherCo_OtherRowOlder_ModifiesOtherRow()
+    procedure Record_Modify_OlderRowInOtherCompany_ModifiesOtherRow()
     // CLAIM: (G8) The same with Modify(): true, the other company's row 1 holds the record's values.
     var
         Observer: Codeunit "Probe Observer";
@@ -829,7 +832,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G9_FindSetNext_AfterValidate_LoadsOnlyName()
+    procedure Record_Next_AfterValidateOnFirstRow_LoadsOnlyName()
     // CLAIM: (G9) Two rows, SetLoadFields(Id), FindSet, Validate(Name, 'y') on row 1, Next: on row 2 Name counts as loaded, Amount not.
     var
         Observer: Codeunit "Probe Observer";
@@ -847,7 +850,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G10_FindSetNext_AfterLoadFields_LoadsOnlyName()
+    procedure Record_Next_AfterLoadFieldsOnFirstRow_LoadsOnlyName()
     // CLAIM: (G10) The same with the statement LoadFields(Name) in place of the Validate: on row 2 Name counts as loaded, Amount not.
     var
         Observer: Codeunit "Probe Observer";
@@ -865,7 +868,7 @@ codeunit 64605 "REC AssignLoad Tests"
     end;
 
     [Test]
-    procedure G11_NoBlobTable_Delete_OtherId_RaisesRecordChanged()
+    procedure Record_Delete_TableWithoutBlobReinsertedRow_RaisesRecordChanged()
     // CLAIM: (G11) A table without a Blob, every field requested, the row deleted and inserted again after the Get, Delete() with its
     //   result used: raises DB:RecordChanged.
     var
