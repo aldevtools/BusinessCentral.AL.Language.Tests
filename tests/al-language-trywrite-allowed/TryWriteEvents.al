@@ -8,8 +8,8 @@
 // Every cell starts with row 1 'stored', committed.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" without one), the error code and text read right after,
 //   and every row (Id:Tag).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. W1 to W4 keep the row: the used
-//   TryFunction changes nothing for the isolated subscriber's write. W5 writes nothing: the TryFunction returns false with DB:BWTMissing.
+// MEASURED in run 51241410351, the same on BC 27.5, 28.5 and 29.0: every cell as written here. W1 to W4 keep the row: the used TryFunction
+//   changes nothing for the isolated subscriber's write. W5 writes nothing: the TryFunction returns false with DB:BWTMissing.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the cells write.
