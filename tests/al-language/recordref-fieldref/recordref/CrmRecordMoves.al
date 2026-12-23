@@ -8,11 +8,11 @@
 // Readings: one value per cell: whether it raised, the error code and text, whether the receiving procedure or subscriber ran ("-" when none
 //   ran), and whether the procedure that returns the record reached its last statement ("-" when the cell calls none).
 // MEASURED in run 51286537741, the same on BC 27.5, 28.5 and 29.0: every cell as written here. Without a connection a move raises Argument
-//   when the source or the target record is a stored CRM record (W1 to W9, W23 to W27, W29 to W33, W35, W38, W40): a temporary record into
-//   a by-value parameter that is not temporary (W35) or out of a Variant into a stored record (W38), and TransferFields into an ordinary
-//   table (W40), too. A move between temporary records, into a var parameter, or of a result left without exit(value) is none and raises
-//   nothing (W10, W12, W15, W21, W22, W34, W36, W37, W39). Moving such a result on afterwards is a move again (W7, W20). Whole arrays
-//   cannot be assigned (AL0145).
+//   when the source or the target record is a stored CRM record: W1 to W9, W11, W13, W14, W16, W18 to W20, W23 to W27, W29 to W33, W35, W38
+//   and W40. That includes a temporary record into a by-value parameter that is not temporary (W35) or out of a Variant into a stored
+//   record (W38), and TransferFields into an ordinary table (W40). A move between temporary records, into a var parameter, or of a result
+//   left without exit(value) is none and raises nothing: W10, W12, W15, W21, W22, W34, W36, W37 and W39. Moving such a result on
+//   afterwards is a move again (W7, W20). W28 has a connection and raises nothing. Whole arrays cannot be assigned (AL0145).
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that shares only field 2 (number and type) with "ALT CRM Entity", so that TransferFields has one field to move.
