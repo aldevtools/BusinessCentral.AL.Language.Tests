@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope (Cloud). TestPage.
 // local object: what a move on a list page or a standalone ListPart reads after rows were loaded, changed or deleted behind the page
-// Fixtures used: Probe Observer (codeunit 69160); own table 87000, log codeunit 87000, pages 87000..87003, test codeunits 87001..87004
+// Fixtures used: Probe Observer (codeunit 69160); own table 87000, log codeunits 87000 and 87005..87007 (ListRowMovesLogs.al), pages 87000..87003, test codeunits 87001..87004
 // Probe (al-runtime-rs issue 11066). A name is <L list|P ListPart>_<rows>_<state before>_<change behind the page>_<move>.
 //   State: open (just opened with OpenEdit), w20/w21/w40 (walked there with Next), last (after Last()).
 //   Change: none, del5 (row 5 deleted), delprev (row before the cursor deleted), delcur (cursor row deleted), app (row appended), ins (row 10.5).
@@ -11,69 +11,6 @@
 //   each is <Rec row>x<xRec row>, and a..b is a run of consecutive rows.
 // Result: measured on a local BC 28.5; see the expected strings.
 // BC versions: 27, 28, 29 by CI
-codeunit 87000 "LT MV Trace"
-{
-    SingleInstance = true;
-
-    var
-        Kinds: List of [Text];
-        Nums: List of [Integer];
-        Xs: List of [Integer];
-
-    procedure Add(Kind: Text; Num: Integer; X: Integer)
-    begin
-        Kinds.Add(Kind);
-        Nums.Add(Num);
-        Xs.Add(X);
-    end;
-
-    local procedure Show(V: Integer): Text
-    begin
-        exit(Format(V / 10, 0, 9));
-    end;
-
-    local procedure Step(J: Integer; D: Integer; XD: Integer): Boolean
-    begin
-        if J >= Kinds.Count() then
-            exit(false);
-        if Kinds.Get(J + 1) <> Kinds.Get(J) then
-            exit(false);
-        exit((Nums.Get(J + 1) - Nums.Get(J) = D) and (Xs.Get(J + 1) - Xs.Get(J) = XD));
-    end;
-
-    procedure Take() Result: Text
-    var
-        I: Integer;
-        J: Integer;
-        D: Integer;
-        XD: Integer;
-    begin
-        I := 1;
-        while I <= Kinds.Count() do begin
-            J := I;
-            if I < Kinds.Count() then begin
-                D := Nums.Get(I + 1) - Nums.Get(I);
-                XD := Xs.Get(I + 1) - Xs.Get(I);
-                if ((D = 10) or (D = -10)) and ((XD = D) or (XD = 0)) then
-                    while Step(J, D, XD) do
-                        J += 1;
-            end;
-            if Result <> '' then
-                Result += ';';
-            Result += Kinds.Get(I) + Show(Nums.Get(I));
-            if J > I then
-                Result += '..' + Show(Nums.Get(J));
-            Result += 'x' + Show(Xs.Get(I));
-            if (J > I) and (Xs.Get(J) <> Xs.Get(I)) then
-                Result += '..' + Show(Xs.Get(J));
-            I := J + 1;
-        end;
-        Clear(Kinds);
-        Clear(Nums);
-        Clear(Xs);
-    end;
-}
-
 table 87000 "LT MV Line"
 {
     DataClassification = SystemMetadata;
@@ -139,21 +76,21 @@ page 87001 "LT MV List New"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace LN";
     begin
         Log.Add('r', Rec."No.", xRec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace LN";
     begin
         Log.Add('c', Rec."No.", xRec."No.");
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace LN";
     begin
         if BelowxRec then
             Log.Add('n+', Rec."No.", xRec."No.")
@@ -182,14 +119,14 @@ page 87002 "LT MV Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace P";
     begin
         Log.Add('r', Rec."No.", xRec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace P";
     begin
         Log.Add('c', Rec."No.", xRec."No.");
     end;
@@ -215,21 +152,21 @@ page 87003 "LT MV Part New"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace PN";
     begin
         Log.Add('r', Rec."No.", xRec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace PN";
     begin
         Log.Add('c', Rec."No.", xRec."No.");
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace PN";
     begin
         if BelowxRec then
             Log.Add('n+', Rec."No.", xRec."No.")
@@ -698,7 +635,7 @@ codeunit 87002 "MV LN"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace LN";
         Observer: Codeunit "Probe Observer";
         Got: Text;
 
@@ -924,7 +861,7 @@ codeunit 87003 "MV P"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace P";
         Observer: Codeunit "Probe Observer";
         Got: Text;
 
@@ -1096,7 +1033,7 @@ codeunit 87004 "MV PN"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace PN";
         Observer: Codeunit "Probe Observer";
         Got: Text;
 
