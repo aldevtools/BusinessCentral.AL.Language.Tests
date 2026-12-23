@@ -4,6 +4,9 @@
 // BC versions: 27.5+ (observed by the corpus CI)
 // Area: CurrPage.Close() in a list action that leaves another row in Rec (al-runner 11249): the triggers that run, the row Rec and xRec
 // hold in the action after the call and in the close triggers, and what is stored. Controls: actions that keep the shown row.
+// Not measured (kept fixed in every cell): a Code[10] single-field key and three rows; no OnFindRecord or OnNextRecord, page
+// part, page extension, subscriber, tree, SetAscending or user filter; page types other than List and Worksheet; OpenNew.
+// The dimensions are not fully crossed: OpenEdit, RunModal, lookup, FromRowB and the single-action cells run on some pages only.
 
 codeunit 65270 "TPG CAM Tests"
 {
@@ -45,7 +48,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoRead_Walk()
+    procedure Page_CloseInAction_NoRead_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -71,7 +74,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoReadCl_Walk()
+    procedure Page_CloseInAction_NoReadCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -97,7 +100,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Walk()
+    procedure Page_CloseInAction_Agr_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -123,7 +126,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Walk()
+    procedure Page_CloseInAction_AgrCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -149,7 +152,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agcr_Walk()
+    procedure Page_CloseInAction_Agcr_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -175,7 +178,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgcrCl_Walk()
+    procedure Page_CloseInAction_AgcrCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -201,7 +204,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Both_Walk()
+    procedure Page_CloseInAction_Both_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -227,7 +230,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_BothCl_Walk()
+    procedure Page_CloseInAction_BothCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -253,7 +256,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Edit_Walk()
+    procedure Page_CloseInAction_Edit_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -279,7 +282,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_EditCl_Walk()
+    procedure Page_CloseInAction_EditCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -305,7 +308,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Sheet_Walk()
+    procedure Page_CloseInAction_Sheet_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -331,7 +334,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_SheetCl_Walk()
+    procedure Page_CloseInAction_SheetCl_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -357,7 +360,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrQ_Walk()
+    procedure Page_CloseInAction_AgrQ_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -383,7 +386,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrX_Walk()
+    procedure Page_CloseInAction_AgrX_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -409,7 +412,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Temp_Walk()
+    procedure Page_CloseInAction_Temp_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -435,7 +438,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_Walk()
+    procedure Page_CloseInAction_Filtered_Walk_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -461,7 +464,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoRead_Get()
+    procedure Page_CloseInAction_NoRead_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -487,7 +490,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoReadCl_Get()
+    procedure Page_CloseInAction_NoReadCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -513,7 +516,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Get()
+    procedure Page_CloseInAction_Agr_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -539,7 +542,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Get()
+    procedure Page_CloseInAction_AgrCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -565,7 +568,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agcr_Get()
+    procedure Page_CloseInAction_Agcr_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -591,7 +594,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgcrCl_Get()
+    procedure Page_CloseInAction_AgcrCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -617,7 +620,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Both_Get()
+    procedure Page_CloseInAction_Both_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -643,7 +646,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_BothCl_Get()
+    procedure Page_CloseInAction_BothCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -669,7 +672,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Edit_Get()
+    procedure Page_CloseInAction_Edit_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -695,7 +698,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_EditCl_Get()
+    procedure Page_CloseInAction_EditCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -721,7 +724,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Sheet_Get()
+    procedure Page_CloseInAction_Sheet_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -747,7 +750,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_SheetCl_Get()
+    procedure Page_CloseInAction_SheetCl_Get_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -773,7 +776,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_SheetCl_Walk_OpenEdit()
+    procedure Page_CloseInAction_SheetCl_Walk_OpenEdit_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -799,7 +802,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Last()
+    procedure Page_CloseInAction_Agr_Last_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -825,7 +828,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Filter()
+    procedure Page_CloseInAction_Agr_Filter_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -851,7 +854,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Unstored()
+    procedure Page_CloseInAction_Agr_Unstored_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -877,7 +880,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Changed()
+    procedure Page_CloseInAction_Agr_Changed_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -903,7 +906,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Modify()
+    procedure Page_CloseInAction_Agr_Modify_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -929,7 +932,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Delete()
+    procedure Page_CloseInAction_Agr_Delete_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -955,7 +958,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Update()
+    procedure Page_CloseInAction_Agr_Update_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -981,7 +984,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_SameChanged()
+    procedure Page_CloseInAction_Agr_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1008,7 +1011,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamMessageHandler')]
-    procedure CAM_Agr_Msg()
+    procedure Page_CloseInAction_Agr_Msg_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1035,7 +1038,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamOtherHandler')]
-    procedure CAM_Agr_OtherPage()
+    procedure Page_CloseInAction_Agr_OtherPage_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1061,7 +1064,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Walk_FromRowB()
+    procedure Page_CloseInAction_Agr_Walk_FromRowB_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1088,7 +1091,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Last()
+    procedure Page_CloseInAction_AgrCl_Last_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1114,7 +1117,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Filter()
+    procedure Page_CloseInAction_AgrCl_Filter_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1140,7 +1143,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Unstored()
+    procedure Page_CloseInAction_AgrCl_Unstored_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1166,7 +1169,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Changed()
+    procedure Page_CloseInAction_AgrCl_Changed_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1192,7 +1195,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Modify()
+    procedure Page_CloseInAction_AgrCl_Modify_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1218,7 +1221,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Delete()
+    procedure Page_CloseInAction_AgrCl_Delete_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1244,7 +1247,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Update()
+    procedure Page_CloseInAction_AgrCl_Update_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1270,7 +1273,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_SameChanged()
+    procedure Page_CloseInAction_AgrCl_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1297,7 +1300,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamMessageHandler')]
-    procedure CAM_AgrCl_Msg()
+    procedure Page_CloseInAction_AgrCl_Msg_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1324,7 +1327,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamOtherHandler')]
-    procedure CAM_AgrCl_OtherPage()
+    procedure Page_CloseInAction_AgrCl_OtherPage_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1350,7 +1353,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Walk_FromRowB()
+    procedure Page_CloseInAction_AgrCl_Walk_FromRowB_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1377,7 +1380,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_Veto()
+    procedure Page_CloseInAction_AgrCl_Veto_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1412,7 +1415,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoReadCl_Veto()
+    procedure Page_CloseInAction_NoReadCl_Veto_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1447,7 +1450,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgcrCl_Veto()
+    procedure Page_CloseInAction_AgcrCl_Veto_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1482,7 +1485,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_BothCl_Veto()
+    procedure Page_CloseInAction_BothCl_Veto_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1517,7 +1520,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoReadCl_SameChanged()
+    procedure Page_CloseInAction_NoReadCl_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1543,7 +1546,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgcrCl_SameChanged()
+    procedure Page_CloseInAction_AgcrCl_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1569,7 +1572,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Edit_Walk_OpenEdit()
+    procedure Page_CloseInAction_Edit_Walk_OpenEdit_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1595,7 +1598,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_EditCl_Walk_OpenEdit()
+    procedure Page_CloseInAction_EditCl_Walk_OpenEdit_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1622,7 +1625,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamNoReadHandler')]
-    procedure CAM_NoRead_Walk_RunModal()
+    procedure Page_CloseInAction_NoRead_Walk_RunModal_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1644,7 +1647,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamAgrHandler')]
-    procedure CAM_Agr_Walk_RunModal()
+    procedure Page_CloseInAction_Agr_Walk_RunModal_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1666,7 +1669,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamAgrClHandler')]
-    procedure CAM_AgrCl_Walk_RunModal()
+    procedure Page_CloseInAction_AgrCl_Walk_RunModal_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1688,7 +1691,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamEditHandler')]
-    procedure CAM_Edit_Walk_RunModal()
+    procedure Page_CloseInAction_Edit_Walk_RunModal_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1710,7 +1713,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamSheetHandler')]
-    procedure CAM_Sheet_Walk_RunModal()
+    procedure Page_CloseInAction_Sheet_Walk_RunModal_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1732,7 +1735,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamAgrHandler')]
-    procedure CAM_Agr_Walk_Lookup()
+    procedure Page_CloseInAction_Agr_Walk_Lookup_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1757,7 +1760,7 @@ codeunit 65270 "TPG CAM Tests"
 
     [Test]
     [HandlerFunctions('CamAgrClHandler')]
-    procedure CAM_AgrCl_Walk_Lookup()
+    procedure Page_CloseInAction_AgrCl_Walk_Lookup_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1781,7 +1784,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoRead_SameChanged()
+    procedure Page_CloseInAction_NoRead_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1807,7 +1810,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agcr_SameChanged()
+    procedure Page_CloseInAction_Agcr_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1833,7 +1836,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Both_SameChanged()
+    procedure Page_CloseInAction_Both_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1859,7 +1862,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Edit_SameChanged()
+    procedure Page_CloseInAction_Edit_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1885,7 +1888,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_EditCl_SameChanged()
+    procedure Page_CloseInAction_EditCl_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1911,7 +1914,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Sheet_SameChanged()
+    procedure Page_CloseInAction_Sheet_SameChanged_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1937,7 +1940,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_FilterOnly()
+    procedure Page_CloseInAction_Agr_FilterOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1963,7 +1966,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Key()
+    procedure Page_CloseInAction_Agr_Key_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -1989,7 +1992,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Mark()
+    procedure Page_CloseInAction_Agr_Mark_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2015,7 +2018,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_Reset()
+    procedure Page_CloseInAction_Filtered_Reset_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2041,7 +2044,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_Filter()
+    procedure Page_CloseInAction_Filtered_Filter_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2067,7 +2070,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_FilterOnly()
+    procedure Page_CloseInAction_Filtered_FilterOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2093,7 +2096,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_Key()
+    procedure Page_CloseInAction_Filtered_Key_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2119,7 +2122,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_Group()
+    procedure Page_CloseInAction_Filtered_Group_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2145,7 +2148,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_Group()
+    procedure Page_CloseInAction_Agr_Group_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2171,7 +2174,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_CloseOnly()
+    procedure Page_CloseInAction_Agr_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2197,7 +2200,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_CloseOnly()
+    procedure Page_CloseInAction_AgrCl_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2223,7 +2226,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoRead_CloseOnly()
+    procedure Page_CloseInAction_NoRead_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2249,7 +2252,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_NoReadCl_CloseOnly()
+    procedure Page_CloseInAction_NoReadCl_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2275,7 +2278,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Both_CloseOnly()
+    procedure Page_CloseInAction_Both_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2301,7 +2304,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Edit_CloseOnly()
+    procedure Page_CloseInAction_Edit_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2327,7 +2330,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Filtered_CloseOnly()
+    procedure Page_CloseInAction_Filtered_CloseOnly_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2353,7 +2356,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_ModifyShown()
+    procedure Page_CloseInAction_Agr_ModifyShown_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2379,7 +2382,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_Agr_ModifyShownMoved()
+    procedure Page_CloseInAction_Agr_ModifyShownMoved_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2405,7 +2408,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_ModifyShown()
+    procedure Page_CloseInAction_AgrCl_ModifyShown_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";
@@ -2431,7 +2434,7 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
-    procedure CAM_AgrCl_ModifyShownMoved()
+    procedure Page_CloseInAction_AgrCl_ModifyShownMoved_ShownRowBack()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "TPG CAM Log";

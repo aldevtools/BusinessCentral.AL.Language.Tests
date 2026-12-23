@@ -1,7 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
 // Scope: in-scope
-// Fixtures of "TPG CAM Tests" (al-runner 11249): list pages whose action leaves another row in Rec and calls CurrPage.Close(). Every
-// page has the same actions; the pages differ in type, Editable, read triggers, close triggers and SourceTableTemporary.
+// Fixtures of "TPG CAM Tests" (al-runner 11249): list pages whose action calls CurrPage.Close(), most of them after leaving
+// another row in Rec. Every list page has the same actions; the pages differ in type, Editable, read triggers,
+// close triggers and SourceTableTemporary; Temp fills its source in OnOpenPage, Filtered sets a filter and a sort key there.
+// "TPG CAM Other" is the page an action runs before Close.
 // local object: the pages' own trigger sets are under test, and the test commits.
 
 table 65251 "TPG CAM Row"
