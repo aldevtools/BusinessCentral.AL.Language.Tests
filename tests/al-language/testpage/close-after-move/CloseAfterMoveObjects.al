@@ -1,0 +1,3209 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
+// Scope: in-scope
+// Fixtures of "TPG CAM Tests" (al-runner 11249): list pages whose action leaves another row in Rec and calls CurrPage.Close(). Every
+// page has the same actions; the pages differ in type, Editable, read triggers, close triggers and SourceTableTemporary.
+// local object: the pages' own trigger sets are under test, and the test commits.
+
+table 88550 "TPG CAM Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 88551 "TPG CAM Log"
+{
+    SingleInstance = true;
+
+    var
+        Lines: Text;
+        Vetoing: Boolean;
+
+    procedure Add(Line: Text)
+    begin
+        Lines += Line + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Lines;
+        Lines := '';
+    end;
+
+    procedure Row(Value: Record "TPG CAM Row"): Text
+    begin
+        exit(Value."No." + '.' + Value.Name);
+    end;
+
+    procedure SetVeto(NewVeto: Boolean)
+    begin
+        Vetoing := NewVeto;
+    end;
+
+    procedure Veto(): Boolean
+    begin
+        exit(Vetoing);
+    end;
+}
+
+page 88552 "TPG CAM NoRead"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+}
+
+page 88553 "TPG CAM NoReadCl"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88554 "TPG CAM Agr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+}
+
+page 88555 "TPG CAM AgrCl"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88556 "TPG CAM Agcr"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88557 "TPG CAM AgcrCl"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88558 "TPG CAM Both"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88559 "TPG CAM BothCl"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88560 "TPG CAM Edit"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+}
+
+page 88561 "TPG CAM EditCl"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88562 "TPG CAM Sheet"
+{
+    PageType = Worksheet;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+}
+
+page 88563 "TPG CAM SheetCl"
+{
+    PageType = Worksheet;
+    SourceTable = "TPG CAM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88564 "TPG CAM AgrQ"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' a=' + Format(CloseAction) + ')');
+        exit(not Log.Veto());
+    end;
+}
+
+page 88565 "TPG CAM AgrX"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ')');
+    end;
+}
+
+page 88566 "TPG CAM Temp"
+{
+    PageType = List;
+    SourceTable = "TPG CAM Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoF; Rec."No.") { ApplicationArea = All; }
+                field(NameF; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WalkClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(GetClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(LastClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(FilterClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SetFilter("No.", '<>A');
+                    Rec.FindFirst();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UnstoredClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."No." := 'Z';
+                    Rec.Name := 'z';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'changed';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(ModifyClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    Rec.Name := 'modified';
+                    Rec.Modify();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(DeleteClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    Rec.Next();
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(UpdateClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get('C');
+                    CurrPage.Update(false);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(SameChangedClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Name := 'own';
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(VetoClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.SetVeto(true);
+                    Rec.Get('C');
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(MsgClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Message('%1 rows', Walked);
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+            action(OtherPageClose)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walked: Integer;
+                begin
+                    if Rec.FindSet() then
+                        repeat
+                            Walked += 1;
+                        until Rec.Next() = 0;
+                    Page.RunModal(Page::"TPG CAM Other");
+                    CurrPage.Close();
+                    Log.Add('E(' + Log.Row(Rec) + ' x=' + Log.Row(xRec) + ' f=' + Rec.GetFilters() + ')');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "TPG CAM Log";
+
+    trigger OnOpenPage()
+    var
+        Row: Record "TPG CAM Row";
+    begin
+        if Row.FindSet() then
+            repeat
+                Rec := Row;
+                Rec.Insert();
+            until Row.Next() = 0;
+        if Rec.FindFirst() then;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R(' + Log.Row(Rec) + ')');
+    end;
+}
+
+page 88567 "TPG CAM Other"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+}
