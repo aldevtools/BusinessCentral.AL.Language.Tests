@@ -29,7 +29,7 @@
 //   Update(false); the close reads P2. With 10 rows and Rec on row 2, a host field whose OnValidate calls CurrPage.Update(true)
 //   reads P2, then the window again (P2 to P10, then P2, P1), for the stored linked part and for the temporary unlinked part
 //   alike; a host action that calls CurrPage.Update(false) twice reads P2, A, then the window once. The close reads P2.
-// Not measured: a CardPart, a part with a link over a temporary source, other row counts or targets, a sort order other than the
+// Not measured: a CardPart, a part with a link over a temporary source, row counts or targets without a test in this file, a sort order other than the
 //   primary key ascending, other host types, OpenView, a host with two parts, a host field with an OnValidate that calls
 //   CurrPage.Update(false), a page or table extension.
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;

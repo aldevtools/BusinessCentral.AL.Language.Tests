@@ -30,7 +30,7 @@
 //   part that stays on row 1 the action reads the window again from row 1 and the close reads nothing. On the asking host the
 //   action logs P2;U(G);A;U(G);P2;U(G); and then the window again from row 2; the close reads the part's row.
 // Not measured: a CardPart, a part with a link or a stored source, a sort order other than the primary key ascending, other host
-//   types, OpenView, other row counts or targets, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
+//   types, OpenView, row counts or targets without a test in this file, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
 //   a page or table extension.
 // Round 11 (review of runner PR 10543): the host actions with CurrPage.Update(true) and CurrPage.Update() on a host that asks
 //   nothing, with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above
