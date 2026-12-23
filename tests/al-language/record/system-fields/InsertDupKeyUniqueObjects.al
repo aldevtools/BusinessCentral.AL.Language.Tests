@@ -22,6 +22,11 @@ table 64910 "LT DKU Row"
             O.Get(Mode.IdOf());
             Rec.SystemId := O.SystemId;
         end;
+        // Rec becomes a stored row: its primary key and its SystemId are both taken
+        if Mode.TakeRowInTrigger() then begin
+            Rec.Get(Mode.IdOf());
+            Rec.Modify();
+        end;
     end;
 }
 
@@ -36,6 +41,7 @@ codeunit 85054 "LT DKU Mode"
         IdRow: Code[10];
         Guard: Boolean;
         InTrigger: Boolean;
+        RowInTrigger: Boolean;
         Lines: List of [Text];
 
     procedure Arm(NewSetup: Integer; K: Code[10]; U: Code[10]; Id: Code[10]; G: Boolean)
@@ -45,7 +51,8 @@ codeunit 85054 "LT DKU Mode"
         NewU := U;
         IdRow := Id;
         Guard := G;
-        InTrigger := NewSetup = 31;
+        InTrigger := NewSetup in [31, 34, 35];
+        RowInTrigger := NewSetup in [36, 37];
         Clear(Lines);
     end;
 
@@ -82,6 +89,14 @@ codeunit 85054 "LT DKU Mode"
         exit(true);
     end;
 
+    procedure TakeRowInTrigger(): Boolean
+    begin
+        if not RowInTrigger then
+            exit(false);
+        RowInTrigger := false;
+        exit(true);
+    end;
+
     procedure Put(Line: Text)
     begin
         Lines.Add(Line);
@@ -100,10 +115,20 @@ codeunit 85055 "LT DKU Worker"
         Mode: Codeunit "LT DKU Mode";
         U: Record "LT DKU Row";
         S: Record "LT DKU Row";
+        Ok: Boolean;
     begin
         U.K := Mode.K();
         U.U := Mode.U();
         U.A := 'new';
+        // setups 32 to 37: the Insert is the last statement of an asserterror, as a statement (even) or with its answer used
+        if Mode.GetSetup() >= 32 then begin
+            if Mode.GetSetup() mod 2 = 0 then
+                asserterror U.Insert(true)
+            else
+                asserterror Ok := U.Insert(true);
+            Mode.Put('after ok=' + Format(Ok));
+            exit;
+        end;
         if Mode.GetSetup() = 30 then begin
             S.Get(Mode.IdOf());
             U.SystemId := S.SystemId;

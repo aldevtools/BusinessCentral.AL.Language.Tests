@@ -6,6 +6,8 @@
 //   (Insert(true, true)) or in OnInsert. Rows K1/U1 and K2/U2 exist. Guarded cells use the return value of Insert.
 //   Each test asserts the return, the last error, what the variable holds afterwards and the stored rows. Error texts are
 //   shortened: SYSID = the text names the System ID; KEY and UNI end with the last 31 characters of the text.
+//   The AssertError_ cells put an Insert(true) with a taken key or SystemId last in an asserterror: in both forms the
+//   asserterror sees no error and raises its own.
 //   Observed in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
 
@@ -848,6 +850,126 @@ codeunit 85056 "LT DKU Tests"
         Observer.Expect('log 2', 'same1=No');
         Observer.Expect('log 3', 'same2=No');
         Observer.Expect('log lines', '3');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_Statement_KeyTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_S_Key
+        Run(Observer, 32, 'K1', 'U9', '', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_Statement_SystemIdFromOnInsertTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_S_Id_Set
+        Run(Observer, 34, 'K9', 'U9', 'K2', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_Statement_KeyAndSystemIdFromOnInsertTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_S_KeyId_Set
+        Run(Observer, 34, 'K1', 'U9', 'K1', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_Statement_OnInsertMakesRecAStoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_S_KeyId_GetMod
+        Run(Observer, 36, 'K9', 'U9', 'K1', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_AnswerUsed_KeyTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_R_Key
+        Run(Observer, 33, 'K1', 'U9', '', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_AnswerUsed_SystemIdFromOnInsertTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_R_Id_Set
+        Run(Observer, 35, 'K9', 'U9', 'K2', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_AnswerUsed_KeyAndSystemIdFromOnInsertTaken()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_R_KeyId_Set
+        Run(Observer, 35, 'K1', 'U9', 'K1', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
+        Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AssertError_AnswerUsed_OnInsertMakesRecAStoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // cell A_R_KeyId_GetMod
+        Run(Observer, 37, 'K9', 'U9', 'K1', false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error code', 'AssertError');
+        Observer.Expect('error', 'An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('log lines', '0');
         Observer.Expect('rows', 'K1/U1/old;K2/U2/old;');
         Observer.Verify();
     end;
