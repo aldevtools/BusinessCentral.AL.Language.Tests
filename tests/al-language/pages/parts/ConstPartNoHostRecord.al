@@ -12,6 +12,8 @@
 //   - OnOpenPage, OnNewRecord, OnAfterGetCurrRecord, OnQueryClosePage and OnClosePage run with a blank Rec;
 //     OnFindRecord, OnNextRecord and OnAfterGetRecord do not run.
 //   - A matching line inserted after the open is not shown by First(), also after CurrPage.Update(false).
+//   - A host that gains its first record makes the part apply the link and read its rows; a host filter that leaves no
+//     record drops the link again.
 // BC versions: 27, 28, 29
 
 table 72626 "LT CNH Head"
@@ -1511,6 +1513,50 @@ pageextension 72667 "LT CNH EL XGet" extends "LT CNH PL XGet"
         ELog: Codeunit "LT CNH Log";
 }
 
+page 72675 "LT CNH PL Log"
+{
+    ApplicationArea = All;
+    PageType = ListPart;
+    SourceTable = "LT CNH Line";
+    layout { area(Content) { repeater(Rep) { field(Head; Rec.Head) { ApplicationArea = All; } field("No."; Rec."No.") { ApplicationArea = All; } field(Qty; Rec.Qty) { ApplicationArea = All; } field(Kind; Rec.Kind) { ApplicationArea = All; } } } }
+
+    trigger OnNewRecord(BelowxRec: Boolean) begin ELog.Add('New'); end;
+    trigger OnAfterGetRecord() begin ELog.Add('Get ' + Rec.Head + '/' + Rec."No."); end;
+    trigger OnAfterGetCurrRecord() begin ELog.Add('Curr ' + Rec.Head + '/' + Rec."No."); end;
+    var ELog: Codeunit "LT CNH Log";
+}
+
+page 72676 "LT CNH PC Log"
+{
+    ApplicationArea = All;
+    PageType = CardPart;
+    SourceTable = "LT CNH Line";
+    layout { area(Content) { group(Rep) { field(Head; Rec.Head) { ApplicationArea = All; } field("No."; Rec."No.") { ApplicationArea = All; } field(Qty; Rec.Qty) { ApplicationArea = All; } field(Kind; Rec.Kind) { ApplicationArea = All; } } } }
+
+    trigger OnNewRecord(BelowxRec: Boolean) begin ELog.Add('New'); end;
+    trigger OnAfterGetRecord() begin ELog.Add('Get ' + Rec.Head + '/' + Rec."No."); end;
+    trigger OnAfterGetCurrRecord() begin ELog.Add('Curr ' + Rec.Head + '/' + Rec."No."); end;
+    var ELog: Codeunit "LT CNH Log";
+}
+
+page 72677 "LT CNH KL Log"
+{
+    ApplicationArea = All;
+    PageType = Card;
+    SourceTable = "LT CNH Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Cst; "LT CNH PL Log") { ApplicationArea = All; SubPageLink = Head = const('H1'); } } }
+    actions { area(Processing) { action(Upd) { ApplicationArea = All; trigger OnAction() begin CurrPage.Update(false); end; } } }
+}
+
+page 72678 "LT CNH KC Log"
+{
+    ApplicationArea = All;
+    PageType = Card;
+    SourceTable = "LT CNH Head";
+    layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Cst; "LT CNH PC Log") { ApplicationArea = All; SubPageLink = Head = const('H1'); } } }
+    actions { area(Processing) { action(Upd) { ApplicationArea = All; trigger OnAction() begin CurrPage.Update(false); end; } } }
+}
+
 codeunit 72668 "LT CNH Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT CNH PL SCurr", 'OnAfterGetCurrRecordEvent', '', false, false)]
@@ -2411,6 +2457,647 @@ codeunit 72669 "LT CNH Tests"
 
         Observer.Observe('r', S);
         Observer.Expect('r', 'N=No //0.00/ set tbl=//0/,H1/L1/8/K, closed tbl=//5/,H1/L1/8/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KL1_Edit_Gain()
+    var
+        TP: TestPage "LT CNH KL1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        TP.OpenEdit();
+        S += ' before[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+        Head."No." := 'H1'; Head.Insert(); S += 'hostFirst=' + Format(TP.First());
+        S += ' gained[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', ' before[raw //0.00/ filter= F=No N=No] hostFirst=Yes gained[raw H1/L1/8.00/K filter=H1 F=Yes N=Yes] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KC1_Edit_Gain()
+    var
+        TP: TestPage "LT CNH KC1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        TP.OpenEdit();
+        S += ' before[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+        Head."No." := 'H1'; Head.Insert(); S += 'hostFirst=' + Format(TP.First());
+        S += ' gained[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', ' before[raw /// filter= F=No N=Yes] hostFirst=Yes gained[raw H1/L1/8.00/K filter=H1 F=Yes N=No] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KL1_View_Gain()
+    var
+        TP: TestPage "LT CNH KL1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        TP.OpenView();
+        S += ' before[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+        Head."No." := 'H1'; Head.Insert(); S += 'hostFirst=' + Format(TP.First());
+        S += ' gained[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', ' before[raw /// filter= F=No N=No] hostFirst=Yes gained[raw H1/L1/8.00/K filter=H1 F=Yes N=No] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KL1_Edit_GainSet()
+    var
+        TP: TestPage "LT CNH KL1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        TP.OpenEdit();
+        Head."No." := 'H1'; Head.Insert(); S += 'hostFirst=' + Format(TP.First());
+        TP.Cst.Qty.SetValue(5); S += 'set tbl=' + Data.Dump(); TP.Close(); S += ' closed tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'hostFirst=Yesset tbl=H1/L1/8/K, closed tbl=H1/L1/5/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KL1_Edit_LoseRead()
+    var
+        TP: TestPage "LT CNH KL1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(true, true);
+        TP.OpenEdit();
+        S += ' before[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+        TP.Filter.SetFilter("No.", 'ZZ');
+        S += ' lost[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', ' before[raw H1/L1/8.00/K filter=H1 F=Yes N=Yes]  lost[raw //0.00/ filter= F=No N=No] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H1_KC1_Edit_LoseBack()
+    var
+        TP: TestPage "LT CNH KC1 Plain";
+        Head: Record "LT CNH Head";
+        Data: Codeunit "LT CNH Data";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(true, true);
+        TP.OpenEdit();
+        TP.Filter.SetFilter("No.", 'ZZ');
+        S += ' lost[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+        TP.Filter.SetFilter("No.", '');
+        S += ' back[' + StrSubstNo('raw %1/%2/%3/%4 filter=%5', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value, TP.Cst.Filter.GetFilter(Head)) + ' F=' + Format(TP.Cst.First()) + ' N=' + Format(TP.Cst.Next()) + '] ';
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', ' lost[raw /// filter= F=No N=Yes]  back[raw H1/L1/8.00/K filter=H1 F=Yes N=No] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_Last()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        S += ' Last' + '=' + Format(TP.Cst.Last());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] Last=No /// [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_Upd()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Upd.Invoke();
+        S += ' Upd' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] Upd /// [New;Curr /;New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_KeyMiss()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        S += ' KeyMiss' + '=' + Format(TP.Cst.GoToKey('H9', 'X'));
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] KeyMiss=No H2/M1/4.00/X [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_NextKeyMiss()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        S += ' Next' + '=' + Format(TP.Cst.Next());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' KeyMiss' + '=' + Format(TP.Cst.GoToKey('H9', 'X'));
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] Next=Yes H1/L1/8.00/K [Get H1/L1;Curr H1/L1;] KeyMiss=No H1/L1/8.00/K [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_NewSetLast()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Last' + '=' + Format(TP.Cst.Last());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] Last=No //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_E_NewSetKeyM1()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' KeyM1' + '=' + Format(TP.Cst.GoToKey('H2', 'M1'));
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] KeyM1=Yes H2/M1/4.00/X [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_V_KeyMiss()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenView();
+        S := 'open [' + Log.Take() + ']';
+        S += ' KeyMiss' + '=' + Format(TP.Cst.GoToKey('H9', 'X'));
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;] KeyMiss=No H2/M1/4.00/X [New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KC_RunRec()
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        P: Page "LT CNH KC Log";
+        Head: Record "LT CNH Head";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.Trap();
+        Page.Run(Page::"LT CNH KC Log", Head);
+        S := 'open [' + Log.Take() + ']';
+        S += ' First' + '=' + Format(TP.Cst.First());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Next' + '=' + Format(TP.Cst.Next());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] First=No /// [New;Curr /;New;Curr /;] Next=Yes H1/L1/8.00/K [Get H1/L1;Curr H1/L1;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_Last()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        S += ' Last' + '=' + Format(TP.Cst.Last());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_SetFirst()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' First' + '=' + Format(TP.Cst.First());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] First=Yes //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_SetLast()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Last' + '=' + Format(TP.Cst.Last());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_SetNextFirst()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Next' + '=' + Format(TP.Cst.Next());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' First' + '=' + Format(TP.Cst.First());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] First=No //0.00/ [New;Curr /;New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_SetNextPrev()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Next' + '=' + Format(TP.Cst.Next());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Prev' + '=' + Format(TP.Cst.Previous());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Prev=Yes //0.00/ [New;Curr /;New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_NewPrev()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Prev' + '=' + Format(TP.Cst.Previous());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Prev=Yes //0.00/ [New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_NewLast()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Last' + '=' + Format(TP.Cst.Last());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_NewSetUpd()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Upd.Invoke();
+        S += ' Upd' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_E_NewSetNext()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        TP.Cst.New();
+        S += ' New' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' Next' + '=' + Format(TP.Cst.Next());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_V_Upd()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenView();
+        S := 'open [' + Log.Take() + ']';
+        TP.Upd.Invoke();
+        S += ' Upd' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;] Upd /// [New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S_KL_RunRec()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        P: Page "LT CNH KL Log";
+        Head: Record "LT CNH Head";
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.Trap();
+        Page.Run(Page::"LT CNH KL Log", Head);
+        S := 'open [' + Log.Take() + ']';
+        S += ' First' + '=' + Format(TP.Cst.First());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        TP.Cst.Qty.SetValue(5);
+        S += ' Set' + '';
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' First' + '=' + Format(TP.Cst.First());
+        S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+        S += ' [' + Log.Take() + ']';
+        S += ' tbl=' + Data.Dump();
+
+        Observer.Observe('r', S);
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] First=No //0.00/ [] Set //5.00/ [] First=Yes //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
         Observer.Verify();
     end;
 }
