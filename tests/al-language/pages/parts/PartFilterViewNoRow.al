@@ -20,7 +20,18 @@
 //     <QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()><NoteField Enabled()>
 //   (NoteField is a page variable).
 //   "<part>.row" is <First() result> and the "No." value, read after all letters.
-// Result: not yet observed (observe round; the CI run of this branch is the observation).
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run of this branch's commit 6db6444a2; no read and no row read
+//   raised):
+//     A: a part with a filter(..) view reads by its row state alone. Outside a group property, after OpenEdit the fields
+//       read Yes (not "No."), except that the CardPart the view leaves on no row reads Quantity, "No." and QtyTrue
+//       Editable() No; after OpenView those three and TestPart.Editable() read No on every part. Off: Quantity,
+//       NoteField and QtyTrue Editable() read No too. En: Quantity, QtyEnTrue, TestPart and NoteField Enabled() read No.
+//     B: Editable = true and Enabled = true on the part control change no read. A CardPart on no row reads Quantity,
+//       "No." and QtyTrue Editable() No on every host, with and without a source table (TestPart.Editable() too after
+//       OpenView). A CardPart with a row reads Yes (not "No.") after OpenEdit, OpenNew and Page.Run; after OpenView it
+//       reads Quantity, "No.", QtyTrue and TestPart Editable() No on a host with a source table, and only
+//       TestPart.Editable() No on a host without one.
+//     Rows: "Empty" shows no row; "NoMatch" shows one on the unlinked part only; "Match" on every part.
 // Not measured: a view with field(..) (SubPageView takes const and filter only); a filter(..) view on a host without a
 //   source table, on a ListPlus, together with sorting(..), under OpenNew, Page.Run, New() or with the host on no record;
 //   nested groups; a group expression. B: RunModal, a List host, New(), OpenNew and Page.Run on the other hosts, both
@@ -725,7 +736,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardPlain(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -742,7 +761,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardPlain(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -879,7 +906,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardOff(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -896,7 +931,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardOff(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYNYY');
+        Observer.Expect('OffW0', 'NYNNNYYNYY');
+        Observer.Expect('OffCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1033,7 +1076,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardEn(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1050,7 +1101,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadCardEn(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'NNNYNNYNNN');
+        Observer.Expect('EnW0', 'NNNYNNYNNN');
+        Observer.Expect('EnCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1210,7 +1269,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocPlain(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainW0', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW1', 'YYNYYYYYYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYYYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1227,7 +1294,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocPlain(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('PlainW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW1', 'NYNYNYYNYY');
+        Observer.Expect('PlainCW0', 'NYNYNYYNYY');
+        Observer.Expect('PlainW1.row', 'Y L1');
+        Observer.Expect('PlainW0.row', 'N ');
+        Observer.Expect('PlainCW1.row', 'Y L1');
+        Observer.Expect('PlainCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1364,7 +1439,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocOff(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYYYY');
+        Observer.Expect('OffW0', 'NYNNNYYYYY');
+        Observer.Expect('OffCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1381,7 +1464,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocOff(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffW1', 'NYNNNYYNYY');
+        Observer.Expect('OffW0', 'NYNNNYYNYY');
+        Observer.Expect('OffCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffW1.row', 'Y L1');
+        Observer.Expect('OffW0.row', 'N ');
+        Observer.Expect('OffCW1.row', 'Y L1');
+        Observer.Expect('OffCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1518,7 +1609,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocEn(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'YNNYYNYYNN');
+        Observer.Expect('EnW0', 'YNNYYNYYNN');
+        Observer.Expect('EnCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1535,7 +1634,15 @@ codeunit 81141 "LT PGF View Tests"
         ReadDocEn(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnW1', 'NNNYNNYNNN');
+        Observer.Expect('EnW0', 'NNNYNNYNNN');
+        Observer.Expect('EnCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnW1.row', 'Y L1');
+        Observer.Expect('EnW0.row', 'N ');
+        Observer.Expect('EnCW1.row', 'Y L1');
+        Observer.Expect('EnCW0.row', 'N ');
+        Observer.Verify();
     end;
 
 }
@@ -1815,7 +1922,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1832,7 +1951,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1850,7 +1981,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1868,7 +2011,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1885,7 +2040,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1903,7 +2070,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1919,7 +2098,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1934,7 +2125,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1950,7 +2153,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1966,7 +2181,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1981,7 +2208,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1997,7 +2236,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardAll(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2208,7 +2459,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2223,7 +2486,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2239,7 +2514,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2255,7 +2542,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2270,7 +2569,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2286,7 +2597,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadCardNSAll(TP);
         if not TryCloseCardNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'YYNYYYYNYY');
+        Observer.Expect('CEd', 'YYNYYYYNYY');
+        Observer.Expect('CEn', 'YYNYYYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2505,7 +2828,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2522,7 +2857,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2540,7 +2887,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2558,7 +2917,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2575,7 +2946,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2593,7 +2976,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocAll(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2804,7 +3199,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2819,7 +3226,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2835,7 +3254,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2851,7 +3282,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2866,7 +3309,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2882,7 +3337,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadDocNSAll(TP);
         if not TryCloseDocNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'YYNYYYYNYY');
+        Observer.Expect('CEd', 'YYNYYYYNYY');
+        Observer.Expect('CEn', 'YYNYYYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -3101,7 +3568,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3118,7 +3597,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3136,7 +3627,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3154,7 +3657,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3171,7 +3686,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3189,7 +3716,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusAll(TP);
         if not TryClosePlus(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -3400,7 +3939,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYYYY');
+        Observer.Expect('UEd', 'NYNYNYYYYY');
+        Observer.Expect('UEn', 'NYNYNYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3415,7 +3966,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'NYNYNYYYYY');
+        Observer.Expect('CEd', 'NYNYNYYYYY');
+        Observer.Expect('CEn', 'NYNYNYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3431,7 +3994,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYYYY');
+        Observer.Expect('UEd', 'YYNYYYYYYY');
+        Observer.Expect('UEn', 'YYNYYYYYYY');
+        Observer.Expect('C', 'YYNYYYYYYY');
+        Observer.Expect('CEd', 'YYNYYYYYYY');
+        Observer.Expect('CEn', 'YYNYYYYYYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3447,7 +4022,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'NYNYNYYNYY');
+        Observer.Expect('UEd', 'NYNYNYYNYY');
+        Observer.Expect('UEn', 'NYNYNYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'N ');
+        Observer.Expect('UEd.row', 'N ');
+        Observer.Expect('UEn.row', 'N ');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3462,7 +4049,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'NYNYNYYNYY');
+        Observer.Expect('CEd', 'NYNYNYYNYY');
+        Observer.Expect('CEn', 'NYNYNYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'N ');
+        Observer.Expect('CEd.row', 'N ');
+        Observer.Expect('CEn.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3478,7 +4077,19 @@ codeunit 81142 "LT PGF Row Tests"
         ReadPlusNSAll(TP);
         if not TryClosePlusNS(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('U', 'YYNYYYYNYY');
+        Observer.Expect('UEd', 'YYNYYYYNYY');
+        Observer.Expect('UEn', 'YYNYYYYNYY');
+        Observer.Expect('C', 'YYNYYYYNYY');
+        Observer.Expect('CEd', 'YYNYYYYNYY');
+        Observer.Expect('CEn', 'YYNYYYYNYY');
+        Observer.Expect('U.row', 'Y L1');
+        Observer.Expect('UEd.row', 'Y L1');
+        Observer.Expect('UEn.row', 'Y L1');
+        Observer.Expect('C.row', 'Y L1');
+        Observer.Expect('CEd.row', 'Y L1');
+        Observer.Expect('CEn.row', 'Y L1');
+        Observer.Verify();
     end;
 
 }
