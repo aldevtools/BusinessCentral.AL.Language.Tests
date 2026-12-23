@@ -8,9 +8,10 @@
 //   `if TryWrite() then` stands in that procedure; TryWrite is a TryFunction of the same object that inserts row 2.
 // Readings: one value per cell: whether the run or the call raised, the error code and text (in S5, which does not raise, the last error
 //   after the call), and every row (Id:Tag).
-// PREDICTED, not measured yet: every cell. S1 to S9 refuse the Insert, and the name in the text is the caller of the procedure that uses the
-//   TryFunction; S5 swallows the error through the isolation. H1, H3 and H4 raise DB:BWTMissing and write nothing. An HttpClientHandler
-//   (H2) is not here: its scope is OnPrem and this app targets Cloud.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. S1 to S9 refuse the Insert, and the name in
+//   the text is the caller of the procedure that uses the TryFunction (a field trigger reads as 'Tag - OnValidate'); S5 swallows the error
+//   through the isolation. H1, H3 and H4 raise DB:BWTMissing and write nothing. An HttpClientHandler (H2) is not here: its scope is OnPrem and
+//   this app targets Cloud.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write; OnValidate of Tag calls the procedure of S9.
@@ -310,7 +311,7 @@ codeunit 67976 "RPT HTN Tests"
     end;
 
     [Test]
-    procedure Test_TableTriggerTryInProcedure_NamesOnValidate()
+    procedure Test_TableTriggerTryInProcedure_NamesFieldAndTrigger()
     // CLAIM: (S9) No report: the test validates a field whose OnValidate calls LevelOne, which uses the TryFunction: the text names
     //   OnValidate.
     var
@@ -318,7 +319,7 @@ codeunit 67976 "RPT HTN Tests"
     begin
         Initialize('S9');
         Run('Validate', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''OnValidate'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''Tag - OnValidate'' when it is used as a TryFunction.; rows=1:stored');
         Observer.Verify();
     end;
 
