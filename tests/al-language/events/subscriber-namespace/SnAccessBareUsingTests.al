@@ -7,7 +7,7 @@ namespace LT.SNA.Tests;
 
 using LT.SNA.Public;
 
-codeunit 60029 "LT SNA Bare Using Tests"
+codeunit 60369 "LT SNA Bare Using Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
