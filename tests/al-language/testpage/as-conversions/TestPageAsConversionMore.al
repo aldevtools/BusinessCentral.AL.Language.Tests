@@ -2,11 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // Probe: TestPage field As*() for controls with DecimalPlaces, AutoFormatType and OptionCaption, for AsTime() at the end of a
-//   day, through Page.RunModal and Trap, and AsDateTime() on a list with no row (al-runner 10736, runner PR 11307).
+//   day, through Page.RunModal and Trap, and AsDateTime() on a list with no row (note below) (al-runner 10736, runner PR 11307).
 // Result: asserted; the values of the observing round, the same on 27.5, 28.5 and 29.0.
-// Not asserted: AsDateTime() on a list with no row. In the observing round it raised an exception no AL code catches
-//   (System.NullReferenceException) on 27.5, 28.5 and 29.0 for a Code, Decimal, Boolean, Option, Enum, BigInteger, Date,
-//   Time, Duration, Guid and DateFormula field, so no test calls it.
+// Not asserted: AsDateTime() on a list with no row. In the observing round (a list page over "LT ASC Row" with one repeater
+//   field of each type) it raised an exception no AL code catches (System.NullReferenceException) on 27.5, 28.5 and 29.0
+//   for a Code, Decimal, Boolean, Option, Enum, BigInteger, Date, Time, Duration, Guid and DateFormula field, so no test
+//   calls it.
 // Not measured: a page opened another way than OpenView, Trap and RunModal; other property values.
 // BC versions: 27-29
 

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: pages that bind controls with value-shaping properties, and an empty list with one field of each type.
+// local object: a page that binds controls with value-shaping properties.
 // Probe: TestPage field As*() for those controls (al-runner 10736, runner PR 11307).
 // Result: asserted in TestPageAsConversionMore.al.
 // BC versions: 27-29
@@ -49,32 +49,4 @@ page 84440 "LT ASC Prop"
         WholeDay := 86400000;
         PastDay := 86400001;
     end;
-}
-
-page 84441 "LT ASC Empty"
-{
-    PageType = List;
-    SourceTable = "LT ASC Row";
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Rows)
-            {
-                field(CodeEmpty; Rec.CodeEmpty) { ApplicationArea = All; }
-                field(Dec0; Rec.Dec0) { ApplicationArea = All; }
-                field(BoolFalse; Rec.BoolFalse) { ApplicationArea = All; }
-                field(Opt0; Rec.Opt0) { ApplicationArea = All; }
-                field(Enum0; Rec.Enum0) { ApplicationArea = All; }
-                field(BigInt5; Rec.BigInt5) { ApplicationArea = All; }
-                field(DateBlank; Rec.DateBlank) { ApplicationArea = All; }
-                field(TimeBlank; Rec.TimeBlank) { ApplicationArea = All; }
-                field(Dur0; Rec.Dur0) { ApplicationArea = All; }
-                field(GuidNull; Rec.GuidNull) { ApplicationArea = All; }
-                field(FormulaEmpty; Rec.FormulaEmpty) { ApplicationArea = All; }
-            }
-        }
-    }
 }
