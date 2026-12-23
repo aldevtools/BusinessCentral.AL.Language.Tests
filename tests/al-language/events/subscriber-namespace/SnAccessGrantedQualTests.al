@@ -24,10 +24,11 @@ codeunit 60251 "LT SNA Granted Qualified Tests"
         Log := '';
         BindSubscription(this);
         Bound.Table();
+        Log += '|';
         Other.Table();
         UnbindSubscription(this);
         Observer.Observe('log', Log);
-        Observer.Expect('log', 'table;');
+        Observer.Expect('log', 'table;|');
         Observer.Verify();
     end;
 
@@ -41,10 +42,11 @@ codeunit 60251 "LT SNA Granted Qualified Tests"
         Log := '';
         BindSubscription(this);
         Bound.Cu();
+        Log += '|';
         Other.Cu();
         UnbindSubscription(this);
         Observer.Observe('log', Log);
-        Observer.Expect('log', 'cu;');
+        Observer.Expect('log', 'cu;|');
         Observer.Verify();
     end;
 

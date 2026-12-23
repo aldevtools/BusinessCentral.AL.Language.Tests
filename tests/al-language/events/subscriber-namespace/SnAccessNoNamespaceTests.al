@@ -23,10 +23,11 @@ codeunit 60046 "LT SNA No Namespace Tests"
         Log := '';
         BindSubscription(this);
         Bound.LoneTable();
+        Log += '|';
         Other.LoneTable();
         UnbindSubscription(this);
         Observer.Observe('log', Log);
-        Observer.Expect('log', 'table;');
+        Observer.Expect('log', 'table;|');
         Observer.Verify();
     end;
 
@@ -40,10 +41,11 @@ codeunit 60046 "LT SNA No Namespace Tests"
         Log := '';
         BindSubscription(this);
         Bound.LoneCu();
+        Log += '|';
         Other.LoneCu();
         UnbindSubscription(this);
         Observer.Observe('log', Log);
-        Observer.Expect('log', 'cu;');
+        Observer.Expect('log', 'cu;|');
         Observer.Verify();
     end;
 
