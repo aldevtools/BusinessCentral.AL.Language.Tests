@@ -11,16 +11,15 @@
 //   A's rows (read through a second record opened under A) and of B's. 'after' is read from the receiver after a run, or - when the
 //   statement raised.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: the reading of every test before
-//   Record_FindLast_NoConnection_Runs, except Record_PassByValue_Bound_AReg_Runs and Record_PassByValue_Bound_AGone_Runs, whose callee
-//   changed. A record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a
-//   record, Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do
-//   Clear, Reset, Init and an assignment from a record of B. Writes go to the record's own rows.
-// PREDICTED, not measured yet: every after reading (the receiver's Name of the moves and of the Clear, Init and assign cells, Name after
-//   Validate, the count of A after the Delete); the reading of the two Record_PassByValue_Bound tests; and every test from
-//   Record_FindLast_NoConnection_Runs on: the _NoConnection_ tests (two rows under A, then no connection at all: every read and write runs
-//   on them), the _OtherDefault tests (the record of A while B is default stays on the rows of A; a key of B is not found) and the tests
-//   with ThenError or InFailing in their name (an error, a failing Codeunit.Run and a failing TryFunction keep the written rows).
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the three named below. A
+//   record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a record,
+//   Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear,
+//   Reset, Init and an assignment from a record of B. Writes go to the record's own rows. An open record reads and writes its
+//   registration's rows also with no connection registered at all, and while B is the default, where a key of B is not found. An error, a
+//   failing Codeunit.Run and a failing TryFunction keep the written rows.
+// PREDICTED, not measured yet: Record_Insert_ThenGetFails_Runs, Record_Insert_ThenDuplicateInsert_Runs and
+//   Record_Insert_ThenTestFieldFails_Runs: a platform error after a written row keeps the row, and the codes are DB:RecordNotFound,
+//   DB:RecordExists and TestField.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a codeunit that inserts a CRM row and fails, for Codeunit.Run.
@@ -2621,6 +2620,72 @@ codeunit 59333 "REC CrmRows Move Tests"
         Reading := 'value=' + Held + ' count=' + Format(Bound.Count());
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'value=No count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Insert_ThenGetFails_Runs()
+    // CLAIM: Connection A registered and default throughout: a row inserted, then asserterror Get of a key that is not there: the error
+    //   code, and Count is still 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Other: Record "ALT CRM Entity";
+        MissingId: Guid;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Evaluate(MissingId, '{11111111-1111-1111-1111-111111111111}');
+        asserterror Other.Get(MissingId);
+        Reading := 'code=' + GetLastErrorCode() + ';count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'code=DB:RecordNotFound;count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Insert_ThenDuplicateInsert_Runs()
+    // CLAIM: Connection A registered and default throughout: a row inserted, then asserterror Insert of it again: the error code, and Count
+    //   is still 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        asserterror Bound.Insert();
+        Reading := 'code=' + GetLastErrorCode() + ';count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'code=DB:RecordExists;count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Insert_ThenTestFieldFails_Runs()
+    // CLAIM: Connection A registered and default throughout: a row inserted, then asserterror TestField of Name with another value: the
+    //   error code, and Count is still 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        asserterror Bound.TestField(Name, 'other');
+        Reading := 'code=' + GetLastErrorCode() + ';count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'code=TestField;count=1');
         LeaveDisconnected();
         Observer.Verify();
     end;
