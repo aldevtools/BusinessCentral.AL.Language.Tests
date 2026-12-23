@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fail the build when a codeunit with Subtype = Install or Upgrade is added to the corpus apps.
+"""Fail the build when a codeunit with Subtype = Install or Upgrade, or a subscriber of an install or upgrade event, is added to the
+corpus apps.
 
 Why: an install or upgrade trigger runs when the app is published. One that raises (a per-company table written from OnInstallAppPerDatabase: "You must choose a
 company before you can access the ... table.") makes the publish fail, and then the app does not install on ANY BC version: the whole matrix is red before a single test
@@ -7,7 +8,8 @@ runs. A probe must never live in an install trigger; read the effect from a test
 needs a conscious change of this list, after the batch was published to a local container that starts from an empty database.
 
 Keys: "<app folder> codeunit <id>". The app folder is the nearest folder above the file that holds an app.json. A key names the object, not the file, so moving or
-renaming a file inside its app does not change it. A new install codeunit in a file that already holds an allowed one still needs its own line.
+renaming a file inside its app does not change it. A new install codeunit in a file that already holds an allowed one still needs its own line. Subscribers are keyed the same way,
+in ALLOWED_SUBSCRIBERS.
 """
 import re
 import sys
@@ -163,7 +165,44 @@ ALLOWED = {
     # (IeXbInstall.al, IeXtInstall.al, IeInstallSessionTests.al)
     'tests/al-language-xapp-b codeunit 50282',  # "LT IE XB Install"
     'tests/al-language-xapp-t codeunit 50283',  # "LT IE XT Install"
+    # al-runner issue 10646: filter group 1 across the install sessions. Named exception under the owner's decision: the install code
+    # (both triggers, and the helpers they call) reads and writes only its own eight "REC FG1 IN ..." tables, with `if Insert() then;`:
+    # no number sequence, no Commit, no other table, no IsolatedStorage. (RECFG1InstallSessionCode2.Codeunit.al)
+    'tests/al-language codeunit 63190',  # "REC FG1 IN Install"
 }
+# Subscribers of the install and upgrade events of codeunit "Extension Triggers" run at publish like a trigger does, so they need
+# the same conscious change of this list.
+ALLOWED_SUBSCRIBERS = {
+    # The subscribers that existed when the check started to look at them (all published by CI before). Not reviewed one by one.
+    'tests/al-language codeunit 50300',  # "LT UR M Sub Zeta" (UrBlockOrderFixtures.al)
+    'tests/al-language codeunit 50301',  # "LT UR M Sub Alpha" (UrBlockOrderFixtures.al)
+    'tests/al-language codeunit 69851',  # "LT V Subs" (PeVFixtures.al)
+    'tests/al-language codeunit 75992',  # "LT IC Subs" (IcInstallCanCreateTask.al)
+    'tests/al-language codeunit 76269',  # "LT SBI Install Subs" (SbiFixtures.al)
+    'tests/al-language codeunit 76432',  # "LT UL9 Subs" (UlInstallUserLogin.al)
+    'tests/al-language codeunit 81253',  # "LT BF Z Subs" (BfInstallFixtures.al)
+    'tests/al-language codeunit 81255',  # "LT BF A Subs" (BfInstallFixtures.al)
+    'tests/al-language codeunit 83960',  # "LT BW M Subs" (BwOrderB.al)
+    'tests/al-language codeunit 83961',  # "LT BW b Subs" (BwOrderA1.al)
+    'tests/al-language codeunit 83962',  # "LT BW C Subs" (BwOrderB.al)
+    'tests/al-language codeunit 83963',  # "LT BW A Subs" (BwOrderA2.al)
+    'tests/al-language codeunit 83964',  # "LT BW Y Subs" (BwOrderC.al)
+    'tests/al-language codeunit 88202',  # "LT RL Install Ui Subs" (RlInstallUi.al)
+    'tests/al-language codeunit 90243',  # "LT UA Install" (UaOrderFixtures.al)
+    'tests/al-language codeunit 90365',  # "LT UG Install Subs" (UgInstallFixtures.al)
+    'tests/al-language codeunit 90511',  # "LT UR M Sub Mid" (UrBlockOrderFixtures.al)
+    'tests/al-language codeunit 90512',  # "LT UR M Sub Beta" (UrBlockOrderFixtures.al)
+    'tests/al-language codeunit 96002',  # "LT WLI Subs" (WlInstallWindowsLanguage.al)
+    'tests/al-language-install-session codeunit 75432',  # "LT IS9 Subs" (IsInstallSession.al)
+    'tests/al-language-install-session codeunit 75435',  # "LT ULO Subs" (UlOtherCompany.al)
+    'tests/al-language-internals-fixture codeunit 61053',  # "LT BF Fixture Install Subs" (LTBFInstallSubs.al)
+    'tests/al-language-xapp-a codeunit 61105',  # "LT BW XA A Subs" (BwXaOrder.al)
+    'tests/al-language-xapp-a codeunit 61135',  # "LT BW XA Z Subs" (BwXaOrder.al)
+    # al-runner issue 10646: same exception and same limits as "REC FG1 IN Install" above. (RECFG1InstallSessionCode2.Codeunit.al)
+    'tests/al-language codeunit 63192',  # "REC FG1 IN Subs"
+}
+SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
+                        r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
 PATTERN = re.compile(r'^\s*Subtype\s*=\s*(Install|Upgrade)\s*;', re.M | re.I)
 # The object a Subtype line belongs to is the last object header above it.
 HEADER = re.compile(r'^\s*(codeunit|table|tableextension|page|pageextension|pagecustomization|report|reportextension|query|xmlport|enum|enumextension|'
@@ -194,15 +233,40 @@ def find(root: Path, allowed):
     return bad
 
 
+def find_subscribers(root: Path, allowed):
+    """Every codeunit under root that subscribes to an install or upgrade event and is not in allowed, as (file, key)."""
+    bad = []
+    for al in sorted(root.rglob('*.al')):
+        if '.git' in al.parts:
+            continue
+        src = al.read_text(encoding='utf-8-sig', errors='replace')
+        headers = list(HEADER.finditer(src))
+        seen = set()
+        for m in SUBSCRIBER.finditer(src):
+            if src[src.rfind('\n', 0, m.start()) + 1:m.start()].lstrip().startswith('//'):
+                continue
+            above = [h for h in headers if h.start() < m.start()]
+            h = above[-1] if above else None
+            key = '%s codeunit %s' % (app_folder(root, al), h.group(2)) if h and h.group(1).lower() == 'codeunit' and h.group(2) else None
+            if key not in allowed and key not in seen:
+                seen.add(key)
+                bad.append((al.relative_to(root).as_posix(), key))
+    return bad
+
+
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('.')
     bad = find(root.resolve(), ALLOWED)
     for rel, key in bad:
         print('::error file=%s::codeunit with Subtype = Install/Upgrade (%s): it runs at publish and one failure breaks the app on every BC version. See .github/scripts/check-install-triggers.py'
               % (rel, key or 'no codeunit header found above the Subtype line'))
-    if bad:
+    subscribers = find_subscribers(root.resolve(), ALLOWED_SUBSCRIBERS)
+    for rel, key in subscribers:
+        print('::error file=%s::subscriber of an install or upgrade event (%s): it runs at publish and one failure breaks the app on every BC version. See .github/scripts/check-install-triggers.py'
+              % (rel, key or 'no codeunit header found above the subscriber'))
+    if bad or subscribers:
         return 1
-    print('OK: no new install or upgrade codeunit')
+    print('OK: no new install or upgrade codeunit or subscriber')
     return 0
 
 
