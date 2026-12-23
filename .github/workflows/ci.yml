@@ -9,7 +9,7 @@ name: AL Language Test Suite
 #
 # Adding a new BC version:
 #   1. In the prepare job, add an include entry to the else-branch JSON:
-#      {"bc_version":"29.0","runtime":"18.0","preprocessor_symbols":"BC27PLUS,BC28PLUS,BC29PLUS"}
+#      {"bc_version":"29.0","runtime":"18.0","preprocessor_symbols":"BC27PLUS,BC28PLUS,BC29PLUS,LT_HELD_BCLINUX_HTTP_PROMPT"}
 #   2. If new API/keywords only exist from that version, guard tests with
 #      #if BC29PLUS and define the symbol in the include entry above.
 #   al_tool_version and runtime_version are auto-derived from bc_version
@@ -346,12 +346,14 @@ jobs:
               [ "$v" -le "$MAJOR" ] || break
               SYMS="${SYMS:+$SYMS,}BC${v}PLUS"
             done
+            # Every leg runs a sandbox tier, which asks the outbound HttpClient approval prompt; the image no longer answers it.
+            SYMS="$SYMS,LT_HELD_BCLINUX_HTTP_PROMPT"
             case "$MAJOR" in 27) RT=16.1;; 28) RT=17.1;; *) RT=18.0;; esac
             JSON=$(python3 -c 'import json,sys; v,rt,s=sys.argv[1:]; print(json.dumps({"include":[{"bc_version":v,"runtime":rt,"preprocessor_symbols":s}]}))' "$OVERRIDE" "$RT" "$SYMS")
           else
             # The newest minor of each major: al-runtime-rs reads these legs as its oracle.
             # Use the bc_version input to run another minor.
-            JSON='{"include":[{"bc_version":"27.5","runtime":"16.1","preprocessor_symbols":"BC27PLUS"},{"bc_version":"28.5","runtime":"17.1","preprocessor_symbols":"BC27PLUS,BC28PLUS"},{"bc_version":"29.0","runtime":"18.0","preprocessor_symbols":"BC27PLUS,BC28PLUS,BC29PLUS"}]}'
+            JSON='{"include":[{"bc_version":"27.5","runtime":"16.1","preprocessor_symbols":"BC27PLUS,LT_HELD_BCLINUX_HTTP_PROMPT"},{"bc_version":"28.5","runtime":"17.1","preprocessor_symbols":"BC27PLUS,BC28PLUS,LT_HELD_BCLINUX_HTTP_PROMPT"},{"bc_version":"29.0","runtime":"18.0","preprocessor_symbols":"BC27PLUS,BC28PLUS,BC29PLUS,LT_HELD_BCLINUX_HTTP_PROMPT"}]}'
           fi
           # The BC build of each version, resolved once here for every leg and shard of the run, and added to the matrix
           # as bc_artifact_url and bc_build (CONTRIBUTING.md, "BC build and result provenance"). A version without a build
@@ -569,7 +571,7 @@ jobs:
       actions: write
     with:
       bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
-      runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
       app_dirs: |
@@ -653,7 +655,7 @@ jobs:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       # A pull request's slim seeds, else 'per-shard' when the plan gave the shards their own seeds (unit shards, ci-shards.py), else the full app.
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds || (contains(toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']), '"seeds"') && 'per-shard' || '') }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
       sql_memory_limit_mb:  4096
@@ -793,7 +795,7 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-onprem'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is a production app HERE only in the sense that it has to be
@@ -907,7 +909,7 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-onprem-dotnet'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       app_dirs: |
@@ -1002,7 +1004,7 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-testlibraries'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published only because the test app depends on it (Probe Observer). Its own tests run in the
@@ -1091,7 +1093,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
@@ -1171,7 +1173,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1217,7 +1219,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-shapes-a']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1265,7 +1267,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-shapes-b']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1313,7 +1315,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-shapes-c']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1359,7 +1361,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-bounds']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1451,7 +1453,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-geturl-service-objects']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
@@ -1541,7 +1543,7 @@ jobs:
           RUNTIME_VERSION: ${{ matrix.runtime }}
           PREPROCESSOR_SYMBOLS: ${{ matrix.preprocessor_symbols }}
           AL_TOOL_VERSION: "30.0.43.45776-beta"
-          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
           BC_SQL_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
           JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
           WS_TEST_APPS: |
@@ -1646,7 +1648,7 @@ jobs:
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-install-session'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published because the test app depends on it (Probe Observer); XApp A because the probe reads its
@@ -1726,7 +1728,7 @@ jobs:
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-login-session'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the six login-matrix fixture apps.
@@ -1812,7 +1814,7 @@ jobs:
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-implied-app'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the fixture apps in the order the
