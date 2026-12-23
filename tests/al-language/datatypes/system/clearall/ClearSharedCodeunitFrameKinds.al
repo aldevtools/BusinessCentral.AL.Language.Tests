@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: "CKK Row" (table 86270), "CNC Holder Real" (86910), "CNP Spy" (88416); own objects 76032, 76033
+// Fixtures used: "CKK Row" (table 86270), "CNC Holder Real" (86910), "CNP Spy" (88416); own codeunits 76032, 76033 and tables 76037, 76038
 // Probe: the library path of "CNP Path Test" (88422) with other kinds of calls between the [Test] method and the procedure
 // that holds "CNC Holder Real" in a local variable: handler functions, one and many table procedures on one and two tables, a
 // table local procedure, another codeunit, an internal procedure, a [TryFunction] and a [CommitBehavior] procedure. The
@@ -115,7 +115,7 @@ codeunit 76032 "CNP Frame Lib"
     end;
 }
 
-table 76032 "CNP Frame First"
+table 76037 "CNP Frame First"
 {
     DataClassification = SystemMetadata;
 
@@ -184,7 +184,7 @@ table 76032 "CNP Frame First"
     end;
 }
 
-table 76033 "CNP Frame Second"
+table 76038 "CNP Frame Second"
 {
     DataClassification = SystemMetadata;
 
