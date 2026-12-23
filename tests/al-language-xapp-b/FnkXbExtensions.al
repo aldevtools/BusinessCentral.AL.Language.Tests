@@ -80,3 +80,147 @@ tableextension 88575 "REC FNK XM All E2" extends "REC FNK XM All"
     }
 }
 
+tableextension 88583 "REC FNK CT Many Trig 1 E1" extends "REC FNK CT Many Trig 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 88584 "REC FNK CT Many Trig 2 E1" extends "REC FNK CT Many Trig 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 88586 "REC FNK CT Many Trig 3 E1" extends "REC FNK CT Many Trig 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 88588 "REC FNK CT Many Trig 5 E1" extends "REC FNK CT Many Trig 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 88590 "REC FNK CT Many Trig 5 E4" extends "REC FNK CT Many Trig 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+}
+
+tableextension 88592 "REC FNK CT Many ExtTrig 1 E1" extends "REC FNK CT Many ExtTrig 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 88593 "REC FNK CT Many ExtTrig 2 E1" extends "REC FNK CT Many ExtTrig 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 88595 "REC FNK CT Many ExtTrig 3 E1" extends "REC FNK CT Many ExtTrig 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 88597 "REC FNK CT Many ExtTrig 5 E1" extends "REC FNK CT Many ExtTrig 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 88599 "REC FNK CT Many ExtTrig 5 E4" extends "REC FNK CT Many ExtTrig 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 54138 "REC FNK CT Many Sub 1 E1" extends "REC FNK CT Many Sub 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 54139 "REC FNK CT Many Sub 2 E1" extends "REC FNK CT Many Sub 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 61116 "REC FNK CT Many Sub 3 E1" extends "REC FNK CT Many Sub 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 61117 "REC FNK CT Many Sub 5 E1" extends "REC FNK CT Many Sub 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 61118 "REC FNK CT Many Sub 5 E4" extends "REC FNK CT Many Sub 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+}

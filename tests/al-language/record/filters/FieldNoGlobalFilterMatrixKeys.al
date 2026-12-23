@@ -3967,3 +3967,1400 @@ codeunit 88516 "REC FNK Count Tests"
         Observer.Verify();
     end;
 }
+
+tableextension 75000 "REC FNK CT One Trig 1 E1" extends "REC FNK CT One Trig 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75002 "REC FNK CT One Trig 2 E1" extends "REC FNK CT One Trig 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75003 "REC FNK CT One Trig 2 E2" extends "REC FNK CT One Trig 2"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75004 "REC FNK CT One Trig 3 E1" extends "REC FNK CT One Trig 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75005 "REC FNK CT One Trig 3 E2" extends "REC FNK CT One Trig 3"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75006 "REC FNK CT One Trig 3 E3" extends "REC FNK CT One Trig 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75007 "REC FNK CT One Trig 5 E1" extends "REC FNK CT One Trig 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75008 "REC FNK CT One Trig 5 E2" extends "REC FNK CT One Trig 5"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75009 "REC FNK CT One Trig 5 E3" extends "REC FNK CT One Trig 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75010 "REC FNK CT One Trig 5 E4" extends "REC FNK CT One Trig 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+}
+
+tableextension 75011 "REC FNK CT One Trig 5 E5" extends "REC FNK CT One Trig 5"
+{
+    fields
+    {
+        field(88535; X5; Integer) { }
+    }
+}
+
+tableextension 75012 "REC FNK CT One ExtTrig 1 E1" extends "REC FNK CT One ExtTrig 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75013 "REC FNK CT One ExtTrig 2 E1" extends "REC FNK CT One ExtTrig 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75014 "REC FNK CT One ExtTrig 2 E2" extends "REC FNK CT One ExtTrig 2"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75015 "REC FNK CT One ExtTrig 3 E1" extends "REC FNK CT One ExtTrig 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75016 "REC FNK CT One ExtTrig 3 E2" extends "REC FNK CT One ExtTrig 3"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75017 "REC FNK CT One ExtTrig 3 E3" extends "REC FNK CT One ExtTrig 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75018 "REC FNK CT One ExtTrig 5 E1" extends "REC FNK CT One ExtTrig 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75019 "REC FNK CT One ExtTrig 5 E2" extends "REC FNK CT One ExtTrig 5"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75020 "REC FNK CT One ExtTrig 5 E3" extends "REC FNK CT One ExtTrig 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75021 "REC FNK CT One ExtTrig 5 E4" extends "REC FNK CT One ExtTrig 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75022 "REC FNK CT One ExtTrig 5 E5" extends "REC FNK CT One ExtTrig 5"
+{
+    fields
+    {
+        field(88535; X5; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75023 "REC FNK CT One Sub 1 E1" extends "REC FNK CT One Sub 1"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75024 "REC FNK CT One Sub 2 E1" extends "REC FNK CT One Sub 2"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75025 "REC FNK CT One Sub 2 E2" extends "REC FNK CT One Sub 2"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75026 "REC FNK CT One Sub 3 E1" extends "REC FNK CT One Sub 3"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75027 "REC FNK CT One Sub 3 E2" extends "REC FNK CT One Sub 3"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75028 "REC FNK CT One Sub 3 E3" extends "REC FNK CT One Sub 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75029 "REC FNK CT One Sub 5 E1" extends "REC FNK CT One Sub 5"
+{
+    fields
+    {
+        field(88531; X1; Integer) { }
+    }
+}
+
+tableextension 75030 "REC FNK CT One Sub 5 E2" extends "REC FNK CT One Sub 5"
+{
+    fields
+    {
+        field(88532; X2; Integer) { }
+    }
+}
+
+tableextension 75031 "REC FNK CT One Sub 5 E3" extends "REC FNK CT One Sub 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75032 "REC FNK CT One Sub 5 E4" extends "REC FNK CT One Sub 5"
+{
+    fields
+    {
+        field(88534; X4; Integer) { }
+    }
+}
+
+tableextension 75033 "REC FNK CT One Sub 5 E5" extends "REC FNK CT One Sub 5"
+{
+    fields
+    {
+        field(88535; X5; Integer) { }
+    }
+}
+
+tableextension 75034 "REC FNK CT Many Trig 3 E3" extends "REC FNK CT Many Trig 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75035 "REC FNK CT Many Trig 5 E3" extends "REC FNK CT Many Trig 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75036 "REC FNK CT Many ExtTrig 3 E3" extends "REC FNK CT Many ExtTrig 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75037 "REC FNK CT Many ExtTrig 5 E3" extends "REC FNK CT Many ExtTrig 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+
+    trigger OnAfterInsert()
+    begin
+        Error('ran');
+    end;
+}
+
+tableextension 75038 "REC FNK CT Many Sub 3 E3" extends "REC FNK CT Many Sub 3"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+tableextension 75039 "REC FNK CT Many Sub 5 E3" extends "REC FNK CT Many Sub 5"
+{
+    fields
+    {
+        field(88533; X3; Integer) { }
+    }
+}
+
+codeunit 75000 "REC FNK CT Subs"
+{
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT One Sub 1", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SOne1()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT One Sub 2", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SOne2()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT One Sub 3", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SOne3()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT One Sub 5", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SOne5()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT Many Sub 1", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SMany1()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT Many Sub 2", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SMany2()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT Many Sub 3", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SMany3()
+    begin
+        Error('ran');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC FNK CT Many Sub 5", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SMany5()
+    begin
+        Error('ran');
+    end;
+}
+
+// The definition reads on a table of 1, 2, 3 and 5 table extensions that holds code: a trigger of the table (Trig), a trigger of every
+// extension (ExtTrig) or a static subscriber (Sub); the extensions are all in this app (One) or spread over fixture B, fixture C and this
+// app (Many). No trigger or subscriber runs. Measured on a local BC 28.5 (standalone app set, five extension apps for Many).
+codeunit 75001 "REC FNK CT Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure CountOneTrig1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Trig 1";
+        R: Record "REC FNK CT One Trig 1";
+        Fresh: Record "REC FNK CT One Trig 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneTrig1(S));
+        Observer.Observe('reader', ReadOneTrig1(R));
+        Observer.Observe('fresh', ReadOneTrig1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneTrig1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT One Trig 1/REC FNK CT One Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT One Trig 1/REC FNK CT One Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT One Trig 1/REC FNK CT One Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT One Trig 1/REC FNK CT One Trig 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneTrig1(var T: Record "REC FNK CT One Trig 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneTrig2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Trig 2";
+        R: Record "REC FNK CT One Trig 2";
+        Fresh: Record "REC FNK CT One Trig 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneTrig2(S));
+        Observer.Observe('reader', ReadOneTrig2(R));
+        Observer.Observe('fresh', ReadOneTrig2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneTrig2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT One Trig 2/REC FNK CT One Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT One Trig 2/REC FNK CT One Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT One Trig 2/REC FNK CT One Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT One Trig 2/REC FNK CT One Trig 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneTrig2(var T: Record "REC FNK CT One Trig 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneTrig3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Trig 3";
+        R: Record "REC FNK CT One Trig 3";
+        Fresh: Record "REC FNK CT One Trig 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneTrig3(S));
+        Observer.Observe('reader', ReadOneTrig3(R));
+        Observer.Observe('fresh', ReadOneTrig3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneTrig3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT One Trig 3/REC FNK CT One Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT One Trig 3/REC FNK CT One Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT One Trig 3/REC FNK CT One Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT One Trig 3/REC FNK CT One Trig 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneTrig3(var T: Record "REC FNK CT One Trig 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneTrig5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Trig 5";
+        R: Record "REC FNK CT One Trig 5";
+        Fresh: Record "REC FNK CT One Trig 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneTrig5(S));
+        Observer.Observe('reader', ReadOneTrig5(R));
+        Observer.Observe('fresh', ReadOneTrig5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneTrig5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT One Trig 5/REC FNK CT One Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT One Trig 5/REC FNK CT One Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT One Trig 5/REC FNK CT One Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT One Trig 5/REC FNK CT One Trig 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneTrig5(var T: Record "REC FNK CT One Trig 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneExtTrig1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One ExtTrig 1";
+        R: Record "REC FNK CT One ExtTrig 1";
+        Fresh: Record "REC FNK CT One ExtTrig 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneExtTrig1(S));
+        Observer.Observe('reader', ReadOneExtTrig1(R));
+        Observer.Observe('fresh', ReadOneExtTrig1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneExtTrig1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT One ExtTrig 1/REC FNK CT One ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT One ExtTrig 1/REC FNK CT One ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT One ExtTrig 1/REC FNK CT One ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT One ExtTrig 1/REC FNK CT One ExtTrig 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneExtTrig1(var T: Record "REC FNK CT One ExtTrig 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneExtTrig2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One ExtTrig 2";
+        R: Record "REC FNK CT One ExtTrig 2";
+        Fresh: Record "REC FNK CT One ExtTrig 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneExtTrig2(S));
+        Observer.Observe('reader', ReadOneExtTrig2(R));
+        Observer.Observe('fresh', ReadOneExtTrig2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneExtTrig2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT One ExtTrig 2/REC FNK CT One ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT One ExtTrig 2/REC FNK CT One ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT One ExtTrig 2/REC FNK CT One ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT One ExtTrig 2/REC FNK CT One ExtTrig 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneExtTrig2(var T: Record "REC FNK CT One ExtTrig 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneExtTrig3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One ExtTrig 3";
+        R: Record "REC FNK CT One ExtTrig 3";
+        Fresh: Record "REC FNK CT One ExtTrig 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneExtTrig3(S));
+        Observer.Observe('reader', ReadOneExtTrig3(R));
+        Observer.Observe('fresh', ReadOneExtTrig3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneExtTrig3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT One ExtTrig 3/REC FNK CT One ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT One ExtTrig 3/REC FNK CT One ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT One ExtTrig 3/REC FNK CT One ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT One ExtTrig 3/REC FNK CT One ExtTrig 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneExtTrig3(var T: Record "REC FNK CT One ExtTrig 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneExtTrig5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One ExtTrig 5";
+        R: Record "REC FNK CT One ExtTrig 5";
+        Fresh: Record "REC FNK CT One ExtTrig 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneExtTrig5(S));
+        Observer.Observe('reader', ReadOneExtTrig5(R));
+        Observer.Observe('fresh', ReadOneExtTrig5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneExtTrig5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT One ExtTrig 5/REC FNK CT One ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT One ExtTrig 5/REC FNK CT One ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT One ExtTrig 5/REC FNK CT One ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT One ExtTrig 5/REC FNK CT One ExtTrig 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneExtTrig5(var T: Record "REC FNK CT One ExtTrig 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneSub1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Sub 1";
+        R: Record "REC FNK CT One Sub 1";
+        Fresh: Record "REC FNK CT One Sub 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneSub1(S));
+        Observer.Observe('reader', ReadOneSub1(R));
+        Observer.Observe('fresh', ReadOneSub1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneSub1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT One Sub 1/REC FNK CT One Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT One Sub 1/REC FNK CT One Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT One Sub 1/REC FNK CT One Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT One Sub 1/REC FNK CT One Sub 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneSub1(var T: Record "REC FNK CT One Sub 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneSub2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Sub 2";
+        R: Record "REC FNK CT One Sub 2";
+        Fresh: Record "REC FNK CT One Sub 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneSub2(S));
+        Observer.Observe('reader', ReadOneSub2(R));
+        Observer.Observe('fresh', ReadOneSub2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneSub2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT One Sub 2/REC FNK CT One Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT One Sub 2/REC FNK CT One Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT One Sub 2/REC FNK CT One Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT One Sub 2/REC FNK CT One Sub 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneSub2(var T: Record "REC FNK CT One Sub 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneSub3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Sub 3";
+        R: Record "REC FNK CT One Sub 3";
+        Fresh: Record "REC FNK CT One Sub 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneSub3(S));
+        Observer.Observe('reader', ReadOneSub3(R));
+        Observer.Observe('fresh', ReadOneSub3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneSub3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT One Sub 3/REC FNK CT One Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT One Sub 3/REC FNK CT One Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT One Sub 3/REC FNK CT One Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT One Sub 3/REC FNK CT One Sub 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneSub3(var T: Record "REC FNK CT One Sub 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountOneSub5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT One Sub 5";
+        R: Record "REC FNK CT One Sub 5";
+        Fresh: Record "REC FNK CT One Sub 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadOneSub5(S));
+        Observer.Observe('reader', ReadOneSub5(R));
+        Observer.Observe('fresh', ReadOneSub5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadOneSub5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT One Sub 5/REC FNK CT One Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT One Sub 5/REC FNK CT One Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT One Sub 5/REC FNK CT One Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT One Sub 5/REC FNK CT One Sub 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadOneSub5(var T: Record "REC FNK CT One Sub 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyTrig1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Trig 1";
+        R: Record "REC FNK CT Many Trig 1";
+        Fresh: Record "REC FNK CT Many Trig 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyTrig1(S));
+        Observer.Observe('reader', ReadManyTrig1(R));
+        Observer.Observe('fresh', ReadManyTrig1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyTrig1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Trig 1/REC FNK CT Many Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Trig 1/REC FNK CT Many Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Trig 1/REC FNK CT Many Trig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Trig 1/REC FNK CT Many Trig 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyTrig1(var T: Record "REC FNK CT Many Trig 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyTrig2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Trig 2";
+        R: Record "REC FNK CT Many Trig 2";
+        Fresh: Record "REC FNK CT Many Trig 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyTrig2(S));
+        Observer.Observe('reader', ReadManyTrig2(R));
+        Observer.Observe('fresh', ReadManyTrig2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyTrig2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Trig 2/REC FNK CT Many Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Trig 2/REC FNK CT Many Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Trig 2/REC FNK CT Many Trig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Trig 2/REC FNK CT Many Trig 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyTrig2(var T: Record "REC FNK CT Many Trig 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyTrig3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Trig 3";
+        R: Record "REC FNK CT Many Trig 3";
+        Fresh: Record "REC FNK CT Many Trig 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyTrig3(S));
+        Observer.Observe('reader', ReadManyTrig3(R));
+        Observer.Observe('fresh', ReadManyTrig3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyTrig3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Trig 3/REC FNK CT Many Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Trig 3/REC FNK CT Many Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Trig 3/REC FNK CT Many Trig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Trig 3/REC FNK CT Many Trig 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyTrig3(var T: Record "REC FNK CT Many Trig 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyTrig5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Trig 5";
+        R: Record "REC FNK CT Many Trig 5";
+        Fresh: Record "REC FNK CT Many Trig 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyTrig5(S));
+        Observer.Observe('reader', ReadManyTrig5(R));
+        Observer.Observe('fresh', ReadManyTrig5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyTrig5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Trig 5/REC FNK CT Many Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Trig 5/REC FNK CT Many Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Trig 5/REC FNK CT Many Trig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Trig 5/REC FNK CT Many Trig 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyTrig5(var T: Record "REC FNK CT Many Trig 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyExtTrig1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many ExtTrig 1";
+        R: Record "REC FNK CT Many ExtTrig 1";
+        Fresh: Record "REC FNK CT Many ExtTrig 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyExtTrig1(S));
+        Observer.Observe('reader', ReadManyExtTrig1(R));
+        Observer.Observe('fresh', ReadManyExtTrig1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyExtTrig1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT Many ExtTrig 1/REC FNK CT Many ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT Many ExtTrig 1/REC FNK CT Many ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT Many ExtTrig 1/REC FNK CT Many ExtTrig 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT Many ExtTrig 1/REC FNK CT Many ExtTrig 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyExtTrig1(var T: Record "REC FNK CT Many ExtTrig 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyExtTrig2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many ExtTrig 2";
+        R: Record "REC FNK CT Many ExtTrig 2";
+        Fresh: Record "REC FNK CT Many ExtTrig 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyExtTrig2(S));
+        Observer.Observe('reader', ReadManyExtTrig2(R));
+        Observer.Observe('fresh', ReadManyExtTrig2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyExtTrig2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT Many ExtTrig 2/REC FNK CT Many ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT Many ExtTrig 2/REC FNK CT Many ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT Many ExtTrig 2/REC FNK CT Many ExtTrig 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT Many ExtTrig 2/REC FNK CT Many ExtTrig 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyExtTrig2(var T: Record "REC FNK CT Many ExtTrig 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyExtTrig3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many ExtTrig 3";
+        R: Record "REC FNK CT Many ExtTrig 3";
+        Fresh: Record "REC FNK CT Many ExtTrig 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyExtTrig3(S));
+        Observer.Observe('reader', ReadManyExtTrig3(R));
+        Observer.Observe('fresh', ReadManyExtTrig3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyExtTrig3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT Many ExtTrig 3/REC FNK CT Many ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT Many ExtTrig 3/REC FNK CT Many ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT Many ExtTrig 3/REC FNK CT Many ExtTrig 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT Many ExtTrig 3/REC FNK CT Many ExtTrig 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyExtTrig3(var T: Record "REC FNK CT Many ExtTrig 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManyExtTrig5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many ExtTrig 5";
+        R: Record "REC FNK CT Many ExtTrig 5";
+        Fresh: Record "REC FNK CT Many ExtTrig 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManyExtTrig5(S));
+        Observer.Observe('reader', ReadManyExtTrig5(R));
+        Observer.Observe('fresh', ReadManyExtTrig5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManyExtTrig5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT Many ExtTrig 5/REC FNK CT Many ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT Many ExtTrig 5/REC FNK CT Many ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT Many ExtTrig 5/REC FNK CT Many ExtTrig 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT Many ExtTrig 5/REC FNK CT Many ExtTrig 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManyExtTrig5(var T: Record "REC FNK CT Many ExtTrig 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManySub1()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Sub 1";
+        R: Record "REC FNK CT Many Sub 1";
+        Fresh: Record "REC FNK CT Many Sub 1";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManySub1(S));
+        Observer.Observe('reader', ReadManySub1(R));
+        Observer.Observe('fresh', ReadManySub1(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManySub1(Fresh));
+        Observer.Expect('setter', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Sub 1/REC FNK CT Many Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('reader', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Sub 1/REC FNK CT Many Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Sub 1/REC FNK CT Many Sub 1 g=0 f1=[X1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88531,2 name=X1/X1 table=REC FNK CT Many Sub 1/REC FNK CT Many Sub 1 g=1 f1=[X1: 5] f0=[X1: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManySub1(var T: Record "REC FNK CT Many Sub 1"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X1), T.FieldNo(Qty), T.FieldName(X1), T.FieldCaption(X1), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManySub2()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Sub 2";
+        R: Record "REC FNK CT Many Sub 2";
+        Fresh: Record "REC FNK CT Many Sub 2";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManySub2(S));
+        Observer.Observe('reader', ReadManySub2(R));
+        Observer.Observe('fresh', ReadManySub2(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManySub2(Fresh));
+        Observer.Expect('setter', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Sub 2/REC FNK CT Many Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('reader', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Sub 2/REC FNK CT Many Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Sub 2/REC FNK CT Many Sub 2 g=0 f1=[X2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88532,2 name=X2/X2 table=REC FNK CT Many Sub 2/REC FNK CT Many Sub 2 g=1 f1=[X2: 5] f0=[X2: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManySub2(var T: Record "REC FNK CT Many Sub 2"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X2), T.FieldNo(Qty), T.FieldName(X2), T.FieldCaption(X2), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManySub3()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Sub 3";
+        R: Record "REC FNK CT Many Sub 3";
+        Fresh: Record "REC FNK CT Many Sub 3";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManySub3(S));
+        Observer.Observe('reader', ReadManySub3(R));
+        Observer.Observe('fresh', ReadManySub3(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManySub3(Fresh));
+        Observer.Expect('setter', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Sub 3/REC FNK CT Many Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('reader', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Sub 3/REC FNK CT Many Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Sub 3/REC FNK CT Many Sub 3 g=0 f1=[X3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88533,2 name=X3/X3 table=REC FNK CT Many Sub 3/REC FNK CT Many Sub 3 g=1 f1=[X3: 5] f0=[X3: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManySub3(var T: Record "REC FNK CT Many Sub 3"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X3), T.FieldNo(Qty), T.FieldName(X3), T.FieldCaption(X3), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+
+    [Test]
+    procedure CountManySub5()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK CT Many Sub 5";
+        R: Record "REC FNK CT Many Sub 5";
+        Fresh: Record "REC FNK CT Many Sub 5";
+    begin
+        if R.FindFirst() then;
+        S.FilterGroup(1);
+        S.SetRange(X5, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadManySub5(S));
+        Observer.Observe('reader', ReadManySub5(R));
+        Observer.Observe('fresh', ReadManySub5(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadManySub5(Fresh));
+        Observer.Expect('setter', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Sub 5/REC FNK CT Many Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('reader', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Sub 5/REC FNK CT Many Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Sub 5/REC FNK CT Many Sub 5 g=0 f1=[X5: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=88535,2 name=X5/X5 table=REC FNK CT Many Sub 5/REC FNK CT Many Sub 5 g=1 f1=[X5: 5] f0=[X5: 5]');
+        Observer.Verify();
+    end;
+
+    local procedure ReadManySub5(var T: Record "REC FNK CT Many Sub 5"): Text
+    var
+        G: Integer;
+        F1: Text;
+        F0: Text;
+        Head: Text;
+    begin
+        G := T.FilterGroup();
+        Head := StrSubstNo('no=%1,%2 name=%3/%4 table=%5/%6 g=%7', T.FieldNo(X5), T.FieldNo(Qty), T.FieldName(X5), T.FieldCaption(X5), T.TableName(), T.TableCaption(), G);
+        T.FilterGroup(1);
+        F1 := T.GetFilters();
+        T.FilterGroup(G);
+        F0 := T.GetFilters();
+        exit(Head + ' f1=[' + F1 + '] f0=[' + F0 + ']');
+    end;
+}
