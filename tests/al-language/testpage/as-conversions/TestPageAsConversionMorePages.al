@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160)
 // local object: pages that bind controls with value-shaping properties, and an empty list with one field of each type.
 // Probe: TestPage field As*() for those controls (al-runner 10736, runner PR 11307).
-// Result: observing.
+// Result: asserted in TestPageAsConversionMore.al.
 // BC versions: 27-29
 
 page 84440 "LT ASC Prop"

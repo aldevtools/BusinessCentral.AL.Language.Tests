@@ -3,7 +3,11 @@
 // Fixtures used: Probe Observer (69160)
 // Probe: TestPage field As*() for controls with DecimalPlaces, AutoFormatType and OptionCaption, for AsTime() at the end of a
 //   day, through Page.RunModal and Trap, and AsDateTime() on a list with no row (al-runner 10736, runner PR 11307).
-// Result: observing.
+// Result: asserted; the values of the observing round, the same on 27.5, 28.5 and 29.0.
+// Not asserted: AsDateTime() on a list with no row. In the observing round it raised an exception no AL code catches
+//   (System.NullReferenceException) on 27.5, 28.5 and 29.0 for a Code, Decimal, Boolean, Option, Enum, BigInteger, Date,
+//   Time, Duration, Guid and DateFormula field, so no test calls it.
+// Not measured: a page opened another way than OpenView, Trap and RunModal; other property values.
 // BC versions: 27-29
 
 codeunit 84442 "LT ASC More Tests"
@@ -18,6 +22,7 @@ codeunit 84442 "LT ASC More Tests"
 
     [Test]
     procedure TestField_As_PropPlaces2_ResultPerMethod()
+    // CLAIM: in the cell PropPlaces2, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -26,11 +31,20 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.Places2.Value());
         ReadProp(P, 'Places2', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '2.50');
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropPlaces0_ResultPerMethod()
+    // CLAIM: in the cell PropPlaces0, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -39,11 +53,20 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.Places0.Value());
         ReadProp(P, 'Places0', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '3');
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropAutoAmount_ResultPerMethod()
+    // CLAIM: in the cell PropAutoAmount, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -52,11 +75,20 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.AutoAmount.Value());
         ReadProp(P, 'AutoAmount', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '1,234.57');
+        Observer.Expect('AsInteger', 'ok 1235');
+        Observer.Expect('AsDecimal', 'ok 1234.567');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:01.234');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropCaptionFirst_ResultPerMethod()
+    // CLAIM: in the cell PropCaptionFirst, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -65,11 +97,19 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.CaptionFirst.Value());
         ReadProp(P, 'CaptionFirst', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Nil');
+        Observer.Expect('AsInteger', 'ok 0');
+        Observer.Expect('AsDecimal', 'ok 0');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok ');
+        Observer.Expect('AsTime', 'ok ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropCaptionSecond_ResultPerMethod()
+    // CLAIM: in the cell PropCaptionSecond, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -78,11 +118,19 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.CaptionSecond.Value());
         ReadProp(P, 'CaptionSecond', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', 'Uno');
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-01-02');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropBelowDay_ResultPerMethod()
+    // CLAIM: in the cell PropBelowDay, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -91,11 +139,20 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.BelowDay.Value());
         ReadProp(P, 'BelowDay', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '86399999');
+        Observer.Expect('AsInteger', 'ok 86399999');
+        Observer.Expect('AsDecimal', 'ok 86399999');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 23:59:59.998');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropWholeDay_ResultPerMethod()
+    // CLAIM: in the cell PropWholeDay, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -104,11 +161,20 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.WholeDay.Value());
         ReadProp(P, 'WholeDay', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '86400000');
+        Observer.Expect('AsInteger', 'ok 86400000');
+        Observer.Expect('AsDecimal', 'ok 86400000');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 23:59:59.999');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_PropPastDay_ResultPerMethod()
+    // CLAIM: in the cell PropPastDay, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Prop";
     begin
@@ -117,11 +183,21 @@ codeunit 84442 "LT ASC More Tests"
         Observer.Observe('value', P.PastDay.Value());
         ReadProp(P, 'PastDay', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('value', '86400001');
+        Observer.Expect('AsInteger', 'ok 86400001');
+        Observer.Expect('AsDecimal', 'ok 86400001');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapTextNum_ResultPerMethod()
+    // CLAIM: in the cell TrapTextNum, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -130,22 +206,38 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'TextNum', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalTextNum_ResultPerMethod()
+    // CLAIM: in the cell ModalTextNum, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'TextNum';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 12');
+        Observer.Expect('AsDecimal', 'ok 12');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.011');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapTextWord_ResultPerMethod()
+    // CLAIM: in the cell TrapTextWord, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -154,22 +246,44 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'TextWord', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalTextWord_ResultPerMethod()
+    // CLAIM: in the cell ModalTextWord, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'TextWord';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsDecimal|code', 'AL:Format');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'The input string ''abc'' was not in a correct format.');
+        Observer.Expect('AsTime|code', 'AL:Format');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapInt5_ResultPerMethod()
+    // CLAIM: in the cell TrapInt5, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -178,22 +292,38 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'Int5', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 5');
+        Observer.Expect('AsDecimal', 'ok 5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 00:00:00.004');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalInt5_ResultPerMethod()
+    // CLAIM: in the cell ModalInt5, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'Int5';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 5');
+        Observer.Expect('AsDecimal', 'ok 5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 00:00:00.004');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapDec25_ResultPerMethod()
+    // CLAIM: in the cell TrapDec25, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -202,22 +332,38 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'Dec25', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalDec25_ResultPerMethod()
+    // CLAIM: in the cell ModalDec25, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'Dec25';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 2');
+        Observer.Expect('AsDecimal', 'ok 2.5');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Decimal, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Decimal, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00.001');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapBoolTrue_ResultPerMethod()
+    // CLAIM: in the cell TrapBoolTrue, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -226,22 +372,36 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'BoolTrue', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean', 'ok true');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Boolean, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalBoolTrue_ResultPerMethod()
+    // CLAIM: in the cell ModalBoolTrue, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'BoolTrue';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean', 'ok true');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Boolean, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapOpt1_ResultPerMethod()
+    // CLAIM: in the cell TrapOpt1, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -250,22 +410,36 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'Opt1', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-01-02');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalOpt1_ResultPerMethod()
+    // CLAIM: in the cell ModalOpt1, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'Opt1';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger', 'ok 1');
+        Observer.Expect('AsDecimal', 'ok 1');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 0001-01-02');
+        Observer.Expect('AsTime', 'ok 00:00:00');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapDurSet_ResultPerMethod()
+    // CLAIM: in the cell TrapDurSet, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -274,22 +448,44 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'DurSet', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalDurSet_ResultPerMethod()
+    // CLAIM: in the cell ModalDurSet, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'DurSet';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: TimeSpan, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapGuidSet_ResultPerMethod()
+    // CLAIM: in the cell TrapGuidSet, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -298,22 +494,44 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'GuidSet', 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: Guid, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: Guid, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Guid, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Guid, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: Guid, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalGuidSet_ResultPerMethod()
+    // CLAIM: in the cell ModalGuidSet, AsBoolean, AsDate, AsDecimal, AsInteger, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'GuidSet';
         WantedMethods := 'AsInteger,AsDecimal,AsBoolean,AsDate,AsTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsInteger|text', 'Invalid Conversion. Source: Guid, Destination: NavInteger.');
+        Observer.Expect('AsInteger|code', 'Argument');
+        Observer.Expect('AsDecimal|text', 'Invalid Conversion. Source: Guid, Destination: NavDecimal.');
+        Observer.Expect('AsDecimal|code', 'Argument');
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: Guid, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'Invalid Conversion. Source: Guid, Destination: NavDate.');
+        Observer.Expect('AsDate|code', 'Argument');
+        Observer.Expect('AsTime|text', 'Invalid Conversion. Source: Guid, Destination: NavTime.');
+        Observer.Expect('AsTime|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapDateSet_ResultPerMethod()
+    // CLAIM: in the cell TrapDateSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -322,22 +540,36 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'DateSet', 'AsBoolean,AsDate,AsTime,AsDateTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 2024-02-01');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T00:00:00Z');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalDateSet_ResultPerMethod()
+    // CLAIM: in the cell ModalDateSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'DateSet';
         WantedMethods := 'AsBoolean,AsDate,AsTime,AsDateTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate', 'ok 2024-02-01');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T00:00:00Z');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapTimeSet_ResultPerMethod()
+    // CLAIM: in the cell TrapTimeSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -346,22 +578,36 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'TimeSet', 'AsBoolean,AsDate,AsTime,AsDateTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 10:20:30');
+        Observer.Expect('AsDateTime', 'ok 0001-01-02T10:20:30Z');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalTimeSet_ResultPerMethod()
+    // CLAIM: in the cell ModalTimeSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'TimeSet';
         WantedMethods := 'AsBoolean,AsDate,AsTime,AsDateTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime', 'ok 10:20:30');
+        Observer.Expect('AsDateTime', 'ok 0001-01-02T10:20:30Z');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TestField_As_TrapDtSet_ResultPerMethod()
+    // CLAIM: in the cell TrapDtSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     var
         P: TestPage "LT ASC Vars";
     begin
@@ -370,161 +616,33 @@ codeunit 84442 "LT ASC More Tests"
         Page.Run(Page::"LT ASC Vars");
         ReadVars(P, 'DtSet', 'AsBoolean,AsDate,AsTime,AsDateTime');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T10:20:30Z');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('VarsModal')]
     procedure TestField_As_ModalDtSet_ResultPerMethod()
+    // CLAIM: in the cell ModalDtSet, AsBoolean, AsDate, AsDateTime, AsTime answer or raise with the values below.
     begin
         Initialize();
         Wanted := 'DtSet';
         WantedMethods := 'AsBoolean,AsDate,AsTime,AsDateTime';
         Page.RunModal(Page::"LT ASC Vars");
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowCodeEmpty_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.CodeEmpty.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowDec0_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.Dec0.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowBoolFalse_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.BoolFalse.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowOpt0_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.Opt0.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowEnum0_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.Enum0.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowBigInt5_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.BigInt5.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowDateBlank_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.DateBlank.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowTimeBlank_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.TimeBlank.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowDur0_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.Dur0.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowGuidNull_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.GuidNull.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestField_As_NoRowFormulaEmpty_AsDateTime()
-    var
-        P: TestPage "LT ASC Empty";
-        Answer: Text;
-    begin
-        Initialize();
-        P.OpenView();
-        Answer := Format(P.FormulaEmpty.AsDateTime(), 0, 9);
-        Observer.Observe('AsDateTime', 'ok ' + Answer);
-        Observer.Finish();
+        Observer.Expect('AsBoolean|text', 'Invalid Conversion. Source: DateTime, Destination: NavBoolean.');
+        Observer.Expect('AsBoolean|code', 'Argument');
+        Observer.Expect('AsDate|text', 'The date is not valid.');
+        Observer.Expect('AsDate|code', 'DateInvalid');
+        Observer.Expect('AsTime|text', 'The time is not valid.');
+        Observer.Expect('AsTime|code', 'InvalidTime');
+        Observer.Expect('AsDateTime', 'ok 2024-02-01T10:20:30Z');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
