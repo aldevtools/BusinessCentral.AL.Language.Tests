@@ -42,15 +42,15 @@
 //     `[H.OnModify:/N1//0;]`, Close `[]`); a part in the FactBoxes saves nothing at the call, and Close saves the edit.
 //   - A read of a part field (`Lines.Note.Value()`) after the insert does the same: a SubPageLink part saves the edit, a
 //     FactBox part saves nothing (*_PartValue, ListPlus, Card and Document, OpenNew and OpenEdit on a stored host).
-//   - More steps between that SetValue and the read, OpenNew + New() on a SubPageLink part (run 51378120638, head
-//     9b65d2460): page Editable(), Filter.CurrentKey, Filter.Ascending, GetValidationError, a control's Caption, Visible()
+//   - More steps between that SetValue and the read, OpenNew + New() on a SubPageLink part (head d25d071df): page
+//     Editable(), Filter.CurrentKey, Filter.Ascending, GetValidationError, a control's Caption, Visible()
 //     and Editable(), AssertEquals on the key, and SetValue of '' or zero to Name, Code2 or Qty: nothing is stored at the
 //     step and the read saves (a blank Name is saved blank). The same for page Editable() with a part that has no link.
-//     A refused SetValue of a non-number to Qty: the read and Close store nothing, with or without Commit(). Card and
-//     Document leave Name blank, their error text ending "(Select Refresh to discard errors)". A ListPlus without
-//     Commit() already shows Name stored right after the refused SetValue (rows `1|/N1//0`, empty log); with it, blank.
-//     These round-7 values are from the BC 28.5 observe run.
-//     A too long text to Name raised no error; *_NameTooLong_PartValue records what it stores (values not yet asserted).
+//     A refused SetValue of a non-number to Qty after a Commit() (*_QtyRefusedCommitted): the read and Close store
+//     nothing and Name stays blank, on all three page types; the Card and Document error text ends "(Select Refresh to
+//     discard errors)", the ListPlus one does not. Without the Commit() the rows right after the refused SetValue differed
+//     between two runs of the same cells, so those cells are not kept. A too long text to Name raises no error, and the
+//     read and Close store nothing (*_NameTooLong). The same on 27.5, 28.5 and 29.0 (head d25d071df).
 // Not measured: more than one part; a part with a Provider; host page types other than ListPlus, Card and Document; a host opened in
 //   another way (OpenView, Page.Run under Trap, RunModal); a host page whose first field is not the key; page extensions and
 //   subscribers; a host table with another key or with field triggers; OpenEdit + New() then a SetValue of the first field.
@@ -4278,42 +4278,6 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure ListPlus_Linked_OpenNew_New_QtyRefused_PartValue()
-    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
-    var
-        P: TestPage "NSI Linked ListPlus";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        asserterror P.Qty.SetValue('abc');
-        Observer.ObserveError('refused');
-        Observer.Observe('between_log', Log.Take());
-        Observer.Observe('between_rows', Rows());
-        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
-        Observer.Observe('read_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('refused|text', 'Validation error for Field: Qty,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Qty''. The value "abc" can''t be evaluated into type Integer.''');
-        Observer.Expect('refused|code', 'TestValidation');
-        Observer.Expect('between_log', '[]');
-        Observer.Expect('between_rows', '1|/N1//0');
-        Observer.Expect('read', '<>');
-        Observer.Expect('read_log', '[]');
-        Observer.Expect('read_rows', '1|/N1//0');
-        Observer.Expect('close_log', '[]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure ListPlus_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
     // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
     var
@@ -4371,7 +4335,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|///0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4823,42 +4796,6 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure Card_Linked_OpenNew_New_QtyRefused_PartValue()
-    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
-    var
-        P: TestPage "NSI Linked Card";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        asserterror P.Qty.SetValue('abc');
-        Observer.ObserveError('refused');
-        Observer.Observe('between_log', Log.Take());
-        Observer.Observe('between_rows', Rows());
-        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
-        Observer.Observe('read_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('refused|text', 'Validation error for Field: Qty,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Qty''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
-        Observer.Expect('refused|code', 'TestValidation');
-        Observer.Expect('between_log', '[]');
-        Observer.Expect('between_rows', '1|///0');
-        Observer.Expect('read', '<>');
-        Observer.Expect('read_log', '[]');
-        Observer.Expect('read_rows', '1|///0');
-        Observer.Expect('close_log', '[]');
-        Observer.Expect('close_rows', '1|///0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Card_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
     // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
     var
@@ -4916,7 +4853,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|///0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5368,42 +5314,6 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure Document_Linked_OpenNew_New_QtyRefused_PartValue()
-    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
-    var
-        P: TestPage "NSI Linked Document";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        asserterror P.Qty.SetValue('abc');
-        Observer.ObserveError('refused');
-        Observer.Observe('between_log', Log.Take());
-        Observer.Observe('between_rows', Rows());
-        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
-        Observer.Observe('read_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('refused|text', 'Validation error for Field: Qty,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Qty''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)''');
-        Observer.Expect('refused|code', 'TestValidation');
-        Observer.Expect('between_log', '[]');
-        Observer.Expect('between_rows', '1|///0');
-        Observer.Expect('read', '<>');
-        Observer.Expect('read_log', '[]');
-        Observer.Expect('read_rows', '1|///0');
-        Observer.Expect('close_log', '[]');
-        Observer.Expect('close_rows', '1|///0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Document_Linked_OpenNew_New_QtyRefusedCommitted_PartValue()
     // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New() and SetValue of Name: Commit() and a refused SetValue of a non-number to Qty, then a read of a part field; what each step logs and stores.
     var
@@ -5461,7 +5371,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('between_log', '[]');
+        Observer.Expect('between_rows', '1|///0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|///0');
+        Observer.Verify();
     end;
 
     [Test]
