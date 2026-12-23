@@ -168,6 +168,10 @@ jobs:
       # when an object is added there (CONTRIBUTING.md, standing rule 10).
       - run: python3 .github/scripts/check-id-ranges.py .
 
+      # A test that records expectations of an observer must reach its Verify: without it the test is green whatever
+      # BC does (corpus PR 2478 had 184 such tests).
+      - run: python3 .github/scripts/check-tests-verify.py .
+
       # The support app compiles alone: none of its objects names an object of tests/al-language (CONTRIBUTING.md, "Support app").
       - run: python3 .github/scripts/support-app.py check --repo .
 
