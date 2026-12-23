@@ -6,7 +6,9 @@
 // second host action refilled the part (from an al-runner issue, #11239). The part's Refill deletes and inserts its rows and ends
 // with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
 // Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
-// and Trap routes.
+// and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and SADDLE, a filter on
+// another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order, and
+// Ascending(false) after SetCurrentKey.
 
 // local object: the part's temporary rows.
 table 67489 "LT NSPF Row"
@@ -130,7 +132,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterAfterAction_PartFindsRow()
+    procedure EditHost_FilterAfterAction_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -144,7 +146,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterTwiceAroundSecondAction_PartFindsRow()
+    procedure EditHost_FilterTwiceAroundSecondAction_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -161,7 +163,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_FilterTwiceAroundSecondAction_PartFindsRow()
+    procedure ViewHost_FilterTwiceAroundSecondAction_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -188,7 +190,8 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'build');
-        Step(Host, 'step 4', 'key');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
         Look(Host, 'key');
         Step(Host, 'close', 'close');
         Observer.Finish();
@@ -205,7 +208,8 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'build');
-        Step(Host, 'step 4', 'key');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
         Look(Host, 'key');
         Step(Host, 'close', 'close');
         Observer.Finish();
@@ -222,7 +226,8 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'build');
-        Step(Host, 'step 4', 'descending');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
         Look(Host, 'descending');
         Step(Host, 'close', 'close');
         Observer.Finish();
@@ -239,14 +244,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'build');
-        Step(Host, 'step 4', 'descending');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
         Look(Host, 'descending');
         Step(Host, 'close', 'close');
         Observer.Finish();
     end;
 
     [Test]
-    procedure EditHost_FilterTwiceAroundQuietRefill_PartFindsRow()
+    procedure EditHost_FilterTwiceAroundQuietRefill_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -263,7 +269,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure EditHost_FilterWithoutActionBefore_PartEmpty()
+    procedure EditHost_FilterWithoutActionBefore_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -279,7 +285,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_FilterWithoutActionBefore_PartEmpty()
+    procedure ViewHost_FilterWithoutActionBefore_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -295,7 +301,7 @@ codeunit 67492 "LT NSPF Test"
     end;
 
     [Test]
-    procedure ViewHost_KeyWithoutActionBefore_PartEmpty()
+    procedure ViewHost_KeyWithoutActionBefore_PartRows()
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -326,11 +332,13 @@ codeunit 67492 "LT NSPF Test"
             'quiet':
                 Host.BuildQuiet.Invoke();
             'saddle':
-                Host.Lines.Filter.SetFilter(ComponentNo, 'SADDLE');
+                Host.Lines.Filter.SetFilter("Component No.", 'SADDLE');
             'wheel':
-                Host.Lines.Filter.SetFilter(ComponentNo, 'WHEEL');
+                Host.Lines.Filter.SetFilter("Component No.", 'WHEEL');
+            'clear':
+                Host.Lines.Filter.SetFilter("Component No.", '');
             'key':
-                Host.Lines.Filter.SetCurrentKey(ComponentNo);
+                Host.Lines.Filter.SetCurrentKey("Component No.");
             'descending':
                 Host.Lines.Filter.Ascending(false);
             'close':
@@ -360,7 +368,6 @@ codeunit 67492 "LT NSPF Test"
     local procedure Look(var Host: TestPage "LT NSPF Host"; Name: Text)
     var
         Found: Boolean;
-        Value: Text;
     begin
         if TryFirst(Host, Found) then
             Observer.Observe(Name + ' first', Format(Found))
