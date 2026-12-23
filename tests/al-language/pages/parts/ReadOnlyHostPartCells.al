@@ -4169,9 +4169,14 @@ codeunit 80792 "LT RHP Tests"
     local procedure AddHead(No: Code[10])
     var
         Head: Record "LT SPNB Header";
+        Line: Record "LT RHP Line";
     begin
         Head."No." := No;
         Head.Insert();
+        Line."No." := 'C2';
+        Line.Qty := 2;
+        Line.Head := No;
+        Line.Insert();
     end;
 
     local procedure L(Value: Boolean): Text
