@@ -2154,7 +2154,9 @@ jobs:
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-de-de']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-de-de'] }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      # 27.5 takes a newer image than the other jobs use (measured there only): BC 27 runs the tests with the image's websocket runner, and the older image
+      # has no BC_SESSION_LOCALE support there, so the 27.5 session stayed en-US (bc-linux issue 282).
+      runner_image:         ${{ matrix.bc_version == '27.5' && 'ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3' || 'ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306' }}
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published because the test app depends on it (Probe Observer). Same publish order as test-install-session.
