@@ -7,7 +7,7 @@
 // Measured on BC 27.5, 28.5 and 29.0, the same on all three: the result type and value of each cell are the ones the same pair gives with local variables (files Div*.al, Mod*.al in this folder); the source never changes them.
 // This file: the source operand is a Char and the other operand a Integer local variable. The source is on the left (7, partner 2) and on the right (2, partner 7), from a table field (not for Byte and Char: no table field type, must-not-compile case 5306), a procedure parameter by value, a var parameter, a global variable, a procedure call result and an array element; the Variant V receives the result (type and value).
 // Also per source: the source as a zero divisor on the right (asserterror: text and code of the error).
-codeunit 66252 "LT DMR Src Mod CharInt"
+codeunit 66711 "LT DMR Src Mod CharInt"
 {
     Subtype = Test;
     TestPermissions = Disabled;

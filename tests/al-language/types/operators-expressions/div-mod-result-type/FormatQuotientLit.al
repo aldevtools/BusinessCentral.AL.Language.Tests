@@ -4,7 +4,7 @@
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): Format of a quotient of two Decimal literals, as the only argument and with (, 0, 9).
-codeunit 66270 "LT DMR Format Quotient Lit"
+codeunit 66724 "LT DMR Format Quotient Lit"
 {
     Subtype = Test;
     TestPermissions = Disabled;

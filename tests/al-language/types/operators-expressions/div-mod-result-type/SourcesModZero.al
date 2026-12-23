@@ -6,7 +6,7 @@
 // Probe for al-runner issue 10643 (review of the result type of div and mod): the operand SOURCE of the types and states the other Sources files do not cover.
 // Measured on BC 27.5, 28.5 and 29.0, the same on all three: the result type and value of each cell are the ones the same pair gives with local variables (files Div*.al, Mod*.al in this folder); the source never changes them.
 // This file: the source of the zero divisor. The earlier Sources files give each source the value 2; here the source is the right operand with the value 0 (the left operand a local Integer 7), for an Integer, a Decimal, a BigInteger and an Enum source, from each of the six sources. Every cell raises DivideByZero.
-codeunit 66256 "LT DMR Src Mod Zero"
+codeunit 66715 "LT DMR Src Mod Zero"
 {
     Subtype = Test;
     TestPermissions = Disabled;

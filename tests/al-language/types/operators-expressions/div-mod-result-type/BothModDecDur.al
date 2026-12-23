@@ -5,7 +5,7 @@
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): the result type of mod with both operands from sources that are not local variables (Decimal, Duration).
 // Source pairs (left, right): table field and call result, call result and table field, parameter and global, var parameter and array element, array element and table field, field and field of another record variable. Values: left and right 7 and 2, a Decimal 7.5 on the left; the Variant V receives the result (type and value); the zero divisor on the first source pair.
-codeunit 66283 "LT DMR Both Mod DecDur"
+codeunit 66732 "LT DMR Both Mod DecDur"
 {
     Subtype = Test;
     TestPermissions = Disabled;

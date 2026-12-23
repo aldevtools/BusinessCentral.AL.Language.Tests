@@ -7,7 +7,7 @@
 // Measured on BC 27.5, 28.5 and 29.0, the same on all three: the result type and value of each cell are the ones the same pair gives with local variables (files Div*.al, Mod*.al in this folder); the source never changes them.
 // This file: the source operand is a Option and the other operand a Decimal local variable. The source is on the left (7, partner 2) and on the right (2, partner 7), from a table field, a procedure parameter by value, a var parameter, a global variable, a procedure call result and an array element; the Variant V receives the result (type and value).
 // Also per source: the source as a zero divisor on the right (asserterror: text and code of the error), and a non-integral Decimal partner (2.5 on the right of the source, 7.5 on its left).
-codeunit 66255 "LT DMR Src Mod OptDec"
+codeunit 66713 "LT DMR Src Mod OptDec"
 {
     Subtype = Test;
     TestPermissions = Disabled;

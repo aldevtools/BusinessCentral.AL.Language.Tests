@@ -4,7 +4,7 @@
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): an expression built on D div 2 (D = 6, 7.9, -6 or -7.9), a conditional (Cond ? a : b) and a Decimal literal as the argument of an Integer parameter of CopyStr (the position); the result text in brackets, or the error text and code.
-codeunit 66262 "LT DMR Arg Forms CopyStr"
+codeunit 66719 "LT DMR Arg Forms CopyStr"
 {
     Subtype = Test;
     TestPermissions = Disabled;
