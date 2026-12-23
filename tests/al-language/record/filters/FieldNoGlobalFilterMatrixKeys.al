@@ -4345,7 +4345,7 @@ tableextension 75039 "REC FNK CT Many Sub 5 E3" extends "REC FNK CT Many Sub 5"
     }
 }
 
-codeunit 75000 "REC FNK CT Subs"
+codeunit 92441 "REC FNK CT Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"REC FNK CT One Sub 1", 'OnBeforeInsertEvent', '', false, false)]
     local procedure SOne1()
@@ -4399,7 +4399,7 @@ codeunit 75000 "REC FNK CT Subs"
 // The definition reads on a table of 1, 2, 3 and 5 table extensions that holds code: a trigger of the table (Trig), a trigger of every
 // extension (ExtTrig) or a static subscriber (Sub); the extensions are all in this app (One) or spread over fixture B, fixture C and this
 // app (Many). No trigger or subscriber runs. Measured on a local BC 28.5 (standalone app set, five extension apps for Many).
-codeunit 75001 "REC FNK CT Tests"
+codeunit 92442 "REC FNK CT Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
