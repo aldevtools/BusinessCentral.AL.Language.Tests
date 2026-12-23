@@ -8,7 +8,9 @@
 // Cells: KeyChanged_Date, KeyChanged_Other, KeyChanged_Get, InitValueId, InitValueKey, InitValueRead; each as its CLAIM lines say.
 // Two writes per cell and the readings as in FvcIntegerIntoPkDateSteps.al: 1 as Ok := TryAssign(FR, X); 31 as asserterror FR.Value(X);
 //   _try, |text, |code, _after, _id (the field Id), _count.
-// PREDICTED, not measured yet: every cell fails with the Date error of the major and the field keeps its value.
+// MEASURED in run 51292158994: every cell as written here. A primary key changed after the read (the Date itself or the other key field,
+//   after FindFirst or Get) and a table with an InitValue (on a key field or outside the key) change nothing: the write fails with the Date
+//   error of the major (the date format error on BC 28.5 and 29.0, the conversion error on 27.5) and the field keeps its value.
 // BC versions: 27, 28, 29 by CI
 // local object: a table whose field outside the primary key declares an InitValue is what the cells need.
 table 81842 "LT FKS Init Field Row"
