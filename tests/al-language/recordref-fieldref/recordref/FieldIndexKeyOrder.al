@@ -58,12 +58,11 @@
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
-// MEASURED by earlier CI runs, the same on 27.5, 28.5 and 29.0: the four Extension cells without a field and the two GetTableTemporary cells
-//   give the order as without an extension. A CRM record needs a default table connection for RR.GetTable and also for the assignment to a
-//   Variant; without one it raises Argument, and a registered connection that is not the default does not count.
-// PREDICTED, not measured yet: KeyExtensionCRM gives the same order as without the extension.
-// PREDICTED, not measured yet: without a connection the assignment to a local or a global Variant and a by-value Variant parameter raise
-//   Argument (the called procedure does not run), and so does RR.GetTable of a Variant filled while a connection was registered.
+// MEASURED by an earlier run of this pull request, the same on 27.5, 28.5 and 29.0: every extension cell without a field and every GetTable cell added for runner pull
+//   request 10899 as written here. An extension without a field leaves the order unchanged, also a key-only one on a CRM table. A CRM record
+//   needs a default table connection for RR.GetTable and also for the assignment to a local or global Variant or a by-value Variant parameter
+//   (the called procedure does not run); without one it raises Argument, as does GetTable of a Variant filled while a connection was
+//   registered. A registered connection that is not the default does not count.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
