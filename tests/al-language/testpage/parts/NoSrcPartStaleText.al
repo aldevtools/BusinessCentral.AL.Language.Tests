@@ -170,7 +170,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: GoToKey leaves the parts showing the text they showed at open.
+    // CLAIM: on a Document, GoToKey leaves the parts showing the text they showed at open.
     [Test]
     procedure Doc_GoToKey_Twice_PartKeepsOpenText()
     var
@@ -211,7 +211,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: GoToRecord onto the current row and onto another row leaves the parts showing the text they showed at open.
+    // CLAIM: on a Document, GoToRecord onto the current row and onto another row leaves the parts showing the text they showed at open.
     [Test]
     procedure Doc_GoToRecord_SameAndOtherRow_PartKeepsOpenText()
     var
@@ -262,7 +262,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: globals set from the host's OnAfterGetRecord are not shown after GoToRecord.
+    // CLAIM: globals set from a Document host\s OnAfterGetRecord are not shown after GoToRecord.
     [Test]
     procedure Doc_GoToRecord_SetFromOnAfterGetRecord_PartKeepsOpenText()
     var
@@ -736,7 +736,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: a part's own CurrPage.Update refreshes that part and leaves its sibling parts showing their old text.
+    // CLAIM: a part's own CurrPage.Update refreshes that part and leaves a Document's other parts showing their old text.
     [Test]
     procedure Doc_GoToRecord_OnePartUpdates_OnlyThatPartRefreshes()
     var
@@ -779,7 +779,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: the host's CurrPage.Update from OnAfterGetCurrRecord does not refresh a sourceless part.
+    // CLAIM: a Document host's CurrPage.Update from OnAfterGetCurrRecord does not refresh a sourceless part.
     [Test]
     procedure Doc_GoToRecord_HostUpdates_PartKeepsOpenText()
     var
@@ -822,7 +822,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: a host opened by a trapped Page.Run leaves the parts showing their old text after GoToRecord.
+    // CLAIM: a Document opened by a trapped Page.Run leaves the parts showing their old text after GoToRecord.
     [Test]
     procedure Doc_GoToRecord_TrappedPageRun_PartKeepsOpenText()
     var
@@ -860,7 +860,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: a host run modally leaves the parts showing their old text after GoToRecord.
+    // CLAIM: a Document run modally leaves the parts showing their old text after GoToRecord.
     [Test]
     [HandlerFunctions('DocModalHandler')]
     procedure Doc_GoToRecord_RunModal_PartKeepsOpenText()
@@ -897,7 +897,7 @@ codeunit 64180 "TP NSS Tests"
         ModalMoved := '' + Format(Ok, 0, 9) + Format(Found, 0, 9) + ' log=' + Log.Take() + StateDoc(Host);
     end;
 
-    // CLAIM: a SetValue on a host field between two GoToRecord moves does not refresh the parts.
+    // CLAIM: a SetValue on a Document's field between two GoToRecord moves does not refresh the parts.
     [Test]
     procedure Doc_SetValue_OnHostBetweenMoves_PartKeepsOpenText()
     var
@@ -937,7 +937,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: reading a part field's Visible and Enabled between moves does not refresh the part.
+    // CLAIM: on a Document, reading a part field's Visible and Enabled between moves does not refresh the part.
     [Test]
     procedure Doc_Visible_ReadBetweenMoves_PartKeepsOpenText()
     var
@@ -987,7 +987,7 @@ codeunit 64180 "TP NSS Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: AsInteger, AsBoolean, AsDecimal and AssertEquals after a move answer from the part's old values.
+    // CLAIM: AsInteger, AsBoolean, AsDecimal and AssertEquals on a Document after a move answer from the part's old values.
     [Test]
     procedure Doc_AsInteger_TypedReadsAfterMove_ReturnOpenValues()
     var
