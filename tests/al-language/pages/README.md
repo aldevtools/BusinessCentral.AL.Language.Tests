@@ -28,6 +28,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `filtered-card-close/`: unavailable-record messages after a trapped temporary Card leaves its view during an action.
 - `filterpagebuilder/`: FilterPageBuilder (2 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
+- `blank-row-page-code/`: First and Next on a Worksheet that shows its blank record after page code filled the view (OnValidate of a page variable field, an action), by row count and the row Rec is left on (2 AL files).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
 - `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `link-quoted-member/`: page links that name a member in quotes (1 AL file).
