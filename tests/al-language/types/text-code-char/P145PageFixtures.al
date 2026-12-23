@@ -5,25 +5,6 @@
 // Facts: own table, log and two list pages with SourceTableView (a where on Grp with sorting(Qty); sorting(Grp,Qty) order(descending) with a where on Qty) for Page.Run(Page, Rec) probes: filters per filter group as seen from OnOpenPage, current key, direction, rows
 // BC versions: 29 (final facts are added after the measurement)
 
-table 74920 "LT P145 Row"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Grp; Code[10]) { }
-        field(3; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-        key(K2; Qty) { }
-        key(K3; Grp, Qty) { }
-    }
-}
-
 codeunit 74922 "LT P145 Log Mgt"
 {
     procedure Clear()
@@ -58,7 +39,7 @@ codeunit 74922 "LT P145 Log Mgt"
         exit(Result);
     end;
 
-    procedure Snapshot(Name: Text; var Row: Record "LT P145 Row")
+    procedure Snapshot(Name: Text; var Row: Record "LT F3 Ord")
     var
         Old: Integer;
         G0: Text;
@@ -85,7 +66,7 @@ page 74923 "LT P145 List A"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P145 Row";
+    SourceTable = "LT F3 Ord";
     SourceTableView = sorting(Qty) where(Grp = filter('A|B'));
 
     layout
@@ -122,7 +103,7 @@ page 74924 "LT P145 List B"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P145 Row";
+    SourceTable = "LT F3 Ord";
     SourceTableView = sorting(Grp, Qty) order(descending) where(Qty = filter('>=2'));
 
     layout
@@ -160,7 +141,7 @@ page 89065 "LT SF P145 List C"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P145 Row";
+    SourceTable = "LT F3 Ord";
     SourceTableView = sorting(Qty) order(ascending) where(Grp = filter('A|B'));
 
     layout

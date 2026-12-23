@@ -7,22 +7,6 @@
 // BC resolves a CaptionClass text once per session (a text resolved by an earlier test raises nothing), so every test ends its
 // texts with its own tag (LT Y42 Cc Tag) and does not depend on the tests before it.
 
-table 92822 "LT Y42 Cc Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 92826 "LT Y42 Cc Subscriber"
 {
     EventSubscriberInstance = Manual;
@@ -73,7 +57,7 @@ codeunit 92833 "LT Y42 Cc Tag"
 page 92826 "LT Y42 Cc List"
 {
     PageType = List;
-    SourceTable = "LT Y42 Cc Row";
+    SourceTable = "LT P128 PE Row";
     UsageCategory = None;
 
     layout
@@ -163,7 +147,7 @@ page 92826 "LT Y42 Cc List"
 page 92827 "LT Y42 Cc Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "LT Y42 Cc Row";
+    SourceTable = "LT P128 PE Row";
     SourceTableTemporary = true;
     UsageCategory = None;
 
@@ -241,7 +225,7 @@ codeunit 92827 "LT Y42 Cc Refill"
 
     local procedure Seed(Tag: Text)
     var
-        Row: Record "LT Y42 Cc Row";
+        Row: Record "LT P128 PE Row";
         T: Codeunit "LT Y42 Cc Tag";
         I: Integer;
     begin

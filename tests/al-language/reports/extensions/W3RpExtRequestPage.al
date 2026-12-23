@@ -4,28 +4,6 @@
 // addfirst, addbefore), modify the caption of the base control, bind a control to a protected variable of the base that the base page does not show,
 // bind a control to a variable of the extension, and declare OnOpenPage / OnClosePage of their request pages.
 
-codeunit 67704 "W3 RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67705 "W3 RpExt Base"
 {
     ProcessingOnly = true;
@@ -79,7 +57,7 @@ report 67705 "W3 RpExt Base"
         HiddenText: Text[30];
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -138,7 +116,7 @@ reportextension 67706 "W3 RpExt Ext1" extends "W3 RpExt Base"
 
     var
         OwnVal: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -192,7 +170,7 @@ reportextension 67707 "W3 RpExt Ext2" extends "W3 RpExt Base"
 
     var
         Own2: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -206,7 +184,7 @@ codeunit 67708 "W3 RpExt Probe"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
 
     local procedure Seed()
@@ -229,6 +207,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"W3 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -259,6 +238,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"W3 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -281,6 +261,7 @@ codeunit 67708 "W3 RpExt Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        ExtLog.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 RpExt Base");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -301,6 +282,7 @@ codeunit 67708 "W3 RpExt Probe"
         Seed: Text;
         Parameters: Text;
     begin
+        ExtLog.Reset();
         Seed();
         Seed := '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 RpExt Base" id="' + Format(Report::"W3 RpExt Base") +
             '"><Options><Field name="ExtHidden">zzz</Field><Field name="MainCtl">3</Field><Field name="ExtOwn">4</Field></Options>' +
@@ -353,6 +335,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -376,6 +359,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -400,6 +384,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -424,6 +409,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -446,6 +432,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -469,6 +456,7 @@ codeunit 67708 "W3 RpExt Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        ExtLog.Reset();
         BindSeed();
         Parameters := Report.RunRequestPage(Report::"RPT ExtBind Base");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -539,7 +527,7 @@ report 95360 "RPT ExtBind Base"
         BaseVal: Integer;
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -577,7 +565,7 @@ reportextension 95361 "RPT ExtBind Ext" extends "RPT ExtBind Base"
 
     var
         OwnVal: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -591,28 +579,6 @@ reportextension 95361 "RPT ExtBind Ext" extends "RPT ExtBind Base"
 // extension adds below BaseRow), ExtRowCtl (BaseRow.Name), ExtRecCtl (ExtRec.Name, a record variable of the extension), ExtOwnCtl (OwnVal).
 // Facts (BC 29.0 on the corpus CI, then checked on the matrix): see the asserted values below. The values of all extension controls are written
 //   to the parameters text under the variable names (BaseRow.Name, ExtItem.Name, ExtRec.Name), and Report.Execute reads them back by those names only.
-
-codeunit 97043 "LT W9 RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 97040 "LT W9 RpExt Base"
 {
@@ -658,7 +624,7 @@ report 97040 "LT W9 RpExt Base"
         NoCtlText: Text[30];
 
     var
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -732,7 +698,7 @@ reportextension 97041 "LT W9 RpExt Ext" extends "LT W9 RpExt Base"
     var
         OwnVal: Integer;
         ExtRec: Record "W3 Row";
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -746,7 +712,7 @@ codeunit 97042 "LT W9 RpExt Controls"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Observer: Codeunit "Probe Observer";
 
@@ -782,6 +748,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlIntHandler')]
     procedure RunRequestPage_NoBaseControl_IntegerSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">4</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -803,6 +771,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlBothHandler')]
     procedure RunRequestPage_NoBaseControl_IntegerAndTextSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">4</Field><Field name="NoCtlText">abc</Field><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -824,6 +794,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_NothingSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -843,6 +815,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlBothHandler')]
     procedure Run_NoBaseControl_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -855,6 +829,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('ItemHandler')]
     procedure RunRequestPage_ControlOnAddedDataItem()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name">typed</Field><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -876,6 +852,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('ItemHandler')]
     procedure Run_ControlOnAddedDataItem_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -888,6 +866,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('RecHandler')]
     procedure RunRequestPage_ControlOnRecordVariableField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name">viaRow</Field><Field name="ExtRec.Name">viaRec</Field><Field name="OwnVal">7</Field>');
@@ -910,6 +890,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('RecHandler')]
     procedure Run_ControlOnRecordVariableField_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -940,6 +922,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_ControlNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtNoCtl">4</Field><Field name="ExtNoCtlText">abc</Field><Field name="ExtItemCtl">typed</Field><Field name="ExtRowCtl">viaRow</Field><Field name="ExtRecCtl">viaRec</Field><Field name="ExtOwnCtl">7</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -951,6 +935,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_VariableNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="NoCtlVal">4</Field><Field name="NoCtlText">abc</Field><Field name="ExtItem.Name">typed</Field><Field name="BaseRow.Name">viaRow</Field><Field name="ExtRec.Name">viaRec</Field><Field name="OwnVal">7</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -962,6 +948,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_DataItemFieldOnly_ByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtItemCtl">typed</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -973,6 +961,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_DataItemFieldOnly_ByDataItemField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtItem.Name">typed</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -984,6 +974,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_BaseRowFieldOnly_ByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtRowCtl">viaRow</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -995,6 +987,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_BaseRowFieldOnly_ByDataItemField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="BaseRow.Name">viaRow</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1009,6 +1003,8 @@ codeunit 97042 "LT W9 RpExt Controls"
         Xml: Text;
         Ok: Boolean;
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Ok := Dataset.Save(Report::"LT W9 RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT W9 RpExt Base" id="' + Format(Report::"LT W9 RpExt Base") +
             '"><Options><Field name="ExtItemCtl">typed</Field><Field name="ExtRowCtl">viaRow</Field></Options><DataItems></DataItems></ReportParameters>', Xml);
@@ -1065,28 +1061,6 @@ tableextension 97201 "LT OR Pick Params Ext" extends "LT OR Pick Params"
     }
 }
 
-codeunit 97204 "LT OR RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 97202 "LT OR RpExt Base"
 {
     ProcessingOnly = true;
@@ -1129,7 +1103,7 @@ report 97202 "LT OR RpExt Base"
         BaseVal: Integer;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 }
 
 reportextension 97203 "LT OR RpExt Ext" extends "LT OR RpExt Base"
@@ -1192,7 +1166,7 @@ reportextension 97203 "LT OR RpExt Ext" extends "LT OR RpExt Base"
         Params: Record "LT OR Pick Params";
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     local procedure ReadParams(Where: Text)
     begin
@@ -1212,7 +1186,7 @@ codeunit 97205 "LT OR RpExt Own Record"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Observer: Codeunit "Probe Observer";
 
@@ -1249,6 +1223,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('SetAllHandler')]
     procedure Run_OwnRecordControls_ReachOnBeforePreDataItemAndPreReport()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT OR RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -1276,6 +1253,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('SetAllHandler')]
     procedure RunRequestPage_OwnRecordControls_ParametersText()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">3</Field><Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">12</Field><Field name="Params.&quot;Zone Text&quot;">north</Field><Field name="Params.Factor">2.5</Field><Field name="Params.&quot;Zone Code&quot;">Z1</Field><Field name="Params.Name">named</Field>');
@@ -1289,6 +1269,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_OwnRecordControls_NothingSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1309,6 +1292,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('CancelHandler')]
     procedure Run_OwnRecordControls_Cancel()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT OR RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -1328,6 +1314,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="PerZoneCtl">1</Field><Field name="MaxLinesCtl">8</Field><Field name="ZoneTextCtl">abc</Field><Field name="FactorCtl">1.5</Field><Field name="ZoneCodeCtl">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1340,6 +1329,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByVariableAndFieldName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="Params.Per Zone">1</Field><Field name="Params.Max Lines">8</Field><Field name="Params.Zone Text">abc</Field><Field name="Params.Factor">1.5</Field><Field name="Params.Zone Code">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">1.5</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1373,6 +1365,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_ControlNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="PerZoneCtl">1</Field><Field name="MaxLinesCtl">8</Field><Field name="ZoneTextCtl">abc</Field><Field name="FactorCtl">1.5</Field><Field name="ZoneCodeCtl">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1384,6 +1379,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_VariableAndFieldNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.Per Zone">1</Field><Field name="Params.Max Lines">8</Field><Field name="Params.Zone Text">abc</Field><Field name="Params.Factor">1.5</Field><Field name="Params.Zone Code">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1395,6 +1393,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_BaseTableFieldOnly()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.Name">viaName</Field><Field name="BaseNameCtl">viaCtl</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1408,6 +1409,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByQuotedFieldName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.&quot;Zone Code&quot;">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;">Q</Field><Field name="Params.Name" />');
@@ -1419,6 +1423,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_QuotedFieldNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.&quot;Zone Code&quot;">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1471,6 +1478,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OrtSetHandler')]
     procedure Run_ExtRequestPageTriggers_OK_OrderAndGlobals()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Report.Run(Report::"LT ORT RpExt Base");
         TakeOrt();
@@ -1494,6 +1504,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OrtOkHandler')]
     procedure Run_ExtRequestPageTriggers_OK_NothingSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Report.Run(Report::"LT ORT RpExt Base");
         TakeOrt();
@@ -1514,6 +1527,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OrtCancelHandler')]
     procedure Run_ExtRequestPageTriggers_Cancel()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Report.Run(Report::"LT ORT RpExt Base");
         TakeOrt();
@@ -1538,6 +1554,9 @@ codeunit 97205 "LT OR RpExt Own Record"
         Rep: Report "LT ORT RpExt Base";
         Params: Record "LT OR Pick Params";
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Params."Max Lines" := 7;
         Params."Per Zone" := false;
@@ -1556,6 +1575,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     var
         Parameters: Text;
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Parameters := Report.RunRequestPage(Report::"LT ORT RpExt Base");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -1571,6 +1593,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_NoPage_RequestPageTriggersStillRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Report.Execute(Report::"LT ORT RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT ORT RpExt Base" id="' + Format(Report::"LT ORT RpExt Base") + '"><Options></Options><DataItems></DataItems></ReportParameters>');
         TakeOrt();
@@ -1583,6 +1608,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Run_WithoutRequestPage_ExtRunTriggersOnly()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Report.Run(Report::"LT ORT RpExt Base", false);
         TakeOrt();
@@ -1598,6 +1626,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OrtErrorHandler')]
     procedure Run_ExtControlOnValidateError_ReachesTheTest()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         ClearLastError();
         asserterror Report.Run(Report::"LT ORT RpExt Base");
@@ -1625,6 +1656,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     var
         Handoff: Codeunit "LT ORT RpExt Handoff";
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Handoff.SetSendNotification(true);
         ClearLastError();
@@ -1661,6 +1695,9 @@ codeunit 97205 "LT OR RpExt Own Record"
         Params: Record "LT OR Pick Params";
         Parameters: Text;
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Params."Max Lines" := 7;
         Params."Per Zone" := false;
@@ -1682,6 +1719,9 @@ codeunit 97205 "LT OR RpExt Own Record"
         Rep: Report "LT ORT RpExt Base";
         Params: Record "LT OR Pick Params";
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         Params."Max Lines" := 7;
         Params."Per Zone" := false;
@@ -1704,6 +1744,9 @@ codeunit 97205 "LT OR RpExt Own Record"
         XLog: Codeunit "XA ORT RpExt Log";
         Handoff: Codeunit "LT ORT RpExt Handoff";
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         SeedOrt();
         XLog.Take();
         Params."Max Lines" := 7;
@@ -1724,6 +1767,629 @@ codeunit 97205 "LT OR RpExt Own Record"
     begin
         XLog.Add('open: perZone=[' + RP.OrxPerZoneCtl.Value() + '] maxLines=[' + RP.OrxMaxLinesCtl.Value() + '] base=[' + RP.OrxBaseCtl.Value() + ']');
         RP.OK().Invoke();
+    end;
+
+    // ---- The letter head shape (al-runner issue 6924, runner pull request 10995): a base report with RDLCLayout and WordLayout,
+    // DefaultLayout, EnableExternalImages = true and a request page whose OnInit sets a control, extended with RDLCLayout from a
+    // dependent app, run on a report variable after Commit with a RequestPageHandler that reads the control ----
+    // Objects: reports 87870 to 87873 and log codeunit 87874 in XApp A (tests/al-language-xapp-a/RhlXaObjects.al), report 87880 and
+    // reportextensions 87881 to 87884 in this app (RhlExtObjects.al). The log holds the handler mode, the triggers of base and
+    // extension in order, and what the handler read. Cells RHL_<shape>_<route>_<outcome>, 20 in all:
+    //   shape: XCols (base RDLC + Word, DefaultLayout = RDLC; extension of this app with RDLCLayout, an added column on Lines and
+    //   modify(Lines) OnBeforePreDataItem and OnAfterAfterGetRecord: the partner shape), XLayoutOnly (extension with only RDLCLayout),
+    //   XWordDefault (XCols with DefaultLayout = Word), XNoExt (no extension), SameApp (XCols with base and extension in this app).
+    //   route: Read (the handler reads the control and returns without an action: the partner shape), OK, Cancel, NoPage
+    //   (UseRequestPage(false), no handler). Each name ends in the measured outcome.
+    // Observed: run (ok, or the error text and code), log, default (Report.DefaultLayout). The rendered output is not read.
+    //   Result: measured on BC 27.5, 28.5 and 29.0, all 20 cells alike on the three versions. With UseRequestPage(false) the report
+    //   runs; a reportextension of a dependent app with RDLCLayout, an added column and modify(Lines) triggers runs its
+    //   OnBeforePreDataItem before the base OnPreDataItem and its OnAfterAfterGetRecord after each base OnAfterGetRecord, the same
+    //   order as with base and extension in one app; an extension with only RDLCLayout adds no trigger. Report.DefaultLayout keeps
+    //   the base value (RDLC, Word for XWordDefault): the RDLCLayout of the extension does not change it. With the request page the
+    //   base OnInit and OnOpenPage run before the handler, which reads the control as Yes; a handler that returns without an action
+    //   and one that invokes Cancel both end the run with no error and no dataset trigger. RP.OK().Invoke() in this handler (report
+    //   variable, Rep.Run() inside a TryFunction after Commit) raises 'The built-in action = OK is not found on the page.' with
+    //   code TestActionNotFound on every shape, with or without an extension; the cause of that difference from the static
+    //   Report.Run cells above is not isolated here.
+
+    // 20. RHL_XCols_Read_NoDataset: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_Read_NoDataset()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 21. RHL_XCols_OK_OkNotFound: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_OK_OkNotFound()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 22. RHL_XCols_Cancel_NoDataset: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_Cancel_NoDataset()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 23. RHL_XCols_NoPage_ExtTriggersRun: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout RDLC.
+    [Test]
+    procedure RHL_XCols_NoPage_ExtTriggersRun()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 24. RHL_XLayoutOnly_Read_NoDataset: base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_Read_NoDataset()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 25. RHL_XLayoutOnly_OK_OkNotFound: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_OK_OkNotFound()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 26. RHL_XLayoutOnly_Cancel_NoDataset: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_Cancel_NoDataset()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 27. RHL_XLayoutOnly_NoPage_BaseTriggersOnly: base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport; Report.DefaultLayout RDLC.
+    [Test]
+    procedure RHL_XLayoutOnly_NoPage_BaseTriggersOnly()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 28. RHL_XWordDefault_Read_NoDataset: as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_Read_NoDataset()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
+    end;
+
+    // 29. RHL_XWordDefault_OK_OkNotFound: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_OK_OkNotFound()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
+    end;
+
+    // 30. RHL_XWordDefault_Cancel_NoDataset: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_Cancel_NoDataset()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
+    end;
+
+    // 31. RHL_XWordDefault_NoPage_ExtTriggersRun: as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout Word.
+    [Test]
+    procedure RHL_XWordDefault_NoPage_ExtTriggersRun()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
+    end;
+
+    // 32. RHL_XNoExt_Read_NoDataset: base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_Read_NoDataset()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 33. RHL_XNoExt_OK_OkNotFound: base in XApp A without an extension (control); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_OK_OkNotFound()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 34. RHL_XNoExt_Cancel_NoDataset: base in XApp A without an extension (control); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_Cancel_NoDataset()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 35. RHL_XNoExt_NoPage_BaseTriggersOnly: base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport; Report.DefaultLayout RDLC.
+    [Test]
+    procedure RHL_XNoExt_NoPage_BaseTriggersOnly()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 36. RHL_SameApp_Read_NoDataset: as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_Read_NoDataset()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 37. RHL_SameApp_OK_OkNotFound: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_OK_OkNotFound()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 38. RHL_SameApp_Cancel_NoDataset: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_Cancel_NoDataset()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    // 39. RHL_SameApp_NoPage_ExtTriggersRun: as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout RDLC.
+    [Test]
+    procedure RHL_SameApp_NoPage_ExtTriggersRun()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXCols(var Rep: Report "XA RHL Base Rdlc Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXCols(var RP: TestRequestPage "XA RHL Base Rdlc Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXLayoutOnly(var Rep: Report "XA RHL Base Rdlc LayoutOnly")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXLayoutOnly(var RP: TestRequestPage "XA RHL Base Rdlc LayoutOnly")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXWordDefault(var Rep: Report "XA RHL Base Word Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXWordDefault(var RP: TestRequestPage "XA RHL Base Word Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXNoExt(var Rep: Report "XA RHL Base No Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXNoExt(var RP: TestRequestPage "XA RHL Base No Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTrySameApp(var Rep: Report "LT RHL Base Rdlc Same App")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerSameApp(var RP: TestRequestPage "LT RHL Base Rdlc Same App")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
     end;
 }
 
@@ -1832,7 +2498,7 @@ report 97206 "LT ORT RpExt Base"
         BaseVal: Integer;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 }
 
 // local object: see codeunit 97208.
@@ -1922,7 +2588,7 @@ reportextension 97207 "LT ORT RpExt Ext" extends "LT ORT RpExt Base"
         Explicit: Boolean;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Handoff: Codeunit "LT ORT RpExt Handoff";
 
     trigger OnPreReport()

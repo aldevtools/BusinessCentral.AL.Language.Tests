@@ -13,7 +13,7 @@ report 71601 "LT P91 Props"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
         }
     }
@@ -30,7 +30,7 @@ report 71602 "LT P91 ReqMembers"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
         }
     }

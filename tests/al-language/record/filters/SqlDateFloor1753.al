@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: own tables 70031 to 70036, own log and subscriber codeunits 70037 and 70038, Probe Observer 69160
+// Fixtures used: own tables 70031 to 70036, own log and subscriber codeunits 53001 and 70038, Probe Observer 69160; SH Trace (codeunit 53001)
 // Probe: measured on Business Central 27.5, 28.5 and 29.0 (the corpus CI legs); the three agree on every cell, so no version guard. Every literal asserted below is what those tiers produced.
 // Facts: a Date or DateTime in the year 1753 written to a field of a database table. The SQL datetime column cannot hold it; the corpus already pins
 //   the error text and code of an Insert of 1753-01-01 (record/filters/P130DateFilters.al, BT_DateAndDateTime_SqlRangeOnInsert). These tests measure
@@ -133,7 +133,7 @@ table 74985 "LT SD Floor Trig Log"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('trigModify:' + Format(Dt, 0, 9));
     end;
@@ -197,35 +197,12 @@ table 74988 "LT SD Floor Sub Read"
     }
 }
 
-codeunit 70037 "LT SD Floor Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(What: Text)
-    begin
-        Entries += What + ';';
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-}
-
 codeunit 70038 "LT SD Floor Subscribers"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT SD Floor Sub", 'OnBeforeInsertEvent', '', false, false)]
     local procedure OnBeforeInsertSub(var Rec: Record "LT SD Floor Sub"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('beforeInsert');
     end;
@@ -233,7 +210,7 @@ codeunit 70038 "LT SD Floor Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT SD Floor Sub", 'OnAfterInsertEvent', '', false, false)]
     local procedure OnAfterInsertSub(var Rec: Record "LT SD Floor Sub"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('afterInsert');
     end;
@@ -241,7 +218,7 @@ codeunit 70038 "LT SD Floor Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT SD Floor Sub", 'OnBeforeModifyEvent', '', false, false)]
     local procedure OnBeforeModifySub(var Rec: Record "LT SD Floor Sub"; var xRec: Record "LT SD Floor Sub"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('beforeModify');
     end;
@@ -249,7 +226,7 @@ codeunit 70038 "LT SD Floor Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT SD Floor Sub", 'OnAfterModifyEvent', '', false, false)]
     local procedure OnAfterModifySub(var Rec: Record "LT SD Floor Sub"; var xRec: Record "LT SD Floor Sub"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('afterModify');
     end;
@@ -257,7 +234,7 @@ codeunit 70038 "LT SD Floor Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT SD Floor Sub Read", 'OnAfterInsertEvent', '', false, false)]
     local procedure OnAfterInsertSubRead(var Rec: Record "LT SD Floor Sub Read"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('afterInsertRead:' + Format(Rec.Dt, 0, 9));
     end;
@@ -279,7 +256,7 @@ codeunit 70039 "LT SD Floor 1753"
         Blob: Record "LT SD Floor Blob";
         DateKey: Record "LT SD Floor Date Key";
         DtKey: Record "LT SD Floor DateTime Key";
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
         Old: DateTime;
     begin
         Row.DeleteAll();
@@ -311,7 +288,7 @@ codeunit 70039 "LT SD Floor 1753"
         DateKey.Insert();
         DtKey.Dtk := Old;
         DtKey.Insert();
-        Log.Clear();
+        Log.Reset();
         Commit();
     end;
 
@@ -708,7 +685,7 @@ codeunit 70039 "LT SD Floor 1753"
     // One cell: seed and commit, run Attempt inside asserterror, record the stage, the error (and with ShowRow row 1 afterwards; with the Sub table the event log).
     local procedure Cell(var Observer: Codeunit "Probe Observer"; Kind: Text; Op: Text; D: Date; Stamp: DateTime; UseDt: Boolean; Next: Text; ShowRow: Boolean)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
         Stage: Text;
         Name: Text;
     begin
@@ -761,7 +738,7 @@ codeunit 70039 "LT SD Floor 1753"
         Blob: Record "LT SD Floor Blob";
         DateKey: Record "LT SD Floor Date Key";
         DtKey: Record "LT SD Floor DateTime Key";
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
         Old: DateTime;
     begin
         TL.DeleteAll();
@@ -796,7 +773,7 @@ codeunit 70039 "LT SD Floor 1753"
         DateKey.Insert();
         DtKey.Dtk := Old;
         DtKey.Insert();
-        Log.Clear();
+        Log.Reset();
         Commit();
     end;
 
@@ -937,7 +914,7 @@ codeunit 70039 "LT SD Floor 1753"
 
     local procedure XCell(var Observer: Codeunit "Probe Observer"; Which: Text)
     var
-        Log: Codeunit "LT SD Floor Log";
+        Log: Codeunit "SH Trace";
         Stage: Text;
     begin
         SeedX();

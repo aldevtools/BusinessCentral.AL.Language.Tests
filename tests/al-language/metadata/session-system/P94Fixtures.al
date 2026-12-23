@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: own tables 73057-73059, xmlports 73060-73068, pages 73069-73070, helper codeunit 73071, no-op codeunit 73072, Probe Observer 69160
+// Fixtures used: own tables 73057-73058, 72526, xmlports 73060-73068, pages 73069-73070, helper codeunit 73071, no-op codeunit 73072, Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Shared fixtures of the P94 probes (xmlport properties, page runs, sessions): not a test codeunit.
 // BC versions: 29 (27 and 28 by CI)
@@ -32,20 +32,8 @@ table 73058 "LT P94 Line"
     }
 }
 
-table 73059 "LT P94 Blob"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 // VariableText export, no property declared (defaults)
+
 xmlport 73060 "LT P94 Csv Plain"
 {
     Format = VariableText;
@@ -438,7 +426,7 @@ codeunit 73071 "LT P94 Helper"
     var
         Item: Record "LT P94 Item";
         Line: Record "LT P94 Line";
-        Blob: Record "LT P94 Blob";
+        Blob: Record "LT PnE Stream Rec";
     begin
         Item.DeleteAll();
         Line.DeleteAll();
@@ -500,7 +488,7 @@ codeunit 73071 "LT P94 Helper"
     end;
 
     // The whole content of the blob field of Row read with the given encoding (no line splitting).
-    procedure ReadBlob(var Row: Record "LT P94 Blob"; Enc: TextEncoding): Text
+    procedure ReadBlob(var Row: Record "LT PnE Stream Rec"; Enc: TextEncoding): Text
     var
         InS: InStream;
         Big: BigText;
