@@ -1,37 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000)
+// Fixtures used: ALT Universal (60000), SH Trace (53001)
 //
 // The pages of NoSourcePartTypedCall.al (codeunit 62580): a sourceless CardPart, in the content or in the FactBoxes of a
 // Card, a ListPlus and a Document host whose OnModifyRecord logs.
-
-// local object: the log of the host pages' OnModifyRecord, read by codeunit 62580 only.
-codeunit 62581 "LT NSC Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 // local object: the part without a source table is the shape under test.
 page 62582 "LT NSC Part"
@@ -79,7 +51,7 @@ page 62583 "LT NSC Card Content"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;
@@ -110,7 +82,7 @@ page 62584 "LT NSC Card FactBox"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;
@@ -138,7 +110,7 @@ page 62585 "LT NSC ListPlus Content"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;
@@ -169,7 +141,7 @@ page 62586 "LT NSC ListPlus FactBox"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;
@@ -197,7 +169,7 @@ page 62587 "LT NSC Document Content"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;
@@ -228,7 +200,7 @@ page 62588 "LT NSC Document FactBox"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify:' + Rec."Text Field");
     end;

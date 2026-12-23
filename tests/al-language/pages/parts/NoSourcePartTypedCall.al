@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); NoSourcePartTypedCallPages.al
+// Fixtures used: Probe Observer (69160), ALT Universal (60000), SH Trace (53001);
+//   NoSourcePartTypedCallPages.al
 // Probe: does the first call on a part WITHOUT a source table save the host's typed, unsaved edit (al-runner panics there)?
 //   For a part with a source table and no link, corpus PR 2213 measured: a part in the content area saves, a FactBox does not.
 //   Cells <Host><Placement>_Typed_<call>: hosts Card, ListPlus, Document; the part in the Content area or in FactBoxes;
@@ -16,7 +17,7 @@ codeunit 62580 "LT NSC Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT NSC Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
