@@ -41,7 +41,7 @@ table 65272 "TPG CAM Flow Line"
     }
 }
 
-page 65277 "TPG CAM MoreAgr"
+page 65284 "TPG CAM MoreAgr"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -227,7 +227,7 @@ page 65277 "TPG CAM MoreAgr"
     end;
 }
 
-page 65278 "TPG CAM MoreBothCl"
+page 65285 "TPG CAM MoreBothCl"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -429,7 +429,7 @@ page 65278 "TPG CAM MoreBothCl"
     end;
 }
 
-page 65279 "TPG CAM MoreNoRead"
+page 65286 "TPG CAM MoreNoRead"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -610,7 +610,7 @@ page 65279 "TPG CAM MoreNoRead"
         Log: Codeunit "SH Trace";
 }
 
-page 65280 "TPG CAM MoreErr"
+page 65287 "TPG CAM MoreErr"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -694,7 +694,7 @@ page 65280 "TPG CAM MoreErr"
     end;
 }
 
-page 65281 "TPG CAM MoreErrNoRead"
+page 65288 "TPG CAM MoreErrNoRead"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -773,7 +773,7 @@ page 65281 "TPG CAM MoreErrNoRead"
     end;
 }
 
-page 65282 "TPG CAM MoreView"
+page 65289 "TPG CAM MoreView"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -895,7 +895,7 @@ page 65282 "TPG CAM MoreView"
     end;
 }
 
-page 65283 "TPG CAM MoreFlow"
+page 65290 "TPG CAM MoreFlow"
 {
     PageType = List;
     SourceTable = "TPG CAM Flow Row";
