@@ -288,3 +288,187 @@ report 61936 "LT RIF PT"
         Trace.Add('substitution source');
     end;
 }
+
+report 61937 "LT RIF SN"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "LT RIF Row")
+        {
+            column(RowId; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Trace.Add('preitem ' + Row.GetFilters());
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Trace.Add('row ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Trace.Add('init ' + Trace.Permissions());
+    end;
+
+    trigger OnPreReport()
+    begin
+        Trace.Add('pre ' + Trace.Permissions());
+    end;
+
+    trigger OnPostReport()
+    var
+        Side: Record "LT RIF Side";
+    begin
+        Side.Txt := 'x';
+        Side.Insert();
+        Trace.Add('post ' + Trace.Permissions() + ' side ' + Format(Side.Count()));
+    end;
+
+    var
+        Trace: Codeunit "LT RIF Trace";
+}
+
+report 61938 "LT RIF SX"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT RIF Row")
+        {
+            column(RowId; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Trace.Add('preitem ' + Row.GetFilters());
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Trace.Add('row ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Trace.Add('init ' + Trace.Permissions());
+    end;
+
+    trigger OnPreReport()
+    begin
+        Trace.Add('pre ' + Trace.Permissions());
+    end;
+
+    trigger OnPostReport()
+    var
+        Side: Record "LT RIF Side";
+    begin
+        Side.Txt := 'x';
+        Side.Insert();
+        Trace.Add('post ' + Trace.Permissions() + ' side ' + Format(Side.Count()));
+    end;
+
+    var
+        Trace: Codeunit "LT RIF Trace";
+}
+
+report 61939 "LT RIF SE"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; "LT RIF Row")
+        {
+            column(RowId; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Trace.Add('preitem ' + Row.GetFilters());
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Trace.Add('row ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Trace.Add('init ' + Trace.Permissions());
+    end;
+
+    trigger OnPreReport()
+    begin
+        Trace.Add('pre ' + Trace.Permissions());
+    end;
+
+    trigger OnPostReport()
+    var
+        Side: Record "LT RIF Side";
+    begin
+        Side.Txt := 'x';
+        Side.Insert();
+        Trace.Add('post ' + Trace.Permissions() + ' side ' + Format(Side.Count()));
+    end;
+
+    var
+        Trace: Codeunit "LT RIF Trace";
+}
+
+report 61945 "LT RIF SB"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; "LT RIF Row")
+        {
+            column(RowId; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Trace.Add('preitem ' + Row.GetFilters());
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Trace.Add('row ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Trace.Add('init ' + Trace.Permissions());
+    end;
+
+    trigger OnPreReport()
+    begin
+        Trace.Add('pre ' + Trace.Permissions());
+    end;
+
+    trigger OnPostReport()
+    var
+        Side: Record "LT RIF Side";
+    begin
+        Side.Txt := 'x';
+        Side.Insert();
+        Trace.Add('post ' + Trace.Permissions() + ' side ' + Format(Side.Count()));
+    end;
+
+    var
+        Trace: Codeunit "LT RIF Trace";
+}

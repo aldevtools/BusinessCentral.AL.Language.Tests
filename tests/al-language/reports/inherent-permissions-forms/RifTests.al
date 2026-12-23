@@ -6,7 +6,8 @@
 //   - with TestPermissions = Disabled, a processing-only report with InherentPermissions = X, InherentEntitlements = X or both
 //     runs the same triggers, with the same permissions, filters and writes as its twin without them, for Run, RunModal, a
 //     record argument, a report variable (with and without SetTableView), Execute, a substituted report in both directions
-//     and a start from an event subscriber.
+//     and a start from an event subscriber;
+//   - the same holds for SaveAs Xml of a report with a dataset (static and variable) and for Report.RunRequestPage.
 // BC versions: 27 - 29
 
 codeunit 61944 "LT RIF Tests"
@@ -225,5 +226,132 @@ codeunit 61944 "LT RIF Tests"
     procedure RIF_Variable_SetTableView_Run()
     begin
         CheckVariable('VIEW');
+    end;
+
+    [Test]
+    procedure RIF_SaveAs_Xml()
+    begin
+        CheckSave('STATIC');
+    end;
+
+    [Test]
+    procedure RIF_Variable_SaveAs_Xml()
+    begin
+        CheckSave('VARIABLE');
+    end;
+
+    [Test]
+    [HandlerFunctions('RequestPageN,RequestPageX,RequestPageE,RequestPageB')]
+    procedure RIF_RunRequestPage()
+    var
+        N: Text;
+    begin
+        N := RequestPageOutcome(Report::"LT RIF PN");
+        Observer.Observe('N handler', Format((StrPos(N, 'handler;') > 0) and (StrPos(N, 'parameters=Yes') > 0)));
+        Observer.Observe('X', Format(RequestPageOutcome(Report::"LT RIF PX") = N));
+        Observer.Observe('E', Format(RequestPageOutcome(Report::"LT RIF PE") = N));
+        Observer.Observe('B', Format(RequestPageOutcome(Report::"LT RIF PB") = N));
+        Observer.Expect('N handler', 'Yes');
+        Observer.Expect('X', 'Yes');
+        Observer.Expect('E', 'Yes');
+        Observer.Expect('B', 'Yes');
+        Observer.Verify();
+    end;
+
+    local procedure RequestPageOutcome(ReportId: Integer): Text
+    var
+        Parameters: Text;
+    begin
+        Seed();
+        Parameters := Report.RunRequestPage(ReportId);
+        exit(Trace.Take() + 'parameters=' + Format(Parameters <> ''));
+    end;
+
+    local procedure CheckSave(Form: Text)
+    var
+        N: Text;
+    begin
+        N := SaveOutcome(Form, 'N');
+        Observer.Observe('N saved', Format((StrPos(N, 'ok=Yes items=2 ') = 1) and (StrPos(N, 'row 2;') > 0)));
+        Observer.Observe('X', Format(SaveOutcome(Form, 'X') = N));
+        Observer.Observe('E', Format(SaveOutcome(Form, 'E') = N));
+        Observer.Observe('B', Format(SaveOutcome(Form, 'B') = N));
+        Observer.Expect('N saved', 'Yes');
+        Observer.Expect('X', 'Yes');
+        Observer.Expect('E', 'Yes');
+        Observer.Expect('B', 'Yes');
+        Observer.Verify();
+    end;
+
+    local procedure SaveOutcome(Form: Text; Letter: Text): Text
+    var
+        SavedN: Report "LT RIF SN";
+        SavedX: Report "LT RIF SX";
+        SavedE: Report "LT RIF SE";
+        SavedB: Report "LT RIF SB";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Line: Text;
+        Items: Integer;
+        Ok: Boolean;
+    begin
+        Seed();
+        TempBlob.CreateOutStream(OutS);
+        case Form + Letter of
+            'STATICN':
+                Ok := Report.SaveAs(Report::"LT RIF SN", '', ReportFormat::Xml, OutS);
+            'STATICX':
+                Ok := Report.SaveAs(Report::"LT RIF SX", '', ReportFormat::Xml, OutS);
+            'STATICE':
+                Ok := Report.SaveAs(Report::"LT RIF SE", '', ReportFormat::Xml, OutS);
+            'STATICB':
+                Ok := Report.SaveAs(Report::"LT RIF SB", '', ReportFormat::Xml, OutS);
+            'VARIABLEN':
+                Ok := SavedN.SaveAs('', ReportFormat::Xml, OutS);
+            'VARIABLEX':
+                Ok := SavedX.SaveAs('', ReportFormat::Xml, OutS);
+            'VARIABLEE':
+                Ok := SavedE.SaveAs('', ReportFormat::Xml, OutS);
+            'VARIABLEB':
+                Ok := SavedB.SaveAs('', ReportFormat::Xml, OutS);
+        end;
+        TempBlob.CreateInStream(InS);
+        while not InS.EOS() do begin
+            InS.ReadText(Line);
+            while StrPos(Line, '<DataItem ') > 0 do begin
+                Items += 1;
+                Line := CopyStr(Line, StrPos(Line, '<DataItem ') + 10);
+            end;
+        end;
+        exit('ok=' + Format(Ok) + ' items=' + Format(Items) + ' ' + Trace.Take());
+    end;
+
+    [RequestPageHandler]
+    procedure RequestPageN(var RequestPage: TestRequestPage "LT RIF PN")
+    begin
+        Trace.Add('handler');
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RequestPageX(var RequestPage: TestRequestPage "LT RIF PX")
+    begin
+        Trace.Add('handler');
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RequestPageE(var RequestPage: TestRequestPage "LT RIF PE")
+    begin
+        Trace.Add('handler');
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RequestPageB(var RequestPage: TestRequestPage "LT RIF PB")
+    begin
+        Trace.Add('handler');
+        RequestPage.OK().Invoke();
     end;
 }
