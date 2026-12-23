@@ -6,7 +6,7 @@
 // Probe: written against a local BC 28.5 service tier (standalone extension first, then this file). The corpus CI matrix checks BC 27.5, 28.5 and
 //   29.0. Al-runner issue 6924, runner pull request 10570.
 //   The root trigger (mode on the first head) or the line trigger (mode on line 10 or 20 of H01) takes one step: 1 Error(''), 2 Error of an empty
-//   Text, 3 Error('boom'), 4 Page.Run without a handler. "ok" is the result of the used call, "len" the bytes the stream holds after it, "doc" the
+//   Text, 3 Error('boom'), 4 Page.Run without a handler, 5 Get of a missing record. "ok" is the result of the used call, "len" the bytes the stream holds after it, "doc" the
 //   stream joined with |, "error" and "code" the last error. The _Unused cells call the export as a statement.
 // BC versions: 27, 28, 29
 
@@ -83,6 +83,7 @@ xmlport 51398 "XP RT Fail Utf8"
                 var
                     Ctl: Codeunit "XP RT Fail Ctl";
                     Empty: Text;
+                    Mark: Record "XP RT Mark";
                 begin
                     Reference := Format(Line."Line No.") + '/' + Format(Line.Qty);
                     if Line."Line No." = Ctl.LineAt() then
@@ -95,6 +96,8 @@ xmlport 51398 "XP RT Fail Utf8"
                             Error('boom');
                         4:
                             Page.Run(Page::"XP RT Card");
+                        5:
+                            Mark.Get(999);
                     end;
                 end;
             }
@@ -103,6 +106,7 @@ xmlport 51398 "XP RT Fail Utf8"
             var
                 Ctl: Codeunit "XP RT Fail Ctl";
                 Empty: Text;
+                Mark: Record "XP RT Mark";
             begin
                 DocumentNumber := Document."No.";
                 case Ctl.RootMode() of
@@ -114,6 +118,8 @@ xmlport 51398 "XP RT Fail Utf8"
                         Error('boom');
                     4:
                         Page.Run(Page::"XP RT Card");
+                    5:
+                        Mark.Get(999);
                 end;
             end;
         }
@@ -159,6 +165,7 @@ xmlport 51399 "XP RT Fail U16"
                 var
                     Ctl: Codeunit "XP RT Fail Ctl";
                     Empty: Text;
+                    Mark: Record "XP RT Mark";
                 begin
                     Reference := Format(Line."Line No.") + '/' + Format(Line.Qty);
                     if Line."Line No." = Ctl.LineAt() then
@@ -171,6 +178,8 @@ xmlport 51399 "XP RT Fail U16"
                             Error('boom');
                         4:
                             Page.Run(Page::"XP RT Card");
+                        5:
+                            Mark.Get(999);
                     end;
                 end;
             }
@@ -179,6 +188,7 @@ xmlport 51399 "XP RT Fail U16"
             var
                 Ctl: Codeunit "XP RT Fail Ctl";
                 Empty: Text;
+                Mark: Record "XP RT Mark";
             begin
                 DocumentNumber := Document."No.";
                 case Ctl.RootMode() of
@@ -190,6 +200,8 @@ xmlport 51399 "XP RT Fail U16"
                         Error('boom');
                     4:
                         Page.Run(Page::"XP RT Card");
+                    5:
+                        Mark.Get(999);
                 end;
             end;
         }
@@ -450,6 +462,67 @@ codeunit 50375 "XP RT Fail"
     end;
 
     [Test]
+    procedure Utf8_Root_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(5, 0, 0);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail Utf8", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '54');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf8_Root_Get_Unused()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(5, 0, 0);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        asserterror Xmlport.Export(Xmlport::"XP RT Fail Utf8", OutS, Head);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Utf8_First_Empty()
     var
         Head: Record "XP RT Head";
@@ -484,6 +557,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '135');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
         Observer.Verify();
     end;
 
@@ -522,6 +596,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '135');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
         Observer.Verify();
     end;
 
@@ -604,6 +679,45 @@ codeunit 50375 "XP RT Fail"
     end;
 
     [Test]
+    procedure Utf8_First_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 10);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail Utf8", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '135');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Utf8_Second_Empty()
     var
         Head: Record "XP RT Head";
@@ -638,6 +752,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '205');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -698,6 +813,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: boom');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '205');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -758,6 +874,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Unhandled UI: Page 50371');
         Observer.Expect('code', 'XmlPortNodeProcess:MissingUIHandler');
         Observer.Expect('len', '205');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -780,6 +897,67 @@ codeunit 50375 "XP RT Fail"
         Ctl.Set(0, 0, 0);
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Unhandled UI: Page 50371');
         Observer.Expect('code', 'XmlPortNodeProcess:MissingUIHandler');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf8_Second_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 20);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail Utf8", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '205');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf8_Second_Get_Unused()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 20);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        asserterror Xmlport.Export(Xmlport::"XP RT Fail Utf8", OutS, Head);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
         Observer.Verify();
     end;
 
@@ -1028,6 +1206,67 @@ codeunit 50375 "XP RT Fail"
     end;
 
     [Test]
+    procedure Utf16_Root_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(5, 0, 0);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail U16", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF16);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '112');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf16_Root_Get_Unused()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(5, 0, 0);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        asserterror Xmlport.Export(Xmlport::"XP RT Fail U16", OutS, Head);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Utf16_First_Empty()
     var
         Head: Record "XP RT Head";
@@ -1062,6 +1301,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '274');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
         Observer.Verify();
     end;
 
@@ -1100,6 +1340,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '274');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
         Observer.Verify();
     end;
 
@@ -1182,6 +1423,45 @@ codeunit 50375 "XP RT Fail"
     end;
 
     [Test]
+    procedure Utf16_First_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 10);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail U16", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF16);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '274');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|</Document>');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Utf16_Second_Empty()
     var
         Head: Record "XP RT Head";
@@ -1216,6 +1496,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '414');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -1276,6 +1557,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: boom');
         Observer.Expect('code', 'XmlPortNodeProcess:Dialog');
         Observer.Expect('len', '414');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -1336,6 +1618,7 @@ codeunit 50375 "XP RT Fail"
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Unhandled UI: Page 50371');
         Observer.Expect('code', 'XmlPortNodeProcess:MissingUIHandler');
         Observer.Expect('len', '414');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -1358,6 +1641,67 @@ codeunit 50375 "XP RT Fail"
         Ctl.Set(0, 0, 0);
         Observer.Expect('error', 'Could not process node Line. The following error occurred: Unhandled UI: Page 50371');
         Observer.Expect('code', 'XmlPortNodeProcess:MissingUIHandler');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf16_Second_Get()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Part: Text;
+        Joined: Text;
+        Ok: Boolean;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 20);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        Ok := Xmlport.Export(Xmlport::"XP RT Fail U16", OutS, Head);
+        Observer.Observe('ok', Format(Ok, 0, 9));
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('len', Format(TempBlob.Length(), 0, 9));
+        TempBlob.CreateInStream(InS, TextEncoding::UTF16);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Joined <> '' then
+                Joined += '|';
+            Joined += Part;
+        end;
+        Observer.Observe('doc', Joined);
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('ok', 'false');
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('len', '414');
+        Observer.Expect('doc', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H01</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Utf16_Second_Get_Unused()
+    var
+        Head: Record "XP RT Head";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Seed.Seed();
+        Head.SetRange("No.", 'H01');
+        Commit();
+        Ctl.Set(0, 5, 20);
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        asserterror Xmlport.Export(Xmlport::"XP RT Fail U16", OutS, Head);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Ctl.Set(0, 0, 0);
+        Observer.Expect('error', 'The XP RT Mark does not exist. Identification fields and values: Entry=''999''');
+        Observer.Expect('code', 'DB:RecordNotFound');
         Observer.Verify();
     end;
 }

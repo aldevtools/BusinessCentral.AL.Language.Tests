@@ -389,6 +389,7 @@ codeunit 50374 "XP RT Link"
                 Res += 'H' + Format(H) + 'P' + Format(P) + '[' + Input.Short(TempBlob) + ']';
             end;
         Observer.Observe('cells', Res);
+        Observer.Expect('cells', 'H1P1[D=H01:10/5,20/7,]H1P2[D=H01:e,]H1P3[D=H01:10/5,20/7,]H1P4[D=H01:e,]H1P5[D=H01:20/7,]H2P1[D=H02:e,]H2P2[D=H02:e,]H2P3[D=H02:e,]H2P4[D=H02:e,]H2P5[D=H02:e,]H3P1[D=H01:10/5,20/7,]H3P2[D=H01:e,]H3P3[D=H01:10/5,20/7,]H3P4[D=H01:e,]H3P5[D=H01:20/7,]H4P1[D=H03:e,]H4P2[D=H03:10/9,]H4P3[D=H03:10/9,]H4P4[D=H03:e,]H4P5[D=H03:10/9,]');
         Observer.Verify();
     end;
 
@@ -686,6 +687,7 @@ codeunit 50374 "XP RT Link"
                 Res += 'H' + Format(H) + 'P' + Format(P) + '[' + Input.Short(TempBlob) + ']';
             end;
         Observer.Observe('cells', Res);
+        Observer.Expect('cells', 'H1P1[D=H01:10/5,20/7,]H1P2[D=H01:e,]H1P3[D=H01:10/5,20/7,]H1P4[D=H01:e,]H1P5[D=H01:20/7,]H2P1[D=H02:e,]H2P2[D=H02:e,]H2P3[D=H02:e,]H2P4[D=H02:e,]H2P5[D=H02:e,]H3P1[D=H01:10/5,20/7,]H3P2[D=H01:e,]H3P3[D=H01:10/5,20/7,]H3P4[D=H01:e,]H3P5[D=H01:20/7,]H4P1[D=H03:e,]H4P2[D=H03:e,]H4P3[D=H03:e,]H4P4[D=H03:e,]H4P5[D=H03:e,]');
         Observer.Verify();
     end;
 
@@ -834,6 +836,7 @@ codeunit 50374 "XP RT Link"
                 Res += 'H' + Format(H) + 'P' + Format(P) + '[' + Input.Short(TempBlob) + ']';
             end;
         Observer.Observe('cells', Res);
+        Observer.Expect('cells', 'H1P1[D=H01:20/7,]H1P2[D=H01:e,]H1P3[D=H01:20/7,]H1P4[D=H01:e,]H1P5[D=H01:20/7,]H2P1[D=H02:e,]H2P2[D=H02:e,]H2P3[D=H02:e,]H2P4[D=H02:e,]H2P5[D=H02:e,]H3P1[D=H01:20/7,]H3P2[D=H01:e,]H3P3[D=H01:20/7,]H3P4[D=H01:e,]H3P5[D=H01:20/7,]H4P1[D=H03:e,]H4P2[D=H03:10/9,]H4P3[D=H03:10/9,]H4P4[D=H03:e,]H4P5[D=H03:10/9,]');
         Observer.Verify();
     end;
 
