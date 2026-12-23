@@ -20,7 +20,7 @@
 // Values: not observed on a local BC. They follow from the tests above; the corpus CI run of this file is the measurement.
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 93756 "FLN Date Std Lengths"
+codeunit 93841 "FLN Date Std Lengths"
 {
     Subtype = Test;
     TestPermissions = Disabled;
