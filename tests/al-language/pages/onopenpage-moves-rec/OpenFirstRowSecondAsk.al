@@ -1,27 +1,43 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 72482 and 72483, codeunit 72482 (log), pages 72482 - 72493,
+// Fixtures used: Probe Observer (69160); own objects tables 72482 and 72483, codeunit 72482 (log), pages 72482 - 72494,
 //   test codeunit 72483 (writer OFS)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord and a later part's OnOpenPage are under
 //   test; the log must be a SingleInstance codeunit of its own; the tables carry the FlowField and counted key under test
 // Probe: al-runner issue 11156 (PR 11346, review round 1): the second ask '=><' off the surfaces OpenFirstRowCombos.al measures it
 //   on, the other modes next to a later part, and single answers over a changed buffer of a List over a normal table.
-// Facts: the log and the modes A, C, D, F to I, K and M are those of OpenFirstRowCombos.al (same bodies, own objects). MF and ML
+// Facts: the log and the modes A to D, F to I, K and M are those of OpenFirstRowCombos.al (same bodies, own objects). MF and ML
 //   are M with Rec.Get on the first ('R1') and the last ('R3') row; MV is M with Rec.Get('R3'), for the filtered view (R2 to R4,
 //   where Rec starts on R2). The pages 72487 - 72493 hold one literal body each and log V:<No.>/<id>, L:<LinesAlt> (the count
 //   pages) and Q:<Which> before it; no answer is logged there. OnNextRecord logs N:<steps>=<moved>; OnAfterGetRecord logs
 //   R:<No.>/<id>. Every cell opens and closes its page once first, then clears the log, opens it again and records 'open' and
 //   'current' (and 'later current' next to a later part).
+//   The cells named <surface>_<state>_<mode>_... also log Rec after each answer (F:<Which>=<answer>:<No.>/<id>/<value>) and the
+//   value of every row read (R:<No.>/<id>/<value>); they observe the log as 'asks' and 'reads' (from the first R: on). <value> is
+//   LinesAlt (assigned 7 or calculated), LinesKey (a calculated count whose condition column is the counted table's first key
+//   field, 3 for R1) or the Date Filter. MZ runs if Rec.Get('ZZ') then; on '=><' and MO runs Rec.Get('R5'), both answering true.
 // Cells: K and M (MV in the filtered view) over a normal table (OpenView), on OpenEdit, trapped Page.Run, RunModal, in a filtered
 //   view and in a ListPart followed by a second unlinked ListPart; MF and ML on a temporary and a normal-table List; A, C, D, F,
 //   G1, G2, H1, H2, I next to the later part; K and M bodies without any Find(Which), temporary and normal table; on a List over
 //   a normal table, only false over an assigned and over a calculated count, and only Rec.FindLast() over an assigned SystemId.
+//   On a temporary List and on the only ListPart of a Card: LinesKey with A, B, D, G1, G2, H1, H2; K, M with an assigned
+//   SystemId, an assigned and a calculated LinesAlt, a Date Filter and LinesKey; MZ in those five states and in none. On the view
+//   R2 to R4 of five rows, temporary and normal table: MF (Get('R1')) and MO.
 // Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
 //   true is not followed by a second ask; an answer of false is followed by '=><', and the reads and the row shown follow from
 //   where that ask leaves Rec: the last row when it runs Rec.FindLast() or Gets the last row, the row Get names when it Gets
 //   another row, and the first row when it runs Rec.Find(Which) or returns true without a find, on every surface listed under
 //   Cells. Next to the later part each mode reads as it does without it. Each test asserts its own log.
-// Not measured: OnNextRecord bodies other than Rec.Next(Steps); other row counts; page types other than List and ListPart.
+//   LinesKey: after Find(Which), FindSet() or Find('+') answer '=>', Rec and every row read hold 0. After true without a find or
+//   the comparison with 'R1', Rec holds 3 and so does the first read of R1; the later reads hold 0. After false or the comparison
+//   with 'R2', Rec holds 3 and the Find(Which) of '=><' leaves 0, as do the rows read. K and M in the five states: Rec holds the
+//   changed value after the false answer; after '=><' it and every row read hold a null SystemId, count 0 or a blank Date Filter. MZ: Rec keeps
+//   the changed value after '=><' and the first read of R1 has it; R2 and R3 do not; the second read of R1 has the assigned
+//   SystemId and the Date Filter again, but count 0. Get of a row outside the view shows that row: after Get('R1') the reads are
+//   R1 to R4 and R1 again, after Get('R5') R5 down to R2. The List and the ListPart logs are equal.
+// Not measured: OnNextRecord bodies other than Rec.Next(Steps); other row counts; page types other than List and ListPart; the
+//   value-logging cells over a normal table (except MF and MO), with OpenEdit, Page.Run, RunModal or next to a later part; an
+//   assigned LinesKey; a Get that finds no row or a row outside the view in a changed state inside a filtered view.
 // BC versions: 27, 28, 29
 
 table 72482 "LT OFS Row"
@@ -2064,402 +2080,602 @@ codeunit 72483 "LT OFS Tests"
     end;
 
     [Test]
-    procedure List_CalcKey_Find()
+    procedure List_CalcKey_Find_OneAskShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.Find(Which) to '=>', the open asks once and shows the first row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'A', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_False()
+    procedure List_CalcKey_False_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'B', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_True()
+    procedure List_CalcKey_True_OneAskShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns true without a find to '=>', the open asks once and shows the first row. After each answer Rec holds 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'D', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_FindSet()
+    procedure List_CalcKey_FindSet_OneAskShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.FindSet() to '=>', the open asks once and shows the first row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'G1', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_FindPlus()
+    procedure List_CalcKey_FindPlus_OneAskShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.Find('+') to '=>', the open asks once and shows the last row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'G2', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_IsR1()
+    procedure List_CalcKey_IsR1_OneAskShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec."No." = 'R1' to '=>', the open asks once and shows the first row. After each answer Rec holds 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'H1', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_IsR2()
+    procedure List_CalcKey_IsR2_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec."No." = 'R2' to '=>', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'H2', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_Find()
+    procedure Part_CalcKey_Find_OneAskShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.Find(Which) to '=>', the open asks once and shows the first row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'A', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_False()
+    procedure Part_CalcKey_False_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'B', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_True()
+    procedure Part_CalcKey_True_OneAskShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns true without a find to '=>', the open asks once and shows the first row. After each answer Rec holds 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'D', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_FindSet()
+    procedure Part_CalcKey_FindSet_OneAskShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.FindSet() to '=>', the open asks once and shows the first row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'G1', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_FindPlus()
+    procedure Part_CalcKey_FindPlus_OneAskShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec.Find('+') to '=>', the open asks once and shows the last row. After each answer Rec holds 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'G2', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_IsR1()
+    procedure Part_CalcKey_IsR1_OneAskShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec."No." = 'R1' to '=>', the open asks once and shows the first row. After each answer Rec holds 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'H1', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_IsR2()
+    procedure Part_CalcKey_IsR2_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns Rec."No." = 'R2' to '=>', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'H2', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SysId_FalseThenFindLast()
+    procedure List_SysId_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer the SystemId is assigned, then null; the rows read log, in order, null, null, null.
     begin
         Initialize();
         ValuesCell('LIST', 'K', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R3/null;');
+        Observer.Expect('reads', 'R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SysId_FalseThenGetR2()
+    procedure List_SysId_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer the SystemId is assigned, then null; the rows read log, in order, null, null, null, null.
     begin
         Initialize();
         ValuesCell('LIST', 'M', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R2/null;');
+        Observer.Expect('reads', 'R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SetAlt_FalseThenFindLast()
+    procedure List_SetAlt_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 7, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'K', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SetAlt_FalseThenGetR2()
+    procedure List_SetAlt_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 7, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'M', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcAlt_FalseThenFindLast()
+    procedure List_CalcAlt_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 2, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'K', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcAlt_FalseThenGetR2()
+    procedure List_CalcAlt_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 2, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'M', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_DateFilter_FalseThenFindLast()
+    procedure List_DateFilter_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 2030-01-01, then blank; the rows read hold, in order, blank, blank, blank.
     begin
         Initialize();
         ValuesCell('LIST', 'K', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R3/null/;');
+        Observer.Expect('reads', 'R:R3/null/;N:1=0;N:-1=-1;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_DateFilter_FalseThenGetR2()
+    procedure List_DateFilter_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 2030-01-01, then blank; the rows read hold, in order, blank, blank, blank, blank.
     begin
         Initialize();
         ValuesCell('LIST', 'M', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R2/null/;');
+        Observer.Expect('reads', 'R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_FalseThenFindLast()
+    procedure List_CalcKey_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'K', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_FalseThenGetR2()
+    procedure List_CalcKey_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'M', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Plain_FalseThenGetNone()
+    procedure List_Plain_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;F:=>=No:R1/null;V:R1/null;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SysId_FalseThenGetNone()
+    procedure List_SysId_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer the SystemId is assigned, then assigned; the rows read log, in order, assigned, null, null, assigned.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R1/assigned;');
+        Observer.Expect('reads', 'R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_SetAlt_FalseThenGetNone()
+    procedure List_SetAlt_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 7, then 7; the rows read hold, in order, 7, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R1/null/7;');
+        Observer.Expect('reads', 'R:R1/null/7;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcAlt_FalseThenGetNone()
+    procedure List_CalcAlt_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 2, then 2; the rows read hold, in order, 2, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_DateFilter_FalseThenGetNone()
+    procedure List_DateFilter_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 2030-01-01, then 2030-01-01; the rows read hold, in order, 2030-01-01, blank, blank, 2030-01-01.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R1/null/2030-01-01;');
+        Observer.Expect('reads', 'R:R1/null/2030-01-01;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/2030-01-01;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_CalcKey_FalseThenGetNone()
+    procedure List_CalcKey_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: A List whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('LIST', 'MZ', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_FalseThenFindLast()
+    procedure Part_SysId_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer the SystemId is assigned, then null; the rows read log, in order, null, null, null.
     begin
         Initialize();
         ValuesCell('ONE', 'K', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R3/null;');
+        Observer.Expect('reads', 'R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_FalseThenGetR2()
+    procedure Part_SysId_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer the SystemId is assigned, then null; the rows read log, in order, null, null, null, null.
     begin
         Initialize();
         ValuesCell('ONE', 'M', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R2/null;');
+        Observer.Expect('reads', 'R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetAlt_FalseThenFindLast()
+    procedure Part_SetAlt_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 7, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'K', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetAlt_FalseThenGetR2()
+    procedure Part_SetAlt_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 7, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'M', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcAlt_FalseThenFindLast()
+    procedure Part_CalcAlt_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 2, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'K', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcAlt_FalseThenGetR2()
+    procedure Part_CalcAlt_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 2, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'M', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_FalseThenFindLast()
+    procedure Part_DateFilter_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 2030-01-01, then blank; the rows read hold, in order, blank, blank, blank.
     begin
         Initialize();
         ValuesCell('ONE', 'K', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R3/null/;');
+        Observer.Expect('reads', 'R:R3/null/;N:1=0;N:-1=-1;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_FalseThenGetR2()
+    procedure Part_DateFilter_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 2030-01-01, then blank; the rows read hold, in order, blank, blank, blank, blank.
     begin
         Initialize();
         ValuesCell('ONE', 'M', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R2/null/;');
+        Observer.Expect('reads', 'R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_FalseThenFindLast()
+    procedure Part_CalcKey_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'K', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_FalseThenGetR2()
+    procedure Part_CalcKey_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row. After each answer Rec holds 3, then 0; the rows read hold, in order, 0, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'M', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R2/null/0;');
+        Observer.Expect('reads', 'R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_Plain_FalseThenGetNone()
+    procedure Part_Plain_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;F:=>=No:R1/null;V:R1/null;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_FalseThenGetNone()
+    procedure Part_SysId_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned SystemId on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer the SystemId is assigned, then assigned; the rows read log, in order, assigned, null, null, assigned.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R1/assigned;');
+        Observer.Expect('reads', 'R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetAlt_FalseThenGetNone()
+    procedure Part_SetAlt_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 7, then 7; the rows read hold, in order, 7, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:7;F:=>=No:R1/null/7;V:R1/null;L:7;F:=><=Yes:R1/null/7;');
+        Observer.Expect('reads', 'R:R1/null/7;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcAlt_FalseThenGetNone()
+    procedure Part_CalcAlt_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 2, then 2; the rows read hold, in order, 2, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:2;F:=>=No:R1/null/2;V:R1/null;L:2;F:=><=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_FalseThenGetNone()
+    procedure Part_DateFilter_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a Date FlowFilter value on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 2030-01-01, then 2030-01-01; the rows read hold, in order, 2030-01-01, blank, blank, 2030-01-01.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'DATE');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;D:2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null;D:2030-01-01;F:=><=Yes:R1/null/2030-01-01;');
+        Observer.Expect('reads', 'R:R1/null/2030-01-01;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/2030-01-01;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcKey_FalseThenGetNone()
+    procedure Part_CalcKey_FalseThenGetNone_AsksAgainShowsFirstRow()
+    // CLAIM: The ListPart of a Card whose OnOpenPage left Rec on the first row of its view with a calculated count FlowField over the key field on Rec: when OnFindRecord returns false to '=>' and runs Rec.Get('ZZ'), which finds no row, and returns true to '=><', the open asks again with '=><' and shows the first row. After each answer Rec holds 3, then 3; the rows read hold, in order, 3, 0, 0, 0.
     begin
         Initialize();
         ValuesCell('ONE', 'MZ', 'CALCKEY');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null;L:3;F:=>=No:R1/null/3;V:R1/null;L:3;F:=><=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Filtered_Plain_FalseThenGetR1()
+    procedure Filtered_Plain_FalseThenGetR1_AsksAgainShowsRowR1()
+    // CLAIM: A List on the view R2 to R4 whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (before the view) and returns true to '=><', the open asks again with '=><' and shows R1, outside the view.
     begin
         Initialize();
         ValuesCell('FILTER', 'MF', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R2/null;F:=>=No:R2/null;V:R2/null;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=1;R:R4/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Filtered_Plain_FalseThenGetR5()
+    procedure Filtered_Plain_FalseThenGetR5_AsksAgainShowsRowR5()
+    // CLAIM: A List on the view R2 to R4 whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('R5') (after the view) and returns true to '=><', the open asks again with '=><' and shows R5, outside the view.
     begin
         Initialize();
         ValuesCell('FILTER', 'MO', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R2/null;F:=>=No:R2/null;V:R2/null;F:=><=Yes:R5/null;');
+        Observer.Expect('reads', 'R:R5/null;N:1=0;N:-1=-1;R:R4/null;N:-1=-1;R:R3/null;N:-1=-1;R:R2/null;N:-1=0;');
+        Observer.Expect('current', 'R5');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealFiltered_Plain_FalseThenGetR1()
+    procedure RealFiltered_Plain_FalseThenGetR1_AsksAgainShowsRowR1()
+    // CLAIM: A List over a normal table on the view R2 to R4 whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (before the view) and returns true to '=><', the open asks again with '=><' and shows R1, outside the view.
     begin
         Initialize();
         ValuesCell('RFILTER', 'MF', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R2/other;F:=>=No:R2/other;V:R2/other;F:=><=Yes:R1/other;');
+        Observer.Expect('reads', 'R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=1;R:R4/other;N:1=0;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealFiltered_Plain_FalseThenGetR5()
+    procedure RealFiltered_Plain_FalseThenGetR5_AsksAgainShowsRowR5()
+    // CLAIM: A List over a normal table on the view R2 to R4 whose OnOpenPage left Rec on the first row of its view: when OnFindRecord returns false to '=>' and runs Rec.Get('R5') (after the view) and returns true to '=><', the open asks again with '=><' and shows R5, outside the view.
     begin
         Initialize();
         ValuesCell('RFILTER', 'MO', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R2/other;F:=>=No:R2/other;V:R2/other;F:=><=Yes:R5/other;');
+        Observer.Expect('reads', 'R:R5/other;N:1=0;N:-1=-1;R:R4/other;N:-1=-1;R:R3/other;N:-1=-1;R:R2/other;N:-1=0;');
+        Observer.Expect('current', 'R5');
+        Observer.Verify();
     end;
 }
