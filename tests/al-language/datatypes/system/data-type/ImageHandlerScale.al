@@ -3,14 +3,15 @@
 // Fixtures used: Probe Observer (69160), "LT IH Images" (72991); Base Application "Image Handler Management" (5080); System Application
 // "Base64 Convert", "Temp Blob"
 // Probe (al-runner issue 10021): ScaleDown, ScaleDownFromBlob and SetQuality, which call ImageHandler.ResizeImage. Object id 72993.
-// Measured on BC 27.5, 28.5 and 29.0 (the same on all three).
+// Measured on BC 27.5, 28.5 and 29.0 (the same on all three), bc-linux image 64466f88 for the JPEG cells.
 //   - An image that is not larger than the limit in both width and height is copied byte for byte (the input stream is then at the position after its last byte).
-//   - Otherwise the image is resized to fit inside the limit, keeping the aspect ratio, and written as PNG whatever the input format was
-//     (JPEG, GIF, BMP, PNG with alpha all give PNG). The input stream stays at position 1.
+//   - Otherwise the image is resized to fit inside the limit, keeping the aspect ratio. A JPEG input is written as JPEG (Windows BC gives the
+//     same); GIF, BMP and PNG with alpha are written as PNG. The input stream stays at position 1.
 //   - TIFF and ICO are not larger than the limit as far as the handler can tell (1x1), so they are copied unchanged.
 //   - A limit of 0 or less raises DotNetInvoke:ArgumentOutOfRange from ResizeImage ("Dimension may not be less than or equal to zero.").
 //   - SetQuality(0) means the default (90), SetQuality(-1) and SetQuality(101) raise ArgumentOutOfRange ("Image quality must be an integer in
 //     the range 1..100."); the quality does not change the PNG output.
+//     How the quality changes the length of a JPEG output is not asserted: Windows BC has not been read for it.
 //   - ScaleDownFromBlob on an empty blob gives false. On a blob that is within the limit the blob is twice as long afterwards, for PNG,
 //     text and TIFF alike (the tests assert the lengths).
 
@@ -288,7 +289,7 @@ codeunit 72993 "LT IH Scale"
         Observer.Expect('jpeg 40x20 to 20x10 input position', '1');
         Observer.Expect('jpeg 40x20 to 20x10 output has value', 'Yes');
         Observer.Expect('jpeg 40x20 to 20x10 same bytes as input', 'No');
-        Observer.Expect('jpeg 40x20 to 20x10 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg 40x20 to 20x10 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg 40x20 to 20x10 output size ok', 'Yes');
         Observer.Expect('jpeg 40x20 to 20x10 output size', '20x10');
         Observer.Expect('gif 40x20 to 20x10 ok', 'Yes');
@@ -388,18 +389,22 @@ codeunit 72993 "LT IH Scale"
         Observer.Observe('90 smaller than 100', Format(Q90 < Q100));
         Observer.Observe('-1 equals 90', Format(QNeg = Q90));
         Observer.Observe('101 equals 100', Format(Q101 = Q100));
+        // The lengths of JPEG outputs on the bc-linux image do not depend on the quality; real BC is not known here, so they are not asserted.
+        Observer.Ignore('1 smaller than 50');
+        Observer.Ignore('50 smaller than 100');
+        Observer.Ignore('90 smaller than 100');
         Observer.Expect('jpeg default ok', 'Yes');
-        Observer.Expect('jpeg default output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg default output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality 1 ok', 'Yes');
-        Observer.Expect('jpeg quality 1 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg quality 1 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality 50 ok', 'Yes');
-        Observer.Expect('jpeg quality 50 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg quality 50 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality 90 ok', 'Yes');
-        Observer.Expect('jpeg quality 90 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg quality 90 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality 100 ok', 'Yes');
-        Observer.Expect('jpeg quality 100 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg quality 100 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality 0 ok', 'Yes');
-        Observer.Expect('jpeg quality 0 output starts with', 'iVBORw0K');
+        Observer.Expect('jpeg quality 0 output starts with', '/9j/4AAQ');
         Observer.Expect('jpeg quality -1 ok', 'No');
         Observer.Expect('jpeg quality -1 error|text', 'A call to Microsoft.Dynamics.Nav.ImageProcessing.ImageHandler.ResizeImage failed with this message: Image quality must be an integer in the range 1..100. (Parameter ''imageQuality'')\nActual value was -1.');
         Observer.Expect('jpeg quality -1 error|code', 'DotNetInvoke:ArgumentOutOfRange');
@@ -408,9 +413,6 @@ codeunit 72993 "LT IH Scale"
         Observer.Expect('jpeg quality 101 error|code', 'DotNetInvoke:ArgumentOutOfRange');
         Observer.Expect('default equals 90', 'Yes');
         Observer.Expect('default equals 0', 'Yes');
-        Observer.Expect('1 smaller than 50', 'No');
-        Observer.Expect('50 smaller than 100', 'No');
-        Observer.Expect('90 smaller than 100', 'No');
         Observer.Expect('-1 equals 90', 'No');
         Observer.Expect('101 equals 100', 'No');
         Observer.Verify();
@@ -502,7 +504,7 @@ codeunit 72993 "LT IH Scale"
         Observer.Expect('jpeg 40x20 to 20x10 ok', 'Yes');
         Observer.Expect('jpeg 40x20 to 20x10 blob has value', 'Yes');
         Observer.Expect('jpeg 40x20 to 20x10 blob same bytes as input', 'No');
-        Observer.Expect('jpeg 40x20 to 20x10 blob starts with', 'iVBORw0K');
+        Observer.Expect('jpeg 40x20 to 20x10 blob starts with', '/9j/4AAQ');
         Observer.Expect('jpeg 40x20 to 20x10 blob size ok', 'Yes');
         Observer.Expect('jpeg 40x20 to 20x10 blob size', '20x10');
         Observer.Verify();

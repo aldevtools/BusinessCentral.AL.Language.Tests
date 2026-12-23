@@ -72,18 +72,12 @@ codeunit 75510 "LT Y Report Props Tests"
     begin
         Region(Observer, Report::"LT Y Rep Region Fr");
 #if BC29PLUS
-        // BC 29: AmtText carries the fr-FR group separator U+00A0 (as escaped here: \u2019\u00E1). The Windows BC 29.0 container gives \u00C2\u00A0 for the same
-        // U+00A0 (that container has another default code page). Not covered by a Windows nightly (none of BC 29 ran this test).
+        // BC 29: AmtText carries the fr-FR group separator U+00A0 (escaped here: \u2019\u00E1), bc-linux #167.
         Observer.Expect('xml', '<DataItems>|    <DataItem language="en-US" formatRegion="fr-FR" name="Row">|      <Columns>|        <Column name="NumCol">1</Column>|        <Column name="AmtCol" decimalformatter="#,##0.00">1234567,891</Column>|        <Column name="DayCol">31/01/2025</Column>|        <Column name="StampCol">31/01/2025 14:30:15</Column>|        <Column name="AmtText">1\u2019\u00E1234\u2019\u00E1567,891</Column>|        <Column name="DayText">31/01/25</Column>|        <Column name="StampText">31/01/25 14:30</Column>|        <Column name="LongDayText">31 January 2025</Column>|        <Column name="IntText">1234567</Column>|      </Columns>|    </DataItem>|  </DataItems>|</ReportDataSet>|');
 #else
-        // BC 27 and 28: AmtText carries the fr-FR group separator U+202F (narrow no-break space; as escaped here: \u00CB\u00C7\u00BB). Windows BC 28.4 nightly 39406182206
-        // (2026-10-20) passed with it and Windows BC 28.5 nightlies since fail on U+00A0 (run 46594055914: was \u00CB\u00C7\u00BB; bc-linux #250). No Windows nightly of BC 27 ran this test.
-#if LT_WINDOWS_HOST
+        // BC 27 and 28: U+202F (escaped here: \u00CB\u00C7\u00BB) on Windows BC 28.4 and 28.5 (runs 39406182206, 46594055914; bc-linux #250, #265).
+        // 27.5: value from BC on Linux, Windows reading asked on corpus issue 1771.
         Observer.Expect('xml', '<DataItems>|    <DataItem language="en-US" formatRegion="fr-FR" name="Row">|      <Columns>|        <Column name="NumCol">1</Column>|        <Column name="AmtCol" decimalformatter="#,##0.00">1234567,891</Column>|        <Column name="DayCol">31/01/2025</Column>|        <Column name="StampCol">31/01/2025 14:30:15</Column>|        <Column name="AmtText">1\u00CB\u00C7\u00BB234\u00CB\u00C7\u00BB567,891</Column>|        <Column name="DayText">31/01/25</Column>|        <Column name="StampText">31/01/25 14:30</Column>|        <Column name="LongDayText">31 January 2025</Column>|        <Column name="IntText">1234567</Column>|      </Columns>|    </DataItem>|  </DataItems>|</ReportDataSet>|');
-#else
-        // Linux image (BC 27 and 28): U+00A0, what the bc-linux image measures; the Windows value above is not asserted on Linux.
-        Observer.Expect('xml', '<DataItems>|    <DataItem language="en-US" formatRegion="fr-FR" name="Row">|      <Columns>|        <Column name="NumCol">1</Column>|        <Column name="AmtCol" decimalformatter="#,##0.00">1234567,891</Column>|        <Column name="DayCol">31/01/2025</Column>|        <Column name="StampCol">31/01/2025 14:30:15</Column>|        <Column name="AmtText">1\u2019\u00E1234\u2019\u00E1567,891</Column>|        <Column name="DayText">31/01/25</Column>|        <Column name="StampText">31/01/25 14:30</Column>|        <Column name="LongDayText">31 January 2025</Column>|        <Column name="IntText">1234567</Column>|      </Columns>|    </DataItem>|  </DataItems>|</ReportDataSet>|');
-#endif
 #endif
 #if BC29PLUS
         Observer.Expect('meta', 'UseRequestPage=No;ProcessingOnly=No;EnableExternalImages=No;EnableExternalAssemblies=No;PaperSourceFirstPage=0;PaperSourceDefaultPage=0;PaperSourceLastPage=0;DefaultLayout=RDLC;DefaultLayoutName=;FormatRegion=fr-FR;ExcelLayoutMultipleDataSheets=No;DefaultHeaderFooterPartName=;DefaultThemePartName=;');

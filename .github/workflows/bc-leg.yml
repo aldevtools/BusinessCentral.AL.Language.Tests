@@ -145,21 +145,25 @@ jobs:
 
   # Slim and full shards upload the same artifact name, and the merge job lets the newest per codeunit win. A failed slim run may have
   # uploaded results for codeunits that the full run then does not reach (a full shard that dies before its tests), so a slim result
-  # could survive next to a red full run. When the slim run does not count, delete this leg's artifacts before the full run starts:
-  # only the full run's results are left to merge.
-  drop_slim_results:
+  # could survive next to a red full run. When the slim run does not count, note this leg's artifacts before the full run starts:
+  # the merge job leaves them out, so only the full run's results are merged. Nothing is deleted here: the token of a fork pull
+  # request is read-only.
+  list_slim_results:
     needs: slim_check
     if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.slim_check.outputs.ok != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: write
+      actions: read
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
-      - name: Delete the slim run's JUnit artifacts of this leg
+      - id: list
+        name: List the slim run's JUnit artifacts of this leg
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: junit-test-results-${{ inputs.bc_version }}
@@ -168,10 +172,9 @@ jobs:
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
           bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
-          while read -r f; do
-            id="${f##*-}"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
-          done < folders.txt
+          ids=$(sed 's/.*-//' folders.txt | tr '\n' ' ')
+          echo "slim artifacts the merge leaves out: ${ids:-none}"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
 
   # Publish once: the app ids of the base database, which the full run's shards skip (bc-linux skip_publish_app_ids).
   base_plan:
@@ -197,8 +200,8 @@ jobs:
 
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
-    needs: [slim_check, drop_slim_results, base_plan]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
+    needs: [slim_check, list_slim_results, base_plan]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.list_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -241,7 +244,7 @@ jobs:
       pre_compile_script:     bash .github/scripts/add-swap.sh
 
   test:
-    needs: [slim_check, drop_slim_results, shard]
+    needs: [slim_check, list_slim_results, shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -263,16 +266,20 @@ jobs:
           SHARDS: ${{ inputs.shards }}
           BC_ARTIFACT_URL: ${{ inputs.bc_artifact_url }}
           SLIM_OK: ${{ needs.slim_check.outputs.ok }}
+          SLIM_IDS: ${{ needs.list_slim_results.outputs.ids }}
+          SLIM_IDS_RESULT: ${{ needs.list_slim_results.result }}
         run: |
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
           n=$(python3 -c 'import json,sys; s=sys.argv[1]; print(1 if s == "null" else len(json.loads(s)))' "$SHARDS")
           echo "xml=$xml" >> "$GITHUB_OUTPUT"
           [ "$n" -gt 0 ] || { echo "no shard planned: nothing to merge"; exit 0; }
+          # A slim run that does not count and whose artifacts are not known: they cannot be told from the full run's.
+          case "$SLIM_IDS_RESULT" in failure|cancelled) echo "::warning::slim artifacts not listed: nothing merged"; exit 0;; esac
           mkdir -p merged
           # This run's artifacts of this leg, oldest first: a later one (a re-run shard) wins in the merge. The name is
           # shared by every test app of the BC version, so only those that hold this app's JUnit file are kept.
-          bash .github/scripts/run-artifacts.sh "$NAME" shards "$xml" > folders.txt
+          SKIP_IDS="$SLIM_IDS" bash .github/scripts/run-artifacts.sh "$NAME" shards "$xml" > folders.txt
           sed 's/.*-//' folders.txt > ids.txt
           count=$(grep -c . ids.txt || true)
           echo "artifacts of this leg: $count (shards planned: $n)"
@@ -288,6 +295,8 @@ jobs:
           r = ET.parse(sys.argv[1]).getroot()
           print('Merged JUnit: %d codeunits, %s tests, %s failures, %s errors' % (len(r.findall('testsuite')), r.get('tests'), r.get('failures'), r.get('errors')))
           EOF
+          # the step below deletes the slim artifacts too, where the token can
+          for id in $SLIM_IDS; do echo "$id" >> ids.txt; done
           echo "merged=1" >> "$GITHUB_OUTPUT"
       # A leg that may publish a slim app (side apps, a pull request's slim app) must lose no test: every [Test] of its test app in
       # the leg's codeunit ranges needs a result (slim-app.py tests). Unit shards ('per-shard') are not checked here.
