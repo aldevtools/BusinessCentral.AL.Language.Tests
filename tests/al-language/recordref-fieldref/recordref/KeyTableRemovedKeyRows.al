@@ -130,6 +130,49 @@ tableextension 73820 "LT RKR Extension" extends "LT RKR Extended"
     }
 }
 
+table 73825 "LT RKR Sift"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; A; Integer) { }
+        field(3; B; Integer) { }
+        field(4; C; Integer) { }
+        field(5; D; Integer) { }
+        field(6; E; Integer) { }
+        field(10; Amt; Decimal) { }
+    }
+    keys
+    {
+        key(PK; Id) { }
+        key(ROff; A) { Enabled = false; SumIndexFields = Amt; ObsoleteState = Removed; ObsoleteReason = 'gone'; }
+        key(LOff; B) { Enabled = false; SumIndexFields = Amt; }
+        key(LOffSift; C) { Enabled = false; SumIndexFields = Amt; MaintainSIFTIndex = true; }
+        key(LOffPend; D) { Enabled = false; SumIndexFields = Amt; ObsoleteState = Pending; ObsoleteReason = 'r'; ObsoleteTag = '1.0'; }
+        key(LOn; E) { Enabled = true; SumIndexFields = Amt; }
+    }
+}
+
+table 73828 "LT RKR Sift Temporary"
+{
+    TableType = Temporary;
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; A; Integer) { }
+        field(10; Amt; Decimal) { }
+    }
+    keys
+    {
+        key(PK; Id) { }
+        key(LOff; A) { Enabled = false; SumIndexFields = Amt; }
+    }
+}
+
 codeunit 73826 "LT RKR Removed Key Rows"
 {
     Subtype = Test;
@@ -230,5 +273,24 @@ codeunit 73826 "LT RKR Removed Key Rows"
         KeyRow.FindFirst();
         Assert.IsTrue(KeyRow.Clustered, 'Clustered of the Removed key');
         Assert.AreEqual(2, KeyRow."No.", 'No. of the Removed key');
+    end;
+
+    [Test]
+    procedure DisabledKeyWithSumIndexFields_MaintainSIFTIndexIsNo()
+    begin
+        Assert.AreEqual(
+            '[1;Id;1;0;;0;0]'
+            + '[2;A;0;0;Amt;0;2]'
+            + '[3;B;0;0;Amt;0;0]'
+            + '[4;C;0;0;Amt;0;0]'
+            + '[5;D;0;0;Amt;0;1]'
+            + '[6;E;1;1;Amt;0;0]'
+            + '[7;$systemId;1;0;;1;0]',
+            Rows(Database::"LT RKR Sift"), 'rows of the Key table');
+        Assert.AreEqual(
+            '[1;Id;1;0;;0;0]'
+            + '[2;A;0;0;Amt;0;0]'
+            + '[3;$systemId;1;0;;1;0]',
+            Rows(Database::"LT RKR Sift Temporary"), 'rows of the Key table, temporary table');
     end;
 }
