@@ -194,7 +194,7 @@ tests/al-language/lt-ac/ACControlAddIn.al	object-name-in-literal
 tests/al-language/lt-o-small-builtins/OSmallBuiltins.al	object-name-in-literal
 tests/al-language/media/lt-so-media-filter/SoMediaFilter.al	object-name-in-literal
 tests/al-language/platform/system-tables/W6AllObj.al	allobj-id-filter,object-number-observed
-tests/al-language/metadata/W6FieldKeyRows.al	recordid-format
+tests/al-language/datatypes/recordref/field/W6FieldKeyRows.al	recordid-format
 tests/al-language/platform/system-tables/W6TableCodeunitMetadata.al	object-number-observed
 tests/al-language/metadata/lt-all-obj-namespace/AllObjNamespace.al	table-number-in-text,object-name-in-literal,allobj-id-filter,object-number-observed
 tests/al-language/metadata/lt-custom-report-layout-columns/CustomReportLayoutColumns.al	object-number-observed
@@ -397,7 +397,7 @@ tests/al-language/record/TestCalcFormulaSystemFieldsHeader.Table.al	line-number-
 tests/al-language/record/TestCalcFormulaSystemFieldsTests.Codeunit.al	line-number-in-text
 tests/al-language/record/TestFieldLenAndFeatureKeyContracts.al	recordid-format
 tests/al-language/datatypes/record/insert/TestPlatformTablesWritableContracts.al	allobj-id-filter
-tests/al-language/record/TestProbeRecordRefContracts.al	recordid-format,object-number-observed
+tests/al-language/datatypes/recordref/data-type/TestProbeRecordRefContracts.al	recordid-format,object-number-observed
 tests/al-language/record/TestRecordLinkColumns.al	recordid-format
 tests/al-language/record/TestRecordLinkTable.al	recordid-format
 tests/al-language/datatypes/record/recordid/TestRecordRecordId.al	recordid-format
@@ -565,7 +565,7 @@ tests/al-language/session/W6SessionTimeZone.al	object-number-observed
 tests/al-language/session/lt-cn-session-leads/CnIsolatedStorageLeads.al	object-name-in-literal
 tests/al-language/session/lt-tableconnection-type-register/TableConnectionTypeRegister.al	object-name-in-literal
 tests/al-language/session/lt-y22-copy-company/Y22CopyCompany.al	object-name-in-literal
-tests/al-language/streams/StTMedia.al	line-number-in-text
+tests/al-language/datatypes/media/data-type/StTMedia.al	line-number-in-text
 tests/al-language/streams/lt-dd-stream-leads/DdStreamLeads.al	object-name-in-literal
 tests/al-language/streams/lt-stream-read-write-media/P102WriteDateGuid.al	object-name-in-literal
 tests/al-language/tableextension/TestTableExtCrossApp.al	object-name-in-literal
@@ -582,7 +582,7 @@ tests/al-language/testpart/TestTestPart.al	line-number-in-text
 tests/al-language/testpart/lt-bh-part-confirm/BhPartConfirm.al	object-name-in-literal
 tests/al-language/text/lt-y49-fieldref-into-text/Y49FieldRefIntoText.al	object-name-in-literal,recordid-format
 tests/al-language/types/PSUnassignedFieldRef.al	object-number-observed
-tests/al-language/types/PXEnumRecordRef.al	object-name-in-literal,object-number-observed
+tests/al-language/datatypes/recordref/data-type/PXEnumRecordRef.al	object-name-in-literal,object-number-observed
 tests/al-language/types/ProbeNamespacedEnumQualified.al	object-number-observed
 tests/al-language/language/namespaces/general/ProbeNamespacedEnumUsing.al	object-number-observed
 tests/al-language/language/types/TestTernaryContracts.al	object-name-in-literal
@@ -615,11 +615,11 @@ tests/al-language/types/lt-y49-recordid-format10/Y49RecordIdFormat10.al	object-n
 tests/al-language/types/lt-y64-clear-types/Y64ClearTypes.al	object-number-observed
 tests/al-language/xml/TestProbeXmlContracts.al	line-number-in-text
 tests/al-language/xml/TestXmlRuntimeContracts.al	line-number-in-text
-tests/al-language/xml/XmlAttributes.al	line-number-in-text
-tests/al-language/xml/XmlDocReadWrite.al	line-number-in-text
+tests/al-language/datatypes/xmlelement/attributes/XmlAttributes.al	line-number-in-text
+tests/al-language/datatypes/xmldocument/data-type/XmlDocReadWrite.al	line-number-in-text
 tests/al-language/xml/XmlElement.al	line-number-in-text
 tests/al-language/xml/XmlEntitiesMisc.al	line-number-in-text
-tests/al-language/xml/XmlNodes.al	line-number-in-text
+tests/al-language/datatypes/xmlnode/data-type/XmlNodes.al	line-number-in-text
 tests/al-language/xml/lt-ay-xml/AyXmlReadFromStream.al	line-number-in-text
 tests/al-language/xml/lt-ay-xml/AyXmlRemoveNsAttribute.al	line-number-in-text
 tests/al-language/xml/lt-de-xml-leads/DeXmlWriteLeads.al	line-number-in-text
