@@ -2,13 +2,15 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); helper codeunit 96388 "FLN Fmt" (FormatLengthHelper.al); table 87290 "FLN Date Row"
 //   (FormatLengthDateStringMore.al, a row in memory only)
-// Area: Format(Date, Length, StandardFormat) for the standard formats no test measured with a Length. AL Runner refuses them
-//   ("Format of Date with length 6 in standard format 6 (not pinned)").
+// Area: Format(Date, Length, StandardFormat) for Date values, lengths and standard formats no test measured together. AL Runner refuses
+//   them ("Format of Date with length 6 in standard format 6 (not pinned)").
 //   - a defined Date (2 January 2022): formats 1 to 7 with Length shorter than, equal to and longer than the text, both signs; format 8;
 //   - a closing Date: formats 1, 2, 4 and 7, the same lengths;
 //   - 0D: formats 3 to 8;
 //   - format 6 on a Date field of a record, on a literal and as a StrSubstNo argument.
-// Already pinned elsewhere, not repeated: formats 0 and 9 of a defined or closing Date with a Length, and 0D under formats 0, 1, 2 and 9
+// Already pinned elsewhere: formats 1 to 4 of a defined Date (15 January 2024) with Length 3, -3, exact and 30
+//   (format-evaluate/format-length/FormatLengthNeighbors.al: Date_Length_OtherFormats). The cells below for formats 1 to 4 use another date
+//   and add the longer negative Length. Formats 0 and 9 of a defined or closing Date with a Length, and 0D under formats 0, 1, 2 and 9
 //   (datatypes/system/format/FLNDateLengths.Codeunit.al: DefinedDate_Length, DefinedDate_Length_Number, ClosingDate_Length,
 //   ClosingDate_Length_Number, UndefinedDate_Length_Number).
 // Not covered: a closing Date under formats 3, 5, 6 and 8 (no test pins its text without a Length).
@@ -376,6 +378,7 @@ codeunit 93841 "FLN Date Std Lengths"
         Observer.Observe('field L=4 N=6', '[' + Format(Row."Doc Date", 4, 6) + ']');
         Observer.Observe('field L=-4 N=6', '[' + Format(Row."Doc Date", -4, 6) + ']');
         Observer.Observe('literal L=6 N=6', '[' + Format(20220102D, 6, 6) + ']');
+        // StrSubstNo gets the finished text of Format: these cells only show that the substitution keeps the padding.
         Observer.Observe('StrSubstNo field L=6 N=6', StrSubstNo('[%1]', Format(Row."Doc Date", 6, 6)));
         Observer.Observe('StrSubstNo variable L=6 N=6', StrSubstNo('[%1]', Format(D, 6, 6)));
         Observer.Observe('StrSubstNo field L=-6 N=6', StrSubstNo('[%1]', Format(Row."Doc Date", -6, 6)));
@@ -411,6 +414,7 @@ codeunit 93841 "FLN Date Std Lengths"
     end;
 
     // A blank Date field under standard format 6.
+    // StrSubstNo gets the finished text of Format: the StrSubstNo cells only show that the substitution keeps the padding.
     [Test]
     procedure UndefinedDateField_Std6_Length()
     var
