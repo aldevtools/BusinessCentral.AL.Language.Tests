@@ -7,8 +7,12 @@
 // No CRM table connection is registered except where a cell says "filled" or "connected" (the test connection '@@test@@').
 // Readings: one value per cell: whether it raised, the error code and text, whether the receiving procedure or subscriber ran ("-" when none
 //   ran), and whether the procedure that returns the record reached its last statement ("-" when the cell calls none).
-// PREDICTED, not measured yet: every cell. W3 to W7, W9, W11, W13, W14, W16, W18 to W20 raise Argument; W1, W2 and W8 (unsure), W10, W12 and
-//   W15 raise nothing.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: W1 to W16 and W18 to W20. Without a connection a
+//   CRM record raises Argument when it is moved by value: also a Record result discarded or assigned to a record (W1, W2) and a record
+//   assigned to a record (W8). A temporary source into a temporary parameter, a var subscriber parameter and a var array parameter raise
+//   nothing (W10, W12, W15). Whole arrays cannot be assigned (AL0145).
+// PREDICTED, not measured yet: W21 to W33. W21, W22 (unsure), W23, W25, W27, W29 to W32 (unsure) and W33 raise Argument; W24, W26
+//   (unsure) and W28 raise nothing.
 // BC versions: 27, 28, 29 by CI
 
 // local object: what ran; a single instance, so the called codeunits see it.
@@ -59,6 +63,11 @@ codeunit 59324 "REC CrmMove Publisher"
     internal procedure OnVarVariant(var Value: Variant)
     begin
     end;
+
+    [InternalEvent(false)]
+    internal procedure OnRecordArray(Rows: array[2] of Record "ALT CRM Entity")
+    begin
+    end;
 }
 
 // local object: the subscribers of the events.
@@ -87,6 +96,14 @@ codeunit 59325 "REC CrmMove Subscriber"
     begin
         Log.SetRan();
     end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"REC CrmMove Publisher", 'OnRecordArray', '', false, false)]
+    local procedure TakesRecordArray(Rows: array[2] of Record "ALT CRM Entity")
+    var
+        Log: Codeunit "REC CrmMove Log";
+    begin
+        Log.SetRan();
+    end;
 }
 
 codeunit 59326 "REC CrmMove Tests"
@@ -95,26 +112,26 @@ codeunit 59326 "REC CrmMove Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure Record_ResultOfRecordType_Discarded_Runs()
-    // CLAIM: (W1, unsure) The result of a procedure with a Record return type discarded: no error.
+    procedure Record_ResultOfRecordType_Discarded_RaisesArgument()
+    // CLAIM: (W1) The result of a procedure with a Record return type discarded: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Run('W1', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Record_Assign_ResultToRecord_Runs()
-    // CLAIM: (W2, unsure) The Record result assigned to a record variable: no error.
+    procedure Record_Assign_ResultToRecord_RaisesArgument()
+    // CLAIM: (W2) The Record result assigned to a record variable: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Run('W2', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
         Observer.Verify();
     end;
 
@@ -179,14 +196,14 @@ codeunit 59326 "REC CrmMove Tests"
     end;
 
     [Test]
-    procedure Record_Assign_RecordToRecord_Runs()
-    // CLAIM: (W8, unsure) A record assigned to another record variable: no error.
+    procedure Record_Assign_RecordToRecord_RaisesArgument()
+    // CLAIM: (W8) A record assigned to another record variable: raises Argument.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Run('W8', Observer);
-        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=-');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
         Observer.Verify();
     end;
 
@@ -346,6 +363,173 @@ codeunit 59326 "REC CrmMove Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Record_NamedRecordResult_Discarded_RaisesArgument()
+    // CLAIM: (W21) The result of a procedure with a named Record result, left by the end of the body, discarded: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W21', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_RecordResultBareExit_Discarded_RaisesArgument()
+    // CLAIM: (W22, unsure) A procedure with an unnamed Record result left by a bare exit, the result discarded: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W22', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Assign_StoredToTemporary_RaisesArgument()
+    // CLAIM: (W23) A stored record assigned to a temporary record variable: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W23', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Assign_TemporaryToStored_Runs()
+    // CLAIM: (W24) A temporary record assigned to a stored record variable: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W24', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Assign_RecordToArrayElement_RaisesArgument()
+    // CLAIM: (W25) A record assigned to an element of an array of records: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W25', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_ResultOfTemporaryRecord_Discarded_Runs()
+    // CLAIM: (W26, unsure) A procedure with a Record result that does exit of a temporary record, the result discarded: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W26', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Exit_AfterVarParameterWrite_KeepsTheWrite()
+    // CLAIM: (W27) A procedure with a Record result writes its var parameter, then does exit(Row); the result assigned inside asserterror:
+    //   raises Argument and the caller sees the written value.
+    var
+        Observer: Codeunit "Probe Observer";
+        OtherRow: Record "ALT CRM Entity";
+        N: Integer;
+    begin
+        Initialize();
+        asserterror begin
+            OtherRow := RecordResultAfterWrite(N);
+            Error('cell done');
+        end;
+        Observer.Observe('reading', Outcome());
+        Observer.Observe('n', Format(N));
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
+        Observer.Expect('n', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Assign_RecordToRecordWhileConnected_Runs()
+    // CLAIM: (W28) Control for W8: the same assignment with the test connection registered and default: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W28', Observer);
+        Observer.Expect('reading', 'raised=No; code=; text=; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Assign_RecordToItself_RaisesArgument()
+    // CLAIM: (W29, unsure) A record variable assigned to itself: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W29', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_Copy_StoredToTemporary_RaisesArgument()
+    // CLAIM: (W30, unsure) Copy from a stored record into a temporary record variable: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W30', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_StoredToTemporary_RaisesArgument()
+    // CLAIM: (W31, unsure) TransferFields from a stored record into a temporary record variable: raises Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W31', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TemporaryResult_StoredRecord_RaisesArgument()
+    // CLAIM: (W32, unsure) A procedure whose result is declared temporary does exit of a stored record, the result discarded: raises
+    //   Argument.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W32', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_EventArrayValueParameter_RaisesArgument()
+    // CLAIM: (W33) An event publisher with a by-value array parameter of records, raised with an array of stored records: raises Argument,
+    //   the subscriber does not run.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Run('W33', Observer);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; reached=-');
+        Observer.Verify();
+    end;
+
     var
         Log: Codeunit "REC CrmMove Log";
         Source: Variant;
@@ -452,6 +636,34 @@ codeunit 59326 "REC CrmMove Tests"
                 end;
             'W20':
                 Dest := NamedVariantResult();
+            'W21':
+                GetNamedRow();
+            'W22':
+                GetRowByBareExit();
+            'W23':
+                TemporaryRow := Row;
+            'W24':
+                Row := TemporaryRow;
+            'W25':
+                Rows[1] := Row;
+            'W26':
+                GetTemporaryRow();
+            'W29':
+                Row := Row;
+            'W30':
+                TemporaryRow.Copy(Row);
+            'W31':
+                TemporaryRow.TransferFields(Row);
+            'W32':
+                GetTemporaryDeclared();
+            'W33':
+                Publisher.OnRecordArray(Rows);
+            'W28':
+                begin
+                    Connect();
+                    OtherRow := Row;
+                    Disconnect();
+                end;
         end;
     end;
 
@@ -466,6 +678,37 @@ codeunit 59326 "REC CrmMove Tests"
     local procedure GetNamedRow() Result: Record "ALT CRM Entity"
     begin
         Log.SetReached();
+    end;
+
+    local procedure GetRowByBareExit(): Record "ALT CRM Entity"
+    begin
+        Log.SetReached();
+        exit;
+    end;
+
+    local procedure GetTemporaryRow(): Record "ALT CRM Entity"
+    var
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+    begin
+        Log.SetReached();
+        exit(TemporaryRow);
+    end;
+
+    local procedure RecordResultAfterWrite(var N: Integer): Record "ALT CRM Entity"
+    var
+        Row: Record "ALT CRM Entity";
+    begin
+        N := 1;
+        Log.SetReached();
+        exit(Row);
+    end;
+
+    local procedure GetTemporaryDeclared(): Record "ALT CRM Entity" temporary
+    var
+        Row: Record "ALT CRM Entity";
+    begin
+        Log.SetReached();
+        exit(Row);
     end;
 
     local procedure ResultAfterWrite(var N: Integer): Variant
