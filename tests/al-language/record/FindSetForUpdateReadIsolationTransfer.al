@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-findset-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own codeunits 60267, 60319, 60330, 60354; table 60015 of FindSetForUpdateReadIsolationHandOn.al
+// Fixtures used: Probe Observer (codeunit 69160); own codeunits 67100, 67104, 67109, 67110; table 60015 of FindSetForUpdateReadIsolationHandOn.al
 // Facts: one transfer each of a Record, a RecordRef and a Variant holding either, after FindSet(true) (al-runner issue 10532,
 //   pull request 11347). A RecordRef keeps UpdLock by value, as var, returned, in an array, by Duplicate, Copy, GetTable and
 //   SetTable, and as an event or interface argument. A record passed by value or returned does not, also when a Variant holds
@@ -17,7 +17,7 @@ interface "LT FST Reader"
     procedure TAnyVar(var X: Variant): Text;
 }
 
-codeunit 60267 "LT FST Impl" implements "LT FST Reader"
+codeunit 67100 "LT FST Impl" implements "LT FST Reader"
 {
     procedure TRec(X: Record "LT FSH Row"): Text
     begin
@@ -71,7 +71,7 @@ codeunit 60267 "LT FST Impl" implements "LT FST Reader"
 
 }
 
-codeunit 60319 "LT FST Pub"
+codeunit 67104 "LT FST Pub"
 {
     [IntegrationEvent(false, false)]
     procedure OnRec(X: Record "LT FSH Row"; var Obs: Text)
@@ -111,7 +111,7 @@ codeunit 60319 "LT FST Pub"
 
 }
 
-codeunit 60330 "LT FST Sub"
+codeunit 67109 "LT FST Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT FST Pub", 'OnRec', '', false, false)]
     local procedure SubOnRec(X: Record "LT FSH Row"; var Obs: Text)
@@ -167,7 +167,7 @@ codeunit 60330 "LT FST Sub"
 
 }
 
-codeunit 60354 "LT FST Transfer Tests"
+codeunit 67110 "LT FST Transfer Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
