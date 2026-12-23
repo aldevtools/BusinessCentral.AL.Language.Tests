@@ -16,7 +16,8 @@
 // field's Visible, Enabled and typed reads. A host opened by a trapped Page.Run or run modally keeps them across GoToRecord.
 // Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types, an action after which no trigger sets the globals
-// again, sets from OnAfterGetRecord beyond two GoToRecord moves on a Document.
+// again, sets from OnAfterGetRecord beyond two GoToRecord moves on a Document, Next/Previous/Last/First after OpenEdit,
+// GoToRecord/GoToKey after OpenView, and any move on a host type no test here makes it on.
 // Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
 // OnAfterGetCurrRecord of the host, M, O, L = the part (MsgPart, OtherPart, LinePart) set its globals, Ou = OtherPart's Update
 // returned, U / u = before and after the host's Update, A = the host action. A state: r = the host's row, M=, O=, L= = the
