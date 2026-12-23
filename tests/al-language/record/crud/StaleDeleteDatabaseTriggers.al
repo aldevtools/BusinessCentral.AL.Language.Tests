@@ -1,0 +1,505 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-delete-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); own tables 86556 to 86558, log codeunit 86559, subscriber codeunit 86560, writer codeunit
+//   86561, test codeunit 86562
+// local object: the tests commit, and the database delete trigger of a table that nothing else touches is what is under test
+// Area: the stale Delete of StaleDeleteTriggers.al (own Insert, own Modify, another variable's committed Modify, one Commit) in a table for which
+//   "Global Triggers".GetDatabaseTableTriggerSetup sets database triggers, as Base Application does for many tables. "SDD Row": OnDatabaseDelete
+//   on, and a subscriber of OnDatabaseDelete logs. "SDD Quiet Row": OnDatabaseDelete on, no subscriber of this app acts on it (Base
+//   Application's GlobalTriggerManagement always subscribes, so an event without any subscriber cannot be arranged). "SDD Other Row": insert,
+//   modify and rename on, delete not. Each table has an OnDelete trigger and subscribers of OnBeforeDeleteEvent and OnAfterDeleteEvent.
+// The setup is asked once per session and table and only by a write with RunTrigger true (TableTriggerSetupCalls.al), so each test first inserts
+//   and deletes another row with RunTrigger true.
+// A reading is log=<before(RunTrigger); trigger; db(<Value of the RecRef OnDatabaseDelete got>); after(RunTrigger)> code=<GetLastErrorCode>
+//   row=<stored Value of the row, or none>. The error text is asserted after it.
+// Derived, from StaleDeleteTriggers.al: without database triggers the OnBeforeDeleteEvent subscriber and the OnDelete trigger run, the Delete is
+//   refused with DB:RecordChanged, OnAfterDeleteEvent does not run; an error of the OnDelete trigger comes first; a buffer read by Get deletes.
+// Not derived, the CI run decides:
+//   - that OnDatabaseDelete runs before the stale Delete is refused, after the OnDelete trigger, and gets the buffer of the deleting variable
+//     (Value 1), with Delete(true) and Delete(false);
+//   - that it does not run when the OnDelete trigger raises;
+//   - that switching the database triggers on changes neither the refusal nor its text.
+// The "SDD Other Row" readings assume an environment where nothing else switches the delete trigger on for every table (Microsoft's
+//   Tests-TestLibraries does; the main test legs do not install it).
+// BC versions: 27, 28, 29
+
+table 86556 "SDD Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Value; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        Log.Add('trigger');
+        if Log.GetMode() = 'RAISE' then
+            Error('SDD OnDelete refuses.');
+    end;
+}
+
+table 86557 "SDD Quiet Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Value; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        Log.Add('trigger');
+        if Log.GetMode() = 'RAISE' then
+            Error('SDD OnDelete refuses.');
+    end;
+}
+
+table 86558 "SDD Other Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Value; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        Log.Add('trigger');
+        if Log.GetMode() = 'RAISE' then
+            Error('SDD OnDelete refuses.');
+    end;
+}
+
+codeunit 86559 "SDD Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Mode: Text;
+
+    procedure Reset(NewMode: Text)
+    begin
+        Entries := '';
+        Mode := NewMode;
+    end;
+
+    procedure GetMode(): Text
+    begin
+        exit(Mode);
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(Entries);
+    end;
+}
+
+codeunit 86560 "SDD Subscribers"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
+    local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
+    begin
+        if (TableId = Database::"SDD Row") or (TableId = Database::"SDD Quiet Row") then
+            OnDatabaseDelete := true;
+        if TableId = Database::"SDD Other Row" then begin
+            OnDatabaseInsert := true;
+            OnDatabaseModify := true;
+            OnDatabaseRename := true;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseDelete', '', false, false)]
+    local procedure OnDatabaseDelete(RecRef: RecordRef)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if (RecRef.Number() = Database::"SDD Row") or (RecRef.Number() = Database::"SDD Other Row") then
+            if not RecRef.IsTemporary() then
+                Log.Add('db(' + Format(RecRef.Field(2).Value()) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Row", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteRow(var Rec: Record "SDD Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('before(' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Row", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteRow(var Rec: Record "SDD Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('after(' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Quiet Row", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteQuietRow(var Rec: Record "SDD Quiet Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('before(' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Quiet Row", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteQuietRow(var Rec: Record "SDD Quiet Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('after(' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Other Row", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteOtherRow(var Rec: Record "SDD Other Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('before(' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"SDD Other Row", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteOtherRow(var Rec: Record "SDD Other Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "SDD Log";
+    begin
+        if not Rec.IsTemporary() then
+            Log.Add('after(' + Format(RunTrigger) + ')');
+    end;
+}
+
+codeunit 86561 "SDD Writer"
+{
+    procedure SetRow(NewValue: Integer)
+    var
+        Row: Record "SDD Row";
+    begin
+        Row.Get('X');
+        Row.Value := NewValue;
+        Row.Modify();
+    end;
+
+    procedure SetQuietRow(NewValue: Integer)
+    var
+        Row: Record "SDD Quiet Row";
+    begin
+        Row.Get('X');
+        Row.Value := NewValue;
+        Row.Modify();
+    end;
+
+    procedure SetOtherRow(NewValue: Integer)
+    var
+        Row: Record "SDD Other Row";
+    begin
+        Row.Get('X');
+        Row.Value := NewValue;
+        Row.Modify();
+    end;
+}
+
+codeunit 86562 "SDD Stale Delete"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SDD Log";
+
+    // Row X inserted (Value 0) and modified (Value 1) through A, Value 2 through the writer, one Commit.
+    local procedure PrepareRow(Mode: Text; var A: Record "SDD Row")
+    var
+        Other: Record "SDD Row";
+        Writer: Codeunit "SDD Writer";
+    begin
+        Observer.Discard();
+        Other.DeleteAll();
+        Other."No." := 'P';
+        Other.Insert(true);
+        Other.Delete(true);
+        Commit();
+        A.Init();
+        A."No." := 'X';
+        A.Insert();
+        A.Value := 1;
+        A.Modify();
+        Writer.SetRow(2);
+        Commit();
+        ClearLastError();
+        Log.Reset(Mode);
+    end;
+
+    local procedure CheckRow(Expected: Text; ExpectedText: Text)
+    var
+        Row: Record "SDD Row";
+        ErrorText: Text;
+        Stored: Text;
+    begin
+        ErrorText := GetLastErrorText();
+        Stored := 'none';
+        if Row.Get('X') then
+            Stored := Format(Row.Value);
+        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' row=' + Stored);
+        Observer.Observe('text', ErrorText);
+        Observer.Expect('reading', Expected);
+        Observer.Expect('text', ExpectedText);
+        ClearLastError();
+        Row.DeleteAll();
+        Commit();
+        Observer.Verify();
+    end;
+
+    // Row X inserted (Value 0) and modified (Value 1) through A, Value 2 through the writer, one Commit.
+    local procedure PrepareQuietRow(Mode: Text; var A: Record "SDD Quiet Row")
+    var
+        Other: Record "SDD Quiet Row";
+        Writer: Codeunit "SDD Writer";
+    begin
+        Observer.Discard();
+        Other.DeleteAll();
+        Other."No." := 'P';
+        Other.Insert(true);
+        Other.Delete(true);
+        Commit();
+        A.Init();
+        A."No." := 'X';
+        A.Insert();
+        A.Value := 1;
+        A.Modify();
+        Writer.SetQuietRow(2);
+        Commit();
+        ClearLastError();
+        Log.Reset(Mode);
+    end;
+
+    local procedure CheckQuietRow(Expected: Text; ExpectedText: Text)
+    var
+        Row: Record "SDD Quiet Row";
+        ErrorText: Text;
+        Stored: Text;
+    begin
+        ErrorText := GetLastErrorText();
+        Stored := 'none';
+        if Row.Get('X') then
+            Stored := Format(Row.Value);
+        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' row=' + Stored);
+        Observer.Observe('text', ErrorText);
+        Observer.Expect('reading', Expected);
+        Observer.Expect('text', ExpectedText);
+        ClearLastError();
+        Row.DeleteAll();
+        Commit();
+        Observer.Verify();
+    end;
+
+    // Row X inserted (Value 0) and modified (Value 1) through A, Value 2 through the writer, one Commit.
+    local procedure PrepareOtherRow(Mode: Text; var A: Record "SDD Other Row")
+    var
+        Other: Record "SDD Other Row";
+        Writer: Codeunit "SDD Writer";
+    begin
+        Observer.Discard();
+        Other.DeleteAll();
+        Other."No." := 'P';
+        Other.Insert(true);
+        Other.Delete(true);
+        Commit();
+        A.Init();
+        A."No." := 'X';
+        A.Insert();
+        A.Value := 1;
+        A.Modify();
+        Writer.SetOtherRow(2);
+        Commit();
+        ClearLastError();
+        Log.Reset(Mode);
+    end;
+
+    local procedure CheckOtherRow(Expected: Text; ExpectedText: Text)
+    var
+        Row: Record "SDD Other Row";
+        ErrorText: Text;
+        Stored: Text;
+    begin
+        ErrorText := GetLastErrorText();
+        Stored := 'none';
+        if Row.Get('X') then
+            Stored := Format(Row.Value);
+        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' row=' + Stored);
+        Observer.Observe('text', ErrorText);
+        Observer.Expect('reading', Expected);
+        Observer.Expect('text', ExpectedText);
+        ClearLastError();
+        Row.DeleteAll();
+        Commit();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DbDelete_Stale_OnDeleteRunsThrough()
+    var
+        A: Record "SDD Row";
+    begin
+        PrepareRow('RUN', A);
+        asserterror
+        begin
+            A.Delete(true);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckRow('log=before(Yes);trigger;db(1); code=DB:RecordChanged row=2', 'The changes to the SDD Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbDelete_Stale_OnDeleteRaises()
+    var
+        A: Record "SDD Row";
+    begin
+        PrepareRow('RAISE', A);
+        asserterror
+        begin
+            A.Delete(true);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckRow('log=before(Yes);trigger; code=Dialog row=2', 'SDD OnDelete refuses.');
+    end;
+
+    [Test]
+    procedure DbDelete_Stale_DeleteFalse()
+    var
+        A: Record "SDD Row";
+    begin
+        PrepareRow('RAISE', A);
+        asserterror
+        begin
+            A.Delete(false);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckRow('log=before(No);db(1); code=DB:RecordChanged row=2', 'The changes to the SDD Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbDeleteNobodyActs_Stale_OnDeleteRunsThrough()
+    var
+        A: Record "SDD Quiet Row";
+    begin
+        PrepareQuietRow('RUN', A);
+        asserterror
+        begin
+            A.Delete(true);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckQuietRow('log=before(Yes);trigger; code=DB:RecordChanged row=2', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbDeleteNobodyActs_Stale_DeleteFalse()
+    var
+        A: Record "SDD Quiet Row";
+    begin
+        PrepareQuietRow('RAISE', A);
+        asserterror
+        begin
+            A.Delete(false);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckQuietRow('log=before(No); code=DB:RecordChanged row=2', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbOtherTriggersOnly_Stale_OnDeleteRunsThrough()
+    var
+        A: Record "SDD Other Row";
+    begin
+        PrepareOtherRow('RUN', A);
+        asserterror
+        begin
+            A.Delete(true);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckOtherRow('log=before(Yes);trigger; code=DB:RecordChanged row=2', 'The changes to the SDD Other Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbOtherTriggersOnly_Stale_DeleteFalse()
+    var
+        A: Record "SDD Other Row";
+    begin
+        PrepareOtherRow('RAISE', A);
+        asserterror
+        begin
+            A.Delete(false);
+            Log.Add('deleted');
+            Error('SDD marker');
+        end;
+        CheckOtherRow('log=before(No); code=DB:RecordChanged row=2', 'The changes to the SDD Other Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+    end;
+
+    [Test]
+    procedure DbDelete_Fresh_DeleteTrue()
+    var
+        A: Record "SDD Row";
+    begin
+        PrepareRow('RUN', A);
+        A.Get('X');
+        A.Delete(true);
+        CheckRow('log=before(Yes);trigger;db(2);after(Yes); code= row=none', '');
+    end;
+
+    [Test]
+    procedure DbDelete_Fresh_DeleteFalse()
+    var
+        A: Record "SDD Row";
+    begin
+        PrepareRow('RUN', A);
+        A.Get('X');
+        A.Delete(false);
+        CheckRow('log=before(No);db(2);after(No); code= row=none', '');
+    end;
+}
