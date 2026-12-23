@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), "CNP Spy" (88416), and the "CNP Call" objects of ClearSharedCodeunitCallKinds.al
+// Fixtures used: Probe Observer (codeunit 69160) and the "CNP Call" objects of ClearSharedCodeunitCallKinds.al
 // Probe: which kinds of calls may stand between a [Test] method and the library that runs the holder of a never-called
 // register, one kind per cell (see ClearSharedCodeunitCallKinds.al). Every cell runs its path twice: mode 1, the owner writes
 // Cnt 21 right after its ClearAll; mode 2, the owner runs the register right after its ClearAll and the library runs it again.
@@ -15,7 +15,7 @@ codeunit 84857 "CNP Call Check"
         Journal: Record "CNP Call Journal";
         Row: Record "CNP Call Trigger";
         Impl: Codeunit "CNC I";
-        Spy: Codeunit "CNP Spy";
+        Spy: Codeunit "CNP Call Spy";
         Switch: Codeunit "CNP Call Switch";
         UomMgt: Codeunit "CNC U";
     begin
@@ -34,8 +34,7 @@ codeunit 84857 "CNP Call Check"
         Row.Insert();
         UomMgt.Set(280);
         Impl.SetFlag(true);
-        Spy.Reset();
-        Spy.Configure(Mode, false, Mode = 2, 0, false);
+        Spy.Reset(Mode);
         Commit();
         Switch.Arm(ArmedName);
     end;
@@ -88,7 +87,7 @@ codeunit 84857 "CNP Call Check"
     local procedure Observe(var Observer: Codeunit "Probe Observer"; Step: Text; Names: Text)
     var
         Entry: Record "CNC Reg Entry";
-        Spy: Codeunit "CNP Spy";
+        Spy: Codeunit "CNP Call Spy";
         Name: Text;
         Result: Text;
     begin

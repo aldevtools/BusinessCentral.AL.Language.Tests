@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: "CKK Row" (table 86270), "CNC Reg Entry", "CNC U" and "CNC I" (86890 to 86893), "CNC Holder Real" (86910), "CNP Spy"
-// (88416); own objects 84843 to 84857
+// Fixtures used: "CKK Row" (table 86270), "CNC Reg Entry", "CNC U" and "CNC I" (86890 to 86893), "CNC Holder Real" (86910);
+// own objects 84843 to 84858
 // Probe: does any call between a [Test] method and the public procedure of a library codeunit change the ClearAll of a
 // never-called register that the library's holder reaches ("CNC Holder Real", the path of "CNP Path Test" 88422)? Each
 // object here is one kind of caller, and each calls the library "CNP Call Library" itself: procedures of a table (stored and
@@ -11,6 +11,8 @@
 // (84855) and "CNP Call Open Test" (84856). al-runner issues 10622 and 11337.
 // local object: the calls under test are those of these objects themselves, and the library commits before it runs the holder.
 // A trigger or subscriber calls the library only when the test armed its name in "CNP Call Switch", once.
+// singleinstance-shared-on-purpose: one cell has another test codeunit between the [Test] method and the library, so both test
+// codeunits reach the log "CNP Call Spy" and the switch; "CNP Call Check".Start resets both before every step of every cell.
 // BC versions: 27, 28, 29
 interface "CNP Call Poster"
 {
@@ -41,7 +43,7 @@ codeunit 84843 "CNP Call Library" implements "CNP Call Poster"
     local procedure DoPostPick()
     var
         Row: Record "CKK Row" temporary;
-        Spy: Codeunit "CNP Spy";
+        Spy: Codeunit "CNP Call Spy";
     begin
         Row."No." := 1;
         Row.Insert();
@@ -51,7 +53,7 @@ codeunit 84843 "CNP Call Library" implements "CNP Call Poster"
     local procedure RunPick(var Row: Record "CKK Row") Success: Boolean
     var
         WhseActivityPost: Codeunit "CNC Holder Real";
-        Spy: Codeunit "CNP Spy";
+        Spy: Codeunit "CNP Call Spy";
     begin
         Clear(WhseActivityPost);
         WhseActivityPost.SetMode(Spy.Mode(), false);
@@ -77,7 +79,7 @@ codeunit 84844 "CNP Call Library Global"
     procedure PostPick()
     var
         Row: Record "CKK Row" temporary;
-        Spy: Codeunit "CNP Spy";
+        Spy: Codeunit "CNP Call Spy";
         Success: Boolean;
     begin
         Row."No." := 1;
@@ -117,6 +119,43 @@ codeunit 84845 "CNP Call Switch"
             exit(false);
         Armed := '';
         exit(true);
+    end;
+}
+
+codeunit 84858 "CNP Call Spy"
+{
+    SingleInstance = true;
+
+    var
+        Views: Dictionary of [Text, Text];
+        RunMode: Integer;
+
+    procedure Reset(NewMode: Integer)
+    begin
+        Clear(Views);
+        RunMode := NewMode;
+    end;
+
+    procedure Mode(): Integer
+    begin
+        exit(RunMode);
+    end;
+
+    procedure After(): Boolean
+    begin
+        exit(RunMode = 2);
+    end;
+
+    procedure Put(Name: Text; Value: Text)
+    begin
+        Views.Set(Name, Value);
+    end;
+
+    procedure View(Name: Text): Text
+    begin
+        if Views.ContainsKey(Name) then
+            exit(Views.Get(Name));
+        exit('<none>');
     end;
 }
 
