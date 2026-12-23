@@ -145,3 +145,67 @@ tableextension 50947 "REC TRS K Three Tgt Ext" extends "REC TRS K Three Tgt"
         field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
     }
 }
+
+tableextension 85188 "REC TRS K Four Src Ext" extends "REC TRS K Four Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 85189 "REC TRS K Four Tgt Ext" extends "REC TRS K Four Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 85190 "REC TRS K Six Src Ext" extends "REC TRS K Six Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 85191 "REC TRS K Six Tgt Ext" extends "REC TRS K Six Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 85192 "REC TRS K Rev Src Ext" extends "REC TRS K Rev Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 85193 "REC TRS K Rev Tgt Ext" extends "REC TRS K Rev Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 85194 "REC TRS K Pair Src Ext" extends "REC TRS K Pair Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 85195 "REC TRS K Pair Tgt Ext" extends "REC TRS K Pair Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}

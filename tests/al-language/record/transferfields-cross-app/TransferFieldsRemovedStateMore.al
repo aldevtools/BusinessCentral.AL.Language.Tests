@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables of cross-app fixture A (TrsXaObjects.al, TrsXaKeys.al: ids 50330-50347) and the table
-//   extensions of fixture B (TrsXbExtensions.al, TrsXbKeyExtensions.al: ids 50930-50947)
+// Fixtures used: Probe Observer (69160); tables of cross-app fixture A (TrsXaObjects.al, TrsXaKeys.al: ids 50330-50347 and 85180-85187) and the table
+//   extensions of fixture B (TrsXbExtensions.al, TrsXbKeyExtensions.al: ids 50930-50947 and 85188-85195)
 // Area: TransferFields of a removed Code[10] source field into a live Code[20] field of the same number, the cells
 //   TransferFieldsRemovedState.al ("REC TRS State Tests") does not have: primary keys of another type, length and number of fields; a
 //   target read by FindFirst, FindLast, FindSet or Next, after Modify, Delete or Rename, partly loaded, read before a Commit or before
@@ -923,6 +923,364 @@ codeunit 51101 "REC TRS Key Shape Tests"
         S.Keep := 3;
         T.TransferFields(S);
         Observe(Format((T."No." = 'K1') and (T."Line No." = 10000) and (T."Posting Date" = 20260131D)), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[50], Text[30], Guid, Option, TransferFields from a source read by Get into an initialized target raises nothing, copies the key, Name and
+    // Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyFourFields_SourceAfterGet_TargetAfterInit_LiveFieldKept()
+    var
+        S: Record "REC TRS K Four Src";
+        T: Record "REC TRS K Four Tgt";
+    begin
+        Observer.Discard();
+        S.DeleteAll(false);
+        T.DeleteAll(false);
+        S."No." := 'K1';
+        S."Name Part" := 'Part one';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Kind := 1;
+        S.Name := 'Adam';
+        S.Keep := 3;
+        S.Insert(false);
+        Clear(S);
+        S.Get('K1', 'Part one', '{11111111-2222-3333-4444-555555555555}', 1);
+        T.Init();
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Name Part" = 'Part one') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}') and (T.Kind = 1)), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[50], Text[30], Guid, Option, TransferFields into a target read by Get, whose stored row has another key, raises nothing, takes the
+    // source's key, Name and Keep, and the live target field keeps the stored value.
+    [Test]
+    procedure KeyFourFields_SourceBuilt_TargetAfterGet_LiveFieldKept()
+    var
+        S: Record "REC TRS K Four Src";
+        T: Record "REC TRS K Four Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."No." := 'K2';
+        T."Name Part" := 'Part two';
+        T."Ref Id" := '{66666666-7777-8888-9999-000000000000}';
+        T.Kind := 2;
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.Get('K2', 'Part two', '{66666666-7777-8888-9999-000000000000}', 2);
+        S."No." := 'K1';
+        S."Name Part" := 'Part one';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Kind := 1;
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Name Part" = 'Part one') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}') and (T.Kind = 1)), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[50], Text[30], Guid, Option, TransferFields into a target read by Get with SetLoadFields that leaves the live field out, its key equal to the
+    // source's, raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyFourFields_TargetPartiallyLoaded_LiveFieldKept()
+    var
+        S: Record "REC TRS K Four Src";
+        T: Record "REC TRS K Four Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."No." := 'K1';
+        T."Name Part" := 'Part one';
+        T."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        T.Kind := 1;
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.SetLoadFields(Name);
+        T.Get('K1', 'Part one', '{11111111-2222-3333-4444-555555555555}', 1);
+        S."No." := 'K1';
+        S."Name Part" := 'Part one';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Kind := 1;
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Name Part" = 'Part one') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}') and (T.Kind = 1)), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Date, Integer, Code[10], Code[20], Code[10] into Code[20], Guid, TransferFields from a source read by Get into an initialized target raises nothing, copies the key, Name and
+    // Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeySixFields_SourceAfterGet_TargetAfterInit_LiveFieldKept()
+    var
+        S: Record "REC TRS K Six Src";
+        T: Record "REC TRS K Six Tgt";
+    begin
+        Observer.Discard();
+        S.DeleteAll(false);
+        T.DeleteAll(false);
+        S."Posting Date" := 20260131D;
+        S."Line No." := 10000;
+        S."Short Code" := 'S1';
+        S."No." := 'K1';
+        S."Wide Code" := 'W1';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        S.Insert(false);
+        Clear(S);
+        S.Get(20260131D, 10000, 'S1', 'K1', 'W1', '{11111111-2222-3333-4444-555555555555}');
+        T.Init();
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(S);
+        Observe(Format((T."Posting Date" = 20260131D) and (T."Line No." = 10000) and (T."Short Code" = 'S1') and (T."No." = 'K1') and (T."Wide Code" = 'W1') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Date, Integer, Code[10], Code[20], Code[10] into Code[20], Guid, TransferFields into a target read by Get, whose stored row has another key, raises nothing, takes the
+    // source's key, Name and Keep, and the live target field keeps the stored value.
+    [Test]
+    procedure KeySixFields_SourceBuilt_TargetAfterGet_LiveFieldKept()
+    var
+        S: Record "REC TRS K Six Src";
+        T: Record "REC TRS K Six Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."Posting Date" := 20261231D;
+        T."Line No." := 20000;
+        T."Short Code" := 'S2';
+        T."No." := 'K2';
+        T."Wide Code" := 'W2';
+        T."Ref Id" := '{66666666-7777-8888-9999-000000000000}';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.Get(20261231D, 20000, 'S2', 'K2', 'W2', '{66666666-7777-8888-9999-000000000000}');
+        S."Posting Date" := 20260131D;
+        S."Line No." := 10000;
+        S."Short Code" := 'S1';
+        S."No." := 'K1';
+        S."Wide Code" := 'W1';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."Posting Date" = 20260131D) and (T."Line No." = 10000) and (T."Short Code" = 'S1') and (T."No." = 'K1') and (T."Wide Code" = 'W1') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Date, Integer, Code[10], Code[20], Code[10] into Code[20], Guid, TransferFields into a target read by Get with SetLoadFields that leaves the live field out, its key equal to the
+    // source's, raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeySixFields_TargetPartiallyLoaded_LiveFieldKept()
+    var
+        S: Record "REC TRS K Six Src";
+        T: Record "REC TRS K Six Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."Posting Date" := 20260131D;
+        T."Line No." := 10000;
+        T."Short Code" := 'S1';
+        T."No." := 'K1';
+        T."Wide Code" := 'W1';
+        T."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.SetLoadFields(Name);
+        T.Get(20260131D, 10000, 'S1', 'K1', 'W1', '{11111111-2222-3333-4444-555555555555}');
+        S."Posting Date" := 20260131D;
+        S."Line No." := 10000;
+        S."Short Code" := 'S1';
+        S."No." := 'K1';
+        S."Wide Code" := 'W1';
+        S."Ref Id" := '{11111111-2222-3333-4444-555555555555}';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."Posting Date" = 20260131D) and (T."Line No." = 10000) and (T."Short Code" = 'S1') and (T."No." = 'K1') and (T."Wide Code" = 'W1') and (T."Ref Id" = '{11111111-2222-3333-4444-555555555555}')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Integer, Code[20], TransferFields from a source read by Get into an initialized target raises nothing, copies the key, Name and
+    // Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyIntegerCode20_SourceAfterGet_TargetAfterInit_LiveFieldKept()
+    var
+        S: Record "REC TRS K Rev Src";
+        T: Record "REC TRS K Rev Tgt";
+    begin
+        Observer.Discard();
+        S.DeleteAll(false);
+        T.DeleteAll(false);
+        S."Line No." := 10000;
+        S."No." := 'K1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        S.Insert(false);
+        Clear(S);
+        S.Get(10000, 'K1');
+        T.Init();
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(S);
+        Observe(Format((T."Line No." = 10000) and (T."No." = 'K1')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Integer, Code[20], TransferFields into a target read by Get, whose stored row has another key, raises nothing, takes the
+    // source's key, Name and Keep, and the live target field keeps the stored value.
+    [Test]
+    procedure KeyIntegerCode20_SourceBuilt_TargetAfterGet_LiveFieldKept()
+    var
+        S: Record "REC TRS K Rev Src";
+        T: Record "REC TRS K Rev Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."Line No." := 20000;
+        T."No." := 'K2';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.Get(20000, 'K2');
+        S."Line No." := 10000;
+        S."No." := 'K1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."Line No." = 10000) and (T."No." = 'K1')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Integer, Code[20], TransferFields into a target read by Get with SetLoadFields that leaves the live field out, its key equal to the
+    // source's, raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyIntegerCode20_TargetPartiallyLoaded_LiveFieldKept()
+    var
+        S: Record "REC TRS K Rev Src";
+        T: Record "REC TRS K Rev Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."Line No." := 10000;
+        T."No." := 'K1';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.SetLoadFields(Name);
+        T.Get(10000, 'K1');
+        S."Line No." := 10000;
+        S."No." := 'K1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."Line No." = 10000) and (T."No." = 'K1')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[20], Code[20], TransferFields from a source read by Get into an initialized target raises nothing, copies the key, Name and
+    // Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyTwoCode20_SourceAfterGet_TargetAfterInit_LiveFieldKept()
+    var
+        S: Record "REC TRS K Pair Src";
+        T: Record "REC TRS K Pair Tgt";
+    begin
+        Observer.Discard();
+        S.DeleteAll(false);
+        T.DeleteAll(false);
+        S."No." := 'K1';
+        S."Ref No." := 'R1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        S.Insert(false);
+        Clear(S);
+        S.Get('K1', 'R1');
+        T.Init();
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Ref No." = 'R1')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[20], Code[20], TransferFields into a target read by Get, whose stored row has another key, raises nothing, takes the
+    // source's key, Name and Keep, and the live target field keeps the stored value.
+    [Test]
+    procedure KeyTwoCode20_SourceBuilt_TargetAfterGet_LiveFieldKept()
+    var
+        S: Record "REC TRS K Pair Src";
+        T: Record "REC TRS K Pair Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."No." := 'K2';
+        T."Ref No." := 'R2';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.Get('K2', 'R2');
+        S."No." := 'K1';
+        S."Ref No." := 'R1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Ref No." = 'R1')), T.Name, T.Keep, T."TRS Prior No.");
+        Check('key=Yes name=Adam keep=3 live=KEEP');
+    end;
+
+    // CLAIM: with a primary key of the source and the target of Code[20], Code[20], TransferFields into a target read by Get with SetLoadFields that leaves the live field out, its key equal to the
+    // source's, raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure KeyTwoCode20_TargetPartiallyLoaded_LiveFieldKept()
+    var
+        S: Record "REC TRS K Pair Src";
+        T: Record "REC TRS K Pair Tgt";
+    begin
+        Observer.Discard();
+        T.DeleteAll(false);
+        T."No." := 'K1';
+        T."Ref No." := 'R1';
+        T.Name := 'Before';
+        T.Keep := 7;
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        Clear(T);
+        T.SetLoadFields(Name);
+        T.Get('K1', 'R1');
+        S."No." := 'K1';
+        S."Ref No." := 'R1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+        T.TransferFields(S);
+        Observe(Format((T."No." = 'K1') and (T."Ref No." = 'R1')), T.Name, T.Keep, T."TRS Prior No.");
         Check('key=Yes name=Adam keep=3 live=KEEP');
     end;
 }
