@@ -3,8 +3,8 @@
 // Fixtures used: codeunit 69160 "Probe Observer"; codeunit 77589 "XML StreamState Bytes" (XmlStreamBytes.al); System Application codeunit "Temp Blob".
 // Probe (al-runner issue 10603): XmlDocument.WriteTo(OutStream) of documents that declare an encoding other than utf-8 and iso-8859-1: utf-16, utf-32, windows-1252,
 //   us-ascii and other names and spellings, characters outside ASCII, a line feed after the declaration, the WriteTo(Text) / ReadFrom round trip, documents built with
-//   XmlDeclaration.Create, and OutStreams of every TextEncoding.
-//   Facts: the stream holds the document in the encoding it declares, whatever the encoding of the OutStream: utf-8 as UTF-8 with byte order mark, utf-16 and utf-32 as
+//   XmlDeclaration.Create, and utf-16 and utf-32 documents written to OutStreams of every TextEncoding.
+//   Facts: the stream holds the document in the encoding it declares (measured on a UTF8 OutStream; for utf-16 and utf-32 documents also on the default, UTF16, Windows and MSDos OutStreams, where the bytes are the same): utf-8 as UTF-8 with byte order mark, utf-16 and utf-32 as
 //   little endian with byte order mark, iso-8859-1, windows-1252 and us-ascii as single bytes without one. A character the encoding cannot hold is written as a character
 //   reference (iso-8859-1: U+20AC, us-ascii: U+00E4 and U+20AC). A document without a declaration, or with a declaration without encoding, is written as UTF-8 with byte
 //   order mark and encoding="utf-8" although WriteTo(Text) shows utf-16. A name BC does not know is written as UTF-16 and kept in the declaration. WriteTo did not
@@ -12,8 +12,8 @@
 //   Not repeated: utf-8 and iso-8859-1 documents of datatypes/xmldocument/writeto/XMLStreamStateWriters.Codeunit.al, XmlDeclaration.Create with utf-8, UTF-8, utf-16,
 //   ISO-8859-1, iso-8859-1 and Windows-1252 in xml/DeXmlWriteLeads.al, and the parsed utf-8 document in xml/TestXmlDocumentWriteToOutStreamContracts.al.
 //   Text_Encoding_Stream_Utf16 in LTXmTEntitiesMisc.Codeunit.al writes a parsed utf-16 document to a default stream and reads its first characters; the cells here
-//   pin every byte and the other OutStreams.
-// BC versions: 27, 28, 29 (measured on BC 28.5 only; the 27.5 and 29.0 legs of the CI are their first run)
+//   pin every byte, and for utf-16 and utf-32 documents the other OutStreams.
+// BC versions: 27, 28, 29
 
 codeunit 69660 "XML WriteTo Declared Encodings"
 {
@@ -27,6 +27,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_ParsedUtf8Spellings_WritesUtf8WithByteOrderMark()
+    // CLAIM: a parsed document that declares UTF-8 or Utf-8, or declares no encoding, is written to a UTF8 OutStream as UTF-8 with a byte order mark (48 bytes) and the declaration as spelled; with no encoding declared the stream says encoding="utf-8" although WriteTo(Text) shows utf-16.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -50,6 +51,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_ParsedUtf16Spellings_WritesUtf16WithByteOrderMark()
+    // CLAIM: a parsed document that declares utf-16, UTF-16 or Utf-16 is written to a UTF8 OutStream as little endian UTF-16 with a byte order mark (94 bytes) and the declaration as spelled.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -73,6 +75,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_ParsedUtf32Spellings_WritesUtf32WithByteOrderMark()
+    // CLAIM: a parsed document that declares utf-32 or UTF-32 is written to a UTF8 OutStream as little endian UTF-32 with a byte order mark (188 bytes) and the declaration as spelled.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -91,6 +94,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_ParsedSingleByteEncodings_AsciiContent_WritesPlainBytesWithoutByteOrderMark()
+    // CLAIM: a parsed document with ASCII content that declares iso-8859-1, windows-1252 or us-ascii, each in two spellings, is written to a UTF8 OutStream as single bytes without a byte order mark (50, 52 and 48 bytes) and the declaration as spelled.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -128,21 +132,12 @@ codeunit 69660 "XML WriteTo Declared Encodings"
     end;
 
     [Test]
-    procedure XmlDocument_WriteToOutStream_ParsedOtherEncodingNames_UnknownNameWritesUtf16WithByteOrderMark()
+    procedure XmlDocument_WriteToOutStream_ParsedUnknownEncodingName_WritesUtf16WithByteOrderMark()
+    // CLAIM: a parsed document that declares an encoding name BC does not know (nope) is written to a UTF8 OutStream as little endian UTF-16 with a byte order mark (90 bytes) and keeps the name in the declaration.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ParsedCell(Observer, 'P latin1 non-ascii', '<?xml version="1.0" encoding="latin1"?><r>' + NonAscii() + '</r>', 1);
-        ParsedCell(Observer, 'P iso-8859-15 non-ascii', '<?xml version="1.0" encoding="iso-8859-15"?><r>' + NonAscii() + '</r>', 1);
         ParsedCell(Observer, 'P unknown name', '<?xml version="1.0" encoding="nope"?><r/>', 1);
-        Observer.Expect('P latin1 non-ascii text', '<?xml version="1.0" encoding="latin1"?>\r\n<r><U+00E4>&#x20AC;</r>');
-        Observer.Expect('P latin1 non-ascii len', '57');
-        Observer.Expect('P latin1 non-ascii bytes', '3C3F786D6C2076657273696F6E3D22312E302220656E636F64696E673D226C6174696E31223F3E0D0A3C723EE4262378323041433B3C2F723E');
-        Observer.Expect('P latin1 non-ascii read', 'error');
-        Observer.Expect('P iso-8859-15 non-ascii text', '<?xml version="1.0" encoding="iso-8859-15"?>\r\n<r><U+00E4><U+20AC></r>');
-        Observer.Expect('P iso-8859-15 non-ascii len', '55');
-        Observer.Expect('P iso-8859-15 non-ascii bytes', '3C3F786D6C2076657273696F6E3D22312E302220656E636F64696E673D2269736F2D383835392D3135223F3E0D0A3C723EE4A43C2F723E');
-        Observer.Expect('P iso-8859-15 non-ascii read', 'error');
         Observer.Expect('P unknown name text', '<?xml version="1.0" encoding="nope"?>\r\n<r />');
         Observer.Expect('P unknown name len', '90');
         Observer.Expect('P unknown name bytes', 'FFFE3C003F0078006D006C002000760065007200730069006F006E003D00220031002E0030002200200065006E0063006F00640069006E0067003D0022006E006F007000650022003F003E000D000A003C00720020002F003E00');
@@ -152,6 +147,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_ParsedNonAsciiContent_BytesPerDeclaredEncoding()
+    // CLAIM: the characters U+00E4 and U+20AC of a parsed document are written to a UTF8 OutStream as C3A4 E282AC (utf-8), E400 AC20 (utf-16), E4 and a character reference (iso-8859-1), E4 and 80 (windows-1252) and two character references (us-ascii).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -185,6 +181,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_LineFeedAfterDeclaration_SecondLineBreakOnlyWithEncodingAttribute()
+    // CLAIM: a line feed after the declaration of a parsed document gives a second line break in the written text and in the bytes when the declaration has an encoding attribute (utf-8, utf-16, UTF-16, iso-8859-1), and none when it has no encoding attribute.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -218,6 +215,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_AfterWriteToTextAndReadFrom_SecondLineBreakAndDeclaredEncoding()
+    // CLAIM: a document written with WriteTo(Text) and read again with ReadFrom gets a second line break after the declaration when written to a UTF8 OutStream, and the stream keeps the declared encoding (utf-8, utf-16, iso-8859-1); a document without declaration, parsed or built, is written as utf-16.
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -263,6 +261,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_BuiltWithXmlDeclarationCreate_WritesTheDeclaredEncoding()
+    // CLAIM: a document built with XmlDeclaration.Create('1.0', <encoding>, '') is written to a UTF8 OutStream in the declared encoding: UTF-16 and utf-32 with a byte order mark (122 and 244 bytes), windows-1252 and us-ascii as single bytes (66 and 62 bytes).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -291,6 +290,7 @@ codeunit 69660 "XML WriteTo Declared Encodings"
 
     [Test]
     procedure XmlDocument_WriteToOutStream_Utf16AndUtf32Declarations_StreamEncodingIgnored()
+    // CLAIM: the bytes of a parsed utf-16 or utf-32 document are the same (94 and 188 bytes, with a byte order mark) on an OutStream with the default, UTF16, Windows or MSDos encoding.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -334,6 +334,25 @@ codeunit 69660 "XML WriteTo Declared Encodings"
         Observer.Expect('S utf32 MSDos stream len', '188');
         Observer.Expect('S utf32 MSDos stream bytes', 'FFFE00003C0000003F000000780000006D0000006C0000002000000076000000650000007200000073000000690000006F0000006E0000003D00000022000000310000002E000000300000002200000020000000650000006E000000630000006F00000064000000690000006E000000670000003D000000220000007500000074000000660000002D0000003300000032000000220000003F0000003E0000000D0000000A0000003C00000072000000200000002F0000003E000000');
         Observer.Expect('S utf32 MSDos stream read', 'error');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_WriteToOutStream_ParsedLatin1AndIso885915_NonAsciiContent_WritesSingleBytesWithoutByteOrderMark()
+    // CLAIM: a parsed document with the characters U+00E4 and U+20AC that declares latin1 or iso-8859-15 is written to a UTF8 OutStream as single bytes without a byte order mark: latin1 as E4 and a character reference (57 bytes), iso-8859-15 as E4 and A4 (55 bytes).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ParsedCell(Observer, 'P latin1 non-ascii', '<?xml version="1.0" encoding="latin1"?><r>' + NonAscii() + '</r>', 1);
+        ParsedCell(Observer, 'P iso-8859-15 non-ascii', '<?xml version="1.0" encoding="iso-8859-15"?><r>' + NonAscii() + '</r>', 1);
+        Observer.Expect('P latin1 non-ascii text', '<?xml version="1.0" encoding="latin1"?>\r\n<r><U+00E4>&#x20AC;</r>');
+        Observer.Expect('P latin1 non-ascii len', '57');
+        Observer.Expect('P latin1 non-ascii bytes', '3C3F786D6C2076657273696F6E3D22312E302220656E636F64696E673D226C6174696E31223F3E0D0A3C723EE4262378323041433B3C2F723E');
+        Observer.Expect('P latin1 non-ascii read', 'error');
+        Observer.Expect('P iso-8859-15 non-ascii text', '<?xml version="1.0" encoding="iso-8859-15"?>\r\n<r><U+00E4><U+20AC></r>');
+        Observer.Expect('P iso-8859-15 non-ascii len', '55');
+        Observer.Expect('P iso-8859-15 non-ascii bytes', '3C3F786D6C2076657273696F6E3D22312E302220656E636F64696E673D2269736F2D383835392D3135223F3E0D0A3C723EE4A43C2F723E');
+        Observer.Expect('P iso-8859-15 non-ascii read', 'error');
         Observer.Verify();
     end;
 

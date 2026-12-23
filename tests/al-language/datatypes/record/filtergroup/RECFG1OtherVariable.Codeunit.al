@@ -1257,6 +1257,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_BooleanSetRange_OtherVariableReads()
+    // CLAIM: a SetRange of a Boolean to No in group 1, set by a variable that has gone out of scope, restricts another variable to rows 1, 3 and 5 in Count, FindSet, DeleteAll, RecordRef.Count and a temporary variable, Get still finds all five rows, and the filter text "Flag: No" is readable in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1283,6 +1284,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_BooleanSetRangeThroughVarParameterAndGroupVariable_OtherVariableReads()
+    // CLAIM: the same SetRange of a Boolean to No gives the same rows, texts and DeleteAll result when it is set through a var parameter with the group number in an Integer variable.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1309,6 +1311,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_OptionSetRange_OtherVariableReads()
+    // CLAIM: a SetRange of an Option to B in group 1 restricts another variable to rows 2 and 5 (Count, FindSet, DeleteAll), Get still finds all five rows, and the filter text "Kind: B" is readable in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1335,6 +1338,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_EnumSetRange_OtherVariableReads()
+    // CLAIM: a SetRange of an Enum to B in group 1 gives the same rows as the Option form (2 and 5), with the filter text "Kind2: B" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1361,6 +1365,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_OptionSetFilterOr_OtherVariableReads()
+    // CLAIM: a SetFilter of an Option with %1|%2 (A and C) in group 1 restricts another variable to rows 1, 3 and 4, with the filter text "Kind: A|C" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1387,6 +1392,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_OptionSetFilterNotEqualAnd_OtherVariableReads()
+    // CLAIM: a SetFilter of an Option with <>%1&<>%2 (A and C) in group 1 restricts another variable to rows 2 and 5, with the filter text "Kind: <>A&<>C" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1413,6 +1419,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_CodeSetFilterWildcard_OtherVariableReads()
+    // CLAIM: a SetFilter of a Code with the wildcard A* in group 1 restricts another variable to rows 1, 2 and 4, with the filter text "Name: A*" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1439,6 +1446,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_CodeSetRange_OtherVariableReads()
+    // CLAIM: a SetRange of a Code to A1 in group 1 restricts another variable to rows 1 and 4, with the filter text "Name: A1" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1465,6 +1473,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_FlowFilterSetFilter_OtherVariableReads()
+    // CLAIM: a SetFilter of a FlowFilter field in group 1 hides no row from another variable (Count 5, DeleteAll removes all five), while the filter text "Fl: X" is still readable in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1491,6 +1500,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_FlowFilterAndBooleanSetRange_OtherVariableReads()
+    // CLAIM: a FlowFilter and a Boolean SetRange together in group 1 restrict another variable to rows 1, 3 and 5 (the Boolean alone does it), and both filters are readable in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1517,6 +1527,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_IntegerSetRangeFromTo_OtherVariableReads()
+    // CLAIM: a SetRange from..to of an Integer in group 1 restricts another variable to rows 2, 3 and 4, with the filter text "Tag: 2..4" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1543,6 +1554,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_DateSetRange_OtherVariableReads()
+    // CLAIM: a SetRange of one Date in group 1 restricts another variable to row 2, with the filter text of that date in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1569,6 +1581,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_DateSetRangeFromTo_OtherVariableReads()
+    // CLAIM: a SetRange from..to of a Date in group 1 restricts another variable to rows 2, 3 and 4, with the filter text of both dates in its group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1595,6 +1608,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_IntegerSetFilterOr_OtherVariableReads()
+    // CLAIM: a SetFilter of an Integer with 1|3 in group 1 restricts another variable to rows 1 and 3, with the filter text "Tag: 1|3" in group 1.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1621,6 +1635,7 @@ codeunit 97452 "REC FG1 Other Variable"
 
     [Test]
     procedure Group1_BooleanAndOptionOneTakenBack_OtherVariableReads()
+    // CLAIM: of two filters set in group 1 (Boolean, then Option), the one taken back with SetRange(Flag) no longer restricts: another variable sees rows 2 and 5 and only the Option filter text.
     var
         Observer: Codeunit "Probe Observer";
     begin
