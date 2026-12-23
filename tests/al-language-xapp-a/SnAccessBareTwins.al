@@ -1,6 +1,6 @@
 // Twin publishers for events/subscriber-namespace/SnAccessBare*.al: the internal side, without a namespace.
 
-table 86535 "SNA Bare Row"
+table 86537 "SNA Bare Row"
 {
     Access = Internal;
     fields
@@ -34,7 +34,7 @@ codeunit 86534 "SNA Bare Cu"
     end;
 }
 
-codeunit 86536 "SNA Raise Bare"
+codeunit 86537 "SNA Raise Bare"
 {
     procedure BareTable()
     var
