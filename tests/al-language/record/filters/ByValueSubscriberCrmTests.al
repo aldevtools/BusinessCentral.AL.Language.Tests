@@ -1,0 +1,760 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
+// Scope: in-scope
+// Fixtures used: none; own objects 79680..79684 (BVC Crm, BVC Log, BVC Pub, BVC Sub, BVC Crm By Value Tests)
+// local object: the view a by-value subscriber parameter of a TableType = CRM record holds is what is under test.
+// Follow-up of ByValueSubscriberViewTests.al (al-runner issue 10586): the publisher's parameter by value or var, the subscriber's
+// parameter temporary or not, one view fact of the caller per test (a filter in group 0, a filter in group 2, SetCurrentKey,
+// Ascending(false), a mark with MarkedOnly). The rows of a stored CRM table come from the test connection
+// ('@@test@@'), registered by the test itself.
+// Facts (measured on BC 28.5): the subscriber's record has no filters, the primary key ascending, MarkedOnly No and filter
+// group 0 in every test. A parameter not declared temporary is not temporary, also for a temporary caller record; a parameter
+// declared temporary gives an empty temporary record.
+
+table 79680 "BVC Crm"
+{
+    TableType = CRM;
+    ExternalName = 'bvc_crm';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Guid)
+        {
+            ExternalName = 'bvc_crmid';
+            ExternalType = 'Uniqueidentifier';
+            ExternalAccess = Insert;
+            DataClassification = SystemMetadata;
+        }
+        field(2; Name; Text[100])
+        {
+            ExternalName = 'bvc_name';
+            ExternalType = 'String';
+            DataClassification = SystemMetadata;
+        }
+        field(3; Amount; Integer)
+        {
+            ExternalName = 'bvc_amount';
+            ExternalType = 'Integer';
+            DataClassification = SystemMetadata;
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(NameKey; Name) { }
+    }
+}
+
+codeunit 79681 "BVC Log"
+{
+    SingleInstance = true;
+
+    var
+        Seen: Text;
+
+    procedure Put(Value: Text)
+    begin
+        Seen += Value;
+    end;
+
+    procedure Take() Value: Text
+    begin
+        Value := Seen;
+        Seen := '';
+    end;
+}
+
+codeunit 79682 "BVC Pub"
+{
+    procedure RaiseByValuePlain(var R: Record "BVC Crm" temporary)
+    begin
+        OnByValuePlain(R);
+    end;
+
+    procedure RaiseByValueTemp(var R: Record "BVC Crm" temporary)
+    begin
+        OnByValueTemp(R);
+    end;
+
+    procedure RaiseByValueStored(var R: Record "BVC Crm")
+    begin
+        OnByValuePlain(R);
+    end;
+
+    procedure RaiseVarPlain(var R: Record "BVC Crm" temporary)
+    begin
+        OnVarPlain(R);
+    end;
+
+    procedure RaiseVarTemp(var R: Record "BVC Crm" temporary)
+    begin
+        OnVarTemp(R);
+    end;
+
+    procedure RaiseVarStored(var R: Record "BVC Crm")
+    begin
+        OnVarPlain(R);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnByValuePlain(R: Record "BVC Crm")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnByValueTemp(R: Record "BVC Crm")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnVarPlain(var R: Record "BVC Crm")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnVarTemp(var R: Record "BVC Crm")
+    begin
+    end;
+
+}
+
+codeunit 79683 "BVC Sub"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVC Pub", 'OnByValuePlain', '', false, false)]
+    local procedure HByValuePlain(R: Record "BVC Crm")
+    var
+        Group2: Text;
+        Number: Integer;
+    begin
+        Log.Put(StrSubstNo('temp=%1', R.IsTemporary()));
+        Log.Put(StrSubstNo(' grp=%1', R.FilterGroup()));
+        Log.Put(StrSubstNo(' f={%1}', R.GetFilters()));
+        R.FilterGroup(2);
+        Group2 := R.GetFilters();
+        R.FilterGroup(0);
+        Log.Put(StrSubstNo(' g2={%1} key=%2 asc=%3 mo=%4', Group2, R.CurrentKey(), R.Ascending(), R.MarkedOnly()));
+        Log.Put(StrSubstNo(' view=%1 loaded=%2', R.GetView(false), R.AreFieldsLoaded(Amount)));
+        if TryCount(R, Number) then
+            Log.Put(StrSubstNo(' count=%1', Number))
+        else
+            Log.Put(' count=error: ' + GetLastErrorText());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVC Pub", 'OnByValueTemp', '', false, false)]
+    local procedure HByValueTemp(R: Record "BVC Crm" temporary)
+    var
+        Group2: Text;
+        Number: Integer;
+    begin
+        Log.Put(StrSubstNo('temp=%1', R.IsTemporary()));
+        Log.Put(StrSubstNo(' grp=%1', R.FilterGroup()));
+        Log.Put(StrSubstNo(' f={%1}', R.GetFilters()));
+        R.FilterGroup(2);
+        Group2 := R.GetFilters();
+        R.FilterGroup(0);
+        Log.Put(StrSubstNo(' g2={%1} key=%2 asc=%3 mo=%4', Group2, R.CurrentKey(), R.Ascending(), R.MarkedOnly()));
+        Log.Put(StrSubstNo(' view=%1 loaded=%2', R.GetView(false), R.AreFieldsLoaded(Amount)));
+        if TryCount(R, Number) then
+            Log.Put(StrSubstNo(' count=%1', Number))
+        else
+            Log.Put(' count=error: ' + GetLastErrorText());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVC Pub", 'OnVarPlain', '', false, false)]
+    local procedure HVarPlain(R: Record "BVC Crm")
+    var
+        Group2: Text;
+        Number: Integer;
+    begin
+        Log.Put(StrSubstNo('temp=%1', R.IsTemporary()));
+        Log.Put(StrSubstNo(' grp=%1', R.FilterGroup()));
+        Log.Put(StrSubstNo(' f={%1}', R.GetFilters()));
+        R.FilterGroup(2);
+        Group2 := R.GetFilters();
+        R.FilterGroup(0);
+        Log.Put(StrSubstNo(' g2={%1} key=%2 asc=%3 mo=%4', Group2, R.CurrentKey(), R.Ascending(), R.MarkedOnly()));
+        Log.Put(StrSubstNo(' view=%1 loaded=%2', R.GetView(false), R.AreFieldsLoaded(Amount)));
+        if TryCount(R, Number) then
+            Log.Put(StrSubstNo(' count=%1', Number))
+        else
+            Log.Put(' count=error: ' + GetLastErrorText());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVC Pub", 'OnVarTemp', '', false, false)]
+    local procedure HVarTemp(R: Record "BVC Crm" temporary)
+    var
+        Group2: Text;
+        Number: Integer;
+    begin
+        Log.Put(StrSubstNo('temp=%1', R.IsTemporary()));
+        Log.Put(StrSubstNo(' grp=%1', R.FilterGroup()));
+        Log.Put(StrSubstNo(' f={%1}', R.GetFilters()));
+        R.FilterGroup(2);
+        Group2 := R.GetFilters();
+        R.FilterGroup(0);
+        Log.Put(StrSubstNo(' g2={%1} key=%2 asc=%3 mo=%4', Group2, R.CurrentKey(), R.Ascending(), R.MarkedOnly()));
+        Log.Put(StrSubstNo(' view=%1 loaded=%2', R.GetView(false), R.AreFieldsLoaded(Amount)));
+        if TryCount(R, Number) then
+            Log.Put(StrSubstNo(' count=%1', Number))
+        else
+            Log.Put(' count=error: ' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure TryCount(var R: Record "BVC Crm"; var Number: Integer)
+    begin
+        Number := R.Count();
+    end;
+
+    var
+        Log: Codeunit "BVC Log";
+}
+
+codeunit 79684 "BVC Crm By Value Tests"
+{
+    Subtype = Test;
+
+    var
+        Pub: Codeunit "BVC Pub";
+        Log: Codeunit "BVC Log";
+        Assert: Codeunit Assert;
+
+    local procedure Seed(var R: Record "BVC Crm" temporary)
+    begin
+        AddRow(R, '{00000000-0000-0000-0000-000000000001}', 'C', 30);
+        AddRow(R, '{00000000-0000-0000-0000-000000000002}', 'B', 20);
+        AddRow(R, '{00000000-0000-0000-0000-000000000003}', 'A', 10);
+    end;
+
+    local procedure AddRow(var R: Record "BVC Crm" temporary; Id: Text; Name: Text[100]; Amount: Integer)
+    begin
+        R.Init();
+        Evaluate(R.Id, Id);
+        R.Name := Name;
+        R.Amount := Amount;
+        R.Insert();
+    end;
+
+    local procedure Connect()
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'BVC') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVC');
+        RegisterTableConnection(TableConnectionType::CRM, 'BVC', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'BVC');
+    end;
+
+    local procedure SeedStored()
+    var
+        R: Record "BVC Crm";
+    begin
+        R.DeleteAll();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Name := 'C';
+        R.Amount := 30;
+        R.Insert();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000002}');
+        R.Name := 'B';
+        R.Amount := 20;
+        R.Insert();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000003}');
+        R.Name := 'A';
+        R.Amount := 10;
+        R.Insert();
+    end;
+
+    local procedure Check(Expected: Text)
+    var
+        Actual: Text;
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'BVC') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVC');
+        Actual := Log.Take();
+        Assert.AreEqual(Expected, Actual, 'the view of the subscriber record');
+    end;
+
+    [Test]
+    procedure TempRec_ByValuePub_TempSub_Group0()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseByValueTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_ByValuePub_PlainSub_Group0()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseByValuePlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_ByValuePub_PlainSub_Group0()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseByValueStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_VarPub_TempSub_Group0()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseVarTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_VarPub_PlainSub_Group0()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseVarPlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_VarPub_PlainSub_Group0()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.SetRange(Amount, 10, 20);
+        Pub.RaiseVarStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_ByValuePub_TempSub_Group2()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseByValueTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_ByValuePub_PlainSub_Group2()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseByValuePlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_ByValuePub_PlainSub_Group2()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseByValueStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_VarPub_TempSub_Group2()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseVarTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_VarPub_PlainSub_Group2()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseVarPlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_VarPub_PlainSub_Group2()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.FilterGroup(2);
+        R.SetRange(Amount, 10, 20);
+        R.FilterGroup(0);
+        Pub.RaiseVarStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_ByValuePub_TempSub_CurrentKey()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.SetCurrentKey(Name);
+        Pub.RaiseByValueTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_ByValuePub_PlainSub_CurrentKey()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.SetCurrentKey(Name);
+        Pub.RaiseByValuePlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_ByValuePub_PlainSub_CurrentKey()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.SetCurrentKey(Name);
+        Pub.RaiseByValueStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_VarPub_TempSub_CurrentKey()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.SetCurrentKey(Name);
+        Pub.RaiseVarTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_VarPub_PlainSub_CurrentKey()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.SetCurrentKey(Name);
+        Pub.RaiseVarPlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_VarPub_PlainSub_CurrentKey()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.SetCurrentKey(Name);
+        Pub.RaiseVarStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_ByValuePub_TempSub_Descending()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.Ascending(false);
+        Pub.RaiseByValueTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_ByValuePub_PlainSub_Descending()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.Ascending(false);
+        Pub.RaiseByValuePlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_ByValuePub_PlainSub_Descending()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.Ascending(false);
+        Pub.RaiseByValueStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_VarPub_TempSub_Descending()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.Ascending(false);
+        Pub.RaiseVarTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_VarPub_PlainSub_Descending()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.Ascending(false);
+        Pub.RaiseVarPlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_VarPub_PlainSub_Descending()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.Ascending(false);
+        Pub.RaiseVarStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_ByValuePub_TempSub_Mark()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseByValueTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_ByValuePub_PlainSub_Mark()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseByValuePlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_ByValuePub_PlainSub_Mark()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseByValueStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    [Test]
+    procedure TempRec_VarPub_TempSub_Mark()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Seed(R);
+        R.FindFirst();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseVarTemp(R);
+        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_TempRec_VarPub_PlainSub_Mark()
+    var
+        R: Record "BVC Crm" temporary;
+    begin
+        Log.Take();
+        Connect();
+        Seed(R);
+        R.FindFirst();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseVarPlain(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+    end;
+
+    [Test]
+    procedure Conn_StoredRec_VarPub_PlainSub_Mark()
+    var
+        R: Record "BVC Crm";
+    begin
+        Log.Take();
+        Connect();
+        SeedStored();
+        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Find();
+        R.Mark(true);
+        R.MarkedOnly(true);
+        Pub.RaiseVarStored(R);
+        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+    end;
+
+    // The caller-side control of SetLoadFields: it does not narrow the record, so no test here can show it on a
+    // subscriber's record.
+    [Test]
+    procedure TempRec_SetLoadFields_KeepsEveryFieldLoaded()
+    var
+        R: Record "BVC Crm" temporary;
+        Id: Guid;
+    begin
+        Evaluate(Id, '{00000000-0000-0000-0000-000000000001}');
+        Seed(R);
+        R.Reset();
+        R.SetLoadFields(Name);
+        R.Get(Id);
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Get');
+        R.Find();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Find');
+        R.FindFirst();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindFirst');
+        R.FindSet();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindSet');
+    end;
+
+    // The caller-side control of SetLoadFields: it does not narrow the record, so no test here can show it on a
+    // subscriber's record.
+    [Test]
+    procedure Conn_StoredRec_SetLoadFields_KeepsEveryFieldLoaded()
+    var
+        R: Record "BVC Crm";
+        Id: Guid;
+    begin
+        Evaluate(Id, '{00000000-0000-0000-0000-000000000001}');
+        Connect();
+        SeedStored();
+        R.Reset();
+        R.SetLoadFields(Name);
+        R.Get(Id);
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Get');
+        R.Find();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Find');
+        R.FindFirst();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindFirst');
+        R.FindSet();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindSet');
+        if HasTableConnection(TableConnectionType::CRM, 'BVC') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVC');
+    end;
+}
