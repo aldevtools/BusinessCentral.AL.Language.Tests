@@ -4,17 +4,17 @@
 //
 // A TestPage filter, key or order on a ListPart over a temporary table whose host page has NO source table, before and after a
 // second host action refilled the part (from an al-runner issue, #11239). The part's Refill runs Rec.Reset(), deletes and inserts its rows and ends
-// with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
+// with CurrPage.Update(false); RefillQuiet does the same without the Update and also writes BELL (control).
 // Result: the same values on BC 27.5, 28.5 and 29.0 (CI), no version guard. Every filter, key and order call succeeds. After
 //   a refill a filter on 'WHEEL' finds WHEEL, also after a filter on 'SADDLE' before it, with OpenEdit or OpenView. The
-//   filter tests with the Update do not by themselves show that the second refill ran (the key and descending tests do,
-//   through OpenEdit). SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next: after the
+//   filter tests with the Update do not by themselves show that the second refill ran (the KeyRightAfter and
+//   DescendingRightAfter tests do, through OpenEdit). SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next: after the
 //   filter is cleared (OpenEdit and OpenView), and with the 'SADDLE' filter still set before the second action (OpenEdit).
 //   Before the first refill the part is empty and First and Next answer No; a SetCurrentKey made then does not show after the
 //   first refill (WHEEL first). Next on the only row a filter leaves answers Yes and shows an empty value.
 // Not measured: a CardPart, a part over a stored table, a part with a SubPageLink, a host without a source table that is not a
 // Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and
-// SADDLE, a refill without Rec.Reset(), a first refill without CurrPage.Update, a filter on another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key
+// SADDLE (plus BELL in the quiet one), a refill without Rec.Reset(), a first refill without CurrPage.Update, a filter on another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key
 // or order, a key or order with the 'SADDLE' filter still set through OpenView, Ascending(false) after SetCurrentKey, a key or
 // order after a second SetFilter other than the clearing one, before the first action Ascending at all and a key through
 // OpenEdit, a filter that matches no row of a refilled part, WHEEL filtered before SADDLE, a part no test call read before
