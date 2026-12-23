@@ -69,7 +69,7 @@ codeunit 65257 "OBJ PLR Provider Tests"
 
     [Test]
     procedure RowStoredBehind_EditableContent_First()
-    // CLAIM: a Provider part that loaded no row answers No to First and GoToKey and reads nothing after a line was stored behind it, until the host moves (an editable Provider, both parts in Content).
+    // CLAIM: an editable Provider part without a line stands on its new line; after a line was stored behind it, First on it answers No until the host moves, and the linked part shows the stored row with the blank link value (both parts in Content).
     var
         P: TestPage "OBJ PLR CardCTRWRO";
         Lg: Codeunit "OBJ PLR Log";
@@ -198,8 +198,8 @@ codeunit 65257 "OBJ PLR Provider Tests"
     end;
 
     [Test]
-    procedure ExtensionPart_SetValue_StoresBlankLink()
-    // CLAIM: SetValue on a linked part a page extension added to Content, over a Provider without a line, stores a row with the blank link value; rows of the line and detail tables are part of the result.
+    procedure ExtensionPart_SetValue_ChangesBlankLinkRow()
+    // CLAIM: SetValue on a linked part a page extension added to Content, over a Provider without a line, changes the stored row that has the blank link value and adds no row; rows of the line and detail tables are part of the result.
     var
         P: TestPage "OBJ PLR CardXCRWRW";
         Lg: Codeunit "OBJ PLR Log";
