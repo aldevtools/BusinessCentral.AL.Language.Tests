@@ -1659,6 +1659,60 @@ codeunit 97452 "REC FG1 Other Variable"
         Observer.Expect('left', '[1:1 2:2 3:3 4:4 5:5 ] g1 []');
         Observer.Verify();
     end;
+
+    // The count, the rows of a FindSet loop and the group 0 filter text of the variable.
+    local procedure FormOwnState(var Reader: Record "REC FG1 Form Row"): Text
+    begin
+        exit('count ' + Format(Reader.Count()) + ' ' + FormIds(Reader) + ' f0 [' + Reader.GetFilters() + ']');
+    end;
+
+    [Test]
+    procedure Group1_BooleanSetRange_ReaderOwnFiltersAndTakeBack()
+    // CLAIM: with a SetRange of a Boolean to No in group 1 set by a variable that has gone out of scope, another variable's own SetFilter and SetRange of one value in group 0 restrict it further, a filter on the same field leaves no row, GetFilter in group 0 reads only the variable's own filter, and SetRange(Field) in group 1 on a field that holds no filter there leaves the Boolean filter.
+    var
+        Observer: Codeunit "Probe Observer";
+        SetFilterReader: Record "REC FG1 Form Row";
+        OneValueReader: Record "REC FG1 Form Row";
+        ClearedReader: Record "REC FG1 Form Row";
+        SameFieldReader: Record "REC FG1 Form Row";
+        TextReader: Record "REC FG1 Form Row";
+        OtherField: Record "REC FG1 Form Row";
+        AfterReader: Record "REC FG1 Form Row";
+        Texts: Text;
+    begin
+        FormSeed();
+        FormSetGroup1(1);
+
+        SetFilterReader.SetFilter(Tag, '2..5');
+        Observer.Observe('own setfilter', FormOwnState(SetFilterReader));
+        OneValueReader.SetRange(Tag, 3);
+        Observer.Observe('own setrange one value', FormOwnState(OneValueReader));
+        ClearedReader.SetRange(Tag, 3);
+        ClearedReader.SetRange(Tag);
+        Observer.Observe('own setrange cleared', FormOwnState(ClearedReader));
+        SameFieldReader.SetRange(Flag, true);
+        Observer.Observe('own filter on the same field', FormOwnState(SameFieldReader));
+
+        Texts := 'none tag <' + TextReader.GetFilter(Tag) + '> flag <' + TextReader.GetFilter(Flag) + '>';
+        TextReader.SetRange(Tag, 1, 3);
+        Texts += ' own tag <' + TextReader.GetFilter(Tag) + '> flag <' + TextReader.GetFilter(Flag) + '> group ' + Format(TextReader.FilterGroup());
+        Observer.Observe('getfilter group 0', Texts);
+
+        OtherField.FilterGroup(1);
+        OtherField.SetRange(Tag);
+        OtherField.FilterGroup(0);
+        Observer.Observe('other field taken back', FormOwnState(AfterReader));
+
+        FormTakeBack();
+
+        Observer.Expect('own setfilter', 'count 2 [3 5 ] f0 [Tag: 2..5]');
+        Observer.Expect('own setrange one value', 'count 1 [3 ] f0 [Tag: 3]');
+        Observer.Expect('own setrange cleared', 'count 3 [1 3 5 ] f0 []');
+        Observer.Expect('own filter on the same field', 'count 0 [] f0 [Flag: Yes]');
+        Observer.Expect('getfilter group 0', 'none tag <> flag <> own tag <1..3> flag <> group 0');
+        Observer.Expect('other field taken back', 'count 3 [1 3 5 ] f0 []');
+        Observer.Verify();
+    end;
 }
 
 // local object: a filter in group 1 can stay on the table for the session (P145PageRunView.al), so these questions have their own
