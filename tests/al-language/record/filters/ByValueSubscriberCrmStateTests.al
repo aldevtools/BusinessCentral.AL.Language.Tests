@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Assert; own objects 79705..79714 (BVW Crm, BVW Side, BVW Head, BVW Log, BVW Pub, BVW Sub, BVW Card and parts)
+// Fixtures used: Assert; own objects 79275..79279 (BVW Crm, BVW Side, BVW Head, BVW Log, BVW Pub, BVW Sub, BVW Card and parts)
 // local object: the view a by-value subscriber parameter of a TableType = CRM record holds is what is under test.
-// Follow-up of ByValueSubscriberCrmTests.al (al-runner issue 10586): one state of the caller's record per test codeunit (none,
+// Follow-up of ByValueSubscriberCrmTests.al (al-runner issue 10586): one state of the caller's record per test (none,
 // a filter in filter group 1, SetAutoCalcFields, ReadIsolation, a SubPageLink, ChangeCompany), the publisher's parameter by
 // value or var, the subscriber's parameter temporary or not. The Conn_ tests register the test table connection
 // ('@@test@@').
 // Facts (measured on BC 28.5): the subscriber's record has no filters in groups 0, 2 and 4, the primary key ascending, the
 // session company, ReadIsolation Default, no calculated FlowField and no page link. A filter in group 1 stays.
-table 79705 "BVW Crm"
+table 79275 "BVW Crm"
 {
     TableType = CRM;
     ExternalName = 'bvw_crm';
@@ -50,7 +50,7 @@ table 79705 "BVW Crm"
     }
 }
 
-table 79706 "BVW Side"
+table 79276 "BVW Side"
 {
     DataClassification = SystemMetadata;
 
@@ -66,7 +66,7 @@ table 79706 "BVW Side"
     }
 }
 
-table 79707 "BVW Head"
+table 79277 "BVW Head"
 {
     DataClassification = SystemMetadata;
 
@@ -81,7 +81,7 @@ table 79707 "BVW Head"
     }
 }
 
-codeunit 79705 "BVW Log"
+codeunit 79275 "BVW Log"
 {
     SingleInstance = true;
 
@@ -100,7 +100,7 @@ codeunit 79705 "BVW Log"
     end;
 }
 
-codeunit 79706 "BVW Pub"
+codeunit 79276 "BVW Pub"
 {
     procedure RaiseByValuePlain(var R: Record "BVW Crm" temporary)
     begin
@@ -153,7 +153,7 @@ codeunit 79706 "BVW Pub"
     end;
 }
 
-codeunit 79707 "BVW Sub"
+codeunit 79277 "BVW Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVW Pub", 'OnByValuePlain', '', false, false)]
     local procedure HByValuePlain(R: Record "BVW Crm")
@@ -296,7 +296,7 @@ codeunit 79707 "BVW Sub"
         Log: Codeunit "BVW Log";
 }
 
-page 79705 "BVW Card"
+page 79275 "BVW Card"
 {
     PageType = Card;
     SourceTable = "BVW Head";
@@ -320,7 +320,7 @@ page 79705 "BVW Card"
     }
 }
 
-page 79706 "BVW Stored Part"
+page 79276 "BVW Stored Part"
 {
     PageType = ListPart;
     SourceTable = "BVW Crm";
@@ -367,7 +367,7 @@ page 79706 "BVW Stored Part"
     }
 }
 
-page 79707 "BVW Temp Part"
+page 79277 "BVW Temp Part"
 {
     PageType = ListPart;
     SourceTable = "BVW Crm";
@@ -453,7 +453,7 @@ page 79707 "BVW Temp Part"
     end;
 }
 
-codeunit 79708 "BVW Fixture"
+codeunit 79278 "BVW Fixture"
 {
     var
         Log: Codeunit "BVW Log";
@@ -548,7 +548,7 @@ codeunit 79708 "BVW Fixture"
     end;
 }
 
-codeunit 79709 "BVW Fresh Tests"
+codeunit 79279 "BVW Crm State Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -641,17 +641,6 @@ codeunit 79709 "BVW Fresh Tests"
         Pub.RaiseVarStored(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
-}
-
-codeunit 79710 "BVW Group1 Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Pub: Codeunit "BVW Pub";
-        Log: Codeunit "BVW Log";
-        Fixture: Codeunit "BVW Fixture";
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_Group1()
@@ -772,17 +761,6 @@ codeunit 79710 "BVW Group1 Tests"
         R.FilterGroup(0);
         Fixture.Check('temp=No grp=0 f={} g1={Amount: 10..20} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=2 entries=0');
     end;
-}
-
-codeunit 79711 "BVW AutoCalc Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Pub: Codeunit "BVW Pub";
-        Log: Codeunit "BVW Log";
-        Fixture: Codeunit "BVW Fixture";
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_AutoCalc()
@@ -873,17 +851,6 @@ codeunit 79711 "BVW AutoCalc Tests"
         Pub.RaiseVarStored(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
-}
-
-codeunit 79712 "BVW Isolation Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Pub: Codeunit "BVW Pub";
-        Log: Codeunit "BVW Log";
-        Fixture: Codeunit "BVW Fixture";
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_Isolation()
@@ -974,17 +941,6 @@ codeunit 79712 "BVW Isolation Tests"
         Pub.RaiseVarStored(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
-}
-
-codeunit 79713 "BVW PageLink Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Pub: Codeunit "BVW Pub";
-        Log: Codeunit "BVW Log";
-        Fixture: Codeunit "BVW Fixture";
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_PageLink()
@@ -1069,17 +1025,6 @@ codeunit 79713 "BVW PageLink Tests"
         Card.Stored.RaiseVarStored.Invoke();
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
-}
-
-codeunit 79714 "BVW Company Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Pub: Codeunit "BVW Pub";
-        Log: Codeunit "BVW Log";
-        Fixture: Codeunit "BVW Fixture";
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_Company()
