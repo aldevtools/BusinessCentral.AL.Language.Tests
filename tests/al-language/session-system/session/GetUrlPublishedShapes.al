@@ -104,7 +104,7 @@ query 71515 "OC Sh Query"
     elements { dataitem(Row; "OC Sh Row") { column(Id; Id) { } } }
 }
 
-codeunit 71516 "OC Ws Shape Tests"
+codeunit 71517 "OC Ws Shape Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
