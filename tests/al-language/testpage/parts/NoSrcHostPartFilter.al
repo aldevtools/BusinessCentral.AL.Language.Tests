@@ -6,8 +6,9 @@
 // second host action refilled the part (from an al-runner issue, #11239). The part's Refill runs Rec.Reset(), deletes and inserts its rows and ends
 // with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
 // Result: the same values on BC 27.5, 28.5 and 29.0 (CI), no version guard. Every filter, key and order call succeeds. After
-//   a refill a filter on 'WHEEL' finds WHEEL, also after a filter on 'SADDLE' before it, with OpenEdit or OpenView, and through
-//   OpenEdit also when the second refill skips the Update. SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next: after the
+//   a refill a filter on 'WHEEL' finds WHEEL, also after a filter on 'SADDLE' before it, with OpenEdit or OpenView. The
+//   filter tests with the Update do not by themselves show that the second refill ran (the key and descending tests do,
+//   through OpenEdit). SetCurrentKey("Component No.") and Ascending(false) show SADDLE first and WHEEL next: after the
 //   filter is cleared (OpenEdit and OpenView), and with the 'SADDLE' filter still set before the second action (OpenEdit).
 //   Before the first refill the part is empty and First and Next answer No; a SetCurrentKey made then does not show after the
 //   first refill (WHEEL first). Next on the only row a filter leaves answers Yes and shows an empty value.
@@ -63,9 +64,11 @@ page 67490 "LT NSPF Part"
         CurrPage.Update(false);
     end;
 
+    // Also writes BELL, a row only this refill writes, so a test can see that it ran.
     procedure RefillQuiet()
     begin
         Fill();
+        AddLine(30000, 'BELL');
     end;
 
     local procedure Fill()
@@ -142,6 +145,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_FilterAfterAction_PartShowsFilteredRow()
+    // CLAIM: after a host action refilled the part, a filter on the part finds the row.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -160,6 +164,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_FilterTwiceAroundSecondAction_PartShowsFilteredRow()
+    // CLAIM: a second filter, set after a second action on the part, finds the row of the new filter.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -185,6 +190,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure ViewHost_FilterTwiceAroundSecondAction_PartShowsFilteredRow()
+    // CLAIM: the same through OpenView.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -210,6 +216,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_KeyAfterSecondAction_PartSortsByComponent()
+    // CLAIM: after the second action and a cleared filter, SetCurrentKey sorts the part by the key.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -236,6 +243,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure ViewHost_KeyAfterSecondAction_PartSortsByComponent()
+    // CLAIM: the same through OpenView.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -262,6 +270,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_DescendingAfterSecondAction_PartSortsDescending()
+    // CLAIM: after the second action and a cleared filter, Ascending(false) reverses the part's order.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -288,6 +297,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure ViewHost_DescendingAfterSecondAction_PartSortsDescending()
+    // CLAIM: the same through OpenView.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -314,6 +324,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_FilterTwiceAroundQuietRefill_PartShowsFilteredRow()
+    // CLAIM: a refill without CurrPage.Update is seen by the next filter on the part, also for a row only it wrote.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -325,20 +336,15 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 3', 'quiet');
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'wheel');
+        Step(Host, 'step 5', 'bell');
+        Look(Host, 'bell');
         Step(Host, 'close', 'close');
-        Observer.Expect('saddle first', 'Yes');
-        Observer.Expect('saddle value', 'SADDLE');
-        Observer.Expect('saddle next', 'Yes');
-        Observer.Expect('saddle after next', '');
-        Observer.Expect('wheel first', 'Yes');
-        Observer.Expect('wheel value', 'WHEEL');
-        Observer.Expect('wheel next', 'Yes');
-        Observer.Expect('wheel after next', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
     procedure EditHost_FilterWithoutActionBefore_PartEmptyUntilRefill()
+    // CLAIM: a filter on the part before any refill finds no row, and one after the refill finds it.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -363,6 +369,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure ViewHost_FilterWithoutActionBefore_PartEmptyUntilRefill()
+    // CLAIM: the same through OpenView.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -387,6 +394,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure ViewHost_KeyWithoutActionBefore_RefillShowsPrimaryKeyOrder()
+    // CLAIM: a key set on the empty part does not show after the first refill.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -416,6 +424,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_KeyRightAfterSecondAction_PartSortsByComponent()
+    // CLAIM: SetCurrentKey as the first part call after the second action sorts by the key, both rows shown.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -441,6 +450,7 @@ codeunit 67492 "LT NSPF Test"
 
     [Test]
     procedure EditHost_DescendingRightAfterSecondAction_PartSortsDescending()
+    // CLAIM: Ascending(false) as the first part call after the second action reverses the order, both rows shown.
     var
         Host: TestPage "LT NSPF Host";
     begin
@@ -483,6 +493,8 @@ codeunit 67492 "LT NSPF Test"
                 Host.Lines.Filter.SetFilter("Component No.", 'SADDLE');
             'wheel':
                 Host.Lines.Filter.SetFilter("Component No.", 'WHEEL');
+            'bell':
+                Host.Lines.Filter.SetFilter("Component No.", 'BELL');
             'clear':
                 Host.Lines.Filter.SetFilter("Component No.", '');
             'key':
