@@ -339,7 +339,19 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 5', 'bell');
         Look(Host, 'bell');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next', 'Yes');
+        Observer.Expect('saddle after next', '');
+        Observer.Expect('wheel first', 'Yes');
+        Observer.Expect('wheel value', 'WHEEL');
+        Observer.Expect('wheel next', 'Yes');
+        Observer.Expect('wheel after next', '');
+        Observer.Expect('bell first', 'Yes');
+        Observer.Expect('bell value', 'BELL');
+        Observer.Expect('bell next', 'Yes');
+        Observer.Expect('bell after next', '');
+        Observer.Verify();
     end;
 
     [Test]
