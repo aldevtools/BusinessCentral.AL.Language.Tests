@@ -16,7 +16,7 @@
 //     These end the test, so they are procedures without [Test] at the end of the codeunit: CI does not run them. Their results are
 //     from a local BC 28.5 on Linux. There too: after a test with TransactionModel AutoCommit fails this way, a number sequence
 //     continues as after a test that fails with Error.
-// Object ids: table 97979, page 97979, codeunits 97967, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
+// Object ids: table 97979, page 97979, codeunits 97968, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
 // BC versions: 27, 28, 29
 
 table 97979 "LT MIU Row"
@@ -151,7 +151,7 @@ codeunit 97999 "LT MIU Subscriber"
     end;
 }
 
-codeunit 97967 "LT MIU Task"
+codeunit 97968 "LT MIU Task"
 {
     trigger OnRun()
     var
