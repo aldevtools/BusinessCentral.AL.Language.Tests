@@ -338,26 +338,28 @@ jobs:
           # Order matters: the fixture and the cross-app fixtures A, B and C (CONTRIBUTING.md, "Multi-app fixtures") are
           # dependencies of al-language, which is in turn a dependency of al-language-onprem. D depends on A only and is
           # published right after A, before B, as in ci.yml (subscriber order of apps that do not depend on each other).
-          $apps = @('tests/al-language-internals-fixture', 'tests/al-language-twin-alpha', 'tests/al-language-twin-beta', 'tests/al-language-twin-gamma', 'tests/al-language-twin-delta', 'tests/al-language-twin-ext',
-                    'tests/al-language-tx-t', 'tests/al-language-tx-s1', 'tests/al-language-tx-s2', 'tests/al-language-tx-e', 'tests/al-language-tx-sub', 'tests/al-language-tx-r',
-                    'tests/al-language-tx-q', 'tests/al-language-tx-w', 'tests/al-language-tx-v', 'tests/al-language-tx-z', 'tests/al-language-tx-zx', 'tests/al-language-tx-ms',
-                    'tests/al-language-xapp-o', 'tests/al-language-xapp-s',
-                    'tests/al-language-xapp-x', 'tests/al-language-xapp-w', 'tests/al-language-xapp-y',
-                    'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
-                    'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n',
-                    'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-g',
-                    'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k',
-                    'tests/al-language-xapp-logo-r01', 'tests/al-language-xapp-logo-r02', 'tests/al-language-xapp-logo-r03',
-                    'tests/al-language-xapp-logo-r04', 'tests/al-language-xapp-logo-r05', 'tests/al-language-xapp-logo-r06',
-                    'tests/al-language-xapp-logo-r07', 'tests/al-language-xapp-logo-r08', 'tests/al-language-xapp-logo-h1',
-                    'tests/al-language-xapp-logo-h2', 'tests/al-language-xapp-logo-h3', 'tests/al-language-xapp-logo-e1',
-                    'tests/al-language-xapp-logo-e2', 'tests/al-language-xapp-logo-e3', 'tests/al-language-xapp-logo-e4',
-                    'tests/al-language-xapp-logo-s1', 'tests/al-language-xapp-logo-s2', 'tests/al-language-xapp-logo-p1',
-                    'tests/al-language-xapp-logo-p2', 'tests/al-language-xapp-logo-p3', 'tests/al-language-xapp-logo-f1',
-                    'tests/al-language-xapp-logo-f2', 'tests/al-language-xapp-logo-x1', 'tests/al-language-xapp-logo-x2',
-                    'tests/al-language-xapp-logo-x3', 'tests/al-language-xapp-logo-n1',
-                    'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r', 'tests/al-language-xapp-u', 'tests/al-language-xapp-v',
-                    'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language-support', 'tests/al-language',
+          # From XApp O on the order is that of ci.yml, with no other app in between: every app published after XApp A adds an
+          # install session that IeInstallSessionTests.al counts. Apps ci.yml does not publish go before XApp O.
+          $apps = @('tests/al-language-internals-fixture', 'tests/al-language-twin-alpha', 'tests/al-language-twin-beta',
+                    'tests/al-language-twin-gamma', 'tests/al-language-twin-delta', 'tests/al-language-twin-ext', 'tests/al-language-tx-t',
+                    'tests/al-language-tx-s1', 'tests/al-language-tx-s2', 'tests/al-language-tx-e', 'tests/al-language-tx-sub',
+                    'tests/al-language-tx-r', 'tests/al-language-tx-q', 'tests/al-language-tx-w', 'tests/al-language-tx-v',
+                    'tests/al-language-tx-z', 'tests/al-language-tx-zx', 'tests/al-language-tx-ms', 'tests/al-language-xapp-g',
+                    'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k', 'tests/al-language-xapp-logo-r01',
+                    'tests/al-language-xapp-logo-r02', 'tests/al-language-xapp-logo-r03', 'tests/al-language-xapp-logo-r04',
+                    'tests/al-language-xapp-logo-r05', 'tests/al-language-xapp-logo-r06', 'tests/al-language-xapp-logo-r07',
+                    'tests/al-language-xapp-logo-r08', 'tests/al-language-xapp-logo-h1', 'tests/al-language-xapp-logo-h2',
+                    'tests/al-language-xapp-logo-h3', 'tests/al-language-xapp-logo-e1', 'tests/al-language-xapp-logo-e2',
+                    'tests/al-language-xapp-logo-e3', 'tests/al-language-xapp-logo-e4', 'tests/al-language-xapp-logo-s1',
+                    'tests/al-language-xapp-logo-s2', 'tests/al-language-xapp-logo-p1', 'tests/al-language-xapp-logo-p2',
+                    'tests/al-language-xapp-logo-p3', 'tests/al-language-xapp-logo-f1', 'tests/al-language-xapp-logo-f2',
+                    'tests/al-language-xapp-logo-x1', 'tests/al-language-xapp-logo-x2', 'tests/al-language-xapp-logo-x3',
+                    'tests/al-language-xapp-logo-n1', 'tests/al-language-xapp-o', 'tests/al-language-xapp-s', 'tests/al-language-xapp-x',
+                    'tests/al-language-xapp-w', 'tests/al-language-xapp-y', 'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
+                    'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n', 'tests/al-language-xapp-t',
+                    'tests/al-language-xapp-e', 'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
+                    'tests/al-language-xapp-u', 'tests/al-language-xapp-v', 'tests/al-language-xapp-m', 'tests/al-language-xapp-f',
+                    'tests/al-language-support', 'tests/al-language',
                     'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
