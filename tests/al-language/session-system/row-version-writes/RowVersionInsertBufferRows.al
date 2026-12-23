@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 55410-55417
+// Fixtures used: Probe Observer (69160, support app); own objects 55411-55417
 // local object: the narrow table, a second table, and tables whose OnInsert or insert subscriber writes need their own objects; ids and
 //   names were free on master (check-object-ids.py).
 // Probe: written against local BC 28.5 (standalone app), two runs. AL Runner pull request 10945. Extends RowVersionInsertBuffer.al
@@ -19,7 +19,7 @@
 // Version differences: none measured (27 and 29 are proven by the CI of the pull request).
 // BC versions: 27+
 
-table 55410 "RowVer Buffer Row"
+table 55415 "RowVer Buffer Row"
 {
     DataClassification = SystemMetadata;
 
