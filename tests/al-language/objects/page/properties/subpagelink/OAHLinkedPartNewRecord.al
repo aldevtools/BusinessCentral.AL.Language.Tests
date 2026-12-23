@@ -2,13 +2,18 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 70481 - 70488 (OAH *)
 // local object: the linked ListPart and its triggers are under test; the SingleInstance log is used by test codeunit 70488 only.
-// Probe (al-runner issue 10688): a ListPart with rows, linked on a List host that is opened with Page.RunModal (with a blank record and with a record
-//   positioned on a row) or OpenEdit, and the new line of a part after New() and on a host row that is not stored.
-// Facts (identical on local BC 27.5, 28.5 and 29.0):
+// Probe (al-runner issue 10688): a ListPart linked on a List host that is opened with Page.RunModal (with a blank record, with a record
+//   positioned on a row, and with no host rows) or OpenEdit, the host's Next onto its new line and back, and the new line of a part after New()
+//   and on a new host row with a blank key. OnNewRecord that raises an error is in OAHPartNewRecordError.al.
+// Facts (local BC 27.5, 28.5 and 29.0; the no-host-rows and Next-past-last cells on local BC 28.5):
 //   - while the host row has a part row, the part runs no OnNewRecord, also when RunModal gets a record positioned on a host row.
 //   - after the host moves to a row without part rows, OnNewRecord runs and Rec holds that row's code in the key field of the link.
 //   - New() on the part runs OnNewRecord with the values of the key fields of the link; non-key link fields stay blank, and stay blank in the stored line.
-//   - on a host row that is not stored (OpenNew, New() on a List host) the key field of the link is blank in OnNewRecord.
+//   - on a new host row with a blank key (OpenNew, New() on a List host) the key field of the link is blank in OnNewRecord. After New() on the
+//     host or the part that row is stored (Get succeeds).
+//   - a List host without rows, and Next past the last row, run the part's OnNewRecord while no host row is stored (Get fails). First on the
+//     empty part runs it again, and the blank host row is then stored.
+//   - the logs keep every run of a trigger: the number of runs is what BC does.
 // BC versions: 27, 28, 29
 
 codeunit 70481 "OAH Log"
@@ -195,7 +200,6 @@ codeunit 70488 "OAH Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "OAH Log";
-        Scenario: Text;
 
     local procedure Seed(Hosts: Integer; LinesH1: Integer; LinesH2: Integer)
     var
@@ -332,7 +336,7 @@ codeunit 70488 "OAH Tests"
         Observer.Verify();
     end;
 
-    local procedure NewLine(Lines: Integer; How: Text)
+    local procedure NewLine(Lines: Integer)
     var
         P: TestPage "OAH Hosts Rich";
     begin
@@ -340,17 +344,8 @@ codeunit 70488 "OAH Tests"
         P.OpenEdit();
         P.First();
         Step('open');
-        case How of
-            'new':
-                P.Lines.New();
-            'next':
-                begin
-                    P.Lines.Last();
-                    Step('after last');
-                    Observer.Observe('part next', Format(P.Lines.Next()));
-                end;
-        end;
-        Step('after ' + How);
+        P.Lines.New();
+        Step('after new');
         P.Lines.Descr.SetValue('typed');
         Step('after type');
         Observer.Observe('line', P.Lines.HC.Value() + '/' + P.Lines.LineNo.Value());
@@ -360,9 +355,9 @@ codeunit 70488 "OAH Tests"
     end;
 
     [Test]
-    procedure M07_Rich_WithLines_New()
+    procedure M03_Rich_WithLines_New()
     begin
-        NewLine(1, 'new');
+        NewLine(1);
         Observer.Expect('open', 'AGR(H1/10000);AGR(H1/10000);AGCR(H1/10000)');
         Observer.Expect('after new', 'NEW(below=Yes,hostget=Yes,hc=H1|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: H1, Kind: 1, Tag: T1, NKF: H1, NKC: C, NKFl: F);AGCR(H1/0)');
         Observer.Expect('after type', '');
@@ -373,7 +368,7 @@ codeunit 70488 "OAH Tests"
     end;
 
     [Test]
-    procedure M11_Card_UnstoredHost()
+    procedure M04_Card_NewHostBlankKey()
     var
         P: TestPage "OAH Card";
     begin
@@ -396,7 +391,7 @@ codeunit 70488 "OAH Tests"
     end;
 
     [Test]
-    procedure M12_List_UnstoredHost()
+    procedure M05_List_NewHostBlankKey()
     var
         P: TestPage "OAH Hosts Rich";
     begin
@@ -424,7 +419,7 @@ codeunit 70488 "OAH Tests"
 
     [Test]
     [HandlerFunctions('PlainModal')]
-    procedure M13_ModalRecordH1_LinesBoth()
+    procedure M06_ModalRecordH1_LinesBoth()
     var
         Hdr: Record "OAH Hdr";
     begin
@@ -453,7 +448,7 @@ codeunit 70488 "OAH Tests"
 
     [Test]
     [HandlerFunctions('PlainModal')]
-    procedure M14_ModalRecordH2_LinesBoth()
+    procedure M07_ModalRecordH2_LinesBoth()
     var
         Hdr: Record "OAH Hdr";
     begin
@@ -477,6 +472,112 @@ codeunit 70488 "OAH Tests"
         Observer.Expect('end|text', 'done');
         Observer.Expect('end|code', 'Dialog');
         Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure ZeroPlain(var P: TestPage "OAH Hosts Plain")
+    begin
+        Step('open');
+        Observer.Observe('host', P.Code.Value());
+        Observer.Observe('part first', Format(P.Lines.First()));
+        Observer.Observe('part hc', P.Lines.HC.Value());
+        Step('after part first');
+        Observer.Observe('first', Format(P.First()));
+        Step('after first');
+    end;
+
+    [ModalPageHandler]
+    procedure ZeroRich(var P: TestPage "OAH Hosts Rich")
+    begin
+        Step('open');
+        Observer.Observe('host', P.Code.Value());
+        Observer.Observe('part first', Format(P.Lines.First()));
+        Observer.Observe('part hc', P.Lines.HC.Value());
+        Step('after part first');
+        Observer.Observe('first', Format(P.First()));
+        Step('after first');
+    end;
+
+    [ModalPageHandler]
+    procedure PastPlain(var P: TestPage "OAH Hosts Plain")
+    begin
+        Step('open');
+        Observer.Observe('first', Format(P.First()));
+        Step('after first');
+        Observer.Observe('next', Format(P.Next()));
+        Observer.Observe('host', P.Code.Value());
+        Step('after next');
+        Observer.Observe('previous', Format(P.Previous()));
+        Observer.Observe('host back', P.Code.Value());
+        Step('after previous');
+    end;
+
+    [Test]
+    [HandlerFunctions('ZeroPlain')]
+    procedure M08_Modal_NoHostRows_Plain()
+    var
+        Hdr: Record "OAH Hdr";
+    begin
+        Seed(0, 0, 0);
+        Page.RunModal(Page::"OAH Hosts Plain", Hdr);
+        Step('close');
+        Observer.Observe('rows', Rows());
+        Observer.Expect('open', 'NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0)');
+        Observer.Expect('host', '');
+        Observer.Expect('part first', 'No');
+        Observer.Expect('part hc', '');
+        Observer.Expect('after part first', 'NEW(below=Yes,hostget=Yes,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=Yes,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=Yes,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0)');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('after first', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'hdrs:[] lines:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ZeroRich')]
+    procedure M09_Modal_NoHostRows_Rich()
+    var
+        Hdr: Record "OAH Hdr";
+    begin
+        Seed(0, 0, 0);
+        Page.RunModal(Page::"OAH Hosts Rich", Hdr);
+        Step('close');
+        Observer.Observe('rows', Rows());
+        Observer.Expect('open', 'NEW(below=Yes,hostget=No,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0)');
+        Observer.Expect('host', '');
+        Observer.Expect('part first', 'No');
+        Observer.Expect('part hc', '');
+        Observer.Expect('after part first', 'NEW(below=Yes,hostget=Yes,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0);NEW(below=Yes,hostget=Yes,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0);NEW(below=Yes,hostget=Yes,hc=|k=1|t=T1|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''', Kind: 1, Tag: T1, NKF: '''', NKC: C, NKFl: F);AGCR(/0)');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('after first', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'hdrs:[] lines:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PastPlain')]
+    procedure M10_Modal_OneHost_NextPastLast()
+    var
+        Hdr: Record "OAH Hdr";
+    begin
+        Seed(1, 1, 0);
+        Page.RunModal(Page::"OAH Hosts Plain", Hdr);
+        Step('close');
+        Observer.Observe('rows', Rows());
+        Observer.Expect('open', 'AGR(H1/10000);AGR(H1/10000);AGCR(H1/10000)');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('after first', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('host', '');
+        Observer.Expect('after next', 'NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0);NEW(below=Yes,hostget=No,hc=|k=0|t=|ln=0|nkf=|nkc=|nkfl=|d=|f0=|f4=Header Code: '''');AGCR(/0)');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('host back', 'H1');
+        Observer.Expect('after previous', 'AGR(H1/10000);AGR(H1/10000);AGCR(H1/10000)');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', 'hdrs:[H1] lines:[H1,1,T1,10000,H1,C,F,row H1]');
         Observer.Verify();
     end;
 }
