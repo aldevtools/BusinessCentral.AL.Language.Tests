@@ -29,12 +29,25 @@
 //   Update(false); the close reads P2. With 10 rows and Rec on row 2, a host field whose OnValidate calls CurrPage.Update(true)
 //   reads P2, then the window again (P2 to P10, then P2, P1), for the stored linked part and for the temporary unlinked part
 //   alike; a host action that calls CurrPage.Update(false) twice reads P2, A, then the window once. The close reads P2.
-// Not measured: a CardPart, a part with a link over a temporary source, other row counts or targets, a sort order other than the
+// Not measured: a CardPart, a part with a link over a temporary source, row counts or targets without a test in this file, a sort order other than the
 //   primary key ascending, other host types, OpenView, a host with two parts, a host field with an OnValidate that calls
 //   CurrPage.Update(false), a page or table extension.
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
+// Round 11 (review of runner PR 10543): D1 (_AskHost_UpdateTrue), D2 (_AskHost_UpdateNoArg), F3 (_HostActionUpdateTwice), F2
+//   (_HostNoteUpdateTrue) and F1 (_LinkedHostNoteUpdateTrue) with the part on rows 1, 2, 3, the middle and the last of 10, 30
+//   and 60 rows, without the positions measured above (cells OpenEdit_N<rows>R<row>_*; F1's rows are lines of A). Fixed: one
+//   ListPart, a ListPlus host, OpenEdit, primary key ascending; the part is over a temporary source without a link, in F1 over
+//   stored lines linked to the host's Code; D1 and D2 on the asking host, F1 to F3 on a host that asks nothing. The writes of
+//   F1 and F2 are not in a TryFunction: CurrPage.Update(true) saves the host's row, and these containers refuse a write inside
+//   one.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): of the positions measured, only row 1 changes what a call reads.
+//   "The window from R" is P<R> to P<R + 19> (or the last row), then P<R> back to P<R - 20> (or row 1); on the last row of the
+//   table it is P<R> back to P<R - 20> alone.
+//   With the part on row R other than 1: D1 and D2 read P<R>, U(G), A, U(G), P<R>, U(G) and the window from R; F3 reads P<R>,
+//   A and the window; F1 and F2 read P<R> and the window; the close reads P<R>. On row 1 none of them reads P1 first (D1 and D2
+//   read U(G), A, U(G), P1, U(G) and the window) and the close reads nothing.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -715,6 +728,1696 @@ codeunit 57553 "LT PS Sequence Tests"
         Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
         Observer.Expect('action', 'A|2|P2;A;' + Reads('P', 2, 10) + 'P2;P1;');
         Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P10;P1;P1;..P10;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 10) + 'P1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P10;P1;P1;..P10;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 10) + 'P1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- action gives A|1 and reads or logs A;P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('action', 'A|1|A;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;U(G);P2;..P10;P2;P1;P2;P2;..P10;P2;P1; -- action gives A|2 and reads or logs
+    //   P2;U(G);A;U(G);P2;U(G);P2;..P10;P2;P1; -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N10R2_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 10) + 'P2;P1;P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;U(G);P2;..P10;P2;P1;P2;P2;..P10;P2;P1; -- action gives A|2 and reads or logs
+    //   P2;U(G);A;U(G);P2;U(G);P2;..P10;P2;P1; -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N10R2_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 10) + 'P2;P1;P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P10;P3;P2;P1;P3;P3;..P10;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P10;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 10) + 'P3;P2;P1;P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P10;P3;P2;P1;P3;P3;..P10;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P10;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 10) + 'P3;P2;P1;P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- action gives A|3 and reads or logs P3;A;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;A;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;U(G);P5;..P10;P5;..P1;P5;P5;..P10;P5;..P1; -- action gives A|5 and reads or logs
+    //   P5;U(G);A;U(G);P5;U(G);P5;..P10;P5;..P1; -- Close reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;U(G);' + Reads('P', 5, 10) + Reads('P', 5, 1) + 'P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('action', 'A|5|P5;U(G);A;U(G);P5;U(G);' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;U(G);P5;..P10;P5;..P1;P5;P5;..P10;P5;..P1; -- action gives A|5 and reads or logs
+    //   P5;U(G);A;U(G);P5;U(G);P5;..P10;P5;..P1; -- Close reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;U(G);' + Reads('P', 5, 10) + Reads('P', 5, 1) + 'P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('action', 'A|5|P5;U(G);A;U(G);P5;U(G);' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- action gives A|5 and reads or logs P5;A;P5;..P10;P5;..P1; -- Close
+    //   reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('action', 'A|5|P5;A;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs P5;P5;..P10;P5;..P1; -- Close
+    //   reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;U(G);P10;..P1;P10;P10;..P1; -- action gives A|10 and reads or logs
+    //   P10;U(G);A;U(G);P10;U(G);P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;U(G);' + Reads('P', 10, 1) + 'P10;' + Reads('P', 10, 1));
+        Observer.Expect('action', 'A|10|P10;U(G);A;U(G);P10;U(G);' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;U(G);P10;..P1;P10;P10;..P1; -- action gives A|10 and reads or logs
+    //   P10;U(G);A;U(G);P10;U(G);P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;U(G);' + Reads('P', 10, 1) + 'P10;' + Reads('P', 10, 1));
+        Observer.Expect('action', 'A|10|P10;U(G);A;U(G);P10;U(G);' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- action gives A|10 and reads or logs P10;A;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('action', 'A|10|P10;A;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs P10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P20;P1;P1;..P20;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 20) + 'P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P20;P1;P1;..P20;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 20) + 'P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- action gives A|1 and reads or logs A;P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|A;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- action gives A|2 and reads or logs P2;A;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N30R2_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N30R2_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P22;P3;P2;P1;P3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P22;P3;P2;P1;P3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs P3;A;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;A;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;U(G);P15;..P30;P15;..P1;P15;P15;..P30;P15;..P1; -- action gives A|15 and reads or logs
+    //   P15;U(G);A;U(G);P15;U(G);P15;..P30;P15;..P1; -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;U(G);' + Reads('P', 15, 30) + Reads('P', 15, 1) + 'P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('action', 'A|15|P15;U(G);A;U(G);P15;U(G);' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;U(G);P15;..P30;P15;..P1;P15;P15;..P30;P15;..P1; -- action gives A|15 and reads or logs
+    //   P15;U(G);A;U(G);P15;U(G);P15;..P30;P15;..P1; -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;U(G);' + Reads('P', 15, 30) + Reads('P', 15, 1) + 'P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('action', 'A|15|P15;U(G);A;U(G);P15;U(G);' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- action gives A|15 and reads or logs P15;A;P15;..P30;P15;..P1;
+    //   -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('action', 'A|15|P15;A;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs P15;P15;..P30;P15;..P1;
+    //   -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;U(G);P30;..P10;P30;P30;..P10; -- action gives A|30 and reads or logs
+    //   P30;U(G);A;U(G);P30;U(G);P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;U(G);' + Reads('P', 30, 10) + 'P30;' + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;U(G);A;U(G);P30;U(G);' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;U(G);P30;..P10;P30;P30;..P10; -- action gives A|30 and reads or logs
+    //   P30;U(G);A;U(G);P30;U(G);P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;U(G);' + Reads('P', 30, 10) + 'P30;' + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;U(G);A;U(G);P30;U(G);' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- action gives A|30 and reads or logs P30;A;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;A;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P20;P1;P1;..P20;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 20) + 'P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;U(G);P1;..P20;P1;P1;..P20;P1; -- action gives A|1 and reads or logs
+    //   U(G);A;U(G);P1;U(G);P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;U(G);' + Reads('P', 1, 20) + 'P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|U(G);A;U(G);P1;U(G);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- action gives A|1 and reads or logs A;P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'A|1|A;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;U(G);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- action gives A|2 and reads or logs
+    //   P2;U(G);A;U(G);P2;U(G);P2;..P21;P2;P1; -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;U(G);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- action gives A|2 and reads or logs
+    //   P2;U(G);A;U(G);P2;U(G);P2;..P21;P2;P1; -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- action gives A|2 and reads or logs P2;A;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P22;P3;P2;P1;P3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;U(G);P3;..P22;P3;P2;P1;P3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs
+    //   P3;U(G);A;U(G);P3;U(G);P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;U(G);A;U(G);P3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- action gives A|3 and reads or logs P3;A;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'A|3|P3;A;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;U(G);P30;..P49;P30;..P10;P30;P30;..P49;P30;..P10; -- action gives A|30 and reads or
+    //   logs P30;U(G);A;U(G);P30;U(G);P30;..P49;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;U(G);' + Reads('P', 30, 49) + Reads('P', 30, 10) + 'P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;U(G);A;U(G);P30;U(G);' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;U(G);P30;..P49;P30;..P10;P30;P30;..P49;P30;..P10; -- action gives A|30 and reads or
+    //   logs P30;U(G);A;U(G);P30;U(G);P30;..P49;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;U(G);' + Reads('P', 30, 49) + Reads('P', 30, 10) + 'P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;U(G);A;U(G);P30;U(G);' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- action gives A|30 and reads or logs P30;A;P30;..P49;P30;..P10;
+    //   -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('action', 'A|30|P30;A;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P49;P30;..P10;
+    //   -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;U(G);P60;..P40;P60;P60;..P40; -- action gives A|60 and reads or logs
+    //   P60;U(G);A;U(G);P60;U(G);P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;U(G);' + Reads('P', 60, 40) + 'P60;' + Reads('P', 60, 40));
+        Observer.Expect('action', 'A|60|P60;U(G);A;U(G);P60;U(G);' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;U(G);P60;..P40;P60;P60;..P40; -- action gives A|60 and reads or logs
+    //   P60;U(G);A;U(G);P60;U(G);P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;U(G);' + Reads('P', 60, 40) + 'P60;' + Reads('P', 60, 40));
+        Observer.Expect('action', 'A|60|P60;U(G);A;U(G);P60;U(G);' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- action gives A|60 and reads or logs P60;A;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('action', 'A|60|P60;A;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs P60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 10 of A, Rec on line 1; a value typed into the host's Note.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 10 of A, Rec on line 3; a value typed into the host's Note.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 10 of A, Rec on line 5; a value typed into the host's Note.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs P5;P5;..P10;P5;..P1; -- Close
+    //   reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 10 of A, Rec on line 10; a value typed into the host's Note.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs P10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 30 of A, Rec on line 1; a value typed into the host's Note.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 30 of A, Rec on line 2; a value typed into the host's Note.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N30R2_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 30 of A, Rec on line 3; a value typed into the host's Note.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 30 of A, Rec on line 15; a value typed into the host's Note.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs P15;P15;..P30;P15;..P1;
+    //   -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 30 of A, Rec on line 30; a value typed into the host's Note.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 60 of A, Rec on line 1; a value typed into the host's Note.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 60 of A, Rec on line 2; a value typed into the host's Note.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 60 of A, Rec on line 3; a value typed into the host's Note.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 60 of A, Rec on line 30; a value typed into the host's Note.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P49;P30;..P10;
+    //   -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: F1's stored linked part, lines 1 to 60 of A, Rec on line 60; a value typed into the host's Note.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs P60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
         Observer.Verify();
     end;
 

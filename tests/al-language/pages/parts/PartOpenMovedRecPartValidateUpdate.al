@@ -18,9 +18,15 @@
 //   and back to R - 20 or row 1), for CurrPage.Update(true), CurrPage.Update(false) and CurrPage.Update() alike, at (N, R) =
 //   (10, 2), (30, 2) and (60, 25); the part stays on row R and the close reads P<R>. With the part on row 1 the SetValue runs
 //   the OnValidate (V1) without reading the row first, then reads the window again; the close reads nothing.
-// Not measured: a CardPart, a part with a link, a sort order other than the primary key ascending, other host types, OpenView,
-//   other (N, R) than the five and the two controls, Update called after other statements in OnValidate, the part's moves, a page
-//   or table extension, a host with two parts.
+// Not measured by the cells of this file: a CardPart, a part with a link, a sort order other than the primary key ascending,
+//   other host types, OpenView, other (N, R) than those above and below, Update called after other statements in OnValidate,
+//   the part's moves, a page or table extension, a host with two parts.
+// Round 11 (review of runner PR 10543): the same OnValidate with Update(true), Update(false) and Update() with Rec on the last
+//   row of 10, 30 and 60 (cells OpenEdit_N<rows>R<rows>_PartValidateUpdate*).
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): on the last row R the SetValue reads P<R>, runs the OnValidate (V<R>)
+//   and reads P<R> back to P<R - 20> (or row 1); the close reads P<R>. All nine are alike.
+// Open log (round 11 cells): the part's OnOpenPage is sometimes logged twice at the second open, so these cells strip one
+//   repeated leading O<n>; (OpenLog).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
@@ -420,6 +426,229 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Observer.Expect('call', '1|V1;' + Reads('P', 1, 10) + 'P1;');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (True), rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;V10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_PartValidateUpdateTrue()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(10, 10, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;V10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (False), rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;V10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_PartValidateUpdateFalse()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(10, 10, 1, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;V10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (Default), rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;V10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_PartValidateUpdateDefault()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(10, 10, 2, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;V10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (True), rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;V30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_PartValidateUpdateTrue()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(30, 30, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;V30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (False), rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;V30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_PartValidateUpdateFalse()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(30, 30, 1, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;V30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (Default), rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;V30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_PartValidateUpdateDefault()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(30, 30, 2, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;V30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (True), rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;V60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_PartValidateUpdateTrue()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(60, 60, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;V60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (False), rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;V60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_PartValidateUpdateFalse()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(60, 60, 1, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;V60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: the part's OnValidate that logs and calls CurrPage.Update (Default), rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;V60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_PartValidateUpdateDefault()
+    var
+        Host: TestPage "LT PVU Host";
+    begin
+        Initialize(60, 60, 2, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;V60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 
     // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).

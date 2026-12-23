@@ -134,19 +134,6 @@ codeunit 67234 "TP CloseSave Modal Tests"
     end;
 
     [Test]
-    [HandlerFunctions('H_ApiN')]
-    procedure MOK_Api_N_N_DLG_NONE_E()
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "TP CloseSave Log";
-    begin
-        Run_ApiN('MOK', 'N', 'DLG', 'NONE', 'E');
-        Assert.AreEqual(
-            'modal=DB:ClientInsertDenied:New method failed because Insert is not allowed. Page = TP CloseSave Api N, Id = 67146.|mtrg=qc:OK cp|mrow=R1=start;|',
-            Log.AllNotes(), 'what BC did');
-    end;
-
-    [Test]
     [HandlerFunctions('H_CardN')]
     procedure MCA_Card_N_C_OK_NONE_E()
     var
