@@ -1,0 +1,20 @@
+// @expect AL0220 | Syntax error, boolean literal expected
+// @expect AL0220 | Syntax error, boolean literal expected
+// @expect AL0220 | Syntax error, boolean literal expected
+// Unique on a key and AutoIncrement on a field that a table extension adds, set to a value that is no boolean literal: AL0220 and no
+// AL0404 (al-runner issue 11264).
+table 55419 "MNC TXV Base"
+{
+    fields { field(1; Id; Integer) { } }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+tableextension 55419 "MNC TXV Ext" extends "MNC TXV Base"
+{
+    fields { field(55413; E1; Integer) { AutoIncrement = 1; } }
+    keys
+    {
+        key(K1; E1) { Unique = 1; }
+        key(K2; Id) { Unique = 'true'; }
+    }
+}

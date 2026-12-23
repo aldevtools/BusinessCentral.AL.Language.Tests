@@ -2840,3 +2840,8 @@ stem	area
 6098-modifyall-pairs-field-of-function-result	record
 6099-modifyall-pairs-bare-field-of-enclosing-table	record
 6096-modifyall-pairs-up-to-29	record
+5413-tableext-key-clustered-unique-forms	table-objects
+5414-tableext-field-autoincrement-sqltimestamp-forms	table-objects
+5415-tableext-of-dependency-table-key-and-field-properties	table-objects
+5416-tableext-key-unique-then-property-after-keys	table-objects
+5417-tableext-key-unique-not-a-boolean	table-objects
