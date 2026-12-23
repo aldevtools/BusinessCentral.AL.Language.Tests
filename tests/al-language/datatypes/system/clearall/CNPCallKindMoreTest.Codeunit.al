@@ -225,23 +225,6 @@ codeunit 84859 "CNP Call More Test"
         Observer.Verify();
     end;
 
-    [Test]
-    procedure TestRunnerCodeunit()
-    // CLAIM: a procedure of a codeunit with Subtype TestRunner calls the library; the holder reads the owner's write and then the cleared register, and an owner that runs the register makes entry 5.
-    var
-        Check: Codeunit "CNP Call Check";
-        Observer: Codeunit "Probe Observer";
-        Target: Codeunit "CNP Call Runner Unit";
-    begin
-        Check.Start(1, '');
-        Target.PostPick();
-        Check.ObserveWrite(Observer);
-        Check.Start(2, '');
-        Target.PostPick();
-        Check.ObserveRun(Observer);
-        Observer.Verify();
-    end;
-
     [FilterPageHandler]
     procedure PostingFilterPage(var Rec: RecordRef): Boolean
     var

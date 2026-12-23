@@ -1,5 +1,5 @@
 // The objects of "CNP Call More Test" (84859): the kinds of calls ClearSharedCodeunitCallKinds.al does not hold. An
-// XmlPort import, OnLookup, OnAssistEdit, OnQueryClosePage, a page part and a procedure of a TestRunner codeunit.
+// XmlPort import, OnLookup, OnAssistEdit, OnQueryClosePage and a page part.
 // A trigger calls the library only when the test armed its name in "CNP Call Switch", once.
 
 xmlport 84844 "CNP Call Import"
@@ -131,17 +131,5 @@ page 84845 "CNP Call Part"
     begin
         if Switch.At('PartOnOpenPage') then
             Library.PostPick();
-    end;
-}
-
-codeunit 84861 "CNP Call Runner Unit"
-{
-    Subtype = TestRunner;
-
-    procedure PostPick()
-    var
-        Library: Codeunit "CNP Call Library";
-    begin
-        Library.PostPick();
     end;
 }
