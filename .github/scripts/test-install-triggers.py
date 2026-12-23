@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as d:
     for n, pub in enumerate(names):
         (app / ('s%d.al' % n)).write_text('codeunit %d "S"\n{\n%s%s}\n' % (10 + n, sub % (pub, "'OnInstallAppPerCompany'"), sub % (pub, 'OnUpgradeAppPerDatabase')))
     # another publisher and a commented-out attribute are not install subscribers
-    (app / 'o.al').write_text('codeunit 20 "O"\n{\n' + sub % ('Codeunit::"Company Triggers"', "'OnCompanyOpenCompleted'") + '//' + sub % (names[0], "'OnInstallAppPerCompany'").lstrip() + '}\n')
+    (app / 'o.al').write_text('codeunit 20 "O"\n{\n' + sub % ('Codeunit::"Company Triggers"', "'OnCompanyOpenCompleted'") + '//' + (sub % (names[0], "'OnInstallAppPerCompany'")).lstrip() + '}\n')
     keys = [k for _, k in chk.find_subscribers(root, set())]
     assert keys == ['tests/app1 codeunit %d' % i for i in (10, 11, 12)], keys
     assert [k for _, k in chk.find_subscribers(root, {'tests/app1 codeunit 10', 'tests/app1 codeunit 11'})] == ['tests/app1 codeunit 12']
