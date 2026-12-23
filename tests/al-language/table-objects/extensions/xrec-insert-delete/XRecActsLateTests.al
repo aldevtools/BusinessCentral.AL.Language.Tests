@@ -6,6 +6,8 @@
 //   DeleteAll(true) of two rows; asserterror on an Insert(true) statement of a taken key, table with only a primary key.
 //   Rows K1 to K4 exist, all with A = 'a1'. Each test asserts the return, the error (first 70 characters, table name shortened
 //   to "X Row"), every trigger's xRec and Rec in firing order and the stored rows. Observed in a standalone app on BC 28.5.
+// Version difference: in the three DeleteAll tests with the table procedure's Clear, BC 27.5 keeps the caller's filter and
+//   stops after K2 (K3 and K4 stay); BC 28.5 also deletes K3 and K4. Measured in a standalone app on BC 27.5.
 // Already pinned elsewhere, so not repeated here:
 //   - the same acts in OnBeforeDelete of an extension and in OnDelete of the table: XRecActsRowTests.al.
 // Not measured: Modify and Rename as the caller's operation; more than one extension; temporary records.
@@ -519,6 +521,7 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log 4', 'E.BD x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 5', 'E.D x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 6', 'E.AD x=K2/a1/b2 r=K2/a1/b2');
+#if BC28PLUS
         Observer.Expect('log 7', 'E.BD x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 8', 'E.D x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 9', 'E.AD x=K3/a1/b3 r=K3/a1/b3');
@@ -528,6 +531,11 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log lines', '12');
         Observer.Expect('log rest', ' f=K: K1..K2');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log lines', '6');
+        Observer.Expect('log rest', ' f=K: K1..K2');
+        Observer.Expect('rows', 'K3/b3;K4/b4;');
+#endif
         Observer.Verify();
     end;
 
@@ -547,6 +555,7 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log 4', 'E.BD x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 5', 'E.D x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 6', 'E.AD x=K2/a1/b2 r=K2/a1/b2');
+#if BC28PLUS
         Observer.Expect('log 7', 'E.BD x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 8', 'E.D x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 9', 'E.AD x=K3/a1/b3 r=K3/a1/b3');
@@ -556,6 +565,11 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log lines', '12');
         Observer.Expect('log rest', ' f=K: K1..K2');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log lines', '6');
+        Observer.Expect('log rest', ' f=K: K1..K2');
+        Observer.Expect('rows', 'K3/b3;K4/b4;');
+#endif
         Observer.Verify();
     end;
 
@@ -575,6 +589,7 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log 4', 'E.BD x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 5', 'E.D x=K2/a1/b2 r=K2/a1/b2');
         Observer.Expect('log 6', 'E.AD x=K2/a1/b2 r=K2/a1/b2');
+#if BC28PLUS
         Observer.Expect('log 7', 'E.BD x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 8', 'E.D x=K3/a1/b3 r=K3/a1/b3');
         Observer.Expect('log 9', 'E.AD x=K3/a1/b3 r=K3/a1/b3');
@@ -584,6 +599,11 @@ codeunit 85095 "LT XEL Tests"
         Observer.Expect('log lines', '12');
         Observer.Expect('log rest', ' f=K: K1..K2');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log lines', '6');
+        Observer.Expect('log rest', ' f=K: K1..K2');
+        Observer.Expect('rows', 'K3/b3;K4/b4;');
+#endif
         Observer.Verify();
     end;
 
