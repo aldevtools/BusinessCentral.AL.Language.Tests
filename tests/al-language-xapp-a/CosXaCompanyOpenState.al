@@ -83,6 +83,7 @@ codeunit 86536 "LT COS XA State"
         Lck: Record "LT COS Lock";
         Ins: Record "LT COS Insert";
         Rd: Record "LT COS Read";
+        RR: RecordRef;
     begin
         Load();
         if EvV <> Ev then
@@ -98,6 +99,34 @@ codeunit 86536 "LT COS XA State"
                 end;
             'READ':
                 if Rd.FindFirst() then;
+            'FINDSET':
+                if Rd.FindSet() then;
+            'RILOCK':
+                begin
+                    Rd.ReadIsolation := IsolationLevel::UpdLock;
+                    if Rd.FindSet() then;
+                end;
+            'RRLOCK':
+                begin
+                    RR.Open(Database::"LT COS Lock");
+                    RR.LockTable();
+                end;
+            'RRREAD':
+                begin
+                    RR.Open(Database::"LT COS Read");
+                    if RR.FindSet() then;
+                end;
+            'REPEAT':
+                begin
+                    Rd.ReadIsolation := IsolationLevel::RepeatableRead;
+                    if Rd.FindSet() then;
+                end;
+            'RRILOCK':
+                begin
+                    RR.Open(Database::"LT COS Read");
+                    RR.ReadIsolation := IsolationLevel::UpdLock;
+                    if RR.FindSet() then;
+                end;
         end;
         ActedV += Format(Database.IsInWriteTransaction(), 0, 9);
     end;
