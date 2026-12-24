@@ -8,7 +8,7 @@
 //   and however deep it is: a text writes U+0001, U+001F and U+FFFE as character references (&#x1;) and keeps TAB, LF and CR; a comment, CDATA or processing instruction
 //   keeps every one of them raw; an attribute of a child or grandchild element, in a namespace or not, writes all of them as character references except TAB, which it keeps;
 //   a namespace that InnerXml has to declare on that element (xmlns="urn:n", xmlns="") stands after the attribute.
-//   The attribute writes the same beside a comment, CDATA, processing instruction or element, on two children, twice on one child, and on a child whose text holds the character too.
+//   The attribute writes the same beside a comment, CDATA, processing instruction or element, on two children, twice on one child, and on a child whose text holds the character too (these shapes: 28.5.54976.60484).
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 96923 "Xml Invalid Chars Elem Paths"
