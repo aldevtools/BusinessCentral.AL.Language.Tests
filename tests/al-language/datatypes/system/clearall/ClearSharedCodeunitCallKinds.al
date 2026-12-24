@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
 // Fixtures used: "CKK Row" (table 86270), "CNC Reg Entry", "CNC U" and "CNC I" (86890 to 86893), "CNC Holder Real" (86910);
-// own objects 84843 to 84858
+// own objects 84843 to 84858 and report 84873
 // Probe: does any call between a [Test] method and the public procedure of a library codeunit change the ClearAll of a
 // never-called register that the library's holder reaches ("CNC Holder Real", the path of "CNP Path Test" 88422)? Each
 // object here is one kind of caller, and each calls the library "CNP Call Library" itself: procedures of a table (stored and
@@ -562,7 +562,7 @@ pageextension 84843 "CNP Call Page Ext" extends "CNP Call Page"
     end;
 }
 
-report 84843 "CNP Call Report"
+report 84873 "CNP Call Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
