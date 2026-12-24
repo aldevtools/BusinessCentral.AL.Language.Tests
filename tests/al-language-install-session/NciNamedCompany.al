@@ -49,7 +49,7 @@ table 75439 "LT NCI Read"
     keys { key(PK; Grp, Cell) { Clustered = true; } }
 }
 
-codeunit 75437 "LT NCI Subs"
+codeunit 75438 "LT NCI Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
     local procedure InstallPerCompany()
