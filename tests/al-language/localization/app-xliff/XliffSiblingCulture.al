@@ -333,7 +333,7 @@ codeunit 69976 "LT XS Sibling Tests"
 
     [Test]
     procedure Label_Read_OnlyDeFile_StaysSourceText()
-    // CLAIM: with only a plain de file, a Label reads the source text under GlobalLanguage 1031, 3079, 2055 and 1033 (the captions of the same app do read that file)
+    // CLAIM: with only a plain de file, a Label reads the source text under GlobalLanguage 1031, 3079, 2055 and 1033 (that the captions of the same app read the file is asserted by Captions_Read_OnlyDeFile_TranslatedUnder1031And3079And2055)
     var
         Observer: Codeunit "Probe Observer";
         Labels: Codeunit "LT XS De Labels";
