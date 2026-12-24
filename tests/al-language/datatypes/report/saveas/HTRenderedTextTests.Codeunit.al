@@ -97,6 +97,68 @@ codeunit 75210 "HT Rendered Text Tests"
         exit(ReadBody(TempBlob));
     end;
 
+    // Format with format number 0, 1, 2 or 9 gives the text of a rendered body unchanged, on a Text and on a Variant.
+    [Test]
+    procedure Html_Body_FormatWithNumber()
+    var
+        Observer: Codeunit "Probe Observer";
+        Body: Text;
+        V: Variant;
+    begin
+        Body := RenderBody();
+        V := Body;
+        Observer.Observe('variant', Format(Format(V) = Body));
+        Observer.Observe('variant 0', Format(Format(V, 0, 0) = Body));
+        Observer.Observe('variant 1', Format(Format(V, 0, 1) = Body));
+        Observer.Observe('variant 2', Format(Format(V, 0, 2) = Body));
+        Observer.Observe('variant 9', Format(Format(V, 0, 9) = Body));
+        Observer.Observe('text 0', Format(Format(Body, 0, 0) = Body));
+        Observer.Observe('text 1', Format(Format(Body, 0, 1) = Body));
+        Observer.Observe('text 2', Format(Format(Body, 0, 2) = Body));
+        Observer.Observe('text 9', Format(Format(Body, 0, 9) = Body));
+        Observer.Expect('variant', 'Yes');
+        Observer.Expect('variant 0', 'Yes');
+        Observer.Expect('variant 1', 'Yes');
+        Observer.Expect('variant 2', 'Yes');
+        Observer.Expect('variant 9', 'Yes');
+        Observer.Expect('text 0', 'Yes');
+        Observer.Expect('text 1', 'Yes');
+        Observer.Expect('text 2', 'Yes');
+        Observer.Expect('text 9', 'Yes');
+        Observer.Verify();
+    end;
+
+    // The stream of a saved Html body has a length above zero, and that length equals itself.
+    [Test]
+    procedure Html_Stream_LengthComparisons()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+        Saved: Boolean;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        Observer.Observe('< 1', Format(InS.Length() < 1));
+        Observer.Observe('<= 0', Format(InS.Length() <= 0));
+        Observer.Observe('>= 1', Format(InS.Length() >= 1));
+        Observer.Observe('> 0', Format(InS.Length() > 0));
+        Observer.Observe('= 0', Format(InS.Length() = 0));
+        Observer.Observe('<> 0', Format(InS.Length() <> 0));
+        Observer.Observe('= itself', Format(InS.Length() = InS.Length()));
+        Observer.Observe('< itself', Format(InS.Length() < InS.Length()));
+        Observer.Expect('< 1', 'No');
+        Observer.Expect('<= 0', 'No');
+        Observer.Expect('>= 1', 'Yes');
+        Observer.Expect('> 0', 'Yes');
+        Observer.Expect('= 0', 'No');
+        Observer.Expect('<> 0', 'Yes');
+        Observer.Expect('= itself', 'Yes');
+        Observer.Expect('< itself', 'No');
+        Observer.Verify();
+    end;
+
     [Test]
     procedure Html_SaveAs_ReadWhole()
     var
