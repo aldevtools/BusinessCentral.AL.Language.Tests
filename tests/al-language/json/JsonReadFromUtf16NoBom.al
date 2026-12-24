@@ -14,11 +14,17 @@ codeunit 95905 "LT JsU ReadFrom Utf16NoBom"
     var
         OutStr: OutStream;
         LineFeed: Text;
+        CarriageReturn: Text;
+        Tab: Text;
     begin
         LineFeed := ' ';
         LineFeed[1] := 10;
+        CarriageReturn := ' ';
+        CarriageReturn[1] := 13;
+        Tab := ' ';
+        Tab[1] := 9;
         TempBlob.CreateOutStream(OutStr, TextEncoding::UTF16);
-        OutStr.WriteText(Document.Replace('~', LineFeed));
+        OutStr.WriteText(Document.Replace('~', LineFeed).Replace('^', Tab).Replace('`', CarriageReturn));
     end;
 
     local procedure Open(var TempBlob: Codeunit "Temp Blob"; var InStr: InStream; Encoding: Text)
@@ -424,6 +430,76 @@ codeunit 95905 "LT JsU ReadFrom Utf16NoBom"
         Observer.Expect('-1.5 as UTF8, used', 'false The data does not represent a valid JSON token.');
         Observer.Expect(' 1 as UTF8, used', '1 eos=No');
         Observer.Expect(' "b" as UTF8, used', '"\u0000b\u0000" eos=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonObject_NoBomUtf16_NumbersAndBlanks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('{"a":12} as UTF8, used', ReadObject('{"a":12}', 'UTF8', 'used'));
+        Observer.Observe('{^"a"^:^1^} as UTF8, used', ReadObject('{^"a"^:^1^}', 'UTF8', 'used'));
+        Observer.Observe('{`"a"`:`1`} as UTF8, used', ReadObject('{`"a"`:`1`}', 'UTF8', 'used'));
+        Observer.Observe('{"a-B_9.!":"-1.5 true"} as UTF8, used', ReadObject('{"a-B_9.!":"-1.5 true"}', 'UTF8', 'used'));
+        Observer.Observe('{"":1} as UTF8, used', ReadObject('{"":1}', 'UTF8', 'used'));
+        Observer.Expect('{"a":12} as UTF8, used', 'false The data does not represent a valid JSON token.');
+        Observer.Expect('{^"a"^:^1^} as UTF8, used', '{"\u0000a\u0000":1} keys=1 has-a=No eos=No');
+        Observer.Expect('{`"a"`:`1`} as UTF8, used', '{"\u0000a\u0000":1} keys=1 has-a=No eos=No');
+        Observer.Expect('{"a-B_9.!":"-1.5 true"} as UTF8, used', '{"\u0000a\u0000-\u0000B\u0000_\u00009\u0000.\u0000!\u0000":"\u0000-\u00001\u0000.\u00005\u0000 \u0000t\u0000r\u0000u\u0000e\u0000"} keys=1 has-a=No eos=No');
+        Observer.Expect('{"":1} as UTF8, used', '{"\u0000":1} keys=1 has-a=No eos=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonArray_NoBomUtf16_NumbersAndBlanks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('[12] as UTF8, used', ReadArray('[12]', 'UTF8', 'used'));
+        Observer.Observe('[2.5] as UTF8, used', ReadArray('[2.5]', 'UTF8', 'used'));
+        Observer.Observe('[1E2] as UTF8, used', ReadArray('[1E2]', 'UTF8', 'used'));
+        Observer.Observe('[1,[2,{"b":3}]] as UTF8, used', ReadArray('[1,[2,{"b":3}]]', 'UTF8', 'used'));
+        Observer.Observe('[''a''] as UTF8, used', ReadArray('[''a'']', 'UTF8', 'used'));
+        Observer.Expect('[12] as UTF8, used', 'false The data does not represent a valid JSON token.');
+        Observer.Expect('[2.5] as UTF8, used', 'false The data does not represent a valid JSON token.');
+        Observer.Expect('[1E2] as UTF8, used', 'false The data does not represent a valid JSON token.');
+        Observer.Expect('[1,[2,{"b":3}]] as UTF8, used', '[1,[2,{"\u0000b\u0000":3}]] eos=No');
+        Observer.Expect('[''a''] as UTF8, used', '["\u0000a\u0000"] eos=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonToken_NoBomUtf16_NumbersAndBlanks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('12 as UTF8, used', ReadToken('12', 'UTF8', 'used'));
+        Observer.Observe('2.5 as UTF8, used', ReadToken('2.5', 'UTF8', 'used'));
+        Observer.Expect('12 as UTF8, used', '1 eos=No');
+        Observer.Expect('2.5 as UTF8, used', '2 eos=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_NoBomUtf16_NumbersAndBlanks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('12 as UTF8, used', ReadValue('12', 'UTF8', 'used'));
+        Observer.Observe('2.5 as UTF8, used', ReadValue('2.5', 'UTF8', 'used'));
+        Observer.Observe('1E2 as UTF8, used', ReadValue('1E2', 'UTF8', 'used'));
+        Observer.Observe('-1 as UTF8, used', ReadValue('-1', 'UTF8', 'used'));
+        Observer.Observe('1  as UTF8, used', ReadValue('1 ', 'UTF8', 'used'));
+        Observer.Observe('1x as UTF8, used', ReadValue('1x', 'UTF8', 'used'));
+        Observer.Observe(' as UTF8, used', ReadValue('', 'UTF8', 'used'));
+        Observer.Expect('12 as UTF8, used', '1 eos=No');
+        Observer.Expect('2.5 as UTF8, used', '2 eos=No');
+        Observer.Expect('1E2 as UTF8, used', '1 eos=No');
+        Observer.Expect('-1 as UTF8, used', 'false The data does not represent a valid JSON token.');
+        Observer.Expect('1  as UTF8, used', '1 eos=No');
+        Observer.Expect('1x as UTF8, used', '1 eos=No');
+        Observer.Expect(' as UTF8, used', 'false The data does not represent a valid JSON token.');
         Observer.Verify();
     end;
 }
