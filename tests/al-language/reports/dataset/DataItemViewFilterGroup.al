@@ -9,7 +9,7 @@
 //   - Filters it meets: none; a SetTableView filter in group 2 on another field, on a field of the view (identical, different), on
 //     both; the same field in groups 0, 3, 4 and 5; a view that another report's item holds; a filter that a procedure of the report
 //     or OnInitReport writes, alone and after SetTableView.
-//   - Route: Run, Run and RunModal with a record argument, RunModal with a request page, Execute, SaveAs to Xml, RunRequestPage; two calls on one
+//   - Route: Run, Run and RunModal with a record argument, RunModal with a request page, Execute, SaveAs to Xml, RunRequestPage (confirmed, cancelled); two calls on one
 //     variable, with nothing, a SetTableView or a procedure write in between.
 //   Each reading: the filters of groups 0 to 6, the current group, Count, and the rows of the run.
 // Facts (observed on a local BC 28.5.54976 W1; 27.5 and 29.0 by the corpus CI):
@@ -18,10 +18,10 @@
 //     whatever the two hold. Fields without a clash are not affected. A filter of another group applies beside the view;
 //   - what a procedure of the report or OnInitReport wrote before the run (groups 0, 2 and 5) is gone when the run starts, and a
 //     SetTableView filter it replaced or cleared is back;
-//   - the parameters RunRequestPage returns name no group 2 filter; the request page shows them;
-//   - after RunRequestPage, a second RunRequestPage or a Run on the same variable raises "The object has been run"; a second Run after
+//   - the parameters RunRequestPage returns name no group 2 filter, but the group 0 filters; the request page shows both;
+//   - after RunRequestPage, confirmed or cancelled, a second RunRequestPage or a Run on the same variable raises "The object has been run"; a second Run after
 //     a Run without a request page puts the view in force again.
-// Left out: a view that only sorts, an item without a DataItemTableView, and a cancelled request page.
+// Left out: a view that only sorts, and an item without a DataItemTableView.
 // BC versions: 27.5, 28.5, 29.0
 table 95858 "RPT ItemView Row"
 {
@@ -455,6 +455,12 @@ codeunit 95866 "RPT ItemView Group Tests"
         RequestPage.OK().Invoke();
     end;
 
+    [RequestPageHandler]
+    procedure CancelsThePage(var RequestPage: TestRequestPage "RPT ItemView Base")
+    begin
+        RequestPage.Cancel().Invoke();
+    end;
+
     [Test]
     procedure Report_ItemView_NoCallerFilter_IsInFilterGroup2()
     begin
@@ -630,13 +636,14 @@ codeunit 95866 "RPT ItemView Group Tests"
 
     [Test]
     [HandlerFunctions('ShowsFilters')]
-    procedure Report_RunRequestPage_ItemView_PageAndParametersLeaveOutGroup2()
+    procedure Report_RunRequestPage_ItemView_PageShowsGroup2ParametersOmitIt()
     var
         View: Record "RPT ItemView Row";
         Plain: Report "RPT ItemView Base";
         OtherField: Report "RPT ItemView Base";
         SameField: Report "RPT ItemView Base";
         Written: Report "RPT ItemView Base";
+        Group0: Report "RPT ItemView Base";
     begin
         Initialize();
         ObserveRequestPage('no filter', Plain);
@@ -649,6 +656,10 @@ codeunit 95866 "RPT ItemView Group Tests"
         ObserveRequestPage('same field', SameField);
         Written.Put(2, '', '>20', '');
         ObserveRequestPage('procedure', Written);
+        View.Reset();
+        Log.Put(View, 0, '', '>20', '<>A');
+        Group0.SetTableView(View);
+        ObserveRequestPage('group 0', Group0);
         Observer.Expect('no filter', 'page state=1 amt=<50 kind= => <DataItem name="Row">VERSION(1) SORTING(Field1)');
         Observer.Expect('no filter item', 'g2={State: 1, Amt: <50} grp=0 n=2');
         Observer.Expect('other field', 'page state=1 amt=<50 kind=<>A => <DataItem name="Row">VERSION(1) SORTING(Field1)');
@@ -657,12 +668,14 @@ codeunit 95866 "RPT ItemView Group Tests"
         Observer.Expect('same field item', 'g2={State: 1, Amt: <50} grp=0 n=2');
         Observer.Expect('procedure', 'page state=1 amt=<50 kind= => <DataItem name="Row">VERSION(1) SORTING(Field1)');
         Observer.Expect('procedure item', 'g2={State: 1, Amt: <50} grp=0 n=2');
+        Observer.Expect('group 0', 'page state=1 amt=>20 kind=<>A => <DataItem name="Row">VERSION(1) SORTING(Field1) WHERE(Field2=1(&lt;&gt;A),Field4=1(&gt;20))');
+        Observer.Expect('group 0 item', 'g0={Kind: <>A, Amt: >20} g2={State: 1, Amt: <50} grp=0 n=1');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ShowsFilters')]
-    procedure Report_RunRequestPage_Twice_Outcome()
+    procedure Report_RunRequestPage_Twice_ObjectHasBeenRun()
     var
         View: Record "RPT ItemView Row";
         Plain: Report "RPT ItemView Base";
@@ -706,7 +719,7 @@ codeunit 95866 "RPT ItemView Group Tests"
 
     [Test]
     [HandlerFunctions('ShowsFilters')]
-    procedure Report_RunAfterRunRequestPage_Outcome()
+    procedure Report_RunAfterRunRequestPage_ObjectHasBeenRun()
     var
         Rpt: Report "RPT ItemView Base";
     begin
@@ -717,6 +730,29 @@ codeunit 95866 "RPT ItemView Group Tests"
         Observer.Expect('request page item', 'g2={State: 1, Amt: <50} grp=0 n=2');
         Observer.Expect('run|text', 'The object has been run. Use the function CLEAR(Report).');
         Observer.Expect('run|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelsThePage')]
+    procedure Report_SecondCallAfterCancelledRunRequestPage_ObjectHasBeenRun()
+    var
+        Asked: Report "RPT ItemView Base";
+        Run: Report "RPT ItemView Base";
+    begin
+        Initialize();
+        Observer.Observe('cancelled', 'parameters "' + Asked.RunRequestPage() + '"');
+        Observer.Observe('cancelled item', Asked.Describe());
+        ObserveRequestPage('request page after it', Asked);
+        Observer.Observe('cancelled before a run', 'parameters "' + Run.RunRequestPage() + '"');
+        ObserveRun('run after it', Run);
+        Observer.Expect('cancelled', 'parameters ""');
+        Observer.Expect('cancelled item', 'g2={State: 1, Amt: <50} grp=0 n=2');
+        Observer.Expect('request page after it|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('request page after it|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Expect('cancelled before a run', 'parameters ""');
+        Observer.Expect('run after it|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run after it|code', 'ObjectHasAlreadyBeenRun');
         Observer.Verify();
     end;
 
