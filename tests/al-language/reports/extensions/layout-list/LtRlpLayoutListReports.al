@@ -568,7 +568,7 @@ report 56770 "LT RLP H Rdlc"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -581,7 +581,7 @@ report 56770 "LT RLP H Rdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -593,7 +593,7 @@ reportextension 56790 "LT RLP H Rdlc X1" extends "LT RLP H Rdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -612,7 +612,7 @@ report 56771 "LT RLP H RdlcXW"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -625,7 +625,7 @@ report 56771 "LT RLP H RdlcXW"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -637,7 +637,7 @@ reportextension 56791 "LT RLP H RdlcXW X1" extends "LT RLP H RdlcXW"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -656,7 +656,7 @@ report 56772 "LT RLP H Word"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -669,7 +669,7 @@ report 56772 "LT RLP H Word"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -681,7 +681,7 @@ reportextension 56792 "LT RLP H Word X1" extends "LT RLP H Word"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -700,7 +700,7 @@ report 56773 "LT RLP H Excel"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -713,7 +713,7 @@ report 56773 "LT RLP H Excel"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -725,7 +725,7 @@ reportextension 56793 "LT RLP H Excel X1" extends "LT RLP H Excel"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -744,7 +744,7 @@ report 56774 "LT RLP H All"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -760,7 +760,7 @@ report 56774 "LT RLP H All"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -774,7 +774,7 @@ reportextension 56794 "LT RLP H All X1" extends "LT RLP H All"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -793,7 +793,7 @@ report 56775 "LT RLP H TwoMixed"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -806,7 +806,7 @@ report 56775 "LT RLP H TwoMixed"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -818,7 +818,7 @@ reportextension 56795 "LT RLP H TwoMixed X1" extends "LT RLP H TwoMixed"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -830,7 +830,7 @@ reportextension 56796 "LT RLP H TwoMixed X2" extends "LT RLP H TwoMixed"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -849,7 +849,7 @@ report 56776 "LT RLP H TwoRdlc"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -862,7 +862,7 @@ report 56776 "LT RLP H TwoRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -874,7 +874,7 @@ reportextension 56797 "LT RLP H TwoRdlc X1" extends "LT RLP H TwoRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -886,7 +886,7 @@ reportextension 56798 "LT RLP H TwoRdlc X2" extends "LT RLP H TwoRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -905,7 +905,7 @@ report 56777 "LT RLP Miss BaseRdlc"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -914,7 +914,7 @@ report 56777 "LT RLP Miss BaseRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -932,7 +932,7 @@ report 56778 "LT RLP Miss ExtRdlc"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -941,7 +941,7 @@ report 56778 "LT RLP Miss ExtRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -953,7 +953,7 @@ reportextension 56799 "LT RLP Miss ExtRdlc X1" extends "LT RLP Miss ExtRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -972,7 +972,7 @@ report 56779 "LT RLP Miss BaseWord"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -981,7 +981,7 @@ report 56779 "LT RLP Miss BaseWord"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -999,7 +999,7 @@ report 56780 "LT RLP Miss ExtWord"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -1008,7 +1008,7 @@ report 56780 "LT RLP Miss ExtWord"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -1020,7 +1020,7 @@ reportextension 56800 "LT RLP Miss ExtWord X1" extends "LT RLP Miss ExtWord"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -1039,7 +1039,7 @@ report 56781 "LT RLP Miss BaseExcel"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -1048,7 +1048,7 @@ report 56781 "LT RLP Miss BaseExcel"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -1066,7 +1066,7 @@ report 56782 "LT RLP Miss ExtExcel"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -1075,7 +1075,7 @@ report 56782 "LT RLP Miss ExtExcel"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -1087,7 +1087,7 @@ reportextension 56801 "LT RLP Miss ExtExcel X1" extends "LT RLP Miss ExtExcel"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
     end;
@@ -1106,7 +1106,7 @@ report 56788 "LT RLP Miss BothRdlc"
             column(Number; Number) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT RLP Log";
+                Log: Codeunit "LT RLP List Log";
             begin
                 Log.Add('Row');
             end;
@@ -1115,7 +1115,7 @@ report 56788 "LT RLP Miss BothRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('Pre');
     end;
@@ -1127,8 +1127,81 @@ reportextension 56809 "LT RLP Miss BothRdlc X1" extends "LT RLP Miss BothRdlc"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT RLP Log";
+        Log: Codeunit "LT RLP List Log";
     begin
         Log.Add('X');
+    end;
+}
+
+// Own log and run routes of the layout list cells: "LT RLP Log" is SingleInstance and belongs to the render tests
+// (.github/scripts/check-singleinstance-fixture-owners.py).
+codeunit 95905 "LT RLP List Log"
+{
+    SingleInstance = true;
+
+    var
+        Items: Text;
+
+    procedure Add(Item: Text)
+    begin
+        if Items <> '' then
+            Items += ',';
+        Items += Item;
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Items;
+        Items := '';
+        exit(Result);
+    end;
+}
+
+codeunit 95906 "LT RLP List Routes"
+{
+    var
+        Log: Codeunit "LT RLP List Log";
+
+    // The outcome of one route (2 RunModal, 5 SaveAs Pdf, 6 SaveAs Word), in the text form of "LT RLP Routes".One.
+    procedure One(ReportId: Integer; Route: Integer): Text
+    var
+        Size: Integer;
+        Outcome: Text;
+    begin
+        Log.Take();
+        ClearLastError();
+        if TryRoute(ReportId, Route, Size) then
+            Outcome := 'ok'
+        else
+            Outcome := 'error:' + GetLastErrorText().Replace(Format(ReportId, 0, 9), '<id>') + '|' + GetLastErrorCode();
+        ClearLastError();
+        if Size >= 0 then
+            Outcome += ' size>0=' + Format(Size > 0);
+        exit(Outcome + ' log=' + Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TryRoute(ReportId: Integer; Route: Integer; var Size: Integer)
+    var
+        Blob: Record "LT RLP Blob" temporary;
+        OutS: OutStream;
+    begin
+        Size := -1;
+        if Route = 2 then begin
+            Report.RunModal(ReportId);
+            exit;
+        end;
+        Blob.Data.CreateOutStream(OutS);
+        case Route of
+            5:
+                Report.SaveAs(ReportId, '', ReportFormat::Pdf, OutS);
+            6:
+                Report.SaveAs(ReportId, '', ReportFormat::Word, OutS);
+        end;
+        Blob.Insert();
+        Blob.CalcFields(Data);
+        Size := Blob.Data.Length();
     end;
 }

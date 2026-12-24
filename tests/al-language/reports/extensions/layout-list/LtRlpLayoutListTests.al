@@ -60,7 +60,7 @@ codeunit 95904 "LT RLP Layout List Tests"
 
     var
         Helper: Codeunit "LT RLP Layout Helper";
-        Routes: Codeunit "LT RLP Routes";
+        Routes: Codeunit "LT RLP List Routes";
 
     // CLAIM: BaseWithoutLayoutAndNoExtension, NoRows: the Report Layout List of the base report has 0 row(s).
     [Test]
