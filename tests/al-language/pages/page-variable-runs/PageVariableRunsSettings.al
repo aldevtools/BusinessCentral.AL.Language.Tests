@@ -9,7 +9,7 @@
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
 // singleinstance-shared-on-purpose: every test resets all fields of the log before it uses it.
 
-codeunit 77020 "PVT Log"
+codeunit 97929 "PVT Log"
 {
     SingleInstance = true;
 
@@ -51,7 +51,7 @@ codeunit 77020 "PVT Log"
     end;
 }
 
-codeunit 77021 "PVT Held"
+codeunit 97930 "PVT Held"
 {
     var
         Kept: Integer;
@@ -139,7 +139,7 @@ page 77024 "PVT D"
         Counter: Integer;
 }
 
-page 77026 "PVT C"
+page 97902 "PVT C"
 {
     PageType = Card;
     UsageCategory = None;
@@ -198,7 +198,7 @@ page 77026 "PVT C"
         Counter: Integer;
 }
 
-page 77027 "PVT L"
+page 97903 "PVT L"
 {
     PageType = List;
     UsageCategory = None;
@@ -257,7 +257,7 @@ page 77027 "PVT L"
         Counter: Integer;
 }
 
-page 77028 "PVT F"
+page 97904 "PVT F"
 {
     PageType = ConfirmationDialog;
     UsageCategory = None;
@@ -316,7 +316,7 @@ page 77028 "PVT F"
         Counter: Integer;
 }
 
-page 77029 "PVT DI"
+page 97905 "PVT DI"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -378,7 +378,7 @@ page 77029 "PVT DI"
         Counter: Integer;
 }
 
-page 77030 "PVT CI"
+page 97908 "PVT CI"
 {
     PageType = Card;
     UsageCategory = None;
@@ -440,7 +440,7 @@ page 77030 "PVT CI"
         Counter: Integer;
 }
 
-page 77031 "PVT DR"
+page 97909 "PVT DR"
 {
     PageType = StandardDialog;
     SourceTable = "PVT Row";
@@ -518,7 +518,7 @@ page 77031 "PVT DR"
         Counter: Integer;
 }
 
-page 77033 "PVT CR"
+page 97910 "PVT CR"
 {
     PageType = Card;
     SourceTable = "PVT Row";
@@ -596,7 +596,7 @@ page 77033 "PVT CR"
         Counter: Integer;
 }
 
-page 77034 "PVT LR"
+page 97911 "PVT LR"
 {
     PageType = List;
     SourceTable = "PVT Row";
@@ -674,7 +674,7 @@ page 77034 "PVT LR"
         Counter: Integer;
 }
 
-codeunit 77036 "PVT T D"
+codeunit 97941 "PVT T D"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -844,7 +844,7 @@ codeunit 77036 "PVT T D"
     end;
 }
 
-codeunit 77037 "PVT T C"
+codeunit 97942 "PVT T C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1013,7 +1013,7 @@ codeunit 77037 "PVT T C"
     end;
 }
 
-codeunit 77038 "PVT T L"
+codeunit 97946 "PVT T L"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1181,7 +1181,7 @@ codeunit 77038 "PVT T L"
     end;
 }
 
-codeunit 77039 "PVT T CI"
+codeunit 97947 "PVT T CI"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1350,7 +1350,7 @@ codeunit 77039 "PVT T CI"
     end;
 }
 
-codeunit 77042 "PVT T CR"
+codeunit 97948 "PVT T CR"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1538,7 +1538,7 @@ codeunit 77042 "PVT T CR"
     end;
 }
 
-codeunit 77043 "PVT T LR"
+codeunit 97949 "PVT T LR"
 {
     Subtype = Test;
     TestPermissions = Disabled;

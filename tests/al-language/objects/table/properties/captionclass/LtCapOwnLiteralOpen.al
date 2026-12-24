@@ -7,7 +7,7 @@
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-codeunit 97823 "LT OA Log"
+codeunit 97953 "LT OA Log"
 {
     SingleInstance = true;
     var
