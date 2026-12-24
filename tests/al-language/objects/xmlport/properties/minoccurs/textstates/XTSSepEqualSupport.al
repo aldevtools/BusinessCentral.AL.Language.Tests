@@ -1,6 +1,6 @@
 // Support objects of the "XTSSepEqual" tests (XmlPort text export). Tables: XTSTables.al.
 
-codeunit 61912 "XTSE Run"
+codeunit 61911 "XTSE Run"
 {
     trigger OnRun()
     var
@@ -21,7 +21,7 @@ codeunit 61912 "XTSE Run"
     end;
 }
 
-codeunit 61913 "XTSE State"
+codeunit 61912 "XTSE State"
 {
     SingleInstance = true;
 
@@ -261,7 +261,7 @@ codeunit 61913 "XTSE State"
         exit(0);
     end;
 }
-codeunit 61914 "XTSE Inst"
+codeunit 61913 "XTSE Inst"
 {
     procedure Run(Port: Integer; View: Integer; var OutS: OutStream)
     var

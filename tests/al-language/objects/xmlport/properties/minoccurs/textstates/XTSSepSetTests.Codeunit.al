@@ -1,6 +1,6 @@
 // CLAIM: a TableSeparator or RecordSeparator set in a trigger during the export gives the measured text.
 // Each cell is "<port mode>.<data>=<exported text>~...": the helper "XTSA State" builds it.
-codeunit 61911 "LT XTS Sep Set Tests"
+codeunit 61910 "LT XTS Sep Set Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

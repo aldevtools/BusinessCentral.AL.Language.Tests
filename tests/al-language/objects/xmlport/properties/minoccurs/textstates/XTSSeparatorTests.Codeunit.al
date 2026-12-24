@@ -1,6 +1,6 @@
 // CLAIM: separator tokens, a table view, a skipped last record and left out columns give the measured text.
 // Each cell is "<port mode>.<data>=<exported text>~...": the helper "XTSS State" builds it.
-codeunit 61907 "LT XTS Separator Tests"
+codeunit 61906 "LT XTS Separator Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

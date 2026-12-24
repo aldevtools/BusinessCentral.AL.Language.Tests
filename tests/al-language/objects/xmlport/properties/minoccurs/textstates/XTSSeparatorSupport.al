@@ -1,6 +1,6 @@
 // Support objects of the "XTSSeparator" tests (XmlPort text export). Tables: XTSTables.al.
 
-codeunit 61904 "XTSS Run"
+codeunit 61903 "XTSS Run"
 {
     trigger OnRun()
     var
@@ -21,7 +21,7 @@ codeunit 61904 "XTSS Run"
     end;
 }
 
-codeunit 61905 "XTSS State"
+codeunit 61904 "XTSS State"
 {
     SingleInstance = true;
 
@@ -261,7 +261,7 @@ codeunit 61905 "XTSS State"
         exit(0);
     end;
 }
-codeunit 61906 "XTSS Inst"
+codeunit 61905 "XTSS Inst"
 {
     procedure Run(Port: Integer; View: Integer; var OutS: OutStream)
     var

@@ -1,6 +1,6 @@
 // Support objects of the "XTSSepSet" tests (XmlPort text export). Tables: XTSTables.al.
 
-codeunit 61908 "XTSA Run"
+codeunit 61907 "XTSA Run"
 {
     trigger OnRun()
     var
@@ -21,7 +21,7 @@ codeunit 61908 "XTSA Run"
     end;
 }
 
-codeunit 61909 "XTSA State"
+codeunit 61908 "XTSA State"
 {
     SingleInstance = true;
 
@@ -265,7 +265,7 @@ codeunit 61909 "XTSA State"
         exit(0);
     end;
 }
-codeunit 61910 "XTSA Inst"
+codeunit 61909 "XTSA Inst"
 {
     procedure Run(Port: Integer; View: Integer; var OutS: OutStream)
     var
