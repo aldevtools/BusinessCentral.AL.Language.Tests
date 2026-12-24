@@ -13,14 +13,16 @@
 //     an SVG with a prolog, plain PBM, PGM and binary PBM all give 1x1, and so do the same files cut short. ScaleDown writes an output as long
 //     as the input.
 //   - JPEG: baseline and progressive give 16x8. A file cut after its start marker, after the first segment or inside the frame header gives
-//     1x1; a file cut after the frame header, before the scan or inside the scan gives 8x4. ScaleDown re-encodes the 8x4 cut files to 70
-//     bytes and writes an output as long as the input for the 1x1 ones.
+//     1x1; a file cut after the frame header, before the scan or inside the scan gives 8x4. ScaleDown writes an output
+//     as long as the input for the 1x1 ones and resizes the others; a resized JPEG is a JPEG, as on Windows BC 28.4 (nightly run 51026542949,
+//     LT IH Scale). Its length is not asserted: the bc-linux image writes 759 bytes with its own encoder, Windows BC has not been read for it.
 //   - BMP: the 54-byte header alone, a cut body and a top-down bitmap (negative height) give 8x4; the 14-byte file header alone gives 1x1.
 //     A bitmap with the 12-byte OS/2 core header gives 262152x1572865, the header read as if it were the 40-byte one.
 //   - GIF: the size is the screen size of the screen descriptor (20x10 for a file whose image is 8x4), not the size of the image
 //     descriptor; the signature alone gives 1x1, the signature with the screen descriptor and every longer cut give 8x4.
 
 using System.Media;
+using System.Text;
 using System.Utilities;
 
 codeunit 74951 "LT IH Inputs"
@@ -55,10 +57,29 @@ codeunit 74951 "LT IH Inputs"
 
     local procedure ScaleProbe(var Observer: Codeunit "Probe Observer"; Tag: Text)
     var
+        Target: Codeunit "Temp Blob";
+    begin
+        ScaleTo(Observer, Tag, Target);
+    end;
+
+    /// A JPEG that is resized: the format of the output is observed; its length depends on the JPEG encoder of the server's platform.
+    local procedure JpegScaleProbe(var Observer: Codeunit "Probe Observer"; Tag: Text)
+    var
+        Target: Codeunit "Temp Blob";
+        Base64Convert: Codeunit "Base64 Convert";
+        InStr: InStream;
+    begin
+        ScaleTo(Observer, Tag, Target);
+        Target.CreateInStream(InStr);
+        Observer.Observe(Tag + ' ScaleDown output starts with', CopyStr(Base64Convert.ToBase64(InStr), 1, 8));
+        Observer.Ignore(Tag + ' ScaleDown output length');
+    end;
+
+    local procedure ScaleTo(var Observer: Codeunit "Probe Observer"; Tag: Text; var Target: Codeunit "Temp Blob")
+    var
         Images: Codeunit "LT IH More Images";
         Mgt: Codeunit "Image Handler Management";
         Source: Codeunit "Temp Blob";
-        Target: Codeunit "Temp Blob";
         InStr: InStream;
         OutStr: OutStream;
         Ok: Boolean;
@@ -378,14 +399,14 @@ codeunit 74951 "LT IH Inputs"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ScaleProbe(Observer, 'jpegBaseline16x8');
-        ScaleProbe(Observer, 'jpegProgressive16x8');
+        JpegScaleProbe(Observer, 'jpegBaseline16x8');
+        JpegScaleProbe(Observer, 'jpegProgressive16x8');
         ScaleProbe(Observer, 'jpegSoiOnly');
         ScaleProbe(Observer, 'jpegCutAfterApp0');
         Observer.Expect('jpegBaseline16x8 ScaleDown ok', 'Yes');
-        Observer.Expect('jpegBaseline16x8 ScaleDown output length', '70');
+        Observer.Expect('jpegBaseline16x8 ScaleDown output starts with', '/9j/4AAQ');
         Observer.Expect('jpegProgressive16x8 ScaleDown ok', 'Yes');
-        Observer.Expect('jpegProgressive16x8 ScaleDown output length', '70');
+        Observer.Expect('jpegProgressive16x8 ScaleDown output starts with', '/9j/4AAQ');
         Observer.Expect('jpegSoiOnly ScaleDown ok', 'Yes');
         Observer.Expect('jpegSoiOnly ScaleDown output length', '2');
         Observer.Expect('jpegCutAfterApp0 ScaleDown ok', 'Yes');
@@ -431,17 +452,17 @@ codeunit 74951 "LT IH Inputs"
         Observer: Codeunit "Probe Observer";
     begin
         ScaleProbe(Observer, 'jpegCutInSof0');
-        ScaleProbe(Observer, 'jpegCutAfterSof0');
-        ScaleProbe(Observer, 'jpegCutBeforeScan');
-        ScaleProbe(Observer, 'jpegCutInScan');
+        JpegScaleProbe(Observer, 'jpegCutAfterSof0');
+        JpegScaleProbe(Observer, 'jpegCutBeforeScan');
+        JpegScaleProbe(Observer, 'jpegCutInScan');
         Observer.Expect('jpegCutInSof0 ScaleDown ok', 'Yes');
         Observer.Expect('jpegCutInSof0 ScaleDown output length', '164');
         Observer.Expect('jpegCutAfterSof0 ScaleDown ok', 'Yes');
-        Observer.Expect('jpegCutAfterSof0 ScaleDown output length', '70');
+        Observer.Expect('jpegCutAfterSof0 ScaleDown output starts with', '/9j/4AAQ');
         Observer.Expect('jpegCutBeforeScan ScaleDown ok', 'Yes');
-        Observer.Expect('jpegCutBeforeScan ScaleDown output length', '70');
+        Observer.Expect('jpegCutBeforeScan ScaleDown output starts with', '/9j/4AAQ');
         Observer.Expect('jpegCutInScan ScaleDown ok', 'Yes');
-        Observer.Expect('jpegCutInScan ScaleDown output length', '70');
+        Observer.Expect('jpegCutInScan ScaleDown output starts with', '/9j/4AAQ');
         Observer.Verify();
     end;
 
