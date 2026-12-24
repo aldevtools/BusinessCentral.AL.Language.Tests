@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-enum 90220 "REC CapOpen Kind"
+enum 91110 "REC CapOpen Kind"
 {
     value(0; A) { }
     value(1; B) { }

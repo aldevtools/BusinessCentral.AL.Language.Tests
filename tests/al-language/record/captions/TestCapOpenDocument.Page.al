@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-page 90221 "REC CapOpen Document"
+page 91111 "REC CapOpen Document"
 {
     PageType = Document;
     SourceTable = "REC CapOpen Header";

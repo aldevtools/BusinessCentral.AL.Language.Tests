@@ -5,7 +5,7 @@
 using System.Reflection;
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-codeunit 90220 "REC CapOpen Log"
+codeunit 91110 "REC CapOpen Log"
 {
     SingleInstance = true;
 

@@ -5,7 +5,7 @@
 using System.Reflection;
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-codeunit 90221 "REC CapOpen Bound"
+codeunit 91111 "REC CapOpen Bound"
 {
     EventSubscriberInstance = Manual;
 

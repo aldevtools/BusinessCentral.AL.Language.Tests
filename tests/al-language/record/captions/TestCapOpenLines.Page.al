@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-page 90220 "REC CapOpen Lines"
+page 91110 "REC CapOpen Lines"
 {
     PageType = ListPart;
     SourceTable = "REC CapOpen Line";

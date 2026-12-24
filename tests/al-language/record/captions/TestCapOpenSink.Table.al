@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 
 // local object: the CaptionClass properties of its own fields, pages and subscribers are what is under test.
-table 90222 "REC CapOpen Sink"
+table 91112 "REC CapOpen Sink"
 {
     DataClassification = SystemMetadata;
 
