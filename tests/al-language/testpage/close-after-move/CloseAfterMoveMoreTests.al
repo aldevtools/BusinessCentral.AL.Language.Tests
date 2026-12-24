@@ -903,6 +903,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrWalk(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -914,6 +915,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
@@ -941,6 +944,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrSameChanged(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -952,6 +956,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
@@ -979,6 +985,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrCloseOnly(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -990,6 +997,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
@@ -1017,6 +1026,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadWalk(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -1028,6 +1038,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', '');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
@@ -1055,6 +1067,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadSameChanged(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -1066,6 +1079,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', '');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
@@ -1093,6 +1108,7 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadCloseOnly(List)));
+        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -1104,6 +1120,8 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('open', '');
         Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
         Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
         Observer.Expect('shown', 'A.a');
         Observer.Expect('shown-ok', 'Yes');
