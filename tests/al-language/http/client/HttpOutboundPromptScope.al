@@ -1,12 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/httpclient/httpclient-get-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunits 85663, 85664 and 85665
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunits 85663 and 85664
 // Probe: follow-up of "LT Http Send Prompt" (runner issue 10323): who is asked the outbound-request prompt, what each answer
 //   stores in the "NAV App Setting" row, and which requests a stored row answers.
 // Seen, not asserted: Allow Always inside a TryFunction is a lock timeout (CreateUrl:CSideSQLLockTimeout). Block Always inside a
 //   TryFunction wrote the row in one run and was the same lock timeout in another. Allow Once on a loopback or localhost target gives
 //   HttpRequest:Security here; see the note in HttpSendFailurePrompt.al.
-// HELD (LT_HELD_BCLINUX_HTTP_PROMPT): see HttpSendFailurePrompt.al. PR CI neither compiles nor runs these codeunits. Measured as a
+// The same prompt after an [HttpClientHandler] that lets the request through: HttpPromptFallThrough.al (codeunit 98713) in the OnPrem app,
+//   because the HttpClientHandler attribute has scope OnPrem.
+// HELD (LT_HELD_BCLINUX_HTTP_PROMPT): see HttpSendFailurePrompt.al. Compiled and run only where the workflow file defines the symbol. Measured as a
 //   standalone app on the BC on Linux image with patch 43 off (BC_DISABLE_PATCHES=43), CI artifacts of 27.5, 28.5 and 29.0: the same
 //   on all three. No Windows run yet.
 #if LT_HELD_BCLINUX_HTTP_PROMPT
@@ -547,131 +549,6 @@ codeunit 85664 "LT Http Prompt AllowAll"
     [HandlerFunctions('OutboundRequestHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure AllowAll_BlockOnce()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Reset();
-        Choose := 4;
-        Send(Observer, 'inv', 'https://lt-sq.invalid');
-        Send(Observer, 'n10', 'https://10.0.0.1:1');
-        Observer.Expect('inv', 'prompted=1 status=400 blocked=Yes code=');
-        Observer.Expect('n10', 'prompted=1 status=400 blocked=Yes code=');
-        Observer.Verify();
-    end;
-
-}
-
-codeunit 85665 "LT Http Prompt Fall Through"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Prompts: Integer;
-        Choose: Integer;
-        SeenInstruction: Text;
-        Passed: Text;
-
-    [HttpClientHandler]
-    procedure FallThrough(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        exit(true);
-    end;
-
-    local procedure Send(var Observer: Codeunit "Probe Observer"; Name: Text; Url: Text)
-    var
-        Client: HttpClient;
-        Response: HttpResponseMessage;
-        Sent: Boolean;
-        Before: Integer;
-    begin
-        Before := Prompts;
-        ClearLastError();
-        Sent := Client.Get(Url, Response);
-        Observer.Observe(Name, 'prompted=' + Format(Prompts - Before) + ' status=' + Format(Response.HttpStatusCode) + ' blocked=' + Format(Response.IsBlockedByEnvironment) + ' code=' + GetLastErrorCode());
-    end;
-
-    local procedure PutRow(Allow: Boolean)
-    var
-        Setting: Record "NAV App Setting";
-        Info: ModuleInfo;
-    begin
-        NavApp.GetCurrentModuleInfo(Info);
-        Setting."App ID" := Info.Id;
-        Setting."Allow HttpClient Requests" := Allow;
-        Setting.Insert();
-    end;
-
-    local procedure Row(var Observer: Codeunit "Probe Observer"; Name: Text)
-    var
-        Setting: Record "NAV App Setting";
-        Info: ModuleInfo;
-    begin
-        NavApp.GetCurrentModuleInfo(Info);
-        if Setting.Get(Info.Id) then
-            Observer.Observe(Name, Format(Setting."Allow HttpClient Requests"))
-        else
-            Observer.Observe(Name, 'none');
-    end;
-
-    local procedure Reset()
-    var
-        Setting: Record "NAV App Setting";
-        Info: ModuleInfo;
-    begin
-        NavApp.GetCurrentModuleInfo(Info);
-        if Setting.Get(Info.Id) then
-            Setting.Delete();
-        Prompts := 0;
-        Choose := -999;
-        SeenInstruction := '';
-    end;
-
-    [StrMenuHandler]
-    procedure OutboundRequestHandler(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
-    begin
-        Prompts += 1;
-        SeenInstruction := Instruction;
-        Passed := Format(Choice);
-        if Choose <> -999 then
-            Choice := Choose;
-    end;
-
-    [Test]
-    [HandlerFunctions('FallThrough')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure FallThrough_NoPromptHandler()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Reset();
-        Send(Observer, 'inv', 'https://lt-sq.invalid');
-        Send(Observer, 'n10', 'https://10.0.0.1:1');
-        Observer.Expect('inv', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
-        Observer.Expect('n10', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('FallThrough,OutboundRequestHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure FallThrough_AllowOnce()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Reset();
-        Choose := 2;
-        Send(Observer, 'inv', 'https://lt-sq.invalid');
-        Send(Observer, 'n10', 'https://10.0.0.1:1');
-        Observer.Expect('inv', 'prompted=1 status=0 blocked=No code=HttpRequest:Socket');
-        Observer.Expect('n10', 'prompted=1 status=0 blocked=No code=HttpRequest:Security');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('FallThrough,OutboundRequestHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure FallThrough_BlockOnce()
     var
         Observer: Codeunit "Probe Observer";
     begin
