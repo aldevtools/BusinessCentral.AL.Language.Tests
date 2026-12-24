@@ -73,6 +73,8 @@
 //     where the stream stood before the call from BC 28 on. .NET code that gets the InStream starts where AL stands, and what it reads counts.
 //   - A write of nothing (WriteText(''), an empty BigText) puts .NET at the position of the OutStream, and CopyStream of nothing empties the Blob
 //     from there. So does giving the OutStream to a .NET Stream variable; .NET writes then move it on. Blob.Import leaves it.
+//     CopyStream of 2 bytes into a longer Blob a GZipStream reads leaves those 2 bytes.
+//   - Behind other bytes an XMLport, a query as Xml and an XmlDocument write no byte order mark; a report writes it everywhere.
 // Not covered: AL using the InStream between two Reads; writing the Blob between two Reads; ReadByte; an array other than Byte[].
 // BC versions: 27.5, 28.5, 29.0
 
@@ -3143,6 +3145,8 @@ codeunit 95301 "GZip DotNet Bad Trailer"
                 else
                     Opened(12, 'valid', Wrapped, InS, Unzip);
                 Unzip.CopyTo(OutS);
+                if Target = 'write between' then
+                    OutS.WriteText('>>');
                 Write(What, OutS, Media);
                 Observer.Observe(What + ', ' + Target, Ends(Back, What <> 'report'));
                 OutS.WriteText('!');
@@ -4440,6 +4444,61 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         end;
         Observer.Expect('default', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
         Observer.Expect('windows', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenAnAlWrite_ThenAnExport()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'xmlport,query xml,query variable xml,xml,media,report', 'write between');
+        Observer.Expect('xmlport, write between', '422 [>><\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..\u0000e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000]');
+        Observer.Expect('xmlport, write between, then a write', '423 [>><\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000!]');
+        Observer.Expect('query xml, write between', '1024 [>><?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query xml, write between, then a write', '1024 [>>!?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query variable xml, write between', '1024 [>><?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query variable xml, write between, then a write', '1024 [>>!?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('xml, write between', '63 [>><?xml version="1.0.. <b>c</b>\r\n</a>]');
+        Observer.Expect('xml, write between, then a write', '63 [>>!?xml version="1.0.. <b>c</b>\r\n</a>]');
+        Observer.Expect('media, write between', '15 [>>media content]');
+        Observer.Expect('media, write between, then a write', '15 [>>!edia content]');
+        Observer.Expect('report, write between', '[>>???<?xml version="../ReportDataSet>]');
+        Observer.Expect('report, write between, then a write', '[>>!??<?xml version="../ReportDataSet>]');
+        Observer.Verify();
+    end;
+
+    // A CopyStream of 2 bytes into the Blob a GZipStream reads, which holds more.
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAShortCopyStream()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Source: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        InS2: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+    begin
+        Initialize();
+        Source.CreateOutStream(OutS);
+        OutS.WriteText('xy');
+        foreach Copied in FalseTrue() do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            if Copied then
+                Call(Unzip, 'outstream');
+            Source.CreateInStream(InS2);
+            Wrapped.CreateOutStream(OutS);
+            CopyStream(OutS, InS2);
+            Observer.Observe('copied ' + Format(Copied) + ', length', Format(Wrapped.Length()));
+            Observer.Observe('copied ' + Format(Copied), Call(Unzip, 'outstream'));
+        end;
+        Observer.Expect('copied No, length', '2');
+        Observer.Expect('copied No', 'ok []');
+        Observer.Expect('copied Yes, length', '2');
+        Observer.Expect('copied Yes', 'ok []');
         Observer.Verify();
     end;
 }
