@@ -2,7 +2,7 @@
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
 // Twins: "SNA Lone Row" and "SNA Lone Cu" (SnAccessTwins.al of AL Language XApp A = Closed, XApp C = Public).
 // Cell: a file without a namespace names the public twin by its qualified name; the other twin is internal without the grant.
-// Measured on a local BC 28.5 service tier with a standalone app of the same shape.
+// Measured on local BC 27.5, 28.5 and 29.0 service tiers with a standalone app of the same shape.
 codeunit 60267 "LT SNA No Namespace Qual Tests"
 {
     Subtype = Test;

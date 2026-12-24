@@ -2,7 +2,8 @@
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
 // Twins: "SNA Ext Row": the Closed twin (Access = Internal) declares OnPing, the Public twin gets OnPing from SnAccessExtPublicTwin.al.
 // Cell: a file in the Closed twin's namespace with a using of the Public one.
-// Measured on a local BC 28.5 service tier with a standalone app of the same shape.
+// Measured on a local BC 28.5 service tier with a standalone app. There the table extension was in another app than the
+// subscriber; here it is in the subscriber's own app.
 namespace LT.SNA.Closed;
 
 using LT.SNA.Public;

@@ -2,7 +2,7 @@
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
 // Twins: "LT SN Shared" and "LT SN Shared Table" (AL Language XApp A = LT.SN.Alpha, XApp B = LT.SN.Beta).
 // Cell: a file without a namespace names each of two public twins by its qualified name.
-// Measured on a local BC 28.5 service tier with a standalone app of the same shape.
+// Measured on local BC 27.5, 28.5 and 29.0 service tiers with a standalone app of the same shape.
 codeunit 60262 "LT SN No Namespace Qual Tests"
 {
     Subtype = Test;

@@ -2224,7 +2224,7 @@ codeunit 76879 "PVR T F"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        Runs: Integer;
 
     [Test]
     [HandlerFunctions('RunNone')]
@@ -2318,8 +2318,8 @@ codeunit 76879 "PVR T F"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR F")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        Runs += 1;
+        if Runs = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -2328,8 +2328,8 @@ codeunit 76879 "PVR T F"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR F")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        Runs += 1;
+        if Runs = 1 then
             ModalClose(P)
         else
             ModalNone(P);

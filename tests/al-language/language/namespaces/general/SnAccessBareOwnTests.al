@@ -2,7 +2,7 @@
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#9893.
 // Twins: "SNA Bare Row" and "SNA Bare Cu": internal without a namespace (SnAccessBareTwins.al of AL Language XApp A), public in LT.SNA.Public (XApp C).
 // Cell: a file in the public twin's own namespace; the internal twin without the grant has no namespace.
-// Measured on a local BC 28.5 service tier with a standalone app of the same shape.
+// Measured on local BC 27.5, 28.5 and 29.0 service tiers with a standalone app of the same shape.
 namespace LT.SNA.Public;
 
 codeunit 60258 "LT SNA Bare Own Tests"
