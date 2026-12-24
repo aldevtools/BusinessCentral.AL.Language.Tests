@@ -363,6 +363,7 @@ codeunit 85666 "LT Http Prompt FromHandler"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // The asserterror for L rolls back the row from PutRow: I runs with no stored row.
         PutRow(false);
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
@@ -378,6 +379,7 @@ codeunit 85666 "LT Http Prompt FromHandler"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // The asserterror for L rolls back the row from PutRow: I runs with no stored row.
         PutRow(true);
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
@@ -597,6 +599,7 @@ codeunit 85667 "LT Http Prompt BlockPolicy"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // The asserterror for L rolls back the row from PutRow: I runs with no stored row.
         PutRow(false);
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
@@ -612,6 +615,7 @@ codeunit 85667 "LT Http Prompt BlockPolicy"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // The asserterror for L rolls back the row from PutRow: I runs with no stored row.
         PutRow(true);
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
