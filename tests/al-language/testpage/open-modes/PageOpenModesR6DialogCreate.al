@@ -6,7 +6,7 @@
 // Each test collects what it sees into one text and asserts it once. A shape that ends the test (a page abort,
 // a client exception) is not asserted.
 
-codeunit 77093 "P6C Count"
+codeunit 77111 "P6C Count"
 {
     SingleInstance = true;
     var N: Integer; F: Text;
@@ -16,7 +16,7 @@ codeunit 77093 "P6C Count"
     procedure Finds(): Text begin exit(F); end;
     procedure Reset() begin N := 0; F := ''; end;
 }
-codeunit 77094 "P6C Log"
+codeunit 77112 "P6C Log"
 {
     SingleInstance = true;
     var Saw: Text;
@@ -24,7 +24,7 @@ codeunit 77094 "P6C Log"
     procedure Get(): Text begin exit(Saw); end;
     procedure Reset() begin Saw := ''; end;
 }
-page 77025 "P6C RepNone"
+page 77029 "P6C RepNone"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -35,7 +35,7 @@ page 77025 "P6C RepNone"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add();  end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77026 "P6C DlgNone"
+page 77030 "P6C DlgNone"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -46,7 +46,7 @@ page 77026 "P6C DlgNone"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add();  end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77027 "P6C RepErr"
+page 77031 "P6C RepErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -57,7 +57,7 @@ page 77027 "P6C RepErr"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77028 "P6C DlgErr"
+page 77033 "P6C DlgErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -68,7 +68,7 @@ page 77028 "P6C DlgErr"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77029 "P6C RepGet"
+page 77034 "P6C RepGet"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -79,7 +79,7 @@ page 77029 "P6C RepGet"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other.Get('NOPE'); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77030 "P6C DlgGet"
+page 77036 "P6C DlgGet"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -90,7 +90,7 @@ page 77030 "P6C DlgGet"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other.Get('NOPE'); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77031 "P6C RepTf"
+page 77037 "P6C RepTf"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -101,7 +101,7 @@ page 77031 "P6C RepTf"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-page 77032 "P6C DlgTf"
+page 77038 "P6C DlgTf"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -112,7 +112,7 @@ page 77032 "P6C DlgTf"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
     var Cnt: Codeunit "P6C Count"; 
 }
-codeunit 77095 "P6C CR CR_Link_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkErr.Invoke(); S('in', 'ok');  end;
+codeunit 77113 "P6C CR CR_Link_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkErr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgErr(var P: TestPage "P6C DlgErr") begin S('pe', P.Editable()); end;
@@ -123,7 +123,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgErr(var P: TestPage "P6C DlgErr") begin S('n0', Cnt.Get()); if not Tpe_DlgErr(P) then E('pe'); if not Tcap_DlgErr(P) then E('cap'); if not Tno_DlgErr(P) then E('no'); if not Tname_DlgErr(P) then E('name'); if not TnameE_DlgErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77096 "P6C CR CR_Plain_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainErr.Invoke(); S('in', 'ok');  end;
+codeunit 77114 "P6C CR CR_Plain_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainErr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgErr(var P: TestPage "P6C DlgErr") begin S('pe', P.Editable()); end;
@@ -134,7 +134,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgErr(var P: TestPage "P6C DlgErr") begin S('n0', Cnt.Get()); if not Tpe_DlgErr(P) then E('pe'); if not Tcap_DlgErr(P) then E('cap'); if not Tno_DlgErr(P) then E('no'); if not Tname_DlgErr(P) then E('name'); if not TnameE_DlgErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77097 "P6C CR CR_LinkRows_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkErr.Invoke(); S('in', 'ok');  end;
+codeunit 77115 "P6C CR CR_LinkRows_Err" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkErr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgErr(var P: TestPage "P6C DlgErr") begin S('pe', P.Editable()); end;
@@ -145,7 +145,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgErr(var P: TestPage "P6C DlgErr") begin S('n0', Cnt.Get()); if not Tpe_DlgErr(P) then E('pe'); if not Tcap_DlgErr(P) then E('cap'); if not Tno_DlgErr(P) then E('no'); if not Tname_DlgErr(P) then E('name'); if not TnameE_DlgErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77098 "P6C CR CR_OnRecEmpty_Err" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecErr.Invoke(); S('in', 'ok');  end;
+codeunit 77116 "P6C CR CR_OnRecEmpty_Err" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecErr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgErr(var P: TestPage "P6C DlgErr") begin S('pe', P.Editable()); end;
@@ -156,7 +156,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgErr(var P: TestPage "P6C DlgErr") begin S('n0', Cnt.Get()); if not Tpe_DlgErr(P) then E('pe'); if not Tcap_DlgErr(P) then E('cap'); if not Tno_DlgErr(P) then E('no'); if not Tname_DlgErr(P) then E('name'); if not TnameE_DlgErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77099 "P6C CR CR_OnRecRows_Err" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecErr.Invoke(); S('in', 'ok');  end;
+codeunit 77117 "P6C CR CR_OnRecRows_Err" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecErr.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgErr(var P: TestPage "P6C DlgErr") begin S('pe', P.Editable()); end;
@@ -167,7 +167,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgErr(var P: TestPage "P6C DlgErr") begin S('n0', Cnt.Get()); if not Tpe_DlgErr(P) then E('pe'); if not Tcap_DlgErr(P) then E('cap'); if not Tno_DlgErr(P) then E('no'); if not Tname_DlgErr(P) then E('name'); if not TnameE_DlgErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77100 "P6C CR CR_Rep_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepGet.Invoke(); S('in', 'ok');  end;
+codeunit 77118 "P6C CR CR_Rep_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepGet(var P: TestPage "P6C RepGet") begin S('pe', P.Editable()); end;
@@ -178,7 +178,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepGet(var P: TestPage "P6C RepGet") begin S('n0', Cnt.Get()); if not Tpe_RepGet(P) then E('pe'); if not Tcap_RepGet(P) then E('cap'); if not Tno_RepGet(P) then E('no'); if not Tname_RepGet(P) then E('name'); if not TnameE_RepGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77101 "P6C CR CR_Link_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkGet.Invoke(); S('in', 'ok');  end;
+codeunit 77119 "P6C CR CR_Link_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgGet(var P: TestPage "P6C DlgGet") begin S('pe', P.Editable()); end;
@@ -189,7 +189,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgGet(var P: TestPage "P6C DlgGet") begin S('n0', Cnt.Get()); if not Tpe_DlgGet(P) then E('pe'); if not Tcap_DlgGet(P) then E('cap'); if not Tno_DlgGet(P) then E('no'); if not Tname_DlgGet(P) then E('name'); if not TnameE_DlgGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77102 "P6C CR CR_Plain_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainGet.Invoke(); S('in', 'ok');  end;
+codeunit 77121 "P6C CR CR_Plain_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgGet(var P: TestPage "P6C DlgGet") begin S('pe', P.Editable()); end;
@@ -200,7 +200,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgGet(var P: TestPage "P6C DlgGet") begin S('n0', Cnt.Get()); if not Tpe_DlgGet(P) then E('pe'); if not Tcap_DlgGet(P) then E('cap'); if not Tno_DlgGet(P) then E('no'); if not Tname_DlgGet(P) then E('name'); if not TnameE_DlgGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77103 "P6C CR CR_LinkRep_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkRepGet.Invoke(); S('in', 'ok');  end;
+codeunit 77122 "P6C CR CR_LinkRep_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkRepGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepGet(var P: TestPage "P6C RepGet") begin S('pe', P.Editable()); end;
@@ -211,7 +211,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepGet(var P: TestPage "P6C RepGet") begin S('n0', Cnt.Get()); if not Tpe_RepGet(P) then E('pe'); if not Tcap_RepGet(P) then E('cap'); if not Tno_RepGet(P) then E('no'); if not Tname_RepGet(P) then E('name'); if not TnameE_RepGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77104 "P6C CR CR_RepRows_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepGet.Invoke(); S('in', 'ok');  end;
+codeunit 77123 "P6C CR CR_RepRows_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepGet(var P: TestPage "P6C RepGet") begin S('pe', P.Editable()); end;
@@ -222,7 +222,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepGet(var P: TestPage "P6C RepGet") begin S('n0', Cnt.Get()); if not Tpe_RepGet(P) then E('pe'); if not Tcap_RepGet(P) then E('cap'); if not Tno_RepGet(P) then E('no'); if not Tname_RepGet(P) then E('name'); if not TnameE_RepGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77105 "P6C CR CR_LinkRows_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkGet.Invoke(); S('in', 'ok');  end;
+codeunit 77124 "P6C CR CR_LinkRows_Get" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgGet(var P: TestPage "P6C DlgGet") begin S('pe', P.Editable()); end;
@@ -233,7 +233,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgGet(var P: TestPage "P6C DlgGet") begin S('n0', Cnt.Get()); if not Tpe_DlgGet(P) then E('pe'); if not Tcap_DlgGet(P) then E('cap'); if not Tno_DlgGet(P) then E('no'); if not Tname_DlgGet(P) then E('name'); if not TnameE_DlgGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77106 "P6C CR CR_OnRecEmpty_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecGet.Invoke(); S('in', 'ok');  end;
+codeunit 77125 "P6C CR CR_OnRecEmpty_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgGet(var P: TestPage "P6C DlgGet") begin S('pe', P.Editable()); end;
@@ -244,7 +244,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgGet(var P: TestPage "P6C DlgGet") begin S('n0', Cnt.Get()); if not Tpe_DlgGet(P) then E('pe'); if not Tcap_DlgGet(P) then E('cap'); if not Tno_DlgGet(P) then E('no'); if not Tname_DlgGet(P) then E('name'); if not TnameE_DlgGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77107 "P6C CR CR_OnRecRows_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecGet.Invoke(); S('in', 'ok');  end;
+codeunit 77126 "P6C CR CR_OnRecRows_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgGet(var P: TestPage "P6C DlgGet") begin S('pe', P.Editable()); end;
@@ -255,7 +255,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgGet(var P: TestPage "P6C DlgGet") begin S('n0', Cnt.Get()); if not Tpe_DlgGet(P) then E('pe'); if not Tcap_DlgGet(P) then E('cap'); if not Tno_DlgGet(P) then E('no'); if not Tname_DlgGet(P) then E('name'); if not TnameE_DlgGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77108 "P6C CR CR_OnRecRepEmpty_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepGet.Invoke(); S('in', 'ok');  end;
+codeunit 77127 "P6C CR CR_OnRecRepEmpty_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepGet(var P: TestPage "P6C RepGet") begin S('pe', P.Editable()); end;
@@ -266,7 +266,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepGet(var P: TestPage "P6C RepGet") begin S('n0', Cnt.Get()); if not Tpe_RepGet(P) then E('pe'); if not Tcap_RepGet(P) then E('cap'); if not Tno_RepGet(P) then E('no'); if not Tname_RepGet(P) then E('name'); if not TnameE_RepGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77109 "P6C CR CR_OnRecRepRows_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepGet.Invoke(); S('in', 'ok');  end;
+codeunit 77128 "P6C CR CR_OnRecRepRows_Get" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepGet.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepGet(var P: TestPage "P6C RepGet") begin S('pe', P.Editable()); end;
@@ -277,7 +277,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepGet(var P: TestPage "P6C RepGet") begin S('n0', Cnt.Get()); if not Tpe_RepGet(P) then E('pe'); if not Tcap_RepGet(P) then E('cap'); if not Tno_RepGet(P) then E('no'); if not Tname_RepGet(P) then E('name'); if not TnameE_RepGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77110 "P6C CR CR_Rep_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepTf.Invoke(); S('in', 'ok');  end;
+codeunit 77129 "P6C CR CR_Rep_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepTf(var P: TestPage "P6C RepTf") begin S('pe', P.Editable()); end;
@@ -288,7 +288,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepTf(var P: TestPage "P6C RepTf") begin S('n0', Cnt.Get()); if not Tpe_RepTf(P) then E('pe'); if not Tcap_RepTf(P) then E('cap'); if not Tno_RepTf(P) then E('no'); if not Tname_RepTf(P) then E('name'); if not TnameE_RepTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77111 "P6C CR CR_Link_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkTf.Invoke(); S('in', 'ok');  end;
+codeunit 77131 "P6C CR CR_Link_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgTf(var P: TestPage "P6C DlgTf") begin S('pe', P.Editable()); end;
@@ -299,7 +299,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgTf(var P: TestPage "P6C DlgTf") begin S('n0', Cnt.Get()); if not Tpe_DlgTf(P) then E('pe'); if not Tcap_DlgTf(P) then E('cap'); if not Tno_DlgTf(P) then E('no'); if not Tname_DlgTf(P) then E('name'); if not TnameE_DlgTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77112 "P6C CR CR_Plain_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainTf.Invoke(); S('in', 'ok');  end;
+codeunit 77132 "P6C CR CR_Plain_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.PlainTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgTf(var P: TestPage "P6C DlgTf") begin S('pe', P.Editable()); end;
@@ -310,7 +310,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgTf(var P: TestPage "P6C DlgTf") begin S('n0', Cnt.Get()); if not Tpe_DlgTf(P) then E('pe'); if not Tcap_DlgTf(P) then E('cap'); if not Tno_DlgTf(P) then E('no'); if not Tname_DlgTf(P) then E('name'); if not TnameE_DlgTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77113 "P6C CR CR_LinkRep_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkRepTf.Invoke(); S('in', 'ok');  end;
+codeunit 77133 "P6C CR CR_LinkRep_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkRepTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepTf(var P: TestPage "P6C RepTf") begin S('pe', P.Editable()); end;
@@ -321,7 +321,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepTf(var P: TestPage "P6C RepTf") begin S('n0', Cnt.Get()); if not Tpe_RepTf(P) then E('pe'); if not Tcap_RepTf(P) then E('cap'); if not Tno_RepTf(P) then E('no'); if not Tname_RepTf(P) then E('name'); if not TnameE_RepTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77114 "P6C CR CR_RepRows_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepTf.Invoke(); S('in', 'ok');  end;
+codeunit 77134 "P6C CR CR_RepRows_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.RepTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepTf(var P: TestPage "P6C RepTf") begin S('pe', P.Editable()); end;
@@ -332,7 +332,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepTf(var P: TestPage "P6C RepTf") begin S('n0', Cnt.Get()); if not Tpe_RepTf(P) then E('pe'); if not Tcap_RepTf(P) then E('cap'); if not Tno_RepTf(P) then E('no'); if not Tname_RepTf(P) then E('name'); if not TnameE_RepTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77115 "P6C CR CR_LinkRows_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkTf.Invoke(); S('in', 'ok');  end;
+codeunit 77135 "P6C CR CR_LinkRows_Tf" { trigger OnRun() var L: TestPage "P6C Launch"; begin L.OpenEdit(); L.LinkTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgTf(var P: TestPage "P6C DlgTf") begin S('pe', P.Editable()); end;
@@ -343,7 +343,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgTf(var P: TestPage "P6C DlgTf") begin S('n0', Cnt.Get()); if not Tpe_DlgTf(P) then E('pe'); if not Tcap_DlgTf(P) then E('cap'); if not Tno_DlgTf(P) then E('no'); if not Tname_DlgTf(P) then E('name'); if not TnameE_DlgTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77116 "P6C CR CR_OnRecEmpty_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecTf.Invoke(); S('in', 'ok');  end;
+codeunit 77136 "P6C CR CR_OnRecEmpty_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgTf(var P: TestPage "P6C DlgTf") begin S('pe', P.Editable()); end;
@@ -354,7 +354,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgTf(var P: TestPage "P6C DlgTf") begin S('n0', Cnt.Get()); if not Tpe_DlgTf(P) then E('pe'); if not Tcap_DlgTf(P) then E('cap'); if not Tno_DlgTf(P) then E('no'); if not Tname_DlgTf(P) then E('name'); if not TnameE_DlgTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77117 "P6C CR CR_OnRecRows_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecTf.Invoke(); S('in', 'ok');  end;
+codeunit 77137 "P6C CR CR_OnRecRows_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_DlgTf(var P: TestPage "P6C DlgTf") begin S('pe', P.Editable()); end;
@@ -365,7 +365,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_DlgTf(var P: TestPage "P6C DlgTf") begin S('n0', Cnt.Get()); if not Tpe_DlgTf(P) then E('pe'); if not Tcap_DlgTf(P) then E('cap'); if not Tno_DlgTf(P) then E('no'); if not Tname_DlgTf(P) then E('name'); if not TnameE_DlgTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77118 "P6C CR CR_OnRecRepEmpty_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepTf.Invoke(); S('in', 'ok');  end;
+codeunit 77138 "P6C CR CR_OnRecRepEmpty_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepTf(var P: TestPage "P6C RepTf") begin S('pe', P.Editable()); end;
@@ -376,7 +376,7 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepTf(var P: TestPage "P6C RepTf") begin S('n0', Cnt.Get()); if not Tpe_RepTf(P) then E('pe'); if not Tcap_RepTf(P) then E('cap'); if not Tno_RepTf(P) then E('no'); if not Tname_RepTf(P) then E('name'); if not TnameE_RepTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-codeunit 77119 "P6C CR CR_OnRecRepRows_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepTf.Invoke(); S('in', 'ok');  end;
+codeunit 77139 "P6C CR CR_OnRecRepRows_Tf" { trigger OnRun() var L: TestPage "P6C HostRec"; begin L.OpenEdit(); L.OnRecRepTf.Invoke(); S('in', 'ok');  end;
 var Sink: Codeunit "P6C Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_RepTf(var P: TestPage "P6C RepTf") begin S('pe', P.Editable()); end;
@@ -387,9 +387,9 @@ var Sink: Codeunit "P6C Log";
 local procedure R_RepTf(var P: TestPage "P6C RepTf") begin S('n0', Cnt.Get()); if not Tpe_RepTf(P) then E('pe'); if not Tcap_RepTf(P) then E('cap'); if not Tno_RepTf(P) then E('no'); if not Tname_RepTf(P) then E('name'); if not TnameE_RepTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
 var Cnt: Codeunit "P6C Count"; }
-page 77033 "P6C Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(RepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; } action(LinkNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; } action(LinkRepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; } action(LinkErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; } action(LinkRepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; } action(LinkGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; } action(LinkRepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; } action(LinkTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; } action(LinkRepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } } } var X: Integer; }
-page 77034 "P6C HostRec" { PageType = Card; ApplicationArea = All; SourceTable = "P6 Row"; layout { area(Content) { group(G) { field("No."; Rec."No.") { ApplicationArea = All; } } } } actions { area(Processing) { action(OnRecNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; RunPageOnRec = true; } } }  }
-codeunit 77120 "P6C Tests"
+page 77039 "P6C Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(RepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; } action(LinkNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; } action(LinkRepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; } action(LinkErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; } action(LinkRepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; } action(LinkGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; } action(LinkRepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(RepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; } action(LinkTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } action(PlainTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; } action(LinkRepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; RunPageLink = "No." = const('ZZZ'); } } } var X: Integer; }
+page 77041 "P6C HostRec" { PageType = Card; ApplicationArea = All; SourceTable = "P6 Row"; layout { area(Content) { group(G) { field("No."; Rec."No.") { ApplicationArea = All; } } } } actions { area(Processing) { action(OnRecNone) { ApplicationArea = All; RunObject = page "P6C DlgNone"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepNone) { ApplicationArea = All; RunObject = page "P6C RepNone"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecErr) { ApplicationArea = All; RunObject = page "P6C DlgErr"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepErr) { ApplicationArea = All; RunObject = page "P6C RepErr"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecGet) { ApplicationArea = All; RunObject = page "P6C DlgGet"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepGet) { ApplicationArea = All; RunObject = page "P6C RepGet"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecTf) { ApplicationArea = All; RunObject = page "P6C DlgTf"; RunPageMode = Create; RunPageOnRec = true; } action(OnRecRepTf) { ApplicationArea = All; RunObject = page "P6C RepTf"; RunPageMode = Create; RunPageOnRec = true; } } }  }
+codeunit 77141 "P6C Tests"
 {
     Subtype = Test;
     var Assert: Codeunit Assert; Log: Codeunit "P6C Log"; Cnt: Codeunit "P6C Count";

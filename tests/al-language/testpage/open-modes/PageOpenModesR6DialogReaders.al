@@ -6,7 +6,7 @@
 // Each test collects what it sees into one text and asserts it once. A shape that ends the test (a page abort,
 // a client exception) is not asserted.
 
-codeunit 77090 "P6H Count"
+codeunit 77107 "P6H Count"
 {
     SingleInstance = true;
     var N: Integer; F: Text;
@@ -16,7 +16,7 @@ codeunit 77090 "P6H Count"
     procedure Finds(): Text begin exit(F); end;
     procedure Reset() begin N := 0; F := ''; end;
 }
-codeunit 77091 "P6H Log"
+codeunit 77108 "P6H Log"
 {
     SingleInstance = true;
     var Saw: Text;
@@ -24,7 +24,7 @@ codeunit 77091 "P6H Log"
     procedure Get(): Text begin exit(Saw); end;
     procedure Reset() begin Saw := ''; end;
 }
-page 77020 "P6H ATf"
+page 77023 "P6H ATf"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -35,7 +35,7 @@ page 77020 "P6H ATf"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77021 "P6H ADiv"
+page 77024 "P6H ADiv"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -46,7 +46,7 @@ page 77021 "P6H ADiv"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); I := 0; I := 1 div I; end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77022 "P6H AErr"
+page 77026 "P6H AErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -57,7 +57,7 @@ page 77022 "P6H AErr"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77023 "P6H AGet"
+page 77027 "P6H AGet"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -68,8 +68,8 @@ page 77023 "P6H AGet"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other.Get('NOPE'); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77024 "P6H Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoATf) { ApplicationArea = All; RunObject = page "P6H ATf"; RunPageMode = Create; } action(GoADiv) { ApplicationArea = All; RunObject = page "P6H ADiv"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P6H AErr"; RunPageMode = Create; } action(GoAGet) { ApplicationArea = All; RunObject = page "P6H AGet"; RunPageMode = Create; } } } var X: Integer; }
-codeunit 77092 "P6H Tests"
+page 77028 "P6H Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoATf) { ApplicationArea = All; RunObject = page "P6H ATf"; RunPageMode = Create; } action(GoADiv) { ApplicationArea = All; RunObject = page "P6H ADiv"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P6H AErr"; RunPageMode = Create; } action(GoAGet) { ApplicationArea = All; RunObject = page "P6H AGet"; RunPageMode = Create; } } } var X: Integer; }
+codeunit 77109 "P6H Tests"
 {
     Subtype = Test;
     var Assert: Codeunit Assert; Log: Codeunit "P6H Log"; Cnt: Codeunit "P6H Count";

@@ -1,23 +1,23 @@
 // Scope: in-scope (Cloud)
 // Tables and enum of the PageOpenModesR6*.al probes (al-runner issues 10768, 10776).
 
-table 77000 "P6 Row"
+table 77001 "P6 Row"
 {
     fields { field(1; "No."; Code[20]) { } field(2; Name; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-table 77001 "P6 Aux"
+table 77003 "P6 Aux"
 {
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
-table 77002 "P6 Rel"
+table 77004 "P6 Rel"
 {
     fields { field(1; "No."; Code[20]) { } field(2; Ref; Code[20]) { TableRelation = "P6 Aux"; } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 enum 77000 "P6 Kind" { value(0; One) { } value(1; Two) { } }
-table 77003 "P6 Typed"
+table 77005 "P6 Typed"
 {
     fields
     {
