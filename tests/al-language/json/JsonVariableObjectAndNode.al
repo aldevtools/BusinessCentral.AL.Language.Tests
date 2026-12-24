@@ -1,3 +1,6 @@
+// BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/jsonobject/jsonobject-data-type
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the holder codeunit and the variables the cells are made between are what the test measures.
 // Json: what is one variable and what is only one value (runner issue 11229). `:=`, a parameter, a List and an array of
 // Variant keep the variable: ReadFrom through one name shows through the other. AsToken, AsObject, Get, SelectToken,
 // CopyArray and an array passed by value give a new variable over the same value: Add shows on both, ReadFrom on one only.

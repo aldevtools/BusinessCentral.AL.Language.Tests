@@ -6,7 +6,9 @@
 // value, a codeunit global, a Variant, a List, a Dictionary, Clone and AsToken (runner issue 11229).
 // Clear of an array element leaves it as it is, also in an array that was never copied (the NeverCopied tests).
 // Mut adds a property only to an object token. On a never-used token (state Fresh) it changes nothing, so there
-// MutD gives what Read gives, and ReplDMutS / ReplSMutD give what ReplD / ReplS give.
+// MutD gives what Read gives. ReplDMutS / ReplSMutD give what ReplD / ReplS give there in 4 of the 12 ways only: in
+// ByVal, Assign, AsgElem, Return, Holder, Variant, List and Dict, Repl turns the shared token into an object first,
+// so Mut then adds x.
 // BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
 // local object: the holder codeunit is the codeunit global under test; the cells codeunit declares the variables
 //   and procedures the copies are made between.
