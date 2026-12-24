@@ -30,7 +30,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -69,7 +69,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -108,7 +108,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitAssign_EI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and field assignments in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and field assignments in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -147,7 +147,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure FreshInitTransfer_EI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -334,7 +334,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_CuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -373,7 +373,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EI_CuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -412,7 +412,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitAssign_EI_CuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and field assignments in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and field assignments in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -451,7 +451,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure FreshInitTransfer_EI_CuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1230,7 +1230,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_TI_TabCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1269,7 +1269,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_TI_TabCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1308,7 +1308,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EBI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1347,7 +1347,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EBI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1386,7 +1386,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EAI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1425,7 +1425,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EAI_ExtCuTabCu_InitValidate_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1464,7 +1464,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_InitAssign_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1536,7 +1536,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EI_ExtCuTabCu_InitAssign_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1608,7 +1608,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_CopyRec_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1680,7 +1680,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EI_ExtCuTabCu_CopyRec_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1752,7 +1752,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1828,7 +1828,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_CuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2052,7 +2052,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopTransfer_EI_ExtCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by TransferFields without Init in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2091,7 +2091,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure FreshInitTransfer_EI_ExtCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields on a new local variable per row, inner record by Init and Validate of each field, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2130,7 +2130,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_InitAssign_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and assignments, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2167,7 +2167,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EI_ExtCuTabCu_CopyRec_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by a copy of the Rec of the outer trigger, inserted from the extension's OnInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2204,7 +2204,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_TI_TabCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the table's OnInsert through a procedure of the table, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2243,7 +2243,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EBI_ExtCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnBeforeInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2282,7 +2282,7 @@ codeunit 80942 "LT XAR Tests"
 
     [Test]
     procedure LoopInitTransfer_EAI_ExtCuTabCu_InitValidate_LockTable_XRecIsOwnBuffer()
-    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec and xRec by var from the outer trigger reads the same two buffers as that trigger.
+    // CLAIM: outer record filled by Init and TransferFields in a loop on one variable, inner record by Init and Validate of each field, inserted from the extension's OnAfterInsert through a procedure of the table extension, a codeunit, a procedure of another table and a codeunit, with LockTable on Rec in the OnInsert of the table: in every insert trigger xRec is the buffer of the trigger's own record at its Insert(true) call; in the OnValidate of From Inner xRec is the inner record as it was before the Validate; the codeunit that gets Rec by var and xRec by value from the outer trigger reads the same two records as that trigger.
     var
         Observer: Codeunit "Probe Observer";
     begin
