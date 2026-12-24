@@ -10,7 +10,8 @@
 # A download that answers HTTP 404 is skipped only when the artifact itself is gone: the metadata of the artifact
 # (gh api .../actions/artifacts/<id>) also answers 404. Then the merge job of another leg deleted it after the listing
 # (bc-leg.yml deletes only its own leg's artifacts). A 404 download of an artifact that still exists, a metadata answer
-# of 200 or of anything else than 404, and every other download failure exit non-zero.
+# of 200 or of anything else than 404, and every other download failure exit non-zero. A 5xx, a network error and a 404 of
+# an existing artifact are tried five times first, with RUN_ARTIFACTS_WAITS (seconds, default "5 10 20 40") between.
 #
 # Needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_RUN_ID (set in every GitHub job); GITHUB_API_URL defaults to github.com.
 # Self-test: test-run-artifacts.py.
@@ -24,20 +25,32 @@ while read -r folder id; do
   [ -n "$folder" ] || continue
   d="$dir/$folder"; mkdir -p "$d"
   # curl, not gh api: the HTTP status is needed. -L follows the redirect to the storage; curl does not send the token there.
-  code=$(curl -sS -L -o "$d/a.zip" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
-    -H 'Accept: application/vnd.github+json' "$api/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip")
-  if [ "$code" = 404 ]; then
-    # gh api -i puts the status line first; it exits non-zero on 404, so read the line, not the exit code.
-    meta=$(gh api -i "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" 2>/dev/null || true)
-    mcode=$(printf '%s' "$meta" | sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9]*\).*|\1|p')
-    if [ "$mcode" = 404 ]; then
-      echo "artifact $id: HTTP 404 and the artifact is gone, deleted after the listing by another leg; skipped" >&2
-      rm -rf "$d"; continue
-    fi
-    echo "::error title=Artifacts::artifact $id ($name): download answered HTTP 404, but the artifact still exists or its metadata answered HTTP ${mcode:-none} (not 404)" >&2
-    exit 1
+  # Up to five tries, for a 5xx, a network error (status 000) and a 404 of an artifact that still exists.
+  read -r -a waits <<< "${RUN_ARTIFACTS_WAITS:-5 10 20 40}"
+  try=0 gone=
+  while :; do
+    code=$(curl -sS -L -o "$d/a.zip" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+      -H 'Accept: application/vnd.github+json' "$api/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip") || code=000
+    why="download answered HTTP $code"
+    case $code in
+      200) break ;;
+      404)
+        # gh api -i puts the status line first; it exits non-zero on 404, so read the line, not the exit code.
+        meta=$(gh api -i "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" 2>/dev/null || true)
+        mcode=$(printf '%s' "$meta" | sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9]*\).*|\1|p')
+        if [ "$mcode" = 404 ]; then gone=1; break; fi
+        why="download answered HTTP 404, but the artifact still exists or its metadata answered HTTP ${mcode:-none} (not 404)" ;;
+      000 | 5??) ;;
+      *) try=${#waits[@]} ;;  # any other status: no further try
+    esac
+    if [ "$try" -ge "${#waits[@]}" ]; then echo "::error title=Artifacts::artifact $id ($name): $why" >&2; exit 1; fi
+    echo "artifact $id: $why; next try in ${waits[$try]} s" >&2
+    sleep "${waits[$try]}"; try=$((try + 1))
+  done
+  if [ -n "$gone" ]; then
+    echo "artifact $id: HTTP 404 and the artifact is gone, deleted after the listing by another leg; skipped" >&2
+    rm -rf "$d"; continue
   fi
-  if [ "$code" != 200 ]; then echo "::error title=Artifacts::artifact $id ($name): download answered HTTP $code" >&2; exit 1; fi
   rc=0
   if [ -n "$member" ]; then unzip -o -q "$d/a.zip" "$member" -d "$d" 2>/dev/null || rc=$?
   else unzip -o -q "$d/a.zip" -d "$d" || rc=$?; fi
