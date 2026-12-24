@@ -24,6 +24,50 @@ table 70024 "WB6 Host Shared"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
+table 70025 "WB6 Host Temp Table"
+{
+    TableType = Temporary;
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+page 70068 "WB6 Temp Host Page"
+{
+    PageType = Card;
+    SourceTable = "WB6 Host";
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Result; Result) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Result: Text;
+
+    trigger OnOpenPage()
+    var
+        L: Record "Record Link";
+    begin
+        Rec."No." := 1;
+        Rec.Insert();
+        Rec.AddLink('wb6:page', 'A');
+        Rec.Rename(2);
+        L.SetFilter(URL1, 'wb6:*');
+        if L.FindSet() then
+            repeat
+                Result += Format(L."Record ID") + ' ';
+            until L.Next() = 0;
+    end;
+}
+
 codeunit 70101 "WB6 Rename Company Tests"
 {
     Subtype = Test;
@@ -423,5 +467,69 @@ codeunit 70101 "WB6 Rename Company Tests"
         Observer.Observe('company left', Format(Company.Get(OtherCompany()), 0, 9));
         Observer.Expect('company left', 'false');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rename_Temporary_Kinds()
+    var
+        Home, Other: Record "WB6 Host";
+        T: Record "WB6 Host" temporary;
+        S: Record "WB6 Host Shared" temporary;
+        TT: Record "WB6 Host Temp Table";
+        R: RecordRef;
+    begin
+        Initialize(Home, Other);
+        T."No." := 1;
+        T.Insert();
+        Link(T.RecordId(), 'h1', CompanyName());
+        R.GetTable(T);
+        R.Rename(2);
+        Observer.Observe('recordref', Links());
+        Observer.Expect('recordref', 'h1@ 1/home ');
+        R.Close();
+        Initialize(Home, Other);
+        S."No." := 1;
+        S.Insert();
+        Link(S.RecordId(), 'h1', CompanyName());
+        S.Rename(2);
+        Observer.Observe('shared', Links());
+        Observer.Expect('shared', 'h1@ 1/home ');
+        Initialize(Home, Other);
+        TT."No." := 1;
+        TT.Insert();
+        Link(TT.RecordId(), 'h1', CompanyName());
+        TT.Rename(2);
+        Observer.Observe('table type', Links());
+        Observer.Expect('table type', 'h1@ 1/home ');
+        Initialize(Home, Other);
+        TT.DeleteAll();
+        TT.ChangeCompany(OtherCompany());
+        TT."No." := 1;
+        TT.Insert();
+        Link(TT.RecordId(), 'o1', OtherCompany());
+        R.GetTable(TT);
+        R.Rename(2);
+        Observer.Observe('table type other', Links());
+        Observer.Expect('table type other', 'o1@ 1/other ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('TempHostPageHandler')]
+    procedure Rename_TemporaryPage()
+    var
+        Home, Other: Record "WB6 Host";
+    begin
+        Initialize(Home, Other);
+        Commit();
+        Page.RunModal(Page::"WB6 Temp Host Page");
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure TempHostPageHandler(var Pg: TestPage "WB6 Temp Host Page")
+    begin
+        Observer.Observe('page', Pg.Result.Value());
+        Observer.Expect('page', 'WB6 Host: 1 ');
     end;
 }
