@@ -2,26 +2,31 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 67493, pages 67494 and 67495
 //
-// Row counts of a TestPage filter on a ListPart over a temporary table whose host page has NO source table (from an al-runner
-// issue, #11239; follows NoSrcHostPartFilter.al).
+// Row counts of a TestPage filter, key and order on a ListPart over a temporary table whose host page has NO source table (from
+// an al-runner issue, #11239; follows NoSrcHostPartFilter.al).
 // Every test: the Build action fills the part with WHEEL and SADDLE, a filter on 'SADDLE' is set and looked at, a second
-// action refills the part (ending in CurrPage.Update(false)), then a filter is set on "Component No." and looked at. A look
-// is First and the value shown, then Next and the value shown until Next answers No.
+// action refills the part (ending in CurrPage.Update(false)), then a filter is set on "Component No.", in the key and order
+// cells SetCurrentKey("Component No.") or Ascending(false) follows the cleared filter, and the part is looked at. A look is
+// First and the value shown, then Next and the value shown until Next answers No.
 // Rule: one blank row after the last matching row, none when no row matches.
 // Result: the same values through OpenEdit and OpenView, on BC 27.5, 28.5 and 29.0 (CI), no version guard. The part shows
 //   one row for each matching row, then one more Next answers Yes and shows an empty value, and the Next after it answers
-//   No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two or five rows (WHEEL shown two or five times); a
-//   filter 'BOLT', which only the second action writes, matching one row of five; a cleared filter over one row (WHEEL) or
-//   five rows (WHEEL, SADDLE, BOLT, NUT, SEAT: primary key order, which is also the insert order here, not sorted by
-//   "Component No."). A filter 'BELL' that matches no row, and a cleared filter over a part the second action refilled with
-//   no row: First answers No, Next answers No, the value is empty both times. The 'BELL' case refills the same two rows, so
-//   it does not by itself show that the second action ran.
+//   No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two, five or forty rows (WHEEL shown that many times); a
+//   filter 'BOLT', which only the second action writes, matching one row of five; a cleared filter over one row (WHEEL),
+//   two rows (SEAT, NUT) or five rows (WHEEL, SADDLE, BOLT, NUT, SEAT): primary key order, which is also the insert order
+//   here, not sorted by "Component No.". A filter 'BELL' that matches no row, and a cleared filter over a part the second
+//   action refilled with no row: First answers No, Next answers No, the value is empty both times. The 'BELL' case refills
+//   the same two rows, so it does not by itself show that the second action ran.
+//   SetCurrentKey("Component No.") after the cleared filter shows NUT, SEAT over the two rows and BOLT, NUT, SADDLE, SEAT,
+//   WHEEL over the five. Ascending(false) shows NUT, SEAT and SEAT, NUT, BOLT, SADDLE, WHEEL (the primary key order
+//   reversed). Over one row and no row both calls change nothing of the above. The blank row stays after the last row.
 // Not measured: a CardPart, a part over a stored table, a part with a SubPageLink, a host without a source table that is
-// not a Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a filter matching three, four or
-// more than five rows, a cleared filter over two to four or more than five rows, a value filter over a part refilled with no
-// row, a filter expression, a filter on another field, other rows than the actions write, a second action or measured
-// filter without a look before it, a key or order with these row counts, a move other than First and Next, and a Next
-// after it answered No.
+// not a Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a filter matching three, four, six
+// to thirty-nine or more than forty rows, a cleared filter, key or order over three, four or more than five rows, a value
+// filter over a part refilled with no row, a filter expression, a filter on another field, a key on another field,
+// Ascending(false) after SetCurrentKey, a key or order with a value filter still set, a key or order without the cleared
+// filter before it over other than two rows (NoSrcHostPartFilter.al has two), other rows than the actions write, a second
+// action or measured filter without a look before it, a move other than First and Next, and a Next after it answered No.
 
 // local object: the part's temporary rows.
 table 67493 "LT NSPR Row"
