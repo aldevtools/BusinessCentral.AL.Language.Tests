@@ -1316,10 +1316,11 @@ codeunit 76861 "PVR T D"
     end;
 
     [Test]
-    [HandlerFunctions('ModalNone')]
+    [HandlerFunctions('ModalNone,RunNone')]
     procedure R3_next_D_vm_none_r_vr()
     var
         P: Page "PVR D";
+        Fresh: Page "PVR D";
     begin
         Log.Reset('page');
         ClearLastError();
@@ -1333,6 +1334,8 @@ codeunit 76861 "PVR T D"
         Log.Add('le=' + GetLastErrorCode());
         Log.Result('state', TryState(P));
         Observer.Observe('log', Log.Get());
+        // run2 stops before BC calls the page handler, and BC fails a test whose listed handler does not run: a second page variable opens the page.
+        Fresh.Run();
         Observer.Expect('log',
             'init open[hello|0] h hend qc:Cancel run1=ok ans=None le=FormCloseNotAllowed [hello|1] state=ok run2!InvalidFormHandle:A page with the identical handle' +
             ' has previously been registered. le=InvalidFormHandle init [|0] state=ok');

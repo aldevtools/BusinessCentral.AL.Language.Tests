@@ -9753,10 +9753,11 @@ codeunit 75749 "DRC T 75749"
         RunNo: Integer;
 
     [Test]
-    [HandlerFunctions('HM')]
+    [HandlerFunctions('HM,HP')]
     procedure A_2nd_D_vm_thenrun()
     var
         P: Page "DRC D";
+        Fresh: Page "DRC D";
         Row: Record "DRC Row";
     begin
         Log.Reset('page', false);
@@ -9776,6 +9777,8 @@ codeunit 75749 "DRC T 75749"
         if TryState(P) then Log.Add('st=' + StateText) else Log.Add('state!' + GetLastErrorCode() + ':' + GetLastErrorText());
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
+        // run2 stops before BC calls the page handler, and BC fails a test whose listed handler does not run: a second page variable opens the page.
+        Fresh.Run();
         Observer.Expect('log',
             'open[hello||0] h hend qc:Cancel run1=ok ans=None le=FormCloseNotAllowed:The page cannot be closed at this time. st=[hello||1] run2! InvalidFormHandle:' +
             'A page with the identical handle has previously been registered. st=[||0] rows=0');
@@ -9784,6 +9787,13 @@ codeunit 75749 "DRC T 75749"
 
     [ModalPageHandler]
     procedure HM(var P: TestPage "DRC D")
+    begin
+        Log.Add('h');
+        Log.Add('hend');
+    end;
+
+    [PageHandler]
+    procedure HP(var P: TestPage "DRC D")
     begin
         Log.Add('h');
         Log.Add('hend');
@@ -11363,10 +11373,11 @@ codeunit 75803 "DRC T 75803"
         RunNo: Integer;
 
     [Test]
-    [HandlerFunctions('HM')]
+    [HandlerFunctions('HM,HP')]
     procedure A_2nd_C_vm_thenrun()
     var
         P: Page "DRC C";
+        Fresh: Page "DRC C";
         Row: Record "DRC Row";
     begin
         Log.Reset('page', false);
@@ -11386,6 +11397,8 @@ codeunit 75803 "DRC T 75803"
         if TryState(P) then Log.Add('st=' + StateText) else Log.Add('state!' + GetLastErrorCode() + ':' + GetLastErrorText());
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
+        // run2 stops before BC calls the page handler, and BC fails a test whose listed handler does not run: a second page variable opens the page.
+        Fresh.Run();
         Observer.Expect('log',
             'open[hello||0] h hend qc:OK run1=ok ans=None le=FormCloseNotAllowed:The page cannot be closed at this time. st=[hello||1] run2! InvalidFormHandle:A pa' +
             'ge with the identical handle has previously been registered. st=[||0] rows=0');
@@ -11394,6 +11407,13 @@ codeunit 75803 "DRC T 75803"
 
     [ModalPageHandler]
     procedure HM(var P: TestPage "DRC C")
+    begin
+        Log.Add('h');
+        Log.Add('hend');
+    end;
+
+    [PageHandler]
+    procedure HP(var P: TestPage "DRC C")
     begin
         Log.Add('h');
         Log.Add('hend');
