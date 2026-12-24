@@ -2560,7 +2560,7 @@ codeunit 75461 "DRC T 75461"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has already been' +
+            'open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has already been' +
             ' closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -2624,7 +2624,7 @@ codeunit 75462 "DRC T 75462"
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
             'open[hello||0] h qc:Cancel tclose=ok tclose2!TestPageNotOpened:The TestPage is not open. hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure c' +
-            'ould not close the page 50100 as it has already been closed. st=[||0] rows=0');
+            'ould not close the page 75124 as it has already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
 
@@ -2693,7 +2693,7 @@ codeunit 75463 "DRC T 75463"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK ok=ok qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has ' +
+            'open[hello||0] h qc:OK ok=ok qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has ' +
             'already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -3462,7 +3462,7 @@ codeunit 75515 "DRC T 75515"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50101 as it has already been clo' +
+            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75127 as it has already been clo' +
             'sed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -3526,7 +3526,7 @@ codeunit 75517 "DRC T 75517"
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
             'open[hello||0] h qc:OK tclose=ok tclose2!TestPageNotOpened:The TestPage is not open. hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could' +
-            ' not close the page 50101 as it has already been closed. st=[||0] rows=0');
+            ' not close the page 75127 as it has already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
 
@@ -3595,7 +3595,7 @@ codeunit 75518 "DRC T 75518"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK ok=ok qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50101 as it has alre' +
+            'open[hello||0] h qc:OK ok=ok qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75127 as it has alre' +
             'ady been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -3821,7 +3821,7 @@ codeunit 75523 "DRC T 75523"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has already bee' +
+            'open[||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has already bee' +
             'n closed. rows=0');
         Observer.Verify();
     end;
@@ -4064,7 +4064,7 @@ codeunit 75527 "DRC T 75527"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50102 as it has already been clo' +
+            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75128 as it has already been clo' +
             'sed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -4256,7 +4256,7 @@ codeunit 75533 "DRC T 75533"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has alread' +
+            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -4448,7 +4448,7 @@ codeunit 75536 "DRC T 75536"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50101 as it has alread' +
+            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75127 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -4640,7 +4640,7 @@ codeunit 75539 "DRC T 75539"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50102 as it has alread' +
+            'open[hello||0] h qc:LookupCancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75128 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -5045,7 +5045,7 @@ codeunit 75556 "DRC T 75556"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel extqc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50104 as it has' +
+            'open[hello||0] h qc:Cancel extqc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75131 as it has' +
             ' already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -5108,7 +5108,7 @@ codeunit 75557 "DRC T 75557"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel extqc:Cancel close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50104 as ' +
+            'open[hello||0] h qc:Cancel extqc:Cancel close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75131 as ' +
             'it has already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -5569,7 +5569,7 @@ codeunit 75565 "DRC T 75565"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel subqc:Yes tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50106 as it has al' +
+            'open[hello||0] h qc:Cancel subqc:Yes tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75149 as it has al' +
             'ready been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -5632,7 +5632,7 @@ codeunit 75566 "DRC T 75566"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel subqc:Yes close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50106 as it ' +
+            'open[hello||0] h qc:Cancel subqc:Yes close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75149 as it ' +
             'has already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -6093,7 +6093,7 @@ codeunit 75633 "DRC T 75633"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK extqc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50105 as it has already' +
+            'open[hello||0] h qc:OK extqc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75138 as it has already' +
             ' been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -6156,7 +6156,7 @@ codeunit 75634 "DRC T 75634"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK extqc:OK close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50105 as it has a' +
+            'open[hello||0] h qc:OK extqc:OK close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75138 as it has a' +
             'lready been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -6617,7 +6617,7 @@ codeunit 75645 "DRC T 75645"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK subqc:Yes tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50107 as it has alread' +
+            'open[hello||0] h qc:OK subqc:Yes tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75161 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -6680,7 +6680,7 @@ codeunit 75646 "DRC T 75646"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK subqc:Yes close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50107 as it has ' +
+            'open[hello||0] h qc:OK subqc:Yes close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75161 as it has ' +
             'already been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -6979,7 +6979,7 @@ codeunit 75658 "DRC T 75658"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has alread' +
+            'open[hello||0] h qc:Cancel close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -7098,7 +7098,7 @@ codeunit 75660 "DRC T 75660"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50101 as it has already be' +
+            'open[hello||0] h qc:OK close tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75127 as it has already be' +
             'en closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -8020,7 +8020,7 @@ codeunit 75687 "DRC T 75687"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50108 as it has already been' +
+            'open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75176 as it has already been' +
             ' closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -8257,7 +8257,7 @@ codeunit 75693 "DRC T 75693"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50109 as it has already been clo' +
+            'open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75177 as it has already been clo' +
             'sed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -9753,7 +9753,7 @@ codeunit 75749 "DRC T 75749"
         RunNo: Integer;
 
     [Test]
-    [HandlerFunctions('HM,HP')]
+    [HandlerFunctions('HM')]
     procedure A_2nd_D_vm_thenrun()
     var
         P: Page "DRC D";
@@ -9784,14 +9784,6 @@ codeunit 75749 "DRC T 75749"
 
     [ModalPageHandler]
     procedure HM(var P: TestPage "DRC D")
-    begin
-        Log.Add('h');
-        Log.Add('hend');
-    end;
-
-
-    [PageHandler]
-    procedure HP(var P: TestPage "DRC D")
     begin
         Log.Add('h');
         Log.Add('hend');
@@ -11371,7 +11363,7 @@ codeunit 75803 "DRC T 75803"
         RunNo: Integer;
 
     [Test]
-    [HandlerFunctions('HM,HP')]
+    [HandlerFunctions('HM')]
     procedure A_2nd_C_vm_thenrun()
     var
         P: Page "DRC C";
@@ -11402,14 +11394,6 @@ codeunit 75803 "DRC T 75803"
 
     [ModalPageHandler]
     procedure HM(var P: TestPage "DRC C")
-    begin
-        Log.Add('h');
-        Log.Add('hend');
-    end;
-
-
-    [PageHandler]
-    procedure HP(var P: TestPage "DRC C")
     begin
         Log.Add('h');
         Log.Add('hend');
@@ -12865,7 +12849,7 @@ codeunit 75838 "DRC T 75838"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'older open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50100 as it has alread' +
+            'older open[hello||0] h qc:Cancel tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75124 as it has alread' +
             'y been closed. st=[||0] rows=0');
         Observer.Verify();
     end;
@@ -13408,7 +13392,7 @@ codeunit 75867 "DRC T 75867"
         Log.Add('rows=' + Format(Row.Count()));
         Observer.Observe('log', Log.Get());
         Observer.Expect('log',
-            'older open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 50101 as it has already be' +
+            'older open[hello||0] h qc:OK tclose=ok hend run1! ans=LookupOK TestCodeUnit:The RunModal procedure could not close the page 75127 as it has already be' +
             'en closed. st=[||0] rows=0');
         Observer.Verify();
     end;

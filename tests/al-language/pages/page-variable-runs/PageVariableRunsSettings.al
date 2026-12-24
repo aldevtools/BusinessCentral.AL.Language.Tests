@@ -1025,7 +1025,7 @@ codeunit 97946 "PVT T L"
         RunCount: Integer;
 
     [Test]
-    [HandlerFunctions('ModalNone,RunShow')]
+    [HandlerFunctions('ModalNone')]
     procedure R3_set_L_vm_none_r_then_setcap_getprop_vr()
     var
         P: Page "PVT L";
@@ -1551,7 +1551,7 @@ codeunit 97949 "PVT T LR"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    [HandlerFunctions('ModalNone,RunShow')]
+    [HandlerFunctions('ModalNone')]
     procedure R3_set_LR_vm_none_r_then_rec4_vr()
     var
         P: Page "PVT LR";

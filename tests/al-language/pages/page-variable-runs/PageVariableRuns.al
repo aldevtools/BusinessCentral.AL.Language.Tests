@@ -1316,7 +1316,7 @@ codeunit 76861 "PVR T D"
     end;
 
     [Test]
-    [HandlerFunctions('ModalNone,RunNone')]
+    [HandlerFunctions('ModalNone')]
     procedure R3_next_D_vm_none_r_vr()
     var
         P: Page "PVR D";
