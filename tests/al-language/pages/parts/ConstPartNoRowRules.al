@@ -8,7 +8,8 @@
 //   Head/No./Qty/Kind, "tbl" or "t" is the line table, {..} is the error text of a call used as a statement.
 // Rules, one block of tests each:
 //   R1  a temporary part filled by its own trigger, a page procedure or an event subscriber answers the same for each
-//       filler. R1b: an OnAfterGetRecordEvent subscriber fills nothing.
+//       filler, except for a typed line: R1_TypedLine_ProcedureFilledListPart reads First=No,
+//       R1_TypedLine_SubscriberFilledListPart First=Yes. R1b: an OnAfterGetRecordEvent subscriber fills nothing.
 //   R2  a manual subscriber to OnAfterGetCurrRecordEvent counts for a typed line, bound or not. R2b: a CardPart takes no
 //       typed line without New().
 //   R3  ListPart Find*/GoTo* answer No; used as a statement, FindFirstField and GoToKey raise, FindNextField does not.
