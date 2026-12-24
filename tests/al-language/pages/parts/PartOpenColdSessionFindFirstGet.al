@@ -2,10 +2,9 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); the tables of pages/parts/PartOpenReadsTwiceOpenPage.al (LT SF Day Row and Day Host); own walker, part and
 //   host, copies of that file's (walker codeunit 67774, pages 67787 and 67788); test codeunit 67771
-// local object: where the part's OnOpenPage leaves Rec is what the test measures.
+// local object: what the session's first page open logs is what the test measures.
 // Probe (al-runner issue 10741, review of runner PR 11654): the first page open of a session. CI runs a pull request's own test
-//   codeunits alone and in ID order, so in that run this codeunit, the lowest ID of the pull request, opens the FindFirst part on a Card host before
-//   any
+//   codeunits alone and in ID order, so in that run this codeunit, the lowest ID of the pull request, opens the Get part on a Card host before any
 //   other test. A full run (all codeunits) runs other codeunits first, so what it observes holds for the pull request's run.
 // BC versions: 27-29
 codeunit 67774 "PAG CS Walker"
@@ -145,7 +144,7 @@ codeunit 67774 "PAG CS Walker"
     end;
 }
 
-page 67787 "PAG CS First Part"
+page 67787 "PAG CS Get Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -175,7 +174,7 @@ page 67787 "PAG CS First Part"
             Rec."Day No." := No;
             Rec.Insert();
         end;
-        Rec.FindFirst();
+        Rec.Get(Walker.DayOf(29));
         Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
     end;
 
@@ -207,7 +206,7 @@ page 67787 "PAG CS First Part"
     end;
 }
 
-page 67788 "PAG CS First Card Host"
+page 67788 "PAG CS Get Card Host"
 {
     PageType = Card;
     SourceTable = "LT SF Day Host";
@@ -220,7 +219,7 @@ page 67788 "PAG CS First Card Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG CS First Part") { ApplicationArea = All; }
+            part(Lines; "PAG CS Get Part") { ApplicationArea = All; }
         }
     }
 
@@ -281,7 +280,7 @@ codeunit 67771 "PAG AM Cold Session Tests"
     procedure FirstPageOfTheSession()
     var
         Walker: Codeunit "PAG CS Walker";
-        Host: TestPage "PAG CS First Card Host";
+        Host: TestPage "PAG CS Get Card Host";
     begin
         Initialize();
         Host.OpenView();
