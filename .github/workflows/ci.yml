@@ -1789,6 +1789,53 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-login-upgrade-tags, in a job of its own: what a test sees after the login of a dependency app set
+  # Upgrade Tags and filled a SingleInstance holder (al-runner issues 10428, 10624). The fixture app tests/al-language-login-upgrade-fixture
+  # leaves Upgrade Tags rows and holder state in every session of the job that publishes it, so only this job does. Objects in
+  # 98150..98169 (fixture 98150..98159, test app 98160..98169).
+  test-login-upgrade-tags:
+    name: BC Login Upgrade Tags ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-upgrade-tags']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language-login-upgrade-fixture
+      test_app_dirs:        "tests/al-language-login-upgrade-tags"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-upgrade-tags'] || '98160..98169' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test app tests/al-language-implied-app, in a job of its own: the implied Application dependency probe (al-runner issue 10121,
   # review matrix of al-runner PR 10138). Its fixture apps tests/al-language-implied-a .. -e2b set `platform` and `application` in
   # shapes no other app has (System Application plus corpus apps, no Base Application); they hold no global subscriber, but only this
@@ -2244,7 +2291,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-login-narrowed, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects, test-subscriber-order, test-subscriber-cells, test-de-de]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-login-upgrade-tags, test-login-narrowed, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-bounds-b, test-geturl-service-objects, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
