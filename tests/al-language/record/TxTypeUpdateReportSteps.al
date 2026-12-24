@@ -48,6 +48,7 @@ report 95000 "TxV Update Report"
 }
 
 // Counts the report's runs in memory, so that counting adds no read or write to the transaction shape under test.
+// singleinstance-shared-on-purpose: every test calls Reset before it counts, so no test reads another test's count.
 codeunit 95285 "TxV Runs"
 {
     SingleInstance = true;
