@@ -414,7 +414,6 @@ def check_only_cases():
                         ('bc-leg.yml', {'.github/workflows/bc-leg.yml': 'x'}),
                         ('an app manifest', {'tests/main/app.json': '{"x": 1}'}),
                         ('a resource', {'tests/main/res/a.txt': 'changed'}),
-                        ('a must-not-compile file', {'tests/must-not-compile/c/x.al': 'x'}),
                         ('a file outside the apps', {'tools/x.sh': 'echo'})):
         r = make(dict(extra, **{'.github/scripts/check-id-ranges.py': 'print(1)\n'}))
         check('check-only script with %s: still a full run' % name, r['mode'] == 'full', r.get('apps'))
@@ -646,6 +645,200 @@ def support_app_cases():
           and any('dependency app' in x for x in r['reasons']), r['reasons'])
 
 
+WS_JOB_TEXT = """  test-webservice:
+    name: BC WebService
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the web-service tests
+        env:
+          BC_VERSION: x
+          WS_TEST_APPS: |
+            tests/al-language-webservice-probe 97880..97899
+            tests/al-language-isolation-probe 93111..93159 61300
+            tests/al-language-isolation-probe 65562 61300
+        run: bash x.sh
+"""
+WS_CI = CI + WS_JOB_TEXT
+ISO = '            tests/al-language-isolation-probe '
+
+
+def blind_cases():
+    """Changes that no BC leg of a keyed job reads run the sentinels only, not a full run (CONTRIBUTING.md, "When everything
+    runs"). Each near-miss next to them stays a full run."""
+    only = lambda r: r['mode'] == 'subset' and ids(r, 'tests/main') == [] and ids(r, 'tests/onprem') == [] \
+        and all(e['sentinel'] for e in r['apps'].values())
+    mnc = {'tests/must-not-compile/c/x.al': 'codeunit 1 X\n{\n}\n', 'tests/must-not-compile/README.md': 'x\n',
+           'tests/must-not-compile/areas.tsv': 'a\tb\n'}
+    # corpus PR 2416: must-not-compile cases and two README files
+    r = make(dict(mnc, **{'tests/main/README.md': '# x\n', 'README.md': '# y\n'}))
+    check('must-not-compile cases and READMEs: sentinels only', only(r) and r['reasons'] == [] and set(mnc) <= set(r['blind_files']),
+          r.get('reasons') or r)
+    r = make(dict(touch('tests/main/T1.al'), **mnc))
+    check('must-not-compile cases with a test change: the usual selection', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50010], r.get('reasons') or r)
+    r = make({'README.md': '# changed\n', 'docs/a.md': 'x'})
+    check('documentation alone is still nothing to select', r['mode'] == 'full' and r['reason_kinds'] == ['nothing-to-select'], r)
+    for name, extra in (('a .py file inside an app', {'tests/main/x.py': 'x'}),
+                        ('al-surface.json', {'tests/al-surface.json': '{}'}),
+                        ('a file outside the apps', {'tools/x.sh': 'echo'}),
+                        ('an app manifest', {'tests/main/app.json': '{"x": 1}'}),
+                        ('a resource', {'tests/main/res/a.txt': 'changed'}),
+                        ('a dependency app edit', touch('tests/fixture/Fix.al')),
+                        ('a file under .github', {'.github/new-thing.json': '{}'}),
+                        ('a test codeunit that is edited out of range', {'tests/main/gen/New.al': 'not al\n'})):
+        r = make(dict(mnc, **extra))
+        check('must-not-compile cases with %s: not sentinels only' % name, not only(r), r.get('reasons') or r.get('apps'))
+    # an app under tests/ that no keyed job builds (the isolation probe, the web-service apps)
+    outside = dict(BASE_FILES)
+    outside['tests/al-language-isolation-probe/app.json'] = '{}'
+    outside['tests/al-language-isolation-probe/A.al'] = 'codeunit 93111 "Sq A"\n{\n}\n'
+    r = make({'tests/al-language-isolation-probe/A.al': 'codeunit 93111 "Sq A"\n{\n    // x\n}\n'}, outside)
+    check('a change of an app that no keyed job builds: sentinels only', only(r), r.get('reasons') or r)
+
+
+def ws_edit_cases():
+    """A ci.yml change that only adds, removes or edits isolation probe lines of the job test-webservice is selected as
+    usual (sentinels only when nothing else changed): that job runs for every ci.yml change and reads the lines itself."""
+    only = lambda r: r['mode'] == 'subset' and ids(r, 'tests/main') == [] and all(e['sentinel'] for e in r['apps'].values())
+    base = dict(BASE_FILES, **{'.github/workflows/ci.yml': WS_CI})
+    probe = {'tests/al-language-isolation-probe/app.json': '{}', 'tests/al-language-isolation-probe/A.al': 'codeunit 93111 "Sq A"\n{\n}\n'}
+    base.update(probe)
+    ci = lambda text: {'.github/workflows/ci.yml': text}
+    added = WS_CI.replace(ISO + '65562 61300\n', ISO + '65562 61300\n' + ISO + '55752..55764|55765 61300\n' + ISO + '55766 61300\n')
+    # corpus PRs 2379, 2414, 2286, 2342: lines edited and added, new probe objects, README, app.json of the probe
+    pr = dict(ci(added.replace('93111..93159', '64404..64499|64504..64598|93111..93159')), **{
+        'tests/al-language-isolation-probe/B.al': 'codeunit 93112 "Sq B"\n{\n}\n', 'tests/al-language-isolation-probe/app.json': '{"v": 2}',
+        'README.md': '# y\n'})
+    r = make(pr, base)
+    check('isolation probe lines edited and added: sentinels only', only(r) and r.get('ci_ws_edit') == ['.github/workflows/ci.yml']
+          and r['reasons'] == [] and r.get('ci_range_edit') is None, r.get('reasons') or r)
+    r = make(ci(WS_CI.replace(ISO + '65562 61300\n', '')), base)
+    check('an isolation probe line removed: sentinels only', only(r), r.get('reasons') or r)
+    r = make(ci(WS_CI.replace('93111..93159 61300', '93111..93160 61300')), base)
+    check('an isolation probe line edited: sentinels only', only(r), r.get('reasons') or r)
+    r = make(dict(touch('tests/main/T1.al'), **ci(added)), base)
+    check('isolation probe lines with a test change: the usual selection', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50010] and r.get('ci_ws_edit') == ['.github/workflows/ci.yml'], r.get('reasons') or r)
+    both = added.replace("'50000..50099|50200..50299'", "'50000..50099|50200..50299|50300..50399'")
+    r = make(ci(both), base)
+    check('isolation probe lines and a codeunit_range edit together: sentinels only', only(r)
+          and r.get('ci_range_edit') and r.get('ci_ws_edit'), r.get('reasons') or r)
+    # near-misses: anything else in ci.yml next to a list line is a full run
+    near = {
+        'a comment next to a list line': WS_CI.replace(ISO + '65562 61300\n', ISO + '65562 61300\n            # why\n'),
+        'a list line of another app': WS_CI.replace('97880..97899', '97880..97900'),
+        'a new list line of another app': WS_CI.replace(ISO + '65562 61300\n', ISO + '65562 61300\n            tests/x 1\n'),
+        'another key of the job': WS_CI.replace('BC_VERSION: x', 'BC_VERSION: y'),
+        'the run command': WS_CI.replace('bash x.sh', 'bash y.sh'),
+        'a line of another form': WS_CI.replace(ISO + '65562 61300\n', ISO + '65562 61300 extra\n'),
+        'a different indentation': WS_CI.replace(ISO + '65562 61300\n', '          ' + ISO.lstrip() + '65562 61300\n'),
+        'an isolation line in another job': WS_CI + '  other:\n    runs-on: x\n    steps:\n      - env:\n          L: |\n' + ISO + '1 61300\n',
+        'a list line plus a comment elsewhere': added.replace('  test-onprem:\n', '  # c\n  test-onprem:\n'),
+        'a list line plus a codeunit_range subset key': added.replace("['tests/onprem'] || '60000..60099'", "['tests/main'] || '60000..60099'"),
+    }
+    for name, text in near.items():
+        r = make(dict(touch('tests/main/T1.al'), **ci(text)), base)
+        check('ci.yml edit of %s: full run' % name, r['mode'] == 'full' and 'ci-config' in r['reason_kinds'], r.get('reasons') or r)
+    r = make(dict(ci(added), **{'tests/main/app.json': '{"x": 1}'}), base)
+    check('isolation probe lines with an app manifest change: full run', r['mode'] == 'full' and 'manifest' in r['reason_kinds'], r)
+    r = make(dict(ci(added), **{'.github/scripts/slim-app.py': 'x'}), base)
+    check('isolation probe lines with a script a leg calls: full run', r['mode'] == 'full' and 'ci-config' in r['reason_kinds'], r)
+    # the real ci.yml: nothing but the job test-webservice reads the probe app, and its step runs the job for a ci.yml change
+    real = (HERE.parent / 'workflows' / 'ci.yml').read_text()
+    rest, lines = st.split_ws_lines(real)
+    left = [l for l in rest.split('\n') if 'al-language-isolation-probe' in l]
+    check('real ci.yml: the isolation probe is read only by its list lines and the step affected', len(lines) >= 4
+          and len(left) == 1 and 'git diff --name-only' in left[0], left)
+    check('real ci.yml: the step affected of test-webservice runs the job for every change to ci.yml',
+          r'\.github/workflows/ci\.yml$' in left[0], left)
+    check('real ci.yml: a new isolation line is a ws edit', st.ci_edit(real, real.replace(
+        '            tests/al-language-isolation-probe 65562 61300\n',
+        '            tests/al-language-isolation-probe 65562 61300\n            tests/al-language-isolation-probe 1..2 61300\n')) == (False, True))
+    check('real ci.yml: a new line in another job is no ws edit', st.ci_edit(real, real.replace(
+        '  test-install-session:\n', '  test-install-session:\n            tests/al-language-isolation-probe 1..2 61300\n')) is None)
+
+
+def dependency_cases():
+    """A dependency app that only ADDS plain new objects (and idRanges) is selected by reference, as the support app is
+    (PR 2422). An edited object, a subscriber, an install codeunit, an extension or any other manifest change stays full."""
+    manifest = {'id': 'a', 'name': 'Fixture', 'publisher': 'p', 'version': '1.0.0.0', 'runtime': '18.0',
+                'dependencies': [], 'resourceFolders': ['res'], 'idRanges': [{'from': 70000, 'to': 70009}]}
+    base = dict(BASE_FILES)
+    base['tests/fixture/app.json'] = json.dumps(manifest, indent=2)
+    base['tests/fixture/res/old.txt'] = 'x'
+    base['tests/main/T5.al'] = ('codeunit 50017 "Uses New"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                '    var H: Codeunit "Fix New";\n    begin H.P(); end;\n}\n')
+    base['tests/main/T5.al'] = base['tests/main/T5.al'].replace('Codeunit "Fix New"', 'Codeunit "Fix Helper"')  # base: uses the old object
+    new_obj = 'codeunit 70001 "Fix New"\n{\n    procedure P() begin end;\n}\n'
+    user = ('codeunit 50017 "Uses New"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+            '    var H: Codeunit "Fix New";\n    begin H.P(); end;\n}\n')
+    wider = dict(manifest, idRanges=manifest['idRanges'] + [{'from': 70010, 'to': 70019}])
+    with_manifest = lambda m: {'tests/fixture/app.json': json.dumps(m, indent=2)}
+    ok = lambda r: r['mode'] == 'subset' and ids(r, 'tests/main') == [50017]
+    r = make({'tests/fixture/New.al': new_obj, 'tests/main/T5.al': user}, base)
+    check('dependency app: a new plain object is selected by reference', ok(r), r.get('reasons') or r)
+    r = make(dict(with_manifest(wider), **{'tests/fixture/New.al': new_obj, 'tests/main/T5.al': user}), base)
+    check('dependency app: a new object and an added id range', ok(r), r.get('reasons') or r)
+    r = make(dict(with_manifest(dict(reversed(list(wider.items())))), **{'tests/fixture/New.al': new_obj, 'tests/main/T5.al': user}), base)
+    check('dependency app: key order in app.json does not matter', ok(r), r.get('reasons') or r)
+    for kind, text in (('table', 'table 70002 "Fix New"\n{\n    fields { field(1; "No."; Integer) { } }\n}\n'),
+                       ('enum', 'enum 70003 "Fix New"\n{\n    value(0; A) { }\n}\n'),
+                       ('interface', 'interface "Fix New"\n{\n}\n')):
+        users = user.replace('Codeunit "Fix New"', {'table': 'Record "Fix New"', 'enum': 'Enum "Fix New"', 'interface': 'Interface "Fix New"'}[kind]).replace('begin H.P(); end', 'begin end')
+        r = make({'tests/fixture/New.al': text, 'tests/main/T5.al': users}, base)
+        check('dependency app: a new %s is selected by reference' % kind, ok(r), r.get('reasons') or r)
+    # a layout file named by a new report
+    rep = 'report 70004 "Fix New"\n{\n    RDLCLayout = \'New.rdl\';\n}\n'
+    r = make({'tests/fixture/New.al': rep, 'tests/fixture/New.rdl': '<x/>', 'tests/main/T5.al': user.replace('Codeunit "Fix New"', 'Report "Fix New"').replace('begin H.P(); end', 'begin end')}, base)
+    check('dependency app: a new report with its layout file is selected by reference', ok(r), r.get('reasons') or r)
+    # only the manifest: an id range added alone changes nothing a test can see
+    r = make(with_manifest(wider), base)
+    check('dependency app: an added id range alone runs the sentinels only', r['mode'] == 'subset' and ids(r, 'tests/main') == []
+          and all(e['sentinel'] for e in r['apps'].values()), r.get('reasons') or r)
+    near = {
+        'an edited object': touch('tests/fixture/Fix.al'),
+        'an edited object next to a new one': {'tests/fixture/Fix.al': base['tests/fixture/Fix.al'].replace('{\n}', '{\n    procedure X() begin end;\n}'), 'tests/fixture/New.al': new_obj},
+        'a new object nobody uses': {'tests/fixture/Unused.al': 'codeunit 70005 "Fix Unused"\n{\n}\n'},
+        'a new event subscriber': {'tests/fixture/Sub.al': ('codeunit 70006 "Fix Sub"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Probe Rec", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                                                          '    local procedure S() begin end;\n}\n')},
+        'a new Manual event subscriber': {'tests/fixture/Sub.al': ('codeunit 70006 "Fix Sub"\n{\n    EventSubscriberInstance = Manual;\n    [EventSubscriber(ObjectType::Table, Database::"Probe Rec", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                                                                 '    local procedure S() begin end;\n}\n')},
+        'a new install codeunit': {'tests/fixture/Inst.al': 'codeunit 70007 "Fix Inst"\n{\n    Subtype = Install;\n    trigger OnInstallAppPerCompany() begin end;\n}\n'},
+        'a new upgrade codeunit': {'tests/fixture/Up.al': 'codeunit 70008 "Fix Up"\n{\n    Subtype = Upgrade;\n    trigger OnUpgradePerCompany() begin end;\n}\n'},
+        'a new test codeunit': {'tests/fixture/Tst.al': 'codeunit 70009 "Fix Tst"\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n'},
+        'a new extension object': {'tests/fixture/Ext.al': 'tableextension 70010 "Fix Ext" extends "Probe Rec"\n{\n}\n'},
+        'a new page extension': {'tests/fixture/PExt.al': 'pageextension 70011 "Fix PExt" extends "Probe Page"\n{\n}\n'},
+        'a new permission set': {'tests/fixture/Perm.al': 'permissionset 70012 "Fix Perm"\n{\n}\n'},
+        'a new file with an object and a subscriber': {'tests/fixture/Two.al': new_obj + ('codeunit 70013 "Fix Sub2"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Probe Rec", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                                                                                         '    local procedure S() begin end;\n}\n')},
+        'a deleted file': {'tests/fixture/Fix.al': None},
+        'a new file no object names': {'tests/fixture/x.xlf': '<xliff/>'},
+        'a new file in .alpackages': {'tests/fixture/.alpackages/A.app': 'x'},
+        'a new resource': {'tests/fixture/res/new.txt': 'x'},
+        'a new Markdown file': {'tests/fixture/README.md': 'x'},
+        'an id range removed': with_manifest(dict(manifest, idRanges=[])),
+        'an id range edited': with_manifest(dict(manifest, idRanges=[{'from': 70000, 'to': 70008}])),
+        'a dependency added': with_manifest(dict(wider, dependencies=[{'id': 'b', 'name': 'B', 'publisher': 'p', 'version': '1.0.0.0'}])),
+        'the runtime changed': with_manifest(dict(wider, runtime='15.0')),
+        'the version changed': with_manifest(dict(wider, version='2.0.0.0')),
+        'the name changed': with_manifest(dict(wider, name='Other')),
+        'a key added': with_manifest(dict(wider, features=['x'])),
+        'an app.json that is not JSON': {'tests/fixture/app.json': '{ not json'},
+    }
+    for name, extra in near.items():
+        r = make(dict({'tests/main/T5.al': user, 'tests/fixture/New.al': new_obj}, **extra), base)
+        check('dependency app with %s: full run' % name, r['mode'] == 'full' and ('dependency-app' in r['reason_kinds']
+              or name in ('a new object nobody uses', 'a new file no object names')), r.get('reasons') or r)
+    r = make({'tests/fixture/Unused.al': 'codeunit 70005 "Fix Unused"\n{\n}\n'}, base)
+    check('dependency app: a new object nobody uses stays a full run (no user)', r['mode'] == 'full' and 'no-user' in r['reason_kinds'], r)
+    r = make({'tests/fixture/x.xlf': '<xliff/>', 'tests/main/T5.al': user, 'tests/fixture/New.al': new_obj}, base)
+    check('dependency app: a new file no object names stays a full run (unnamed file)', 'unnamed-file' in r['reason_kinds'], r)
+    r = make({'tests/fixture/New.al': new_obj, 'tests/main/T5.al': user,
+              'tests/fixture/Fix.al': base['tests/fixture/Fix.al'].replace('Fix Helper', 'Fix Renamed')}, base)
+    check('dependency app: a renamed object next to a new one stays a full run', r['mode'] == 'full', r.get('reasons') or r)
+
+
+
 def real_repo_case(jobs):
     """On the real tree a new test file selects only itself. A change that makes every pull request a full run (a new test
     app or job the selection cannot handle) fails here, in its own pull request."""
@@ -860,6 +1053,19 @@ def main():
     check('real ci.yml job test-testlibraries runs 81550..81649 in full', len(tl) == 1
           and tl[0]['key'] == 'tests/al-language-testlibraries' and st.spans(tl[0]['range']) == [(81550, 81649)], tl)
 
+    # a new file whose path has a space: the base does not have it, so git answers "<rev>:<path> missing"
+    new = {'tests/onprem/New File.al': ('codeunit 60012 "OnPrem New"\n{\n    Subtype = Test;\n    [Test]\n'
+                                        '    procedure A() begin end;\n}\n')}
+    try:
+        r = make(new)
+        check('a new file with a space in its path is read, and selects its own codeunit', r['mode'] == 'subset'
+              and ids(r, 'tests/onprem') == [60012] and ids(r, 'tests/main') == [], r)
+    except Exception as e:
+        check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
+
+    blind_cases()
+    ws_edit_cases()
+    dependency_cases()
     real_repo_case(real)
 
     if FAILED:

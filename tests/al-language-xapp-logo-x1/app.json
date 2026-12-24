@@ -1,0 +1,26 @@
+{
+  "id": "9f0f12ea-1d67-5ec6-8932-d5811cf17669",
+  "name": "AL Language XApp Logo X1",
+  "publisher": "Logo Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture logo X1: a 16 x 8 JPEG file named logo.png.",
+  "description": "Holds no object. Its app.json declares a 16 x 8 JPEG file named logo.png as the app logo. Read by tests/al-language-onprem/app-lifecycle/app-json/LTUSAppLogoMatrix*.Codeunit.al (al-runner issue 8061); no app depends on it. Published only in the test-onprem job and the nightly Windows run, after cross-app fixture K and before P. The app id, name and publisher are fixed: the probe reads the app by its id.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "logo.png",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 98823,
+      "to": 98823
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

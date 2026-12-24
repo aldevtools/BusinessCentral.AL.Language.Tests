@@ -38,20 +38,22 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 110: a leg that publishes al-language (up to 3600 s, see publish_timeout) still needs its setup and tests.
-      timeout_minutes:        {type: number, default: 110}
+      # 140: a leg that publishes al-language (up to 5400 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 140}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
       # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
       # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s was the limit
-      # until 12-18: the slowest publish then took 2588 s, and 2757 and 2768 s with BC capped at 12 GB of RAM (add-swap.sh). 3600 s for
-      # every leg; the job's timeout_minutes still applies.
-      publish_timeout:        {type: string, default: "3600"}
+      # until 12-18: the slowest publish then took 2588 s, and 2757 and 2768 s with BC capped at 12 GB of RAM (add-swap.sh). 3600 s was
+      # the limit until 12-22: BC OnPrem 29.0 and BC TestLibraries 29.0 then took 57 minutes in green runs, and BC OnPrem 29.0 got no
+      # answer within 3600 s in run 51126257286. 5400 s for every leg; the job's timeout_minutes still applies.
+      publish_timeout:        {type: string, default: "5400"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
       extra_apps:             {type: string, default: ""}
       server_settings:        {type: string, default: ""}
+      session_locale:         {type: string, default: ""}
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
@@ -95,6 +97,7 @@ jobs:
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
@@ -224,6 +227,7 @@ jobs:
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
@@ -247,7 +251,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            ${{ inputs.test_app_dirs }}
       - id: merge
         name: Merge the shards' JUnit and stamp their provenance
         env:
@@ -283,8 +289,22 @@ jobs:
           print('Merged JUnit: %d codeunits, %s tests, %s failures, %s errors' % (len(r.findall('testsuite')), r.get('tests'), r.get('failures'), r.get('errors')))
           EOF
           echo "merged=1" >> "$GITHUB_OUTPUT"
+      # A leg that may publish a slim app (side apps, a pull request's slim app) must lose no test: every [Test] of its test app in
+      # the leg's codeunit ranges needs a result (slim-app.py tests). Unit shards ('per-shard') are not checked here.
+      - name: Every test of the leg has a result
+        if: ${{ steps.merge.outputs.merged == '1' && inputs.slim_seeds_b64 != '' && inputs.slim_seeds_b64 != 'per-shard' && inputs.test_app_dirs != 'tests/al-language' }}
+        env:
+          XML: merged/${{ steps.merge.outputs.xml }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+          SHARDS: ${{ inputs.shards }}
+          RANGE: ${{ inputs.codeunit_range }}
+          SYMBOLS: ${{ inputs.preprocessor_symbols }}
+        run: |
+          set -euo pipefail
+          ranges=$(python3 -c 'import json,os; s=os.environ["SHARDS"]; print(os.environ["RANGE"] if s == "null" else "|".join(x["range"] for x in json.loads(s)))')
+          python3 .github/scripts/slim-app.py tests --apps "$TEST_APP_DIRS" --ranges "$ranges" --symbols "$SYMBOLS" "$XML" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the leg's JUnit
-        if: ${{ steps.merge.outputs.merged == '1' }}
+        if: ${{ !cancelled() && steps.merge.outputs.merged == '1' }}
         uses: actions/upload-artifact@v4
         with:
           name: junit-test-results-${{ inputs.bc_version }}

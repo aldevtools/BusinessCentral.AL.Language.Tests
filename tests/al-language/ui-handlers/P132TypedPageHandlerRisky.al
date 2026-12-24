@@ -24,7 +24,7 @@ page 73733 "LT P132 PH Card"
 {
     PageType = Card;
     ApplicationArea = All;
-    SourceTable = "LT P132 PH Row";
+    SourceTable = "LT THR Row";
 
     layout
     {
@@ -76,7 +76,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     [PageHandler]
     procedure TypedCardHandler(var P: Page "LT P132 PH Card")
     var
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         P.GetRecord(Row);
         Log.Add('handler(rec=' + Format(Row.Id) + ',lookup=' + Format(P.LookupMode()) + ',editable=' + Format(P.Editable()) + ')');
@@ -87,7 +87,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     procedure P132_TypedPageHandler_PageRun_WithRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         Log.Reset();
         Row.DeleteAll();
@@ -106,7 +106,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     procedure P132_TypedPageHandler_PageRun_NoRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         Log.Reset();
         Row.DeleteAll();

@@ -10,22 +10,6 @@
 //   in the wrapper's OnBeforePassVariable. Y60 (xmlport/lt-y60-xmlport-text-in-table/Y60XpTextInTable.al) pins other shapes of the same family.
 // BC versions: 27, 28, 29
 
-table 93619 "LT Y67 WT Hdr"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 93620 "LT Y67 WT Line"
 {
     DataClassification = SystemMetadata;
@@ -69,7 +53,7 @@ xmlport 93623 "LT Y67 WT Member Temp Exp"
     {
         textelement(Root)
         {
-            tableelement(Resp; "LT Y67 WT Hdr")
+            tableelement(Resp; "LT Y41 GK Row")
             {
                 MinOccurs = Zero;
                 MaxOccurs = Unbounded;
@@ -221,7 +205,7 @@ xmlport 93623 "LT Y67 WT Member Temp Exp"
         Log: Codeunit "SH Trace";
         Mode: Integer;
 
-    procedure SetData(var TempHdr: Record "LT Y67 WT Hdr" temporary; var TempLine: Record "LT Y67 WT Line" temporary; var TempDet: Record "LT Y67 WT Det" temporary; NewMode: Integer)
+    procedure SetData(var TempHdr: Record "LT Y41 GK Row" temporary; var TempLine: Record "LT Y67 WT Line" temporary; var TempDet: Record "LT Y67 WT Det" temporary; NewMode: Integer)
     begin
         Mode := NewMode;
         if TempHdr.FindSet() then
@@ -252,7 +236,7 @@ xmlport 93624 "LT Y67 WT Member Real Exp"
     {
         textelement(Root)
         {
-            tableelement(Resp; "LT Y67 WT Hdr")
+            tableelement(Resp; "LT Y41 GK Row")
             {
                 MinOccurs = Zero;
                 MaxOccurs = Unbounded;
@@ -417,7 +401,7 @@ codeunit 93625 "LT Y67 WT Tests"
 
     local procedure Clean()
     var
-        Hdr: Record "LT Y67 WT Hdr";
+        Hdr: Record "LT Y41 GK Row";
         Line: Record "LT Y67 WT Line";
         Det: Record "LT Y67 WT Det";
     begin
@@ -427,7 +411,7 @@ codeunit 93625 "LT Y67 WT Tests"
         Log.Take();
     end;
 
-    local procedure Fill(var Hdr: Record "LT Y67 WT Hdr"; var Line: Record "LT Y67 WT Line"; var Det: Record "LT Y67 WT Det"; Rows: Integer; WithLines: Boolean; WithDets: Boolean)
+    local procedure Fill(var Hdr: Record "LT Y41 GK Row"; var Line: Record "LT Y67 WT Line"; var Det: Record "LT Y67 WT Det"; Rows: Integer; WithLines: Boolean; WithDets: Boolean)
     var
         i: Integer;
     begin
@@ -471,7 +455,7 @@ codeunit 93625 "LT Y67 WT Tests"
 
     local procedure RunTemp(var Observer: Codeunit "Probe Observer"; Name: Text; Rows: Integer; WithLines: Boolean; WithDets: Boolean; Mode: Integer)
     var
-        Hdr: Record "LT Y67 WT Hdr" temporary;
+        Hdr: Record "LT Y41 GK Row" temporary;
         Line: Record "LT Y67 WT Line" temporary;
         Det: Record "LT Y67 WT Det" temporary;
         Xp: XmlPort "LT Y67 WT Member Temp Exp";
@@ -490,7 +474,7 @@ codeunit 93625 "LT Y67 WT Tests"
 
     local procedure RunReal(var Observer: Codeunit "Probe Observer"; Name: Text; Rows: Integer; WithLines: Boolean; WithDets: Boolean; Mode: Integer)
     var
-        Hdr: Record "LT Y67 WT Hdr";
+        Hdr: Record "LT Y41 GK Row";
         Line: Record "LT Y67 WT Line";
         Det: Record "LT Y67 WT Det";
         Xp: XmlPort "LT Y67 WT Member Real Exp";

@@ -29,8 +29,25 @@
 //   CurrPage.Update(false) the window again, and the close P2;. A stored linked part of an asking host: the host's Last to C
 //   (no lines) reads nothing and the close nothing; its Next to B reads lines 21 to 25 and 21; its Previous or First back to A
 //   reads 15 down to 11, and the close P15;.
-// Not measured: other row counts or targets, a CardPart, the part's custom action on a linked part, a field of the host or part with
-//   a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action.
+// Not measured by the cells of this file: a CardPart, the part's custom action on a linked part, a field of the host or part
+//   with a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action, row counts or targets without a test in this file.
+// Round 11 (review of runner PR 10543), cells OpenEdit_N<rows>R<row>_*. Fixed: one ListPart over a temporary source without a
+//   link, a ListPlus host, OpenEdit, primary key ascending.
+//   - _HostActionAsksPart: the action of OpenEdit_HostActionAsksPart_ThenClose with the part on rows 1, 2, 3, the middle and
+//     the last of 10, 30 and 60 rows, without the (30, 2) measured above.
+//   - _HostEmptyOnValidate, _PartEmptyOnValidate and _PartValidateOnlyUpdateFalse: the writes of cells E5, E6 and E7 at
+//     rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above. The host's write is not in a
+//     TryFunction: it changes a stored row, and these containers refuse a write inside one.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): of the positions measured, only row 1 changes what a call reads.
+//   "The window from R" is P<R> to P<R + 19> (or the last row), then P<R> back to P<R - 20> (or row 1); on the last row of the
+//   table it is P<R> back to P<R - 20> alone.
+//   With the part on row R other than 1 the asking action reads P<R>, A, U(Z), P<R> and the window from R, and the close reads
+//   P<R>; on row 1 it reads A, U(Z), P1 and the window, and the close nothing. A host field with an empty OnValidate reads nothing;
+//   the close reads P<R>, on row 1 nothing. A part field with an empty OnValidate reads P<R> (on row 1 nothing), and the close
+//   nothing. A part field whose OnValidate only calls CurrPage.Update(false) reads P<R> and the window, and the close P<R>; on
+//   row 1 the window alone, and the close nothing.
+// Open log (round 11 cells): the part's OnOpenPage is sometimes logged twice at the second open, so these cells strip one
+//   repeated leading O<n>; (OpenLog).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -1108,6 +1125,1451 @@ codeunit 97619 "LT PE Call Tests"
         Observer.Expect('hostfirst', 'Yes|A|15|U(G);' + Reads('P', 15, 11));
         Observer.Expect('close', 'P15;');
         Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- action gives Ping|1 and reads or logs A;U(Z);P1;P1;..P10;P1; -- Close
+    //   reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('action', 'Ping|1|A;U(Z);P1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- action gives Ping|2 and reads or logs P2;A;U(Z);P2;P2;..P10;P2;P1; --
+    //   Close reads P2;
+    [Test]
+    procedure OpenEdit_N10R2_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('action', 'Ping|2|P2;A;U(Z);P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- action gives Ping|3 and reads or logs
+    //   P3;A;U(Z);P3;P3;..P10;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('action', 'Ping|3|P3;A;U(Z);P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- action gives Ping|5 and reads or logs
+    //   P5;A;U(Z);P5;P5;..P10;P5;..P1; -- Close reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('action', 'Ping|5|P5;A;U(Z);P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- action gives Ping|10 and reads or logs P10;A;U(Z);P10;P10;..P1; -- Close
+    //   reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('action', 'Ping|10|P10;A;U(Z);P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- action gives Ping|1 and reads or logs A;U(Z);P1;P1;..P20;P1; -- Close
+    //   reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'Ping|1|A;U(Z);P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- action gives Ping|3 and reads or logs
+    //   P3;A;U(Z);P3;P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'Ping|3|P3;A;U(Z);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- action gives Ping|15 and reads or logs
+    //   P15;A;U(Z);P15;P15;..P30;P15;..P1; -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('action', 'Ping|15|P15;A;U(Z);P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- action gives Ping|30 and reads or logs P30;A;U(Z);P30;P30;..P10; --
+    //   Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('action', 'Ping|30|P30;A;U(Z);P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- action gives Ping|1 and reads or logs A;U(Z);P1;P1;..P20;P1; -- Close
+    //   reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', 'Ping|1|A;U(Z);P1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- action gives Ping|2 and reads or logs P2;A;U(Z);P2;P2;..P21;P2;P1; --
+    //   Close reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'Ping|2|P2;A;U(Z);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- action gives Ping|3 and reads or logs
+    //   P3;A;U(Z);P3;P3;..P22;P3;P2;P1; -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('action', 'Ping|3|P3;A;U(Z);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- action gives Ping|30 and reads or logs
+    //   P30;A;U(Z);P30;P30;..P49;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('action', 'Ping|30|P30;A;U(Z);P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- action gives Ping|60 and reads or logs P60;A;U(Z);P60;P60;..P40; --
+    //   Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('action', 'Ping|60|P60;A;U(Z);P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // A value typed into the part's Note; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryNoteEmptyVal(var Host: TestPage "LT PE Host EmptyVal"; var Result: Text)
+    begin
+        Host.Lines.Note.SetValue('X');
+        Result := Host.Code.Value() + '|' + Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveNoteEmptyVal(var Host: TestPage "LT PE Host EmptyVal"; Name: Text)
+    var
+        Result: Text;
+    begin
+        if TryNoteEmptyVal(Host, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // A value typed into the part's Note; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryNoteUpdVal(var Host: TestPage "LT PE Host UpdVal"; var Result: Text)
+    begin
+        Host.Lines.Note.SetValue('X');
+        Result := Host.Code.Value() + '|' + Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveNoteUpdVal(var Host: TestPage "LT PE Host UpdVal"; Name: Text)
+    var
+        Result: Text;
+    begin
+        if TryNoteUpdVal(Host, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs P1;..P10;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R1_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs nothing -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|');
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs P10; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R10_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|P10;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row
+    //   10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs P10;P10;..P1; -- Close reads P10;
+    [Test]
+    procedure OpenEdit_N10R10_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R1_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs nothing -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R3_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N30R3_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs nothing -- Close reads
+    //   P15;
+    [Test]
+    procedure OpenEdit_N30R15_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|');
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs P15; -- Close reads
+    //   nothing
+    [Test]
+    procedure OpenEdit_N30R15_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|P15;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 30, Rec on row
+    //   15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs P15;P15;..P30;P15;..P1;
+    //   -- Close reads P15;
+    [Test]
+    procedure OpenEdit_N30R15_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs nothing -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|');
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs P30; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N30R30_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 30, Rec on row
+    //   30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P10; -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N30R30_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs nothing -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R2_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N60R2_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs nothing -- Close reads
+    //   P30;
+    [Test]
+    procedure OpenEdit_N60R30_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|');
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs P30; -- Close reads
+    //   nothing
+    [Test]
+    procedure OpenEdit_N60R30_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row
+    //   30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P49;P30;..P10;
+    //   -- Close reads P30;
+    [Test]
+    procedure OpenEdit_N60R30_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs nothing -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|');
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs P60; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R60_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|P60;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row
+    //   60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs P60;P60;..P40; -- Close reads P60;
+    [Test]
+    procedure OpenEdit_N60R60_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs nothing -- Close reads P2;
+    [Test]
+    procedure OpenEdit_N10R2_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs P2; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R2_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P10;P2;P1; -- Close
+    //   reads P2;
+    [Test]
+    procedure OpenEdit_N10R2_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs nothing -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R3_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N10R3_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs nothing -- Close reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs P5; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N10R5_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs P5;P5;..P10;P5;..P1; -- Close
+    //   reads P5;
+    [Test]
+    procedure OpenEdit_N10R5_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs nothing -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R1_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the host field whose OnValidate has no statements, rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs nothing -- Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_HostEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host Plain";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Decl.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate has no statements, rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3; -- Close reads nothing
+    [Test]
+    procedure OpenEdit_N60R3_PartEmptyOnValidate()
+    var
+        Host: TestPage "LT PE Host EmptyVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteEmptyVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Cell: a value typed into the part's field whose OnValidate only calls CurrPage.Update(false), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
+    [Test]
+    procedure OpenEdit_N60R3_PartValidateOnlyUpdateFalse()
+    var
+        Host: TestPage "LT PE Host UpdVal";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNoteUpdVal(Host, 'setvalue');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text

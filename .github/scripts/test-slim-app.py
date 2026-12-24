@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-test for slim-app.py: the closure (forward references, extensions, subscribers), the always-kept files, every
 reason for the full path, `apply` on a temporary tree, and the real tree against .github/slim-app.json."""
+import pathlib
 import importlib.util
 import json
 import os
@@ -265,6 +266,23 @@ with tempfile.TemporaryDirectory() as d:
     got = json.loads(out.read_text())
     check('side: command line: slim seeds decode, the full app is ""', sa.decode_seeds(got['tests/side']) == [APP + '/x/Used.al'] and got['tests/side-meta'] == '', got)
 
+src = ('codeunit 50001 "A"\n{\n    [Test]\n    procedure One()\n    begin\n    end;\n#if BC29PLUS\n    [Test]\n'
+       '    [HandlerFunctions(\'H\')]\n    procedure Two()\n    begin\n    end;\n#else\n    [Test]\n    procedure Old()\n    begin\n    end;\n#endif\n'
+       '    // [Test]\n}\ncodeunit 50009 "B"\n{\n    [Test]\n    procedure "Out Of Range"()\n    begin\n    end;\n}\n')
+check('tests: #if, comments and attributes between', sa.app_tests({'a.al': src}, ['BC29PLUS']) == {(50001, 'One'), (50001, 'Two'), (50009, 'Out Of Range')})
+with tempfile.TemporaryDirectory() as d:
+    junit = os.path.join(d, 'j.xml')
+    pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/></testsuite></testsuites>')
+    got = sa.missing_tests({'a.al': src}, [], '50000..50005', junit)
+    check('tests: a test without a result is named', got == (2, [(50001, 'Old')]), got)
+    pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/><testcase name="Old"/></testsuite></testsuites>')
+    got = sa.missing_tests({'a.al': src}, [], '50001', junit)
+    check('tests: every test has a result', got == (2, []), got)
+
+entry = {'reviewed_reads': {'x.al': {'sha256': sa.text_hash('abc'), 'why': 'w'}}}
+check('reviewed read: the reviewed text passes', sa.reads_same_rows('x.al', 'abc', entry))
+check('reviewed read: an edited file takes the full app again', not sa.reads_same_rows('x.al', 'abcd', entry))
+
 ROOT = HERE.parent.parent
 cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))
 app_dir = ROOT / cfg['app']
@@ -272,6 +290,13 @@ check('config: the app has an app.json', (app_dir / 'app.json').is_file())
 for prefix in cfg['always_prefixes']:
     check('config: always prefix %s exists' % prefix, any(True for _ in (ROOT / prefix).glob('*.al')) or (ROOT / prefix).is_dir())
 if app_dir.is_dir():
+    for path, entry in cfg.get('reviewed_reads', {}).items():
+        text = (ROOT / path).read_text(encoding='utf-8-sig')
+        check('config: %s is unchanged since its reads were reviewed (check it again, then update sha256)' % path,
+              sa.reads_same_rows(path, text, cfg))
+    for side in ('tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'):
+        got = sa.side_plan(str(ROOT), cfg, side)
+        check('real tree: %s publishes a slim al-language' % side, got['mode'] == 'slim', got['reasons'][:3])
     real = sa.Tree(sa.read_app(str(ROOT), cfg['app']))
     check('real tree: every file is read', len(real.files) > 1000, len(real.files))
     check('real tree: global-effect files are found', 50 < len(real.always) < 600, len(real.always))

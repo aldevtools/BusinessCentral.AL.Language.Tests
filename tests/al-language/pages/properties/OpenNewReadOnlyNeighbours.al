@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (69160); own table 81705, pages 81706 to 81729, page extensions to 81733, codeunits; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own table 92810, pages 81706 to 81729, page extensions to 81733, codeunits; SH Trace (codeunit 53001)
 //   81734 (a SingleInstance trigger log) and 81735
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure),
 //   the table they show and the log their triggers write to.
@@ -21,7 +21,7 @@
 //   - the calls after the open: SetValue and New() on the read-only Card, SetValue on the ModifyAllowed = false Card, and New()
 //     after OpenEdit of the ModifyAllowed = false Card;
 //   - the rows: an empty table under InsertAllowed = false and ModifyAllowed = false.
-//   Table 81705 "LT ONX Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the page,
+//   Table 92810 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the page,
 //   reads what its steps name ("No.", Name, Editable() of "No." and of the page, Next() and "No." after it), closes the page and
 //   counts the table's rows; every call that may raise goes through a TryFunction, so an error is recorded and the test goes
 //   on. The open of the temporary Card runs outside one, since its OnOpenPage inserts into Rec.
@@ -58,26 +58,10 @@
 //   Page.RunModal, and every call after the open but those named above.
 // BC versions: 27-29
 
-table 81705 "LT ONX Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 page 81706 "LT ONX RO InsOn Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     InsertAllowed = true;
     ApplicationArea = All;
@@ -99,7 +83,7 @@ page 81706 "LT ONX RO InsOn Card"
 page 81707 "LT ONX RO InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -121,7 +105,7 @@ page 81707 "LT ONX RO InsOff Card"
 page 81708 "LT ONX RO ModOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ModifyAllowed = false;
     ApplicationArea = All;
@@ -143,7 +127,7 @@ page 81708 "LT ONX RO ModOff Card"
 page 81709 "LT ONX InsOff Doc"
 {
     PageType = Document;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -164,7 +148,7 @@ page 81709 "LT ONX InsOff Doc"
 page 81710 "LT ONX InsOff List"
 {
     PageType = List;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -185,7 +169,7 @@ page 81710 "LT ONX InsOff List"
 page 81711 "LT ONX ModOff Doc"
 {
     PageType = Document;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     ModifyAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -206,7 +190,7 @@ page 81711 "LT ONX ModOff Doc"
 page 81712 "LT ONX ModOff List"
 {
     PageType = List;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     ModifyAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -227,7 +211,7 @@ page 81712 "LT ONX ModOff List"
 page 81713 "LT ONX RO Temp Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     SourceTableTemporary = true;
     ApplicationArea = All;
@@ -259,7 +243,7 @@ page 81713 "LT ONX RO Temp Card"
 page 81714 "LT ONX RO View Desc Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     SourceTableView = sorting("No.") order(descending);
     ApplicationArea = All;
@@ -281,7 +265,7 @@ page 81714 "LT ONX RO View Desc Card"
 page 81715 "LT ONX RO View Filter Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     SourceTableView = where("No." = const('R2'));
     ApplicationArea = All;
@@ -303,7 +287,7 @@ page 81715 "LT ONX RO View Filter Card"
 page 81716 "LT ONX RO Trig Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -375,7 +359,7 @@ page 81716 "LT ONX RO Trig Card"
 page 81717 "LT ONX RO Code Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -401,7 +385,7 @@ page 81717 "LT ONX RO Code Card"
 page 81718 "LT ONX InsOff Trig Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -473,7 +457,7 @@ page 81718 "LT ONX InsOff Trig Card"
 page 81719 "LT ONX Ext RO Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
 
     ApplicationArea = All;
     UsageCategory = None;
@@ -494,7 +478,7 @@ page 81719 "LT ONX Ext RO Card"
 page 81720 "LT ONX Ext InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
 
     ApplicationArea = All;
     UsageCategory = None;
@@ -515,7 +499,7 @@ page 81720 "LT ONX Ext InsOff Card"
 page 81721 "LT ONX Ext ModOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
 
     ApplicationArea = All;
     UsageCategory = None;
@@ -536,7 +520,7 @@ page 81721 "LT ONX Ext ModOff Card"
 page 81722 "LT ONX RO ExtAdd Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -565,7 +549,7 @@ page 81722 "LT ONX RO ExtAdd Card"
 page 81723 "LT ONX RO Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -586,7 +570,7 @@ page 81723 "LT ONX RO Card"
 page 81724 "LT ONX InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -607,7 +591,7 @@ page 81724 "LT ONX InsOff Card"
 page 81725 "LT ONX ModOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     ModifyAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -628,7 +612,7 @@ page 81725 "LT ONX ModOff Card"
 page 81726 "LT ONX RO CardPage List"
 {
     PageType = List;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     CardPageId = "LT ONX RO Card";
     ApplicationArea = All;
@@ -650,7 +634,7 @@ page 81726 "LT ONX RO CardPage List"
 page 81727 "LT ONX DelOff Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     DeleteAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -671,7 +655,7 @@ page 81727 "LT ONX DelOff Card"
 page 81728 "LT ONX RO Delayed List"
 {
     PageType = List;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     DelayedInsert = true;
     ApplicationArea = All;
@@ -693,7 +677,7 @@ page 81728 "LT ONX RO Delayed List"
 page 81729 "LT ONX Launch Card"
 {
     PageType = Card;
-    SourceTable = "LT ONX Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -769,7 +753,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO InsOn Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -808,7 +792,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -847,7 +831,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO ModOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -886,7 +870,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX InsOff Doc";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -933,7 +917,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX InsOff List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -980,7 +964,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX ModOff Doc";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1019,7 +1003,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX ModOff List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1058,7 +1042,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Temp Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1097,7 +1081,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO View Desc Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1136,7 +1120,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO View Filter Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1175,7 +1159,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
@@ -1221,7 +1205,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
@@ -1267,7 +1251,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
@@ -1313,7 +1297,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Code Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1352,7 +1336,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX InsOff Trig Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
@@ -1406,7 +1390,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX Ext RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1445,7 +1429,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX Ext InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1492,7 +1476,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX Ext ModOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1531,7 +1515,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO ExtAdd Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
@@ -1578,7 +1562,7 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX RO Card";
         Launch: TestPage "LT ONX Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1625,7 +1609,7 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX InsOff Card";
         Launch: TestPage "LT ONX Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1671,7 +1655,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1701,7 +1685,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1731,7 +1715,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX ModOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1762,7 +1746,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX ModOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1798,7 +1782,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX ModOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1837,7 +1821,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1884,7 +1868,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO CardPage List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1923,7 +1907,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX DelOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1962,7 +1946,7 @@ codeunit 81735 "LT ONX Tests"
     var
         P: TestPage "LT ONX RO Delayed List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1998,7 +1982,7 @@ codeunit 81735 "LT ONX Tests"
 
     local procedure Initialize(RowCount: Integer)
     var
-        Row: Record "LT ONX Row";
+        Row: Record "LT Y41 GK Row";
     begin
         Row.DeleteAll();
         // Inserted in reverse, so the first row by key (R1) is not the first one inserted.
