@@ -1888,7 +1888,8 @@ codeunit 89534 "BYS Company State Tests"
 
     [Test]
     procedure ByValueCopy_CallerInOtherCompanyNoFilter_HasAFreshView()
-    // CLAIM: after ChangeCompany the same copy stands in the session company with the same view.
+    // CLAIM: after ChangeCompany the copy stands in the session company with the same view as without ChangeCompany,
+    // except in LoadRead: there the copy has its fields loaded, while without ChangeCompany it has not.
     var
         Observer: Codeunit "Probe Observer";
         Full: Text;
