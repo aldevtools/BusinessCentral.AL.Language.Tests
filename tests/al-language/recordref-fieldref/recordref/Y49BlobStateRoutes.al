@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
 // Probe: what each route of a record variable keeps: Id, the Text field and the Blob content of the variables involved.
 
-table 93201 "LT Y49 Blob Route Row"
+table 97601 "LT Y49 Blob Route Row"
 {
     fields
     {
@@ -12,7 +12,7 @@ table 93201 "LT Y49 Blob Route Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 93208 "LT Y49 Blob Route Lib"
+codeunit 97628 "LT Y49 Blob Route Lib"
 {
     // Id/Txt/content (? when HasValue is true and nothing can be read).
     procedure Show(var R: Record "LT Y49 Blob Route Row"): Text
@@ -54,7 +54,7 @@ codeunit 93208 "LT Y49 Blob Route Lib"
     end;
 }
 
-page 93204 "LT Y49 Blob Route Card"
+page 97604 "LT Y49 Blob Route Card"
 {
     SourceTable = "LT Y49 Blob Route Row";
     PageType = Card;
@@ -73,7 +73,7 @@ page 93204 "LT Y49 Blob Route Card"
     end;
 }
 
-page 93205 "LT Y49 Blob Route Temp Card"
+page 97605 "LT Y49 Blob Route Temp Card"
 {
     SourceTable = "LT Y49 Blob Route Row";
     SourceTableTemporary = true;
@@ -87,7 +87,7 @@ page 93205 "LT Y49 Blob Route Temp Card"
     end;
 }
 
-page 93206 "LT Y49 Blob Route Part"
+page 97606 "LT Y49 Blob Route Part"
 {
     SourceTable = "LT Y49 Blob Route Row";
     PageType = ListPart;
@@ -110,7 +110,7 @@ page 93206 "LT Y49 Blob Route Part"
     end;
 }
 
-page 93207 "LT Y49 Blob Route Host"
+page 97607 "LT Y49 Blob Route Host"
 {
     SourceTable = "LT Y49 Blob Route Row";
     PageType = Card;
@@ -139,7 +139,7 @@ page 93207 "LT Y49 Blob Route Host"
     end;
 }
 
-codeunit 93209 "LT Y49 Blob Route Events"
+codeunit 97629 "LT Y49 Blob Route Events"
 {
     [IntegrationEvent(false, false)]
     procedure OnRec(var Given: Record "LT Y49 Blob Route Row"; Got: Record "LT Y49 Blob Route Row"; How: Text; var Step: Integer; var Res: Text)
@@ -162,7 +162,7 @@ codeunit 93209 "LT Y49 Blob Route Events"
     end;
 }
 
-codeunit 93210 "LT Y49 Blob Route Subscribers"
+codeunit 97644 "LT Y49 Blob Route Subscribers"
 {
     var
         Lib: Codeunit "LT Y49 Blob Route Lib";
@@ -247,7 +247,7 @@ codeunit 93210 "LT Y49 Blob Route Subscribers"
 
 }
 
-codeunit 93211 "LT Y49 Blob Routes"
+codeunit 97645 "LT Y49 Blob Routes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -996,7 +996,7 @@ codeunit 93211 "LT Y49 Blob Routes"
 
 // Apart from the others: main refuses these two, which would flag every later test of the same codeunit on main.
 
-codeunit 93212 "LT Y49 Blob Route Temp Events"
+codeunit 97646 "LT Y49 Blob Route Temp Events"
 {
     Subtype = Test;
     TestPermissions = Disabled;

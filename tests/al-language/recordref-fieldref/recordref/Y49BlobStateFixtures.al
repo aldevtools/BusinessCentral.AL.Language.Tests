@@ -3,7 +3,7 @@
 // uncompressed and a table-extension Blob field, the cards and parts a record passes through, and the library that runs
 // a sequence on two variables and reads both.
 
-table 93200 "LT Y49 Blob State Row"
+table 97600 "LT Y49 Blob State Row"
 {
     fields
     {
@@ -14,15 +14,15 @@ table 93200 "LT Y49 Blob State Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-tableextension 93200 "LT Y49 Blob State Row Ext" extends "LT Y49 Blob State Row"
+tableextension 97600 "LT Y49 Blob State Row Ext" extends "LT Y49 Blob State Row"
 {
     fields
     {
-        field(93200; BinE; Blob) { }
+        field(97600; BinE; Blob) { }
     }
 }
 
-codeunit 93200 "LT Y49 Blob State Lib"
+codeunit 97620 "LT Y49 Blob State Lib"
 {
     procedure Act(var Me: Record "LT Y49 Blob State Row"; F: Integer; A: Text)
     begin
@@ -192,7 +192,7 @@ codeunit 93200 "LT Y49 Blob State Lib"
     begin
         WriteF(Row, 2, Content);
         WriteF(Row, 4, Content);
-        WriteF(Row, 93200, Content);
+        WriteF(Row, 97600, Content);
     end;
 
     local procedure NewRow(var Row: Record "LT Y49 Blob State Row"; Id: Integer; Content: Text)
@@ -470,7 +470,7 @@ codeunit 93200 "LT Y49 Blob State Lib"
     end;
 }
 
-page 93200 "LT Y49 Blob State Card"
+page 97600 "LT Y49 Blob State Card"
 {
     SourceTable = "LT Y49 Blob State Row";
     PageType = Card;
@@ -501,7 +501,7 @@ page 93200 "LT Y49 Blob State Card"
     end;
 }
 
-page 93201 "LT Y49 Blob State Temp Card"
+page 97601 "LT Y49 Blob State Temp Card"
 {
     SourceTable = "LT Y49 Blob State Row";
     SourceTableTemporary = true;
@@ -533,7 +533,7 @@ page 93201 "LT Y49 Blob State Temp Card"
     end;
 }
 
-page 93202 "LT Y49 Blob State Part"
+page 97602 "LT Y49 Blob State Part"
 {
     SourceTable = "LT Y49 Blob State Row";
     PageType = ListPart;
@@ -564,7 +564,7 @@ page 93202 "LT Y49 Blob State Part"
     end;
 }
 
-page 93203 "LT Y49 Blob State Host"
+page 97603 "LT Y49 Blob State Host"
 {
     SourceTable = "LT Y49 Blob State Row";
     PageType = Card;
@@ -584,7 +584,7 @@ page 93203 "LT Y49 Blob State Host"
     end;
 }
 
-codeunit 93201 "LT Y49 Blob State Events"
+codeunit 97621 "LT Y49 Blob State Events"
 {
     [IntegrationEvent(false, false)]
     procedure OnGive(P: Record "LT Y49 Blob State Row"; var S: Record "LT Y49 Blob State Row"; F: Integer; Seq: Text; var Res: Text)
@@ -607,7 +607,7 @@ codeunit 93201 "LT Y49 Blob State Events"
     end;
 }
 
-codeunit 93202 "LT Y49 Blob State Box"
+codeunit 97622 "LT Y49 Blob State Box"
 {
     SingleInstance = true;
 
@@ -644,7 +644,7 @@ codeunit 93202 "LT Y49 Blob State Box"
     end;
 }
 
-codeunit 93203 "LT Y49 Blob State Subscribers"
+codeunit 97623 "LT Y49 Blob State Subscribers"
 {
     var
         Lib: Codeunit "LT Y49 Blob State Lib";
@@ -701,7 +701,7 @@ codeunit 93203 "LT Y49 Blob State Subscribers"
     end;
 }
 
-codeunit 93204 "LT Y49 Blob State Open"
+codeunit 97624 "LT Y49 Blob State Open"
 {
     var
         Lib: Codeunit "LT Y49 Blob State Lib";
