@@ -18,6 +18,7 @@ table 64374 "LT WR2 Other"
     fields { field(1; "Entry No."; Integer) { } }
     keys { key(PK; "Entry No.") { Clustered = true; } }
 }
+// singleinstance-shared-on-purpose: the pages and every test codeunit of WrReceiptTests.al share this log; each test empties it with Take() before it reads, so no state is carried.
 codeunit 64378 "LT WR2 Log"
 {
     SingleInstance = true;
