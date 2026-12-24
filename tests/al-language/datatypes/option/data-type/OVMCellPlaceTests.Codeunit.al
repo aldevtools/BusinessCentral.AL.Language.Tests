@@ -86,6 +86,30 @@ codeunit 89113 "OVM Cell Place Tests"
     end;
 
     [Test]
+    procedure CaptionFields_NumberOutsideTheMembers_MemberlessPublisher()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seen: Text;
+        Row: Record "OVM Cell Row";
+    begin
+        Row.OptCap := Row.OptCap::Second;
+        Via1MP(Row.OptCap, 7, Seen);
+        Observer.Observe('local.OptCap via1 m7', Seen + ' after=' + Format(Row.OptCap) + '/' + Format(Row.OptCap, 0, 2));
+        Clear(Seen);
+        GRow.OptCap := GRow.OptCap::Second;
+        Via1MP(GRow.OptCap, 7, Seen);
+        Observer.Observe('global.OptCap via1 m7', Seen + ' after=' + Format(GRow.OptCap) + '/' + Format(GRow.OptCap, 0, 2));
+        Clear(Seen);
+        Row.OptCap := Row.OptCap::Second;
+        HandRowMP(Row, 7, Seen);
+        Observer.Observe('var record.OptCap m7', Seen + ' after=' + Format(Row.OptCap) + '/' + Format(Row.OptCap, 0, 2));
+        Observer.Expect('local.OptCap via1 m7', 'A[Two/1] after=7/7');
+        Observer.Expect('global.OptCap via1 m7', 'A[Two/1] after=7/7');
+        Observer.Expect('var record.OptCap m7', 'A[Two/1] after=7/7');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Places_MemberlessPublisher()
     var
         Observer: Codeunit "Probe Observer";
@@ -543,6 +567,13 @@ codeunit 89113 "OVM Cell Place Tests"
         Observer.Observe('table global write 2', Row.RaiseGlobal(2));
         Observer.Expect('table global write 2', 'A[Second/1] after=Third/2');
         Observer.Verify();
+    end;
+
+    local procedure HandRowMP(var R: Record "OVM Cell Row"; Mode: Integer; var Seen: Text)
+    var
+        P: Codeunit "OVM Cell MP";
+    begin
+        P.E1(R.OptCap, Mode, Seen);
     end;
 
     local procedure Via1MP(var V: Option First,Second,Third; Mode: Integer; var Seen: Text)
