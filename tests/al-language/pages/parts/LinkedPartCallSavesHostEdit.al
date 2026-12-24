@@ -5487,7 +5487,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5512,7 +5521,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5536,7 +5556,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5560,7 +5589,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5586,7 +5624,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5612,7 +5661,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5638,7 +5698,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5662,7 +5732,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5686,7 +5765,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5712,7 +5800,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5736,7 +5835,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5760,7 +5868,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5786,7 +5903,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5812,7 +5940,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5838,7 +5977,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5862,7 +6011,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5887,7 +6045,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5912,7 +6079,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5939,7 +6115,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5966,7 +6153,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5993,7 +6191,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6018,7 +6226,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6043,7 +6260,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6068,7 +6294,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6095,7 +6330,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6122,7 +6368,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6149,7 +6406,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6174,7 +6441,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6199,7 +6475,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6224,7 +6509,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6251,7 +6545,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6278,7 +6583,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6305,7 +6621,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6330,7 +6656,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6356,7 +6691,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6382,7 +6726,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6410,7 +6763,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6438,7 +6802,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6466,7 +6841,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6492,7 +6877,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6520,7 +6914,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6548,7 +6951,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6578,7 +6990,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6608,7 +7031,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6638,7 +7072,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6666,7 +7110,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6689,7 +7142,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6714,7 +7176,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6738,7 +7211,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6762,7 +7244,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6788,7 +7279,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6814,7 +7316,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6840,7 +7353,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6864,7 +7387,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6888,7 +7420,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6914,7 +7455,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6938,7 +7490,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6962,7 +7523,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6988,7 +7558,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7014,7 +7595,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7040,7 +7632,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7064,7 +7666,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7089,7 +7700,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7114,7 +7734,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7141,7 +7770,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7168,7 +7808,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7195,7 +7846,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7220,7 +7881,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7245,7 +7915,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7270,7 +7949,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7297,7 +7985,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7324,7 +8023,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7351,7 +8061,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7376,7 +8096,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7401,7 +8130,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7426,7 +8164,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7453,7 +8200,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7480,7 +8238,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7507,7 +8276,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7532,7 +8311,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7558,7 +8346,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7584,7 +8381,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7612,7 +8418,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7640,7 +8457,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7668,7 +8496,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7694,7 +8532,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7722,7 +8569,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7750,7 +8606,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7780,7 +8645,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7810,7 +8686,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7840,7 +8727,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7868,7 +8765,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7891,7 +8797,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7916,7 +8831,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7940,7 +8866,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7964,7 +8899,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7990,7 +8934,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8016,7 +8971,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8042,7 +9008,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8066,7 +9042,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '1|/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8090,7 +9075,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8116,7 +9110,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '1|H1/30000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8140,7 +9145,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8164,7 +9178,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8190,7 +9213,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8216,7 +9250,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8242,7 +9287,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8266,7 +9321,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8291,7 +9355,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8316,7 +9389,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8343,7 +9425,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8370,7 +9463,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8397,7 +9501,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8422,7 +9536,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '2|/30000|/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8447,7 +9570,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8472,7 +9604,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8499,7 +9640,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '30000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8526,7 +9678,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '40000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8553,7 +9716,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8578,7 +9751,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '30000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '2|H1/30000|H1/40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8603,7 +9785,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8628,7 +9819,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8655,7 +9855,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8682,7 +9893,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8709,7 +9931,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8734,7 +9966,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8760,7 +10001,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8786,7 +10036,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8814,7 +10073,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8842,7 +10112,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8870,7 +10151,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8896,7 +10187,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Expect('close_lines', '62|/10000|OTHER/9000002|36300003');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8924,7 +10224,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8952,7 +10261,16 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8982,7 +10300,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '10000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9012,7 +10341,18 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '600000');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9042,7 +10382,17 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('shown', '0');
+        Observer.Expect('shown_log', '[]');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9070,6 +10420,15 @@ codeunit 62950 "LPS Tests"
         Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Observe('close_lines', LineSummary());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored');
+        Observer.Expect('read', '10000');
+        Observer.Expect('read_log', '[H.OnModify:H1/N1;]');
+        Observer.Expect('read_rows', '1|H1/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/N1');
+        Observer.Expect('close_lines', '64|A/1|OTHER/9000002|36300006');
+        Observer.Verify();
     end;
 }
