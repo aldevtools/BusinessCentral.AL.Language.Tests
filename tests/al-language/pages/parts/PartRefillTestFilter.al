@@ -16,6 +16,9 @@
 //   filter); and the plain part with StyleExpr on Allocated Qty. set in its OnAfterGetRecord (al-runner issue 8704). Results are
 //   `name=Found:Period Start - TheDay:Allocated Qty.`.
 //   Measured on a local BC 29.1 OnPrem w1 container (10/10 green); BC 27.5, 28.5 and 29.0 are left to CI.
+// Observe round, not yet observed (the CI run of this pull request is the observation; its tests end with Probe Observer (69160)
+//   and fail on purpose): each host of this file with each host step between the two filters, opened with OpenEdit, OpenView and
+//   by a trapped Page variable Run().
 // BC versions: 27, 28, 29
 table 97100 "LT PR Op"
 {

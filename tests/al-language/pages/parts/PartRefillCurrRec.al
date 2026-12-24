@@ -57,6 +57,8 @@
 //   set to another key before the first refill, a host field other than the one that refills, the OpenEdit route for the field
 //   set twice or for a move, and host moves other than GoToRecord on the logging cards. Refills under other shapes:
 //   PartRefillTestFilter.al and PartRefillShapes.al.
+// Observe round, not yet observed (the CI run of this pull request is the observation; its tests end with Probe Observer (69160)
+//   and fail on purpose): GoToRecord twice to one row of a view of 1, 2, 3 or 25 rows, on the card and the logging card.
 // BC versions: 27, 28, 29
 table 91141 "PG PRC Host"
 {

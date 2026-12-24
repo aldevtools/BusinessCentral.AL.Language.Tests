@@ -27,6 +27,10 @@
 //   SEAT on Component No., with OpenEdit and with OpenView): Component No. is editable with OpenEdit and not with OpenView,
 //   SetValue raises no error on either and reads SEAT, and after the action the filtered row is SADDLE again.
 //   Measured on a local BC of each version the corpus CI requires, with that CI's builds, compiler and test runners.
+// Observe round, not yet observed (the CI run of this pull request is the observation; its tests end with Probe Observer (69160)
+//   and fail on purpose): the Card cells with a host step other than the action between the two filters (GoToKey, Next, Previous,
+//   a host filter, SetValue on "No."; GoToRecord on the Select Card), and the AsInteger() and AssertEquals() first reads on the
+//   Round Card.
 // BC versions: 27, 28, 29
 table 79070 "LT PFU Host"
 {
