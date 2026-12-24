@@ -206,6 +206,19 @@ codeunit 94808 "LT Y90 Perm OpenPage"
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
+        OpenPageWithoutSet();
+    end;
+
+    // In a session that has not opened a page without a permission set yet, a page opened under an exact set ends with 'Page <name> has to close.' whatever
+    // the set grants (BC 28.5: also a page without triggers that is granted by name, and also with page * = X and codeunit * = X; opening it again under the
+    // set does not help). One page opened without a set ends that, so the cases below measure the page and codeunit they name, in every test order.
+    local procedure OpenPageWithoutSet()
+    var
+        AnyPage: TestPage "LT Y90 Ref Card";
+    begin
+        Mock.ClearAssignments();
+        AnyPage.OpenView();
+        AnyPage.Close();
     end;
 
     local procedure RestoreMock(WasStarted: Boolean)
