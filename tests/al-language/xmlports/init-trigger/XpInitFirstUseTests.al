@@ -6,6 +6,8 @@
 //   Each cell is one first use (a procedure, SetDestination, SetSource, SetTableView, a property, Export, Import, Run), one holder of the
 //   variable (local, var parameter, array element, SingleInstance codeunit) or one action in the trigger. "log" holds the triggers and
 //   procedures in the order they ran; [..] is a marker of the test.
+//   Further cells: an error of the trigger at each kind of first use, `Variant := Port`, a TextEncoding set in the trigger before an import,
+//   and a global XmlPort variable of a page and of a report. More cells of the same question are in codeunit 71839 (corpus pull request 2719).
 // BC versions: 27, 28, 29
 
 codeunit 60284 "XPI First Use Tests"
@@ -51,7 +53,7 @@ codeunit 60284 "XPI First Use Tests"
         exit(Result);
     end;
 
-    local procedure ReadAll(var TempBlob: Codeunit "Temp Blob"): Text
+    local procedure ReadAll(var TempBlob: Codeunit "Temp Blob"; Encoding: TextEncoding): Text
     var
         InStr: InStream;
         Line: Text;
@@ -59,7 +61,7 @@ codeunit 60284 "XPI First Use Tests"
     begin
         if not TempBlob.HasValue() then
             exit('empty');
-        TempBlob.CreateInStream(InStr);
+        TempBlob.CreateInStream(InStr, Encoding);
         while not InStr.EOS() do begin
             InStr.ReadText(Line);
             Result += Line;
@@ -173,7 +175,7 @@ codeunit 60284 "XPI First Use Tests"
             Result := 'ok'
         else
             Result := Failure();
-        Result += ' [' + Log.Take() + '] ' + ReadAll(TempBlob);
+        Result += ' [' + Log.Take() + '] ' + ReadAll(TempBlob, TextEncoding::UTF16);
     end;
 
     [TryFunction]
@@ -360,8 +362,8 @@ codeunit 60284 "XPI First Use Tests"
         Row.SetRange(Id, 1);
         FilterThenView.SetTableView(Row);
         Observer.Observe('init filter, view', ExportOnce(FilterThenView));
-        Observer.Expect('init filter', 'ok [init filter;init end;pre i;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('init filter, view', 'ok [init filter;init end;pre i;row 1;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row></Root>');
+        Observer.Expect('init filter', 'ok [init filter;init end;pre i;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('init filter, view', 'ok [init filter;init end;pre i;row 1;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row></Root>');
         Observer.Verify();
     end;
 
@@ -381,15 +383,15 @@ codeunit 60284 "XPI First Use Tests"
         TempBlobInit.CreateOutStream(OutStr);
         InitOnly.SetDestination(OutStr);
         InitOnly.Export();
-        Observer.Observe('init only', Log.Take() + ' ' + ReadAll(TempBlobInit));
+        Observer.Observe('init only', Log.Take() + ' ' + ReadAll(TempBlobInit, TextEncoding::UTF8));
         CallerSets.FieldSeparator(';');
         CallerSets.FieldDelimiter('"');
         TempBlobSet.CreateOutStream(OutStr);
         CallerSets.SetDestination(OutStr);
         CallerSets.Export();
-        Observer.Observe('caller sets', Log.Take() + ' ' + ReadAll(TempBlobSet));
-        Observer.Expect('init only', 'init;pre; Ù‹*1*|*a*#*2*|*b*');
-        Observer.Expect('caller sets', 'init;pre; Ù‹"1";"a"#"2";"b"');
+        Observer.Observe('caller sets', Log.Take() + ' ' + ReadAll(TempBlobSet, TextEncoding::UTF8));
+        Observer.Expect('init only', 'init;pre; *1*|*a*#*2*|*b*');
+        Observer.Expect('caller sets', 'init;pre; "1";"a"#"2";"b"');
         Observer.Verify();
     end;
 
@@ -585,8 +587,12 @@ codeunit 60284 "XPI First Use Tests"
         Holder: Variant;
     begin
         Initialize();
-        Holder := Port;
-        Observer.Observe('assigned', Log.Take());
+        asserterror Holder := Port;
+        Observer.ObserveError('assigned');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('assigned|text', 'The requested operation is not supported.');
+        Observer.Expect('assigned|code', 'NotSupportedOperation');
+        Observer.Expect('log', '');
         Observer.Verify();
     end;
 
@@ -654,7 +660,7 @@ codeunit 60284 "XPI First Use Tests"
         Use(Port, 'set');
         Clear(Port);
         Observer.Observe('export', ExportOnce(Port));
-        Observer.Expect('export', 'ok [init quit;set x;init;init end;pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('export', 'ok [init quit;set x;init;init end;pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
         Observer.Verify();
     end;
 
@@ -669,10 +675,10 @@ codeunit 60284 "XPI First Use Tests"
         Observer.Observe('break', FlowThenExport('break', 'set'));
         Observer.Observe('unbound', FlowThenExport('unbound', 'set'));
         Observer.Observe('skip dest', FlowThenExport('skip', 'dest'));
-        Observer.Expect('skip', 'first ok [init skip;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('break', 'first ok [init break;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('unbound', 'first ok [init unbound;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('skip dest', 'first ok [init skip;] get ok [get i;] export1 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('skip', 'first ok [init skip;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('break', 'first ok [init break;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('unbound', 'first ok [init unbound;set x;] get ok [get x;] export1 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre x;row 1;row 2;post x;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>x</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('skip dest', 'first ok [init skip;] get ok [get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
         Observer.Verify();
     end;
 
@@ -696,22 +702,112 @@ codeunit 60284 "XPI First Use Tests"
     // ----- An error in the trigger -----
 
     [Test]
-    procedure XPI_Error_AtFirstUse_TryFunction()
+    procedure XPI_Error_AtFirstUse_ProcedureCall()
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Seed();
         Observer.Observe('set', FlowThenExport('error', 'set'));
+        Observer.Expect('set', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_SetDestination()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('dest', FlowThenExport('error', 'dest'));
+        Observer.Expect('dest', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_SetTableView()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('view', FlowThenExport('error', 'view'));
+        Observer.Expect('view', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_Filename()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('filename', FlowThenExport('error', 'filename'));
+        Observer.Expect('filename', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_Export()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('export', FlowThenExport('error', 'export'));
+        Observer.Expect('export', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_ExportResult()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('exportret', FlowThenExport('error', 'exportret'));
+        Observer.Expect('exportret', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_ImportResult()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
         Observer.Observe('importret', FlowThenImport('error', 'importret'));
-        Observer.Expect('set', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('dest', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
-        Observer.Expect('view', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;]  þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Expect('importret', 'first error:init failed|Dialog [init error;] import1 ok [init;init end;pre i;post i;] import2 ok [pre i;post i;] rows 1a,2b,5n,6n,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_ExportResult_Committed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
+        Commit();
+        Observer.Observe('exportret', FlowThenExport('error', 'exportret'));
+        Observer.Expect('exportret', 'first error:init failed|Dialog [init error;] get ok [init;init end;get i;] export1 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root> export2 ok [pre i;row 1;row 2;post i;] <?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <V>i</V>  <Row>    <Id>1</Id>    <Name>a</Name>  </Row>  <Row>    <Id>2</Id>    <Name>b</Name>  </Row></Root>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_Error_AtFirstUse_ImportResult_Committed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed();
+        Commit();
+        Observer.Observe('importret', FlowThenImport('error', 'importret'));
+        Observer.Expect('importret', 'first error:init failed|Dialog [init error;] import1 ok [init;init end;pre i;post i;] import2 ok [pre i;post i;] rows 1a,2b,5n,6n,');
         Observer.Verify();
     end;
 
@@ -904,5 +1000,123 @@ codeunit 60284 "XPI First Use Tests"
         if SetFirst then
             Port.SetVal('x');
         Port.Run();
+    end;
+
+    // ----- TextEncoding set in OnInitXmlPort, then an import -----
+
+    [Test]
+    procedure XPI_InitTextEncoding_Import()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('none, utf8 source', EncodedImport('', TextEncoding::UTF8, false));
+        Observer.Observe('none, windows source', EncodedImport('', TextEncoding::Windows, false));
+        Observer.Observe('utf8, utf8 source', EncodedImport('utf8', TextEncoding::UTF8, false));
+        Observer.Observe('utf8, windows source', EncodedImport('utf8', TextEncoding::Windows, false));
+        Observer.Observe('utf16, utf16 source', EncodedImport('utf16', TextEncoding::UTF16, false));
+        Observer.Observe('static utf8, utf8 source', EncodedImport('utf8', TextEncoding::UTF8, true));
+        Observer.Observe('static utf8, windows source', EncodedImport('utf8', TextEncoding::Windows, true));
+        Observer.Expect('none, utf8 source', 'ok [init ;] name 195 169 226 8218 172');
+        Observer.Expect('none, windows source', 'ok [init ;] name 233 8364');
+        Observer.Expect('utf8, utf8 source', 'ok [init utf8;] name 233 8364');
+        Observer.Expect('utf8, windows source', 'ok [init utf8;] name 65533');
+        Observer.Expect('utf16, utf16 source', 'error:''.'', hexadecimal value 0x00, is an invalid character. Line 1, position 73.|XmlPortImport:Xml [init utf16;] name');
+        Observer.Expect('static utf8, utf8 source', 'ok [init utf8;] name 233 8364');
+        Observer.Expect('static utf8, windows source', 'ok [init utf8;] name 65533');
+        Observer.Verify();
+    end;
+
+    // The Name is "e acute" and the euro sign. The result holds the character numbers of the imported Name.
+    local procedure EncodedImport(What: Text; SourceEncoding: TextEncoding; IsStatic: Boolean): Text
+    var
+        Row: Record "XPI Row";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        OutStr: OutStream;
+        Value: Text[2];
+        Result: Text;
+        i: Integer;
+    begin
+        Row.DeleteAll();
+        Value[1] := 233;
+        Value[2] := 8364;
+        TempBlob.CreateOutStream(OutStr, SourceEncoding);
+        OutStr.WriteText('1,' + Value);
+        TempBlob.CreateInStream(InStr);
+        Log.Arm(What, 1);
+        ClearLastError();
+        if TryEncodedImport(InStr, IsStatic) then
+            Result := 'ok'
+        else
+            Result := Failure();
+        Result += ' [' + Log.Take() + '] name';
+        if Row.Get(1) then
+            for i := 1 to StrLen(Row.Name) do
+                Result += ' ' + Format(CharNumber(Row.Name[i]), 0, 9);
+        exit(Result);
+    end;
+
+    local procedure CharNumber(Value: Char) Number: Integer
+    begin
+        Number := Value;
+    end;
+
+    [TryFunction]
+    local procedure TryEncodedImport(var InStr: InStream; IsStatic: Boolean)
+    var
+        Port: XmlPort "XPI Encoding Port";
+    begin
+        if IsStatic then
+            Xmlport.Import(Xmlport::"XPI Encoding Port", InStr)
+        else begin
+            Port.SetSource(InStr);
+            Port.Import();
+        end;
+    end;
+
+    // ----- A global XmlPort variable of a page and of a report -----
+
+    [Test]
+    procedure XPI_PageGlobalVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "XPI Host Page";
+    begin
+        Initialize();
+        Host.OpenView();
+        Observer.Observe('open', Log.Take());
+        Host.SetX.Invoke();
+        Observer.Observe('first action', Log.Take());
+        Host.GetX.Invoke();
+        Host.SetX.Invoke();
+        Observer.Observe('later actions', Log.Take());
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        Host.OpenView();
+        Host.GetX.Invoke();
+        Host.Close();
+        Observer.Observe('second page', Log.Take());
+        Observer.Expect('open', 'open;');
+        Observer.Expect('first action', '[set];init;init end;set x;');
+        Observer.Expect('later actions', '[get];get x;[set];set x;');
+        Observer.Expect('close', '');
+        Observer.Expect('second page', 'open;[get];init;init end;get i;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XPI_ReportGlobalVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Report.Run(Report::"XPI Host Report");
+        Observer.Observe('first run', Log.Take());
+        Report.Run(Report::"XPI Host Report");
+        Observer.Observe('second run', Log.Take());
+        Observer.Expect('first run', '[init report];[pre report];init;init end;set x;[post report];get x;');
+        Observer.Expect('second run', '[init report];[pre report];init;init end;set x;[post report];get x;');
+        Observer.Verify();
     end;
 }

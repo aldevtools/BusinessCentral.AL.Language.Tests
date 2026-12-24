@@ -305,3 +305,114 @@ codeunit 60283 "XPI Run Holder"
         Holder.SetVal('run');
     end;
 }
+
+xmlport 60003 "XPI Encoding Port"
+{
+    Direction = Both;
+    Format = VariableText;
+    TextEncoding = WINDOWS;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Row; "XPI Row")
+            {
+                fieldelement(Id; Row.Id) { }
+                fieldelement(Name; Row.Name) { }
+            }
+        }
+    }
+
+    trigger OnInitXmlPort()
+    var
+        What: Text;
+    begin
+        What := Log.NextAction();
+        Log.Add('init' + What);
+        case What of
+            ' utf8':
+                currXMLport.TextEncoding(TextEncoding::UTF8);
+            ' utf16':
+                currXMLport.TextEncoding(TextEncoding::UTF16);
+        end;
+    end;
+
+    var
+        Log: Codeunit "XPI Log";
+}
+
+page 60003 "XPI Host Page"
+{
+    PageType = Card;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content) { }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(SetX)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('[set]');
+                    Port.SetVal('x');
+                end;
+            }
+            action(GetX)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('[get]');
+                    Port.GetVal();
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('open');
+    end;
+
+    var
+        Log: Codeunit "XPI Log";
+        Port: XmlPort "XPI Port";
+}
+
+report 60003 "XPI Host Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnInitReport()
+    begin
+        Log.Add('[init report]');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('[pre report]');
+        Port.SetVal('x');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('[post report]');
+        Port.GetVal();
+    end;
+
+    var
+        Log: Codeunit "XPI Log";
+        Port: XmlPort "XPI Port";
+}
