@@ -39,7 +39,7 @@ table 64411 "LT SQF Cfg"
     }
 }
 
-codeunit 64410 "LT SQF Log"
+codeunit 64300 "LT SQF Log"
 {
     SingleInstance = true;
 
@@ -154,7 +154,7 @@ page 64410 "LT SQF List"
         Measured: Code[50];
 }
 
-codeunit 64411 "LT SQF Init Filter Tests"
+codeunit 64301 "LT SQF Init Filter Tests"
 {
     Subtype = Test;
 

@@ -210,7 +210,7 @@ page 64413 "LT SQG Card"
     end;
 }
 
-codeunit 64416 "LT SQG Init Filter Tests"
+codeunit 64302 "LT SQG Init Filter Tests"
 {
     Subtype = Test;
 
