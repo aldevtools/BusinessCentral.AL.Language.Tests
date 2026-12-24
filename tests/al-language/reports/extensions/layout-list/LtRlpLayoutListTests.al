@@ -337,4 +337,37 @@ codeunit 95904 "LT RLP Layout List Tests"
         Observer.Verify();
     end;
 
+
+    // CLAIM: BaseWordAndExtensionRdlc, TwoRows: the Report Layout List of the base report has 2 row(s).
+    [Test]
+    procedure ReportLayoutList_BaseWordAndExtensionRdlc_TwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP B WordXR"));
+        Observer.Expect('rows', 'count=2 [LtRlpBWordXRBase.docx caption=LtRlpBWordXRBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBWordXRX1.rdlc caption=LtRlpBWordXRX1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: BaseRdlcAndExtensionExcel, TwoRows: the Report Layout List of the base report has 2 row(s).
+    [Test]
+    procedure ReportLayoutList_BaseRdlcAndExtensionExcel_TwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RdlcXX"));
+        Observer.Expect('rows', 'count=2 [LtRlpBRdlcXXBase.rdlc caption=LtRlpBRdlcXXBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBRdlcXXX1.xlsx caption=LtRlpBRdlcXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: BaseExcelAndExtensionWord, TwoRows: the Report Layout List of the base report has 2 row(s).
+    [Test]
+    procedure ReportLayoutList_BaseExcelAndExtensionWord_TwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP B ExcelXW"));
+        Observer.Expect('rows', 'count=2 [LtRlpBExcelXWBase.xlsx caption=LtRlpBExcelXWBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBExcelXWX1.docx caption=LtRlpBExcelXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
 }
