@@ -255,8 +255,9 @@ def condition(text, symbols):
 
 
 def in_ranges(cid, ranges):
-    for part in ranges.split('|'):
-        lo, _, hi = part.partition('..')
+    # select-tests.py separates with `|` for the main app and with `,` for the side apps.
+    for part in re.split(r'[|,]', ranges):
+        lo, _, hi = part.strip().partition('..')
         if int(lo) <= cid <= int(hi or lo):
             return True
     return False

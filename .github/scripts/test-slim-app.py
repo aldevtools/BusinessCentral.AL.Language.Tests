@@ -305,6 +305,9 @@ with tempfile.TemporaryDirectory() as d:
     pathlib.Path(junit).write_text('<testsuites><testsuite name="Codeunit 50001 A"><testcase name="One"/><testcase name="Old"/></testsuite></testsuites>')
     got = sa.missing_tests({'a.al': src}, [], '50001', junit)
     check('tests: every test has a result', got == (2, []), got)
+    got = sa.missing_tests({'a.al': src}, [], '61400,99447 | 50001, 50009', junit)
+    check('tests: ranges separated by commas, as select-tests.py gives them for the side apps',
+          got == (3, [(50009, 'Out Of Range')]), got)
 
 entry = {'reviewed_reads': {'x.al': {'sha256': sa.text_hash('abc'), 'why': 'w'}}}
 check('reviewed read: the reviewed text passes', sa.reads_same_rows('x.al', 'abc', entry))
