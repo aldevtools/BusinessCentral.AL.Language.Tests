@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: LT PRH Header/Line/Log/Rows and LT PRH Part A (PartReadsAtHostStepObjects.al), Assert
+// Fixtures used: LT PRX Header/Line/Log/Rows and LT PRX Part A (PartReadsAtHostStepObjects.al), Assert
 // local object: one host page per page type, because the page type is under test.
 // Measures what a TestPage reads from a subpage part around a host step, for part A, whose triggers log every call:
 // which row the part stands on and which triggers ran, step by step. One test per cell.
@@ -10,10 +10,10 @@
 // Every expected text is the answer of BC 28.5; other versions are checked by the corpus CI.
 // BC versions: 28.5 local; 27 and 29 by the corpus CI.
 
-page 70204 "LT PRH List A"
+page 70204 "LT PRX List A"
 {
     PageType = List;
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -25,7 +25,7 @@ page 70204 "LT PRH List A"
                 field("Code"; Rec."Code") { ApplicationArea = All; }
                 field(Name; Rec.Name) { ApplicationArea = All; }
             }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -49,17 +49,17 @@ page 70204 "LT PRH List A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70205 "LT PRH T List A"
+codeunit 70205 "LT PRX T List A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -775,8 +775,8 @@ codeunit 70205 "LT PRH T List A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH List A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX List A";
         What: Text;
         Result: Text;
     begin
@@ -796,10 +796,10 @@ codeunit 70205 "LT PRH T List A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH List A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX List A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':
@@ -844,10 +844,10 @@ codeunit 70205 "LT PRH T List A"
     end;
 }
 
-page 70206 "LT PRH Card A"
+page 70206 "LT PRX Card A"
 {
     PageType = Card;
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -856,7 +856,7 @@ page 70206 "LT PRH Card A"
         {
             field("Code"; Rec."Code") { ApplicationArea = All; }
             field(Name; Rec.Name) { ApplicationArea = All; }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -880,17 +880,17 @@ page 70206 "LT PRH Card A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70206 "LT PRH T Card A"
+codeunit 70206 "LT PRX T Card A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -1562,8 +1562,8 @@ codeunit 70206 "LT PRH T Card A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH Card A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Card A";
         What: Text;
         Result: Text;
     begin
@@ -1583,10 +1583,10 @@ codeunit 70206 "LT PRH T Card A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH Card A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX Card A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':
@@ -1631,10 +1631,10 @@ codeunit 70206 "LT PRH T Card A"
     end;
 }
 
-page 70207 "LT PRH Doc A"
+page 70207 "LT PRX Doc A"
 {
     PageType = Document;
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -1643,7 +1643,7 @@ page 70207 "LT PRH Doc A"
         {
             field("Code"; Rec."Code") { ApplicationArea = All; }
             field(Name; Rec.Name) { ApplicationArea = All; }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -1667,17 +1667,17 @@ page 70207 "LT PRH Doc A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70207 "LT PRH T Doc A"
+codeunit 70207 "LT PRX T Doc A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -2039,8 +2039,8 @@ codeunit 70207 "LT PRH T Doc A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH Doc A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Doc A";
         What: Text;
         Result: Text;
     begin
@@ -2060,10 +2060,10 @@ codeunit 70207 "LT PRH T Doc A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH Doc A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX Doc A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':
@@ -2104,10 +2104,10 @@ codeunit 70207 "LT PRH T Doc A"
     end;
 }
 
-page 70208 "LT PRH Wksh A"
+page 70208 "LT PRX Wksh A"
 {
     PageType = Worksheet;
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -2119,7 +2119,7 @@ page 70208 "LT PRH Wksh A"
                 field("Code"; Rec."Code") { ApplicationArea = All; }
                 field(Name; Rec.Name) { ApplicationArea = All; }
             }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -2143,17 +2143,17 @@ page 70208 "LT PRH Wksh A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70208 "LT PRH T Wksh A"
+codeunit 70208 "LT PRX T Wksh A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -2461,8 +2461,8 @@ codeunit 70208 "LT PRH T Wksh A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH Wksh A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Wksh A";
         What: Text;
         Result: Text;
     begin
@@ -2482,10 +2482,10 @@ codeunit 70208 "LT PRH T Wksh A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH Wksh A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX Wksh A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':
@@ -2526,10 +2526,10 @@ codeunit 70208 "LT PRH T Wksh A"
     end;
 }
 
-page 70209 "LT PRH ListPlus A"
+page 70209 "LT PRX ListPlus A"
 {
     PageType = ListPlus;
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -2538,7 +2538,7 @@ page 70209 "LT PRH ListPlus A"
         {
             field("Code"; Rec."Code") { ApplicationArea = All; }
             field(Name; Rec.Name) { ApplicationArea = All; }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -2562,17 +2562,17 @@ page 70209 "LT PRH ListPlus A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70210 "LT PRH T ListPlus A"
+codeunit 70210 "LT PRX T ListPlus A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -2880,8 +2880,8 @@ codeunit 70210 "LT PRH T ListPlus A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH ListPlus A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX ListPlus A";
         What: Text;
         Result: Text;
     begin
@@ -2901,10 +2901,10 @@ codeunit 70210 "LT PRH T ListPlus A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH ListPlus A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX ListPlus A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':
@@ -2945,9 +2945,9 @@ codeunit 70210 "LT PRH T ListPlus A"
     end;
 }
 
-page 70210 "LT PRH NoType A"
+page 70210 "LT PRX NoType A"
 {
-    SourceTable = "LT PRH Header";
+    SourceTable = "LT PRX Header";
     ApplicationArea = All;
 
     layout
@@ -2956,7 +2956,7 @@ page 70210 "LT PRH NoType A"
         {
             field("Code"; Rec."Code") { ApplicationArea = All; }
             field(Name; Rec.Name) { ApplicationArea = All; }
-            part(Lines; "LT PRH Part A")
+            part(Lines; "LT PRX Part A")
             {
                 ApplicationArea = All;
                 SubPageLink = "Header Code" = field("Code");
@@ -2980,17 +2980,17 @@ page 70210 "LT PRH NoType A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
-codeunit 70211 "LT PRH T NoType A"
+codeunit 70211 "LT PRX T NoType A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 
     [Test]
     procedure Edit_s1_1()
@@ -3298,8 +3298,8 @@ codeunit 70211 "LT PRH T NoType A"
 
     local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
-        Rows: Codeunit "LT PRH Rows";
-        P: TestPage "LT PRH NoType A";
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX NoType A";
         What: Text;
         Result: Text;
     begin
@@ -3319,10 +3319,10 @@ codeunit 70211 "LT PRH T NoType A"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRH NoType A"; What: Text) R: Text
+    local procedure Act(var P: TestPage "LT PRX NoType A"; What: Text) R: Text
     var
-        Line: Record "LT PRH Line";
-        Rows: Codeunit "LT PRH Rows";
+        Line: Record "LT PRX Line";
+        Rows: Codeunit "LT PRX Rows";
     begin
         case true of
             What = 'first':

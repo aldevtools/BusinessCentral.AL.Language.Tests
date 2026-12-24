@@ -5,7 +5,7 @@
 // local object: the part pages and their triggers are under test.
 // BC versions: 28.5 local; other versions by the corpus CI.
 
-table 70200 "LT PRH Header"
+table 70200 "LT PRX Header"
 {
     DataClassification = CustomerContent;
 
@@ -17,7 +17,7 @@ table 70200 "LT PRH Header"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 70201 "LT PRH Line"
+table 70201 "LT PRX Line"
 {
     DataClassification = CustomerContent;
 
@@ -30,7 +30,7 @@ table 70201 "LT PRH Line"
     keys { key(PK; "Header Code", "Line No.") { Clustered = true; } }
 }
 
-codeunit 70203 "LT PRH Log"
+codeunit 70203 "LT PRX Log"
 {
     SingleInstance = true;
 
@@ -66,13 +66,13 @@ codeunit 70203 "LT PRH Log"
     end;
 }
 
-codeunit 70204 "LT PRH Rows"
+codeunit 70204 "LT PRX Rows"
 {
     // Hosts is a list like 'H1:2,H2:1': header code and number of lines.
     procedure Seed(Hosts: Text)
     var
-        Hdr: Record "LT PRH Header";
-        Line: Record "LT PRH Line";
+        Hdr: Record "LT PRX Header";
+        Line: Record "LT PRX Line";
         HostText: Text;
         LineCount: Integer;
         i: Integer;
@@ -91,7 +91,7 @@ codeunit 70204 "LT PRH Rows"
 
     procedure AddLine(HeaderCode: Code[20]; LineNo: Integer; Descr: Text[50])
     var
-        Line: Record "LT PRH Line";
+        Line: Record "LT PRX Line";
     begin
         Line."Header Code" := HeaderCode;
         Line."Line No." := LineNo;
@@ -101,7 +101,7 @@ codeunit 70204 "LT PRH Rows"
 
     procedure ModifyLine(RowNo: Integer)
     var
-        Line: Record "LT PRH Line";
+        Line: Record "LT PRX Line";
     begin
         Line.Get('H1', 10000 * RowNo);
         Line.Descr := 'new' + Format(RowNo);
@@ -110,7 +110,7 @@ codeunit 70204 "LT PRH Rows"
 
     procedure DeleteLine(RowNo: Integer)
     var
-        Line: Record "LT PRH Line";
+        Line: Record "LT PRX Line";
     begin
         Line.Get('H1', 10000 * RowNo);
         Line.Delete();
@@ -118,8 +118,8 @@ codeunit 70204 "LT PRH Rows"
 
     procedure Stored() Result: Text
     var
-        Hdr: Record "LT PRH Header";
-        Line: Record "LT PRH Line";
+        Hdr: Record "LT PRX Header";
+        Line: Record "LT PRX Line";
     begin
         if Hdr.FindSet() then
             repeat
@@ -130,10 +130,10 @@ codeunit 70204 "LT PRH Rows"
 }
 
 // Its triggers write the log: OnNewRecord, OnAfterGetRecord, OnAfterGetCurrRecord.
-page 70200 "LT PRH Part A"
+page 70200 "LT PRX Part A"
 {
     PageType = ListPart;
-    SourceTable = "LT PRH Line";
+    SourceTable = "LT PRX Line";
     AutoSplitKey = true;
     ApplicationArea = All;
 
@@ -166,14 +166,14 @@ page 70200 "LT PRH Part A"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
 // Its triggers write the log: OnNewRecord and OnAfterGetRecord, no OnAfterGetCurrRecord.
-page 70201 "LT PRH Part C"
+page 70201 "LT PRX Part C"
 {
     PageType = ListPart;
-    SourceTable = "LT PRH Line";
+    SourceTable = "LT PRX Line";
     AutoSplitKey = true;
     ApplicationArea = All;
 
@@ -201,14 +201,14 @@ page 70201 "LT PRH Part C"
     end;
 
     var
-        Log: Codeunit "LT PRH Log";
+        Log: Codeunit "LT PRX Log";
 }
 
 // It has triggers that leave no trace.
-page 70202 "LT PRH Part Q"
+page 70202 "LT PRX Part Q"
 {
     PageType = ListPart;
-    SourceTable = "LT PRH Line";
+    SourceTable = "LT PRX Line";
     AutoSplitKey = true;
     ApplicationArea = All;
 
@@ -240,10 +240,10 @@ page 70202 "LT PRH Part Q"
 }
 
 // It has no trigger.
-page 70203 "LT PRH Part N"
+page 70203 "LT PRX Part N"
 {
     PageType = ListPart;
-    SourceTable = "LT PRH Line";
+    SourceTable = "LT PRX Line";
     AutoSplitKey = true;
     ApplicationArea = All;
 
