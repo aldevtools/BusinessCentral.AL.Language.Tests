@@ -7,7 +7,7 @@
 //   the test's transaction did before the Delete. Cell "NSQ X3" has the Delete before any write, with an Exists after it. D1 has no
 //   Next and no Exists, D2 a Next and no Exists, D3 a Record write BEFORE the Delete. "NSQ DD Later" (96379) reads all three in a
 //   later codeunit. D4 is D1 with the sequence made by the OnRun of the deleting codeunit (so it did not exist when that codeunit
-//   started); "NSQ DD D4 Later" (96393) reads it.
+//   started); A_Seed reads it before the Delete, to show that OnRun made it; "NSQ DD D4 Later" (96393) reads it at the end.
 // Facts: with no write before the Delete (D1, D2) the Delete stands: the sequence is missing after the asserterror, in the next test
 //   and in the later codeunit. With a write before the Delete (D3) the asserterror undoes it: the sequence exists in all three reads.
 // The test procedures call the sequence methods through "NSQ Probe" on purpose: a CI route that sends a test with asserterror and the
@@ -206,8 +206,13 @@ codeunit 96392 "NSQ DD D4"
 
     [Test]
     procedure A_Seed()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Probe.Seed();
+        Observer.Observe('before_delete:D4', Probe.State('NSQ-D4'));
+        Observer.Expect('before_delete:D4', 'exists/1');
+        Observer.Verify();
     end;
 
     [Test]
