@@ -436,7 +436,7 @@ codeunit 70101 "WB6 Rename Company Tests"
     end;
 
     [Test]
-    procedure Rename_OtherCompany_ModifyAllNotCalled_RolledBack()
+    procedure Rename_OtherCompany_ErrorAfter_RolledBack()
     var
         Home, Other : Record "WB6 Host";
     begin
@@ -448,24 +448,10 @@ codeunit 70101 "WB6 Rename Company Tests"
             Other.Rename(2);
             Error('rollback');
         end;
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'rollback');
         Observer.Observe('links', Links());
         Observer.Expect('links', 'o1@ 1/other ');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Zz_DeleteTheOtherCompany()
-    var
-        Company: Record Company;
-        L: Record "Record Link";
-    begin
-        L.SetFilter(URL1, 'wb6:*');
-        L.DeleteAll();
-        if Company.Get(OtherCompany()) then
-            Company.Delete();
-        Commit();
-        Observer.Observe('company left', Format(Company.Get(OtherCompany()), 0, 9));
-        Observer.Expect('company left', 'false');
         Observer.Verify();
     end;
 
@@ -531,5 +517,21 @@ codeunit 70101 "WB6 Rename Company Tests"
     begin
         Observer.Observe('page', Pg.Result.Value());
         Observer.Expect('page', 'WB6 Host: 1 ');
+    end;
+
+    [Test]
+    procedure Zz_DeleteTheOtherCompany()
+    var
+        Company: Record Company;
+        L: Record "Record Link";
+    begin
+        L.SetFilter(URL1, 'wb6:*');
+        L.DeleteAll();
+        if Company.Get(OtherCompany()) then
+            Company.Delete();
+        Commit();
+        Observer.Observe('company left', Format(Company.Get(OtherCompany()), 0, 9));
+        Observer.Expect('company left', 'false');
+        Observer.Verify();
     end;
 }

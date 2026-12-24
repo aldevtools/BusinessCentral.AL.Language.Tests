@@ -1051,8 +1051,8 @@ codeunit 70104 "WB6 Guid RecordId Order Tests"
         Observer: Codeunit "Probe Observer";
     begin
         P.DeleteAll();
-        AddR(P, 1, 'false', RidBool(false));
-        AddR(P, 2, 'true', RidBool(true));
+        AddR(P, 1, 'true', RidBool(true));
+        AddR(P, 2, 'false', RidBool(false));
         P.SetCurrentKey(R);
         Observer.Observe('order', Order(P));
         Observer.Expect('order', 'false,true,');
@@ -1066,8 +1066,8 @@ codeunit 70104 "WB6 Guid RecordId Order Tests"
         Observer: Codeunit "Probe Observer";
     begin
         P.DeleteAll();
-        AddR(P, 1, 'false', RidBool(false));
-        AddR(P, 2, 'true', RidBool(true));
+        AddR(P, 1, 'true', RidBool(true));
+        AddR(P, 2, 'false', RidBool(false));
         P.SetCurrentKey(R);
         Observer.Observe('order', Order(P));
         Observer.Expect('order', 'false,true,');
