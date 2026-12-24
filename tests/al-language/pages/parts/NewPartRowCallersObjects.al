@@ -1,4 +1,4 @@
-// Scope: in-scope. Objects of codeunit 85133 "NPX Tests" (NewPartRowCallersTests.Codeunit.al).
+// Scope: in-scope. Objects of codeunit 85152 "NPX Tests" (NewPartRowCallersTests.Codeunit.al).
 // local object: the host page type, UpdatePropagation, DelayedInsert and the caller of CurrPage.Update are the thing under test.
 
 table 85130 "NPX Head"
@@ -49,7 +49,7 @@ table 85131 "NPX Line"
     end;
 }
 
-codeunit 85132 "NPX Log"
+codeunit 85150 "NPX Log"
 {
     SingleInstance = true;
 

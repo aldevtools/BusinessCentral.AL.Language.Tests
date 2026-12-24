@@ -8,7 +8,7 @@
 // Follows the OnValidate cells of NewPartRowUpdateTests.Codeunit.al.
 // BC versions: 27, 28, 29
 
-codeunit 85133 "NPX Tests"
+codeunit 85152 "NPX Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
