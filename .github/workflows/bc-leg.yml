@@ -201,7 +201,7 @@ jobs:
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
     needs: [slim_check, list_slim_results, base_plan]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.list_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.list_slim_results.result != 'failure' && needs.list_slim_results.result != 'cancelled' && needs.base_plan.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
