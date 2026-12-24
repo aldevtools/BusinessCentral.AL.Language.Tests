@@ -4,22 +4,25 @@
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#8173, next to codeunit 76810 "COL List Search Xml"; measured with a small standalone
 //   app on BC 28.5, then by the CI run of this pull request.
 //
-// The area: List.Contains, IndexOf, LastIndexOf and Remove (result used and as a statement) on a List of every XML type, in the states that
-// codeunit 76810 does not measure: detached and attached nodes, every way to read a node again, every kind of node in an XmlNode, variables that
-// were never assigned, cleared or left empty by a search without a hit, array elements, documents filled without Create, nodes after an edit, and
-// lists that were never filled or were emptied.
+// The area: List.Contains, IndexOf, LastIndexOf and Remove (result used and as a statement) on a List of each of the 14 XML types that hold,
+// view or manage nodes (all but XmlReadOptions and XmlWriteOptions), in the states that codeunit 76810 does not measure: detached and attached
+// nodes, every way to read a node again, every kind of node in an XmlNode, variables that were never assigned, cleared or left empty by a
+// search without a hit, array elements, documents filled without Create, nodes after an edit, and lists that were never filled or were
+// emptied.
 // Each search is one fact "Contains|IndexOf|LastIndexOf|Remove|Count after Remove". An error is recorded with its code and text, and
 // as "same error" when the member before it raised the same one. Find searches the list Other, V, V; FindOnly the list V.
 //
 // Result: the same node is found, whatever its content, place or way of reading it. Another node is not found, also with the same content.
-//   - A node added to a second parent is copied there: the list holds the first one. An attribute keeps its node when its value is written.
+//   - A node added to a second parent is copied there: the list holds the first one. An XmlDeclaration set into a second document is not copied:
+//     it is found through both documents. An attribute keeps its node when its value is written.
 //   - An unassigned or cleared variable is found through itself and through a copy of it. A never-assigned element of an array is also found
 //     through another element of the same array, and so is a document that was filled through one of them.
 //   - Two other unassigned or cleared variables: an XmlDocument is not found, an XmlNode raises InvalidComparison, the other types NotInitialized.
 //   - One side holds a node and the other does not: an XmlNode or XmlDocument is not found, the other types raise NotInitialized.
 //   - Remove as a statement removes the first hit and does nothing without one. An empty list finds nothing and raises nothing.
-//   - XmlNodeList, XmlAttributeCollection, XmlNameTable, XmlNamespaceManager: the same variable and a copy are found; another one raises
-//     InvalidComparison, except an XmlAttributeCollection read again from the same element, which is found.
+//   - XmlNodeList, XmlAttributeCollection, XmlNameTable, XmlNamespaceManager: a variable (assigned, never assigned or cleared) is found through
+//     itself and a copy. Any other one raises InvalidComparison, assigned or not, except an XmlAttributeCollection read again from the same element,
+//     which is found.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 76837 "COL List Search Xml States"
@@ -735,6 +738,20 @@ codeunit 76837 "COL List Search Xml States"
         exit(SearchNodeList(L, S));
     end;
 
+    /// Runs `L.Remove(S);` as a statement on the list V, V.
+    local procedure RemoveStatementNodeList(var V: XmlNodeList; var S: XmlNodeList): Text
+    var
+        L: List of [XmlNodeList];
+        LastError: Text;
+        R: Text;
+    begin
+        L.Add(V);
+        L.Add(V);
+        if not TryNodeList(L, S, 5, R) then
+            exit(Failed(LastError) + Format(L.Count()));
+        exit(Format(L.Count()));
+    end;
+
     [TryFunction]
     local procedure TryAttributeCollection(var L: List of [XmlAttributeCollection]; var V: XmlAttributeCollection; Member: Integer; var R: Text)
     begin
@@ -784,6 +801,20 @@ codeunit 76837 "COL List Search Xml States"
     begin
         L.Add(V);
         exit(SearchAttributeCollection(L, S));
+    end;
+
+    /// Runs `L.Remove(S);` as a statement on the list V, V.
+    local procedure RemoveStatementAttributeCollection(var V: XmlAttributeCollection; var S: XmlAttributeCollection): Text
+    var
+        L: List of [XmlAttributeCollection];
+        LastError: Text;
+        R: Text;
+    begin
+        L.Add(V);
+        L.Add(V);
+        if not TryAttributeCollection(L, S, 5, R) then
+            exit(Failed(LastError) + Format(L.Count()));
+        exit(Format(L.Count()));
     end;
 
     [TryFunction]
@@ -837,6 +868,20 @@ codeunit 76837 "COL List Search Xml States"
         exit(SearchNamespaceManager(L, S));
     end;
 
+    /// Runs `L.Remove(S);` as a statement on the list V, V.
+    local procedure RemoveStatementNamespaceManager(var V: XmlNamespaceManager; var S: XmlNamespaceManager): Text
+    var
+        L: List of [XmlNamespaceManager];
+        LastError: Text;
+        R: Text;
+    begin
+        L.Add(V);
+        L.Add(V);
+        if not TryNamespaceManager(L, S, 5, R) then
+            exit(Failed(LastError) + Format(L.Count()));
+        exit(Format(L.Count()));
+    end;
+
     [TryFunction]
     local procedure TryNameTable(var L: List of [XmlNameTable]; var V: XmlNameTable; Member: Integer; var R: Text)
     begin
@@ -886,6 +931,20 @@ codeunit 76837 "COL List Search Xml States"
     begin
         L.Add(V);
         exit(SearchNameTable(L, S));
+    end;
+
+    /// Runs `L.Remove(S);` as a statement on the list V, V.
+    local procedure RemoveStatementNameTable(var V: XmlNameTable; var S: XmlNameTable): Text
+    var
+        L: List of [XmlNameTable];
+        LastError: Text;
+        R: Text;
+    begin
+        L.Add(V);
+        L.Add(V);
+        if not TryNameTable(L, S, 5, R) then
+            exit(Failed(LastError) + Format(L.Count()));
+        exit(Format(L.Count()));
     end;
 
     /// Code and text of the error; 'same error' when the member before raised the same one.
@@ -3339,6 +3398,113 @@ codeunit 76837 "COL List Search Xml States"
     end;
 
     [Test]
+    procedure XmlNodeListList_Search_OtherAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlNodeList;
+        W: XmlNodeList;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a', '', 'x');
+        V := E.GetChildNodes();
+        E2 := XmlElement.Create('a', '', 'x');
+        W := E2.GetChildNodes();
+        Observer.Observe('other assigned', FindOnlyNodeList(V, W));
+        Observer.Observe('behind the other', FindNodeList(W, V, V));
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Expect('behind the other', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|3|same error|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNodeListList_Search_UnassignedAndAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlNodeList;
+        W: XmlNodeList;
+        U: XmlNodeList;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a', '', 'x');
+        V := E.GetChildNodes();
+        E2 := XmlElement.Create('a', '', 'x');
+        W := E2.GetChildNodes();
+        Observer.Observe('assigned in a list of an unassigned one', FindOnlyNodeList(U, V));
+        Observer.Observe('unassigned in a list of an assigned one', FindOnlyNodeList(V, U));
+        Observer.Expect('assigned in a list of an unassigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Expect('unassigned in a list of an assigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNodeListList_Search_Cleared()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlNodeList;
+        W: XmlNodeList;
+        C: XmlNodeList;
+        C2: XmlNodeList;
+        S: XmlNodeList;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a', '', 'x');
+        V := E.GetChildNodes();
+        E2 := XmlElement.Create('a', '', 'x');
+        W := E2.GetChildNodes();
+        C := V;
+        S := V;
+        Clear(C);
+        Observer.Observe('cleared', FindOnlyNodeList(C, C));
+        C2 := C;
+        Observer.Observe('copy of the cleared one', FindOnlyNodeList(C, C2));
+        Observer.Observe('cleared in a list of its old value', FindOnlyNodeList(S, C));
+        Observer.Observe('old value in a list of the cleared one', FindOnlyNodeList(C, S));
+        C2 := W;
+        Clear(C2);
+        Observer.Observe('other cleared variable', FindOnlyNodeList(C, C2));
+        Observer.Expect('cleared', 'Yes|1|1|Yes|0');
+        Observer.Expect('copy of the cleared one', 'Yes|1|1|Yes|0');
+        Observer.Expect('cleared in a list of its old value', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Expect('old value in a list of the cleared one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Expect('other cleared variable', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNodeListList_Remove_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlNodeList;
+        W: XmlNodeList;
+        U: XmlNodeList;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a', '', 'x');
+        V := E.GetChildNodes();
+        E2 := XmlElement.Create('a', '', 'x');
+        W := E2.GetChildNodes();
+        Observer.Observe('hit', RemoveStatementNodeList(V, V));
+        Observer.Observe('other assigned', RemoveStatementNodeList(V, W));
+        Observer.Observe('unassigned hit', RemoveStatementNodeList(U, U));
+        Observer.Expect('hit', '1');
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNodeList with NavXmlNodeList.|2');
+        Observer.Expect('unassigned hit', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlAttributeCollectionList_Search()
     var
         Observer: Codeunit "Probe Observer";
@@ -3368,6 +3534,121 @@ codeunit 76837 "COL List Search Xml States"
         Observer.Expect('unassigned', 'Yes|1|1|Yes|0');
         Observer.Expect('other unassigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
         Observer.Expect('empty list', 'No|0|0|No|0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollectionList_Search_OtherAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlAttributeCollection;
+        W: XmlAttributeCollection;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a');
+        E.SetAttribute('k', '1');
+        V := E.Attributes();
+        E2 := XmlElement.Create('a');
+        E2.SetAttribute('k', '1');
+        W := E2.Attributes();
+        Observer.Observe('other assigned', FindOnlyAttributeCollection(V, W));
+        Observer.Observe('behind the other', FindAttributeCollection(W, V, V));
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Expect('behind the other', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|3|same error|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollectionList_Search_UnassignedAndAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlAttributeCollection;
+        W: XmlAttributeCollection;
+        U: XmlAttributeCollection;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a');
+        E.SetAttribute('k', '1');
+        V := E.Attributes();
+        E2 := XmlElement.Create('a');
+        E2.SetAttribute('k', '1');
+        W := E2.Attributes();
+        Observer.Observe('assigned in a list of an unassigned one', FindOnlyAttributeCollection(U, V));
+        Observer.Observe('unassigned in a list of an assigned one', FindOnlyAttributeCollection(V, U));
+        Observer.Expect('assigned in a list of an unassigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Expect('unassigned in a list of an assigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollectionList_Search_Cleared()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlAttributeCollection;
+        W: XmlAttributeCollection;
+        C: XmlAttributeCollection;
+        C2: XmlAttributeCollection;
+        S: XmlAttributeCollection;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a');
+        E.SetAttribute('k', '1');
+        V := E.Attributes();
+        E2 := XmlElement.Create('a');
+        E2.SetAttribute('k', '1');
+        W := E2.Attributes();
+        C := V;
+        S := V;
+        Clear(C);
+        Observer.Observe('cleared', FindOnlyAttributeCollection(C, C));
+        C2 := C;
+        Observer.Observe('copy of the cleared one', FindOnlyAttributeCollection(C, C2));
+        Observer.Observe('cleared in a list of its old value', FindOnlyAttributeCollection(S, C));
+        Observer.Observe('old value in a list of the cleared one', FindOnlyAttributeCollection(C, S));
+        C2 := W;
+        Clear(C2);
+        Observer.Observe('other cleared variable', FindOnlyAttributeCollection(C, C2));
+        Observer.Expect('cleared', 'Yes|1|1|Yes|0');
+        Observer.Expect('copy of the cleared one', 'Yes|1|1|Yes|0');
+        Observer.Expect('cleared in a list of its old value', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Expect('old value in a list of the cleared one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Expect('other cleared variable', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollectionList_Remove_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: XmlElement;
+        E2: XmlElement;
+        V: XmlAttributeCollection;
+        W: XmlAttributeCollection;
+        U: XmlAttributeCollection;
+    begin
+        Initialize();
+
+        E := XmlElement.Create('a');
+        E.SetAttribute('k', '1');
+        V := E.Attributes();
+        E2 := XmlElement.Create('a');
+        E2.SetAttribute('k', '1');
+        W := E2.Attributes();
+        Observer.Observe('hit', RemoveStatementAttributeCollection(V, V));
+        Observer.Observe('other assigned', RemoveStatementAttributeCollection(V, W));
+        Observer.Observe('unassigned hit', RemoveStatementAttributeCollection(U, U));
+        Observer.Expect('hit', '1');
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlAttributeCollection with NavXmlAttributeCollection.|2');
+        Observer.Expect('unassigned hit', '1');
         Observer.Verify();
     end;
 
@@ -3407,6 +3688,113 @@ codeunit 76837 "COL List Search Xml States"
     end;
 
     [Test]
+    procedure XmlNameTableList_Search_OtherAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        M: XmlNamespaceManager;
+        M2: XmlNamespaceManager;
+        V: XmlNameTable;
+        W: XmlNameTable;
+    begin
+        Initialize();
+
+        M.AddNamespace('p', 'urn:p');
+        V := M.NameTable();
+        M2.AddNamespace('p', 'urn:p');
+        W := M2.NameTable();
+        Observer.Observe('other assigned', FindOnlyNameTable(V, W));
+        Observer.Observe('behind the other', FindNameTable(W, V, V));
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Expect('behind the other', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|3|same error|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTableList_Search_UnassignedAndAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        M: XmlNamespaceManager;
+        M2: XmlNamespaceManager;
+        V: XmlNameTable;
+        W: XmlNameTable;
+        U: XmlNameTable;
+    begin
+        Initialize();
+
+        M.AddNamespace('p', 'urn:p');
+        V := M.NameTable();
+        M2.AddNamespace('p', 'urn:p');
+        W := M2.NameTable();
+        Observer.Observe('assigned in a list of an unassigned one', FindOnlyNameTable(U, V));
+        Observer.Observe('unassigned in a list of an assigned one', FindOnlyNameTable(V, U));
+        Observer.Expect('assigned in a list of an unassigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Expect('unassigned in a list of an assigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTableList_Search_Cleared()
+    var
+        Observer: Codeunit "Probe Observer";
+        M: XmlNamespaceManager;
+        M2: XmlNamespaceManager;
+        V: XmlNameTable;
+        W: XmlNameTable;
+        C: XmlNameTable;
+        C2: XmlNameTable;
+        S: XmlNameTable;
+    begin
+        Initialize();
+
+        M.AddNamespace('p', 'urn:p');
+        V := M.NameTable();
+        M2.AddNamespace('p', 'urn:p');
+        W := M2.NameTable();
+        C := V;
+        S := V;
+        Clear(C);
+        Observer.Observe('cleared', FindOnlyNameTable(C, C));
+        C2 := C;
+        Observer.Observe('copy of the cleared one', FindOnlyNameTable(C, C2));
+        Observer.Observe('cleared in a list of its old value', FindOnlyNameTable(S, C));
+        Observer.Observe('old value in a list of the cleared one', FindOnlyNameTable(C, S));
+        C2 := W;
+        Clear(C2);
+        Observer.Observe('other cleared variable', FindOnlyNameTable(C, C2));
+        Observer.Expect('cleared', 'Yes|1|1|Yes|0');
+        Observer.Expect('copy of the cleared one', 'Yes|1|1|Yes|0');
+        Observer.Expect('cleared in a list of its old value', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Expect('old value in a list of the cleared one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Expect('other cleared variable', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTableList_Remove_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        M: XmlNamespaceManager;
+        M2: XmlNamespaceManager;
+        V: XmlNameTable;
+        W: XmlNameTable;
+        U: XmlNameTable;
+    begin
+        Initialize();
+
+        M.AddNamespace('p', 'urn:p');
+        V := M.NameTable();
+        M2.AddNamespace('p', 'urn:p');
+        W := M2.NameTable();
+        Observer.Observe('hit', RemoveStatementNameTable(V, V));
+        Observer.Observe('other assigned', RemoveStatementNameTable(V, W));
+        Observer.Observe('unassigned hit', RemoveStatementNameTable(U, U));
+        Observer.Expect('hit', '1');
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNameTable with NavXmlNameTable.|2');
+        Observer.Expect('unassigned hit', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlNamespaceManagerList_Search()
     var
         Observer: Codeunit "Probe Observer";
@@ -3433,6 +3821,97 @@ codeunit 76837 "COL List Search Xml States"
         Observer.Expect('unassigned', 'Yes|1|1|Yes|0');
         Observer.Expect('other unassigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
         Observer.Expect('empty list', 'No|0|0|No|0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManagerList_Search_OtherAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: XmlNamespaceManager;
+        W: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        V.AddNamespace('p', 'urn:p');
+        W.AddNamespace('p', 'urn:p');
+        Observer.Observe('other assigned', FindOnlyNamespaceManager(V, W));
+        Observer.Observe('behind the other', FindNamespaceManager(W, V, V));
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Expect('behind the other', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|3|same error|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManagerList_Search_UnassignedAndAssigned()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: XmlNamespaceManager;
+        W: XmlNamespaceManager;
+        U: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        V.AddNamespace('p', 'urn:p');
+        W.AddNamespace('p', 'urn:p');
+        Observer.Observe('assigned in a list of an unassigned one', FindOnlyNamespaceManager(U, V));
+        Observer.Observe('unassigned in a list of an assigned one', FindOnlyNamespaceManager(V, U));
+        Observer.Expect('assigned in a list of an unassigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Expect('unassigned in a list of an assigned one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManagerList_Search_Cleared()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: XmlNamespaceManager;
+        W: XmlNamespaceManager;
+        C: XmlNamespaceManager;
+        C2: XmlNamespaceManager;
+        S: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        V.AddNamespace('p', 'urn:p');
+        W.AddNamespace('p', 'urn:p');
+        C := V;
+        S := V;
+        Clear(C);
+        Observer.Observe('cleared', FindOnlyNamespaceManager(C, C));
+        C2 := C;
+        Observer.Observe('copy of the cleared one', FindOnlyNamespaceManager(C, C2));
+        Observer.Observe('cleared in a list of its old value', FindOnlyNamespaceManager(S, C));
+        Observer.Observe('old value in a list of the cleared one', FindOnlyNamespaceManager(C, S));
+        C2 := W;
+        Clear(C2);
+        Observer.Observe('other cleared variable', FindOnlyNamespaceManager(C, C2));
+        Observer.Expect('cleared', 'Yes|1|1|Yes|0');
+        Observer.Expect('copy of the cleared one', 'Yes|1|1|Yes|0');
+        Observer.Expect('cleared in a list of its old value', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Expect('old value in a list of the cleared one', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Expect('other cleared variable', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|same error|same error|same error|1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManagerList_Remove_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: XmlNamespaceManager;
+        W: XmlNamespaceManager;
+        U: XmlNamespaceManager;
+    begin
+        Initialize();
+
+        V.AddNamespace('p', 'urn:p');
+        W.AddNamespace('p', 'urn:p');
+        Observer.Observe('hit', RemoveStatementNamespaceManager(V, V));
+        Observer.Observe('other assigned', RemoveStatementNamespaceManager(V, W));
+        Observer.Observe('unassigned hit', RemoveStatementNamespaceManager(U, U));
+        Observer.Expect('hit', '1');
+        Observer.Expect('other assigned', 'ERR InvalidComparison: Unable to compare operands of type NavXmlNamespaceManager with NavXmlNamespaceManager.|2');
+        Observer.Expect('unassigned hit', '1');
         Observer.Verify();
     end;
 
@@ -3658,6 +4137,317 @@ codeunit 76837 "COL List Search Xml States"
     end;
 
     [Test]
+    procedure XmlDeclarationList_Search_ReadBack()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        V: XmlDeclaration;
+        S: XmlDeclaration;
+        O: XmlDeclaration;
+        Found: Boolean;
+        S2: XmlDeclaration;
+    begin
+        Initialize();
+
+        D := XmlDocument.Create();
+        V := XmlDeclaration.Create('1.0', 'utf-8', 'yes');
+        O := XmlDeclaration.Create('1.0', 'utf-8', 'no');
+        D.SetDeclaration(V);
+        Found := D.GetDeclaration(S);
+        Observer.Observe('same after it was put into a document', FindDeclaration(O, V, V));
+        Observer.Observe('read back', Format(Found) + ' ' + FindDeclaration(O, V, S));
+        Found := D.GetDeclaration(S2);
+        Observer.Observe('read twice', Format(Found) + ' ' + FindDeclaration(O, S, S2));
+        Observer.Expect('same after it was put into a document', 'Yes|2|3|Yes|2');
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('read twice', 'Yes Yes|2|3|Yes|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDeclarationList_Search_SecondDocument()
+    var
+        Observer: Codeunit "Probe Observer";
+        D2: XmlDocument;
+        D: XmlDocument;
+        V: XmlDeclaration;
+        S: XmlDeclaration;
+        O: XmlDeclaration;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        D := XmlDocument.Create();
+        D2 := XmlDocument.Create();
+        V := XmlDeclaration.Create('1.0', 'utf-8', 'yes');
+        O := XmlDeclaration.Create('1.0', 'utf-8', 'no');
+        D.SetDeclaration(V);
+        D2.SetDeclaration(V);
+        Found := D.GetDeclaration(S);
+        Observer.Observe('read from the first', Format(Found) + ' ' + FindDeclaration(O, V, S));
+        Found := D2.GetDeclaration(S);
+        Observer.Observe('read from the second', Format(Found) + ' ' + FindDeclaration(O, V, S));
+        Observer.Expect('read from the first', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('read from the second', 'Yes Yes|2|3|Yes|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDeclarationList_Search_ReadFrom()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        V: XmlDeclaration;
+        S: XmlDeclaration;
+        O: XmlDeclaration;
+        Found: Boolean;
+        S2: XmlDeclaration;
+    begin
+        Initialize();
+
+        O := XmlDeclaration.Create('1.0', 'utf-8', 'no');
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8" standalone="yes"?><a/>', D);
+        Found := D.GetDeclaration(S);
+        Found := D.GetDeclaration(S2);
+        Observer.Observe('read twice', Format(Found) + ' ' + FindDeclaration(O, S, S2));
+        Observer.Expect('read twice', 'Yes Yes|2|3|Yes|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDeclarationList_Search_Replaced()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        V: XmlDeclaration;
+        S: XmlDeclaration;
+        O: XmlDeclaration;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        D := XmlDocument.Create();
+        V := XmlDeclaration.Create('1.0', 'utf-8', 'yes');
+        O := XmlDeclaration.Create('1.0', 'utf-8', 'no');
+        D.SetDeclaration(V);
+        D.SetDeclaration(O);
+        Observer.Observe('the replaced one', FindDeclaration(O, V, V));
+        Found := D.GetDeclaration(S);
+        Observer.Observe('the new one', Format(Found) + ' ' + FindDeclaration(V, O, S));
+        Observer.Expect('the replaced one', 'Yes|2|3|Yes|2');
+        Observer.Expect('the new one', 'Yes Yes|2|3|Yes|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocumentTypeList_Search_ReadBack()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        V: XmlDocumentType;
+        S: XmlDocumentType;
+        O: XmlDocumentType;
+        Found: Boolean;
+        S2: XmlDocumentType;
+    begin
+        Initialize();
+
+        D := XmlDocument.Create();
+        V := XmlDocumentType.Create('a', '', '', '');
+        O := XmlDocumentType.Create('b', '', '', '');
+        D.Add(V);
+        Found := D.GetDocumentType(S);
+        Observer.Observe('same after it was put into a document', FindDocumentType(O, V, V));
+        Observer.Observe('read back', Format(Found) + ' ' + FindDocumentType(O, V, S));
+        Found := D.GetDocumentType(S2);
+        Observer.Observe('read twice', Format(Found) + ' ' + FindDocumentType(O, S, S2));
+        Observer.Expect('same after it was put into a document', 'Yes|2|3|Yes|2');
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('read twice', 'Yes Yes|2|3|Yes|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocumentTypeList_Search_SecondDocument()
+    var
+        Observer: Codeunit "Probe Observer";
+        D2: XmlDocument;
+        D: XmlDocument;
+        V: XmlDocumentType;
+        S: XmlDocumentType;
+        O: XmlDocumentType;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        D := XmlDocument.Create();
+        D2 := XmlDocument.Create();
+        V := XmlDocumentType.Create('a', '', '', '');
+        O := XmlDocumentType.Create('b', '', '', '');
+        D.Add(V);
+        D2.Add(V);
+        Found := D.GetDocumentType(S);
+        Observer.Observe('read from the first', Format(Found) + ' ' + FindDocumentType(O, V, S));
+        Found := D2.GetDocumentType(S);
+        Observer.Observe('read from the second', Format(Found) + ' ' + FindDocumentType(O, V, S));
+        Observer.Expect('read from the first', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('read from the second', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlTextList_Search_InElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: XmlElement;
+        Q: XmlElement;
+        N: XmlNode;
+        V: XmlText;
+        S: XmlText;
+        O: XmlText;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        P := XmlElement.Create('p');
+        Q := XmlElement.Create('q');
+        V := XmlText.Create('a');
+        O := XmlText.Create('b');
+        P.Add(V);
+        Found := P.GetChildNodes().Get(1, N);
+        S := N.AsXmlText();
+        Observer.Observe('read back', Format(Found) + ' ' + FindText(O, V, S));
+        Q.Add(V);
+        Found := Q.GetChildNodes().Get(1, N);
+        S := N.AsXmlText();
+        Observer.Observe('added to a second element', Format(Found) + ' ' + FindText(O, V, S));
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('added to a second element', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlCDataList_Search_InElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: XmlElement;
+        Q: XmlElement;
+        N: XmlNode;
+        V: XmlCData;
+        S: XmlCData;
+        O: XmlCData;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        P := XmlElement.Create('p');
+        Q := XmlElement.Create('q');
+        V := XmlCData.Create('a');
+        O := XmlCData.Create('b');
+        P.Add(V);
+        Found := P.GetChildNodes().Get(1, N);
+        S := N.AsXmlCData();
+        Observer.Observe('read back', Format(Found) + ' ' + FindCData(O, V, S));
+        Q.Add(V);
+        Found := Q.GetChildNodes().Get(1, N);
+        S := N.AsXmlCData();
+        Observer.Observe('added to a second element', Format(Found) + ' ' + FindCData(O, V, S));
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('added to a second element', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlCommentList_Search_InElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: XmlElement;
+        Q: XmlElement;
+        N: XmlNode;
+        V: XmlComment;
+        S: XmlComment;
+        O: XmlComment;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        P := XmlElement.Create('p');
+        Q := XmlElement.Create('q');
+        V := XmlComment.Create('a');
+        O := XmlComment.Create('b');
+        P.Add(V);
+        Found := P.GetChildNodes().Get(1, N);
+        S := N.AsXmlComment();
+        Observer.Observe('read back', Format(Found) + ' ' + FindComment(O, V, S));
+        Q.Add(V);
+        Found := Q.GetChildNodes().Get(1, N);
+        S := N.AsXmlComment();
+        Observer.Observe('added to a second element', Format(Found) + ' ' + FindComment(O, V, S));
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('added to a second element', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlProcessingInstructionList_Search_InElements()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: XmlElement;
+        Q: XmlElement;
+        N: XmlNode;
+        V: XmlProcessingInstruction;
+        S: XmlProcessingInstruction;
+        O: XmlProcessingInstruction;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        P := XmlElement.Create('p');
+        Q := XmlElement.Create('q');
+        V := XmlProcessingInstruction.Create('a', 'x');
+        O := XmlProcessingInstruction.Create('b', 'x');
+        P.Add(V);
+        Found := P.GetChildNodes().Get(1, N);
+        S := N.AsXmlProcessingInstruction();
+        Observer.Observe('read back', Format(Found) + ' ' + FindProcessingInstruction(O, V, S));
+        Q.Add(V);
+        Found := Q.GetChildNodes().Get(1, N);
+        S := N.AsXmlProcessingInstruction();
+        Observer.Observe('added to a second element', Format(Found) + ' ' + FindProcessingInstruction(O, V, S));
+        Observer.Expect('read back', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('added to a second element', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeList_Search_SecondElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: XmlElement;
+        Q: XmlElement;
+        V: XmlAttribute;
+        S: XmlAttribute;
+        O: XmlAttribute;
+        Found: Boolean;
+    begin
+        Initialize();
+
+        P := XmlElement.Create('p');
+        Q := XmlElement.Create('q');
+        V := XmlAttribute.Create('a', '1');
+        O := XmlAttribute.Create('b', '1');
+        P.Add(V);
+        Q.Add(V);
+        Found := P.Attributes().Get('a', S);
+        Observer.Observe('read from the first', Format(Found) + ' ' + FindAttribute(O, V, S));
+        Found := Q.Attributes().Get('a', S);
+        Observer.Observe('read from the second', Format(Found) + ' ' + FindAttribute(O, V, S));
+        Observer.Expect('read from the first', 'Yes Yes|2|3|Yes|2');
+        Observer.Expect('read from the second', 'Yes No|0|0|No|3');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlAttributeList_Search_Detached()
     var
         Observer: Codeunit "Probe Observer";
@@ -3828,6 +4618,9 @@ codeunit 76837 "COL List Search Xml States"
         Found := Q.GetChildElements().Get(1, N);
         S := N.AsXmlElement();
         Observer.Observe('added to a second parent', Format(Found) + ' ' + FindElement(O, V, S));
+        Found := P.GetChildElements().Get(1, N);
+        S := N.AsXmlElement();
+        Observer.Observe('read from the first parent', Format(Found) + ' ' + FindElement(O, V, S));
         V.Remove();
         Observer.Observe('removed', FindElement(O, V, V));
         P.Add(V);
@@ -3837,6 +4630,7 @@ codeunit 76837 "COL List Search Xml States"
         Observer.Expect('content changed', 'Yes|2|3|Yes|2');
         Observer.Expect('added to a parent', 'Yes Yes|2|3|Yes|2');
         Observer.Expect('added to a second parent', 'Yes No|0|0|No|3');
+        Observer.Expect('read from the first parent', 'Yes Yes|2|3|Yes|2');
         Observer.Expect('removed', 'Yes|2|3|Yes|2');
         Observer.Expect('removed and added again', 'Yes Yes|2|3|Yes|2');
         Observer.Verify();
