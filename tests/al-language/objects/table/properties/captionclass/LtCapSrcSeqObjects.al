@@ -126,7 +126,7 @@ reportextension 97700 "LT CapSrc Inv Ext" extends "Standard Sales - Invoice"
 }
 
 // Extensions 97701: this app must have no other extension of these two targets (LtCapSrcLabel.al reads their translated labels).
-tableextension 97701 "LT CapSrc Agent Ext" extends "Shipping Agent"
+tableextension 97701 "LT CapSrc Agent Ext" extends Microsoft.Foundation.Shipping."Shipping Agent"
 {
     procedure LTCapSrcOnlyLabels(): Text
     var

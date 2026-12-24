@@ -85,7 +85,7 @@ codeunit 97805 "LT CapSrc Label"
 
     local procedure TabOnly(L: Integer)
     var
-        O: Record "Shipping Agent";
+        O: Record Microsoft.Foundation.Shipping."Shipping Agent";
     begin
         GlobalLanguage(L);
         Out := 'OBS|T=' + O.LTCapSrcOnlyLabels();
