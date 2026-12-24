@@ -5,10 +5,27 @@
 // Area: InStream.EOS of the document Report.SaveAs writes, before anything is read, as Base Application table 9500 "Email Item"
 //   (AddAttachment) asks it before it copies the stream. Outputs: Pdf, Word and Html of a Word layout, Excel of an Excel layout,
 //   Xml of the dataset. Holders: the stream on the saved Blob (asked once, twice, a second stream), a CopyStream copy of it, a copy
-//   of that copy, and a stream handed to a procedure by value.
+//   of that copy, a stream handed to a procedure by value, and (Html) a Blob field of a temporary record.
 // Only relations are asserted, never a byte count (the bytes of a rendered document are not stable).
 // Values: observed on a local BC 28.5 with a standalone app of the same shapes. The corpus CI run of this file is the measurement.
 // BC versions: 27.5, 28.5, 29.0
+
+// local object: the case needs a Blob field of a temporary record
+table 93520 "REP StreamEos Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Data; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
 
 codeunit 93520 "REP StreamEos Tests"
 {
@@ -43,6 +60,23 @@ codeunit 93520 "REP StreamEos Tests"
     procedure Xml_EosAtStartAndOfCopy()
     begin
         SaveAsAndAskEos(79251, ReportFormat::Xml);
+    end;
+
+    [Test]
+    procedure Html_EosOnATemporaryRecordBlob()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempRow: Record "REP StreamEos Row" temporary;
+        OutS: OutStream;
+        InS: InStream;
+    begin
+        TempRow.Data.CreateOutStream(OutS);
+        Observer.Observe('saved', Format(Report.SaveAs(79251, '', ReportFormat::Html, OutS)));
+        TempRow.Data.CreateInStream(InS);
+        Observer.Observe('eos', Format(InS.EOS()));
+        Observer.Expect('saved', 'Yes');
+        Observer.Expect('eos', 'No');
+        Observer.Verify();
     end;
 
     local procedure SaveAsAndAskEos(ReportId: Integer; Fmt: ReportFormat)
