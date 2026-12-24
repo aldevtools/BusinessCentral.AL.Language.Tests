@@ -42,7 +42,7 @@ page 60000 "TLEC Host"
     }
 }
 
-codeunit 60000 "TlExtension Captions"
+codeunit 60024 "TlExtension Captions"
 {
     Subtype = Test;
 
