@@ -1,11 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clear-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 90420
+// Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup (codeunit 60019), self-contained codeunit 90420
 // Probe: values observed on BC 29 (SaaS sandbox, 2026-10-29)
 // Facts: Clear(x) on XmlElement / XmlNode / XmlDocument variables: what the cleared variable reads as, and whether a second variable that holds the same node still sees it.
 //   ClearXmlNamespaceManager_* and ClearXmlNameTable_* (al-runner 10605): Clear of an XmlNamespaceManager (prefixes, built-in prefixes, default namespace, scope stack, NameTable,
 //   a second variable assigned before the Clear or without one, an XPath query with a prefix, a manager never initialised, Clear twice, a manager passed by var and by value,
 //   a global manager) and Clear of an XmlNameTable. Values: BC 28.5 (28.5.54976.59776); 27.5 and 29.0 by CI.
+//   ClearXmlAttribute_* (al-runner 11212): Clear of an XmlAttribute that holds an attribute (nine kinds of attribute; a local, a global, a value and a var parameter, an array element,
+//   an array, ClearAll). The variable reads as never assigned; every other variable, node, element and document keeps the attribute. Values: BC 28.5 (28.5.54976.60419); 27.5 and 29.0 by CI.
 // BC versions: 27, 28, 29
 codeunit 90420 "LT UL Clear Xml Ref"
 {
@@ -732,4 +734,369 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Observer.Expect('after Clear|Get n', '1, [n]');
         Observer.Verify();
     end;
+
+    // XmlAttribute (al-runner issue 11212). Kinds of attribute a variable can hold before the Clear:
+    // 1 on the root of a document, 2 the same with a prefix, 3 a namespace declaration, 4 an xml: attribute, 5 on a nested element,
+    // 6 on an element of no document, 7 made by Create and on no element, 8 the same with a namespace, 9 taken off its element.
+    local procedure GetAttr(Kind: Integer; var Doc: XmlDocument; var Owner: XmlElement; var A: XmlAttribute)
+    var
+        Node: XmlNode;
+    begin
+        XmlDocument.ReadFrom('<r xmlns:n="urn:n" p="1" x="2" n:q="3" xml:lang="en"><c k="4"/></r>', Doc);
+        Doc.GetRoot(Owner);
+        case Kind of
+            1, 9:
+                Owner.Attributes().Get('x', A);
+            2:
+                Owner.Attributes().Get('q', 'urn:n', A);
+            3:
+                Owner.Attributes().Get(1, A);
+            4:
+                Owner.Attributes().Get('lang', 'http://www.w3.org/XML/1998/namespace', A);
+            5:
+                begin
+                    Doc.SelectSingleNode('/r/c', Node);
+                    Owner := Node.AsXmlElement();
+                    Owner.Attributes().Get('k', A);
+                end;
+            6:
+                begin
+                    Owner := XmlElement.Create('e');
+                    Owner.SetAttribute('x', '2');
+                    Owner.Attributes().Get('x', A);
+                end;
+            7:
+                A := XmlAttribute.Create('x', '2');
+            8:
+                A := XmlAttribute.Create('x', 'urn:n', '2');
+        end;
+        if Kind = 9 then
+            A.Remove();
+    end;
+
+    [TryFunction]
+    local procedure TryAttrMember(A: XmlAttribute; Member: Integer; var Result: Text)
+    var
+        Parent: XmlElement;
+        Doc: XmlDocument;
+        L: XmlNodeList;
+        N: XmlNode;
+        Ok: Boolean;
+    begin
+        case Member of
+            1:
+                Result := A.Name();
+            2:
+                Result := A.LocalName();
+            3:
+                Result := A.NamespacePrefix();
+            4:
+                Result := A.NamespaceUri();
+            5:
+                Result := A.Value();
+            6:
+                Result := Format(A.IsNamespaceDeclaration());
+            7:
+                Result := Format(A.GetParent(Parent));
+            8:
+                Result := Format(A.GetDocument(Doc));
+            9:
+                A.WriteTo(Result);
+            10:
+                begin
+                    Ok := A.SelectNodes('.', L);
+                    Result := Format(Ok);
+                end;
+            11:
+                begin
+                    Ok := A.SelectSingleNode('.', N);
+                    Result := Format(Ok);
+                end;
+            12:
+                Result := Format(A.AsXmlNode().IsXmlAttribute());
+            13:
+                begin
+                    A.Value := 'new';
+                    Result := 'set';
+                end;
+            14:
+                begin
+                    A.Remove();
+                    Result := 'removed';
+                end;
+        end;
+    end;
+
+    local procedure AttrMember(A: XmlAttribute; Member: Integer): Text
+    var
+        Result: Text;
+    begin
+        ClearLastError();
+        if TryAttrMember(A, Member, Result) then
+            exit(Result);
+        exit(GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    local procedure Show(A: XmlAttribute): Text
+    begin
+        exit(AttrMember(A, 1) + '=' + AttrMember(A, 5));
+    end;
+
+    local procedure ClearParameter(A: XmlAttribute)
+    begin
+        Clear(A);
+    end;
+
+    local procedure ClearVarParameter(var A: XmlAttribute)
+    begin
+        Clear(A);
+    end;
+
+    // Every member of the cleared variable, for an attribute on the root of a document.
+    [Test]
+    procedure ClearXmlAttribute_MembersOfClearedVariable_RaiseNotInitializedExceptAsXmlNode()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Member: Integer;
+    begin
+        Initialize();
+        for Member := 1 to 14 do begin
+            GetAttr(1, Doc, Owner, A);
+            Clear(A);
+            Observer.Observe('member' + Format(Member), AttrMember(A, Member));
+        end;
+        Observer.Expect('member1', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member2', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member3', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member4', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member5', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member6', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member7', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Expect('member8', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Expect('member9', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Expect('member10', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Expect('member11', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Expect('member12', 'Yes');
+        Observer.Expect('member13', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('member14', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Verify();
+    end;
+
+    // Name and Value of the cleared variable, for every kind of attribute it held.
+    [Test]
+    procedure ClearXmlAttribute_EveryKindOfAttribute_VariableIsNotInitialized()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Kind: Integer;
+    begin
+        Initialize();
+        for Kind := 1 to 9 do begin
+            GetAttr(Kind, Doc, Owner, A);
+            Observer.Observe('held' + Format(Kind), Show(A));
+            Clear(A);
+            Observer.Observe('cleared' + Format(Kind), Show(A));
+        end;
+        Observer.Expect('held1', 'x=2');
+        Observer.Expect('cleared1', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held2', 'n:q=3');
+        Observer.Expect('cleared2', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held3', 'xmlns:n=urn:n');
+        Observer.Expect('cleared3', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held4', 'xml:lang=en');
+        Observer.Expect('cleared4', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held5', 'k=4');
+        Observer.Expect('cleared5', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held6', 'x=2');
+        Observer.Expect('cleared6', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held7', 'x=2');
+        Observer.Expect('cleared7', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held8', 'p0:x=2');
+        Observer.Expect('cleared8', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('held9', 'x=2');
+        Observer.Expect('cleared9', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Verify();
+    end;
+
+    // A second variable and an XmlNode that hold the same attribute, for every kind of attribute.
+    [Test]
+    procedure ClearXmlAttribute_SecondVariableAndNode_KeepTheAttribute()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Alias: XmlAttribute;
+        N: XmlNode;
+        Kind: Integer;
+    begin
+        Initialize();
+        for Kind := 1 to 9 do begin
+            GetAttr(Kind, Doc, Owner, A);
+            Alias := A;
+            N := A.AsXmlNode();
+            Clear(A);
+            Observer.Observe('alias' + Format(Kind), Show(Alias) + '|parent ' + AttrMember(Alias, 7) + '|doc ' + AttrMember(Alias, 8));
+            Observer.Observe('node' + Format(Kind), Format(N.IsXmlAttribute()) + '|' + Show(N.AsXmlAttribute()));
+        end;
+        Observer.Expect('alias1', 'x=2|parent Yes|doc Yes');
+        Observer.Expect('node1', 'Yes|x=2');
+        Observer.Expect('alias2', 'n:q=3|parent Yes|doc Yes');
+        Observer.Expect('node2', 'Yes|n:q=3');
+        Observer.Expect('alias3', 'xmlns:n=urn:n|parent Yes|doc Yes');
+        Observer.Expect('node3', 'Yes|xmlns:n=urn:n');
+        Observer.Expect('alias4', 'xml:lang=en|parent Yes|doc Yes');
+        Observer.Expect('node4', 'Yes|xml:lang=en');
+        Observer.Expect('alias5', 'k=4|parent Yes|doc Yes');
+        Observer.Expect('node5', 'Yes|k=4');
+        Observer.Expect('alias6', 'x=2|parent Yes|doc No');
+        Observer.Expect('node6', 'Yes|x=2');
+        Observer.Expect('alias7', 'x=2|parent No|doc No');
+        Observer.Expect('node7', 'Yes|x=2');
+        Observer.Expect('alias8', 'p0:x=2|parent No|doc No');
+        Observer.Expect('node8', 'Yes|p0:x=2');
+        Observer.Expect('alias9', 'x=2|parent No|doc No');
+        Observer.Expect('node9', 'Yes|x=2');
+        Observer.Verify();
+    end;
+
+    // The element and the document keep the attribute, and Get finds it again.
+    [Test]
+    procedure ClearXmlAttribute_AttributeOnElement_StaysOnTheElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Txt: Text;
+        Kind: Integer;
+    begin
+        Initialize();
+        for Kind := 1 to 6 do begin
+            GetAttr(Kind, Doc, Owner, A);
+            Clear(A);
+            Owner.WriteTo(Txt);
+            Observer.Observe('element' + Format(Kind), Txt);
+            Observer.Observe('count' + Format(Kind), Format(Owner.Attributes().Count()));
+        end;
+        GetAttr(1, Doc, Owner, A);
+        Clear(A);
+        Observer.Observe('get again', Format(Owner.Attributes().Get('x', A)) + '|' + Show(A));
+        Clear(A);
+        Observer.Observe('get missing', Format(Owner.Attributes().Get('zz', A)) + '|' + Show(A));
+        Observer.Expect('element1', '<r xmlns:n="urn:n" p="1" x="2" n:q="3" xml:lang="en">\r\n  <c k="4" />\r\n</r>');
+        Observer.Expect('count1', '5');
+        Observer.Expect('element2', '<r xmlns:n="urn:n" p="1" x="2" n:q="3" xml:lang="en">\r\n  <c k="4" />\r\n</r>');
+        Observer.Expect('count2', '5');
+        Observer.Expect('element3', '<r xmlns:n="urn:n" p="1" x="2" n:q="3" xml:lang="en">\r\n  <c k="4" />\r\n</r>');
+        Observer.Expect('count3', '5');
+        Observer.Expect('element4', '<r xmlns:n="urn:n" p="1" x="2" n:q="3" xml:lang="en">\r\n  <c k="4" />\r\n</r>');
+        Observer.Expect('count4', '5');
+        Observer.Expect('element5', '<c k="4" />');
+        Observer.Expect('count5', '1');
+        Observer.Expect('element6', '<e x="2" />');
+        Observer.Expect('count6', '1');
+        Observer.Expect('get again', 'Yes|x=2');
+        Observer.Expect('get missing', 'No|Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Verify();
+    end;
+
+    // The other holders stay the same attribute: a value set through one shows in the others and in the element.
+    [Test]
+    procedure ClearXmlAttribute_ValueSetThroughSecondVariable_ShowsInNodeAndElement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Alias: XmlAttribute;
+        N: XmlNode;
+        Txt: Text;
+    begin
+        Initialize();
+        GetAttr(6, Doc, Owner, A);
+        Alias := A;
+        N := A.AsXmlNode();
+        Clear(A);
+        Alias.Value := '9';
+        Owner.WriteTo(Txt);
+        Observer.Observe('element after set', Txt);
+        Observer.Observe('node after set', N.AsXmlAttribute().Value());
+        Observer.Observe('cleared after set', Show(A));
+        A := XmlAttribute.Create('y', '5');
+        Observer.Observe('reassigned', Show(A));
+        Observer.Observe('alias after reassign', Show(Alias));
+        A := Alias;
+        Observer.Observe('assigned back', Show(A));
+        GetAttr(7, Doc, Owner, A);
+        Alias := A;
+        Clear(A);
+        Owner := XmlElement.Create('e');
+        Owner.Add(Alias);
+        Owner.WriteTo(Txt);
+        Observer.Observe('detached alias added', Txt);
+        Observer.Expect('element after set', '<e x="9" />');
+        Observer.Expect('node after set', '9');
+        Observer.Expect('cleared after set', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('reassigned', 'y=5');
+        Observer.Expect('alias after reassign', 'x=9');
+        Observer.Expect('assigned back', 'x=9');
+        Observer.Expect('detached alias added', '<e x="2" />');
+        Observer.Verify();
+    end;
+
+    // Where the cleared variable lives: a value and a var parameter, an array element, an array, a global, ClearAll.
+    [Test]
+    procedure ClearXmlAttribute_ParameterArrayAndGlobal_ClearsOnlyThatVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: XmlDocument;
+        Owner: XmlElement;
+        A: XmlAttribute;
+        Items: array[2] of XmlAttribute;
+    begin
+        Initialize();
+        GetAttr(1, Doc, Owner, A);
+        ClearParameter(A);
+        Observer.Observe('value parameter', Show(A));
+        ClearVarParameter(A);
+        Observer.Observe('var parameter', Show(A));
+        GetAttr(1, Doc, Owner, Items[1]);
+        Items[2] := Items[1];
+        Clear(Items[1]);
+        Observer.Observe('array element', Show(Items[1]) + '/' + Show(Items[2]));
+        Items[1] := Items[2];
+        A := Items[2];
+        Clear(Items);
+        Observer.Observe('array', Show(Items[1]) + '/' + Show(Items[2]) + '/' + Show(A));
+        GetAttr(1, Doc, Owner, HeldAttribute);
+        A := HeldAttribute;
+        Clear(HeldAttribute);
+        Observer.Observe('global', Show(HeldAttribute) + '/' + Show(A));
+        HeldAttribute := A;
+        ClearAll();
+        Observer.Observe('clearall', Show(HeldAttribute) + '/' + Show(A));
+        Observer.Expect('value parameter', 'x=2');
+        Observer.Expect('var parameter', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized');
+        Observer.Expect('array element', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
+        Observer.Expect('array', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
+        Observer.Expect('global', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
+        Observer.Expect('clearall', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
+
+    var
+        HeldAttribute: XmlAttribute;
 }

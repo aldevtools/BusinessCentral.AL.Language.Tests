@@ -18,7 +18,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `currpage-update-header-field/`: CurrPage.Update from a header field of a List or Worksheet page, per page property, trigger, extension and subscriber shape (15 AL files).
 - `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView or OpenEdit, key fields and others (1 AL file).
 - `as-conversions/`: what TestPage field AsInteger(), AsDecimal(), AsBoolean(), AsDate(), AsTime() and AsDateTime() answer or raise per control type, value and binding (6 AL files).
-- `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (2 AL files).
+- `close-after-move/`: CurrPage.Close() in a list action that leaves another row in Rec (control cells: actions that keep the shown row), per page type, read and close triggers, move and open route (4 AL files). Also code after the call, an error in `OnQueryClosePage`, `SourceTableView`, FlowFields and `Page.Run`.
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
