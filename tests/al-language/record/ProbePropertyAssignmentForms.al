@@ -1407,6 +1407,32 @@ codeunit 69451 "Probe Property Assign Forms"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
+        Row.Get(1);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RunAssignment.Invoke();
+        Observer.Observe('Runner.Run := Rec', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Initialize();
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RunCall.Invoke();
+        Observer.Observe('Runner.Run(Rec)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('Runner.Run := Rec', '1 ran row1 | ran row1');
+        Observer.Expect('Runner.Run(Rec)', '1 ran row1 | ran row1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunTarget_RecOfPage_RunnerMovesToAnotherRow()
+    // CLAIM: Runner.Run := Rec in a page action where the codeunit moves the record to another row and changes it: as the call.
+    var
+        Row: Record "REC AssignRec Row";
+        Card: TestPage "REC AssignRec Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
         Row.Get(3);
         Card.OpenEdit();
         Card.GoToRecord(Row);
@@ -1812,6 +1838,10 @@ codeunit 81906 "REC AssignRec Runner"
 
     trigger OnRun()
     begin
+        if Rec.Id = 1 then begin
+            Rec.Txt := CopyStr('ran ' + Rec.Txt, 1, MaxStrLen(Rec.Txt));
+            exit;
+        end;
         if Rec.Form = Rec.Form::Call then begin
             Rec.FindSet(true);
             SeenText := Rec.Describe();
