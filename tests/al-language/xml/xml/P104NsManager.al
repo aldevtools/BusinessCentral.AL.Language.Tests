@@ -984,7 +984,7 @@ codeunit 71830 "LT P104 NsManager"
         A.NameTable(LT.Get(1));
         B := A;
         Observer.Observe('TableFromList_source', ManagerState(A, Doc));
-        Observer.Observe('TableFromList_item', ManagerState(B, Doc));
+        Observer.Observe('TableFromList_copy', ManagerState(B, Doc));
     end;
 
     local procedure DocumentTableFromList(var Observer: Codeunit "Probe Observer")
@@ -1000,7 +1000,7 @@ codeunit 71830 "LT P104 NsManager"
         A.NameTable(LT.Get(1));
         B := A;
         Observer.Observe('DocumentTableFromList_source', ManagerState(A, Doc));
-        Observer.Observe('DocumentTableFromList_item', ManagerState(B, Doc));
+        Observer.Observe('DocumentTableFromList_copy', ManagerState(B, Doc));
     end;
 
     local procedure TableFromDictionary(var Observer: Codeunit "Probe Observer")
@@ -1017,7 +1017,7 @@ codeunit 71830 "LT P104 NsManager"
         A.NameTable(DT.Get('k'));
         B := A;
         Observer.Observe('TableFromDictionary_source', ManagerState(A, Doc));
-        Observer.Observe('TableFromDictionary_item', ManagerState(B, Doc));
+        Observer.Observe('TableFromDictionary_copy', ManagerState(B, Doc));
     end;
 
     local procedure DocumentTableFromDictionary(var Observer: Codeunit "Probe Observer")
@@ -1033,7 +1033,7 @@ codeunit 71830 "LT P104 NsManager"
         A.NameTable(DT.Get('k'));
         B := A;
         Observer.Observe('DocumentTableFromDictionary_source', ManagerState(A, Doc));
-        Observer.Observe('DocumentTableFromDictionary_item', ManagerState(B, Doc));
+        Observer.Observe('DocumentTableFromDictionary_copy', ManagerState(B, Doc));
     end;
 
     local procedure TableFromListThenDeclares(var Observer: Codeunit "Probe Observer")
@@ -1050,7 +1050,7 @@ codeunit 71830 "LT P104 NsManager"
         A.AddNamespace('q', 'urn:q');
         B := A;
         Observer.Observe('TableFromListThenDeclares_source', ManagerState(A, Doc));
-        Observer.Observe('TableFromListThenDeclares_item', ManagerState(B, Doc));
+        Observer.Observe('TableFromListThenDeclares_copy', ManagerState(B, Doc));
     end;
 
     [Test]
@@ -1065,15 +1065,15 @@ codeunit 71830 "LT P104 NsManager"
         DocumentTableFromDictionary(Observer);
         TableFromListThenDeclares(Observer);
         Observer.Expect('TableFromList_source', 'No|No||No||No No|No||No||No');
-        Observer.Expect('TableFromList_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromList_copy', 'No|No||No||No No|No||No||No');
         Observer.Expect('DocumentTableFromList_source', 'No|No||No||No No|No||No||No');
-        Observer.Expect('DocumentTableFromList_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromList_copy', 'No|No||No||No No|No||No||No');
         Observer.Expect('TableFromDictionary_source', 'No|No||No||No No|No||No||No');
-        Observer.Expect('TableFromDictionary_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('TableFromDictionary_copy', 'No|No||No||No No|No||No||No');
         Observer.Expect('DocumentTableFromDictionary_source', 'No|No||No||No No|No||No||No');
-        Observer.Expect('DocumentTableFromDictionary_item', 'No|No||No||No No|No||No||No');
+        Observer.Expect('DocumentTableFromDictionary_copy', 'No|No||No||No No|No||No||No');
         Observer.Expect('TableFromListThenDeclares_source', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
-        Observer.Expect('TableFromListThenDeclares_item', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('TableFromListThenDeclares_copy', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
         Observer.Verify();
     end;
 
@@ -1090,7 +1090,14 @@ codeunit 71830 "LT P104 NsManager"
         A.AddNamespace('p', 'urn:p');
         L.Add(A);
         A.NameTable(Doc.NameTable());
-        Read := Format(L.Get(1).HasNamespace('p')) + '|' + Format(L.Get(1).LookupNamespace('p', Txt)) + '|' + Txt + '|' + Format(L.Get(1).LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', L.Get(1), Nodes));
+        A.AddNamespace('q', 'urn:q');
+        Read := Format(L.Get(1).HasNamespace('p')) + '|' + Format(L.Get(1).LookupNamespace('p', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(L.Get(1).LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', L.Get(1), Nodes));
+        Txt := '';
+        Read += ' ' + Format(L.Get(1).HasNamespace('q')) + '|' + Format(L.Get(1).LookupNamespace('q', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(L.Get(1).LookupPrefix('urn:q', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//q:b', L.Get(1), Nodes));
         Observer.Observe('ListDirect', Read);
     end;
 
@@ -1107,20 +1114,27 @@ codeunit 71830 "LT P104 NsManager"
         A.AddNamespace('p', 'urn:p');
         D.Add('k', A);
         A.NameTable(Doc.NameTable());
-        Read := Format(D.Get('k').HasNamespace('p')) + '|' + Format(D.Get('k').LookupNamespace('p', Txt)) + '|' + Txt + '|' + Format(D.Get('k').LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', D.Get('k'), Nodes));
+        A.AddNamespace('q', 'urn:q');
+        Read := Format(D.Get('k').HasNamespace('p')) + '|' + Format(D.Get('k').LookupNamespace('p', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(D.Get('k').LookupPrefix('urn:p', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//p:b', D.Get('k'), Nodes));
+        Txt := '';
+        Read += ' ' + Format(D.Get('k').HasNamespace('q')) + '|' + Format(D.Get('k').LookupNamespace('q', Txt)) + '|' + Txt;
+        Txt := '';
+        Read += '|' + Format(D.Get('k').LookupPrefix('urn:q', Txt)) + '|' + Txt + '|' + Format(Doc.SelectNodes('//q:b', D.Get('k'), Nodes));
         Observer.Observe('DictionaryDirect', Read);
     end;
 
     [Test]
     procedure XmlNamespaceManager_CalledOnListOrDictionaryItem_ReadsTheSameManager()
-    // CLAIM: a method called on the item itself reads the same manager
+    // CLAIM: a method called on the item itself reads the same manager: what it lost, and what its variable declared after that
     var
         Observer: Codeunit "Probe Observer";
     begin
         ListDirect(Observer);
         DictionaryDirect(Observer);
-        Observer.Expect('ListDirect', 'No|No||No||No');
-        Observer.Expect('DictionaryDirect', 'No|No||No||No');
+        Observer.Expect('ListDirect', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
+        Observer.Expect('DictionaryDirect', 'No|No||No||No Yes|Yes|urn:q|Yes|q|Yes');
         Observer.Verify();
     end;
 }
