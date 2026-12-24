@@ -719,7 +719,7 @@ codeunit 66823 "JQ Json Variable Tests"
         CopyArray(Ga, G, 1);
         Out += 'A f=' + Fmt(G[2]) + ' f9=' + Fmt9(G[2]) + ' w=' + TxtA(G[2]) + ' ; ';
         Out += 'B f=' + Fmt(Ga[2]) + ' f9=' + Fmt9(Ga[2]) + ' w=' + TxtA(Ga[2]) + ' ; ';
-        Assert.AreEqual('A f=[] f9=E:Standard format number 9 does not exist for the type ''JsonArray''. w=[]@ ; B f=[] f9=E:Standard format number 9 does not exist for the type ''JsonArray''. w=[]@ ;', Out, 'Fmt_CopyArr_JA_Fresh');
+        Assert.AreEqual('A f=[] f9=E:Standard format number 9 does not exist for the type ''JsonArray''. w=[]@ ; B f=[] f9=E:Standard format number 9 does not exist for the type ''JsonArray''. w=[]@ ; ', Out, 'Fmt_CopyArr_JA_Fresh');
     end;
 
     // A scalar added with Add, Insert, Set or Replace: the container holds the variable's own value, so Path and IndexOf
