@@ -631,7 +631,7 @@ report 96948 "RX Rvw E Rdlc"
     }
     rendering
     {
-        layout(L) { Type = Word; LayoutFile = './reports/html-email-body/RxRvwTmp.docx'; }
+        layout(L) { Type = Word; LayoutFile = './reports/html-email-body/RxRvwTmp_RXRvwERdlc.docx'; }
         layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxRvwTmp.rdl'; }
     }
 }

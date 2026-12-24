@@ -141,7 +141,7 @@ report 99591 "LT SRS Word W"
         layout(LtSrsWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtSrsWord_LTSRSWordW.docx';
         }
     }
     var

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Fixtures used: own objects of this file; RDLC layout _fixtures/layouts/FixtureLayout.rdlc (an Xml save does not render it)
+// Fixtures used: own objects of this file; RDLC layout: a copy of _fixtures/layouts/FixtureLayout.rdlc per report (an Xml save does not render it)
 // Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
 // Facts:
 //   - twin reports without and with InherentPermissions, InherentEntitlements and both, for the starts of RisTests.al.
@@ -239,7 +239,7 @@ report 62104 "LT RIS SN"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISSN.rdlc';
 
     dataset
     {
@@ -285,7 +285,7 @@ report 62105 "LT RIS SX"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISSX.rdlc';
     InherentPermissions = X;
 
     dataset
@@ -332,7 +332,7 @@ report 62106 "LT RIS SE"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISSE.rdlc';
     InherentEntitlements = X;
 
     dataset
@@ -379,7 +379,7 @@ report 62107 "LT RIS SB"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISSB.rdlc';
     InherentPermissions = X;
     InherentEntitlements = X;
 
@@ -623,7 +623,7 @@ report 62112 "LT RIS MN"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISMN.rdlc';
 
     dataset
     {
@@ -672,7 +672,7 @@ report 62113 "LT RIS MX"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISMX.rdlc';
     InherentPermissions = X;
 
     dataset
@@ -722,7 +722,7 @@ report 62114 "LT RIS ME"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISME.rdlc';
     InherentEntitlements = X;
 
     dataset
@@ -772,7 +772,7 @@ report 62115 "LT RIS MB"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISMB.rdlc';
     InherentPermissions = X;
     InherentEntitlements = X;
 
@@ -1659,7 +1659,7 @@ report 62132 "LT RIS K8N"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/FixtureLayout.rdlc';
+            LayoutFile = './_fixtures/layouts/FixtureLayout_LTRISK8N.rdlc';
         }
     }
     trigger OnInitReport()
@@ -1728,7 +1728,7 @@ report 62133 "LT RIS K8X"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/FixtureLayout.rdlc';
+            LayoutFile = './_fixtures/layouts/FixtureLayout_LTRISK8X.rdlc';
         }
     }
     trigger OnInitReport()
@@ -1797,7 +1797,7 @@ report 62134 "LT RIS K8E"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/FixtureLayout.rdlc';
+            LayoutFile = './_fixtures/layouts/FixtureLayout_LTRISK8E.rdlc';
         }
     }
     trigger OnInitReport()
@@ -1867,7 +1867,7 @@ report 62135 "LT RIS K8B"
         layout(L)
         {
             Type = RDLC;
-            LayoutFile = './_fixtures/layouts/FixtureLayout.rdlc';
+            LayoutFile = './_fixtures/layouts/FixtureLayout_LTRISK8B.rdlc';
         }
     }
     trigger OnInitReport()
@@ -1899,7 +1899,7 @@ report 62136 "LT RIS K9N"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISK9N.rdlc';
 
     dataset
     {
@@ -1949,7 +1949,7 @@ report 62137 "LT RIS K9X"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISK9X.rdlc';
     InherentPermissions = X;
 
     dataset
@@ -2000,7 +2000,7 @@ report 62138 "LT RIS K9E"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISK9E.rdlc';
     InherentEntitlements = X;
 
     dataset
@@ -2051,7 +2051,7 @@ report 62139 "LT RIS K9B"
 {
     UseRequestPage = false;
     DefaultLayout = RDLC;
-    RDLCLayout = './_fixtures/layouts/FixtureLayout.rdlc';
+    RDLCLayout = './_fixtures/layouts/FixtureLayout_LTRISK9B.rdlc';
     InherentPermissions = X;
     InherentEntitlements = X;
 

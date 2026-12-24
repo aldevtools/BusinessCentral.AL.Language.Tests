@@ -212,7 +212,7 @@ report 80412 "RX AFP Other Types"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPOtherTypes.docx';
 
     dataset
     {
@@ -248,7 +248,7 @@ report 80413 "RX AFP Values"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPValues.docx';
 
     dataset
     {
@@ -350,7 +350,7 @@ report 80414 "RX AFP Receivers"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPReceivers.docx';
 
     dataset
     {
@@ -412,7 +412,7 @@ report 80415 "RX AFP Base"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPBase.docx';
 
     dataset
     {
@@ -464,7 +464,7 @@ report 80416 "RX AFP Fields"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPFields.docx';
 
     dataset
     {
@@ -494,7 +494,7 @@ report 80417 "RX AFP No Procedure"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPNoProcedure.docx';
 
     dataset
     {
@@ -520,7 +520,7 @@ report 80418 "RX AFP Long"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpKinds.docx';
+    WordLayout = './reports/html-email-body/RXAfpKinds_RXAFPLong.docx';
 
     dataset
     {

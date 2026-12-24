@@ -145,7 +145,7 @@ report 64072 "RPT ColErr Layout"
 
 report 82773 "RPT ColErr Word"
 {
-    WordLayout = './reports/LtSrsWord.docx';
+    WordLayout = './reports/LtSrsWord_RPTColErrWord.docx';
     UseRequestPage = false;
 
     dataset

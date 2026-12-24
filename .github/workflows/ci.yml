@@ -183,6 +183,11 @@ jobs:
       - run: python3 .github/scripts/test-file-names.py
       - run: python3 .github/scripts/check-file-names.py .
 
+      # Two layouts of one app that name one file make the compile fail now and then (AL0444): the compiler writes
+      # layout files from parallel threads.
+      - run: python3 .github/scripts/test-layout-files.py
+      - run: python3 .github/scripts/check-layout-files.py .
+
   object-ids:
     # Two PRs can each declare the SAME object id, each compile green in isolation, and break master the moment both
     # merge -- neither PR's own CI can see the other. Branch protection's "require branches to be up to date" used to
