@@ -51,6 +51,9 @@
 //     discard errors)", the ListPlus one does not. Without the Commit() the rows right after the refused SetValue differed
 //     between two runs of the same cells, so those cells are not kept. A too long text to Name raises no error, and the
 //     read and Close store nothing (*_NameTooLong). The same on 27.5, 28.5 and 29.0 (head d25d071df).
+//   - Observe round: 12 cells on a SubPageLink part, OpenNew + New() (*_PartAsInteger, *_PageEditable_PartAsInteger,
+//     *_Code2FirstBlanked_PartValue, *_QtyFirstZeroed_PartValue): a typed getter as the part read, and a Code or Integer
+//     field typed first and then set back to blank or zero before the part read. Not asserted yet.
 // Not measured: more than one part; a part with a Provider; host page types other than ListPlus, Card and Document; a host opened in
 //   another way (OpenView, Page.Run under Trap, RunModal); a host page whose first field is not the key; page extensions and
 //   subscribers; a host table with another key or with field triggers; OpenEdit + New() then a SetValue of the first field.
@@ -4379,6 +4382,321 @@ codeunit 62928 "NSI Tests"
         Observer.Expect('close_log', '[]');
         Observer.Expect('close_rows', '1|/N1//0');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_PartAsInteger()
+    // CLAIM: (observe round) On a ListPlus host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then directly AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_PartAsInteger()
+    // CLAIM: (observe round) On a Card host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then directly AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_PartAsInteger()
+    // CLAIM: (observe round) On a Document host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then directly AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_PageEditable_PartAsInteger()
+    // CLAIM: (observe round) On a ListPlus host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then a read of the host Editable(), then AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('editable', Answer(P.Editable()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_PageEditable_PartAsInteger()
+    // CLAIM: (observe round) On a Card host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then a read of the host Editable(), then AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('editable', Answer(P.Editable()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_PageEditable_PartAsInteger()
+    // CLAIM: (observe round) On a Document host with a SubPageLink part, after OpenNew + New(): Name.SetValue of N1, then a read of the host Editable(), then AsInteger() of the part field "Line No.".
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('editable', Answer(P.Editable()));
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + Format(P.Lines."Line No.".AsInteger()) + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_Code2FirstBlanked_PartValue()
+    // CLAIM: (observe round) On a ListPlus host with a SubPageLink part, after OpenNew + New(): Code2.SetValue of C1 as the first SetValue, then Code2.SetValue of '', then Value() of a part field.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_Code2FirstBlanked_PartValue()
+    // CLAIM: (observe round) On a Card host with a SubPageLink part, after OpenNew + New(): Code2.SetValue of C1 as the first SetValue, then Code2.SetValue of '', then Value() of a part field.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_Code2FirstBlanked_PartValue()
+    // CLAIM: (observe round) On a Document host with a SubPageLink part, after OpenNew + New(): Code2.SetValue of C1 as the first SetValue, then Code2.SetValue of '', then Value() of a part field.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('');
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_QtyFirstZeroed_PartValue()
+    // CLAIM: (observe round) On a ListPlus host with a SubPageLink part, after OpenNew + New(): Qty.SetValue of 1 as the first SetValue, then Qty.SetValue of 0, then Value() of a part field.
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(1);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Qty.SetValue(0);
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_QtyFirstZeroed_PartValue()
+    // CLAIM: (observe round) On a Card host with a SubPageLink part, after OpenNew + New(): Qty.SetValue of 1 as the first SetValue, then Qty.SetValue of 0, then Value() of a part field.
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(1);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Qty.SetValue(0);
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_QtyFirstZeroed_PartValue()
+    // CLAIM: (observe round) On a Document host with a SubPageLink part, after OpenNew + New(): Qty.SetValue of 1 as the first SetValue, then Qty.SetValue of 0, then Value() of a part field.
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Observer.Discard();
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(1);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Qty.SetValue(0);
+        Observer.Observe('between_log', Log.Take());
+        Observer.Observe('between_rows', Rows());
+        Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
     end;
 
     [TryFunction]
