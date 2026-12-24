@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); WorksheetFactBoxAfterFilterFixtures.al
-// Probe: (header written after the measurement)
+// Probe: a FactBox part with record triggers on a Worksheet host after TestPage.Filter.SetFilter (al-runner issues
+//   8230 and 6924). Part and trigger codes: see WorksheetFactBoxAfterFilterFixtures.al.
 // BC versions: 27.5, 28.5, 29.0
 codeunit 86402 "WGP Tests"
 {
