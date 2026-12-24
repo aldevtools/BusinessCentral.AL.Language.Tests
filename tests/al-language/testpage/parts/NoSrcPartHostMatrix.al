@@ -16,7 +16,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -37,7 +37,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -58,7 +58,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -78,7 +78,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -98,7 +98,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -119,7 +119,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -140,7 +140,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Doc_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Doc";
         i: Integer;
     begin
@@ -161,7 +161,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Card_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Card";
         i: Integer;
     begin
@@ -182,7 +182,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Card_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Card";
         i: Integer;
     begin
@@ -203,7 +203,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Plus_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Plus";
         i: Integer;
     begin
@@ -224,7 +224,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Plus_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Plus";
         i: Integer;
     begin
@@ -245,7 +245,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -266,7 +266,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -287,7 +287,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -307,7 +307,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -327,7 +327,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -348,7 +348,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -369,7 +369,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure List_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M List";
         i: Integer;
     begin
@@ -390,7 +390,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -411,7 +411,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -432,7 +432,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -452,7 +452,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -472,7 +472,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -493,7 +493,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -514,7 +514,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Sheet_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Sheet";
         i: Integer;
     begin
@@ -535,7 +535,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_GoToKeyMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -555,7 +555,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -576,7 +576,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_GoToRecordMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -596,7 +596,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -617,7 +617,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_First()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -638,7 +638,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_Next()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -658,7 +658,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_Last()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -678,7 +678,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_Previous()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -699,7 +699,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -719,7 +719,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -739,7 +739,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -760,7 +760,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -781,7 +781,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Nav_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Nav";
         i: Integer;
     begin
@@ -802,7 +802,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_GoToKeyMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -822,7 +822,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -843,7 +843,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_GoToRecordMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -863,7 +863,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -884,7 +884,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_First()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -905,7 +905,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_Next()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -925,7 +925,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_Last()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -945,7 +945,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_Previous()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -966,7 +966,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -986,7 +986,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -1006,7 +1006,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -1027,7 +1027,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -1048,7 +1048,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure Dlg_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M Dlg";
         i: Integer;
     begin
@@ -1069,7 +1069,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_GoToKeyMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1089,7 +1089,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_GoToKeyStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1110,7 +1110,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_GoToRecordMove()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1130,7 +1130,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_GoToRecordStay()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1151,7 +1151,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_First()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1172,7 +1172,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_Next()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1192,7 +1192,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_Last()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1212,7 +1212,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_Previous()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1233,7 +1233,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_FindFirstField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1253,7 +1253,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_FindNextField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1273,7 +1273,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_FindPreviousField()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1294,7 +1294,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_FilterKeeps()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1315,7 +1315,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     procedure NoType_FilterNone()
     var
         Head: Record "LT SLH Head";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         H: TestPage "LT SLH M NoType";
         i: Integer;
     begin
@@ -1337,7 +1337,7 @@ codeunit 59414 "LT SLH Matrix Tests"
     var
         Head: Record "LT SLH Head";
         Line: Record "LT SLH Line";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         Arm: Codeunit "LT SLH Arm";
         H: TestPage "LT SLH M Opening Host";
         i: Integer;

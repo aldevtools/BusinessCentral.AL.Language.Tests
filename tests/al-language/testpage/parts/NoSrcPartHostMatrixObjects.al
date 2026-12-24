@@ -6,7 +6,7 @@ page 59412 "LT SLH Matrix Part"
     layout { area(Content) { field(V; Global) { ApplicationArea = All; } } }
     var
         Global: Text;
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
     trigger OnAfterGetRecord() begin Trace.Add('agr'); end;
     trigger OnAfterGetCurrRecord() begin Trace.Add('agcr'); end;
 }
@@ -66,6 +66,15 @@ page 59420 "LT SLH M NoType"
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
+codeunit 59416 "LT SLH M Trace"
+{
+    SingleInstance = true;
+    var T: Text;
+    procedure Reset() begin T := ''; end;
+    procedure Add(S: Text) begin T += S + ';'; end;
+    procedure Get(): Text begin exit(T); end;
+}
+
 codeunit 59415 "LT SLH Arm"
 {
     SingleInstance = true;
@@ -96,7 +105,7 @@ page 59426 "LT SLH M Opening Lines"
     trigger OnAfterGetRecord()
     var
         Arm: Codeunit "LT SLH Arm";
-        Trace: Codeunit "LT SLH Trace";
+        Trace: Codeunit "LT SLH M Trace";
         Opened: TestPage "LT SLH M Opened";
     begin
         if not Arm.Fire() then
