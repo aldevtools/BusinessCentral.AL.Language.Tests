@@ -354,6 +354,9 @@ codeunit 63190 "REC FG1 IN Install"
         Cross: Codeunit "REC FG1 IN Act XD";
         Helper: Codeunit "REC FG1 IN Helper";
         I: Integer;
+        ActTT: Codeunit "REC FG1 IN Act TT";
+        ActFR: Codeunit "REC FG1 IN Act FR";
+        ActTRY: Codeunit "REC FG1 IN Act TRY";
     begin
         for I := 1 to 6 do begin
             Row.Init();
@@ -373,6 +376,9 @@ codeunit 63190 "REC FG1 IN Install"
         Act.ReadIt();
         Cross.SetIt();
         Helper.PerCompany();
+        ActTT.RunIt();
+        ActFR.RunIt();
+        ActTRY.RunIt();
     end;
 
     local procedure Tags(I: Integer): Integer

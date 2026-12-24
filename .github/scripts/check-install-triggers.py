@@ -168,6 +168,9 @@ ALLOWED = {
     # al-runner issue 10646: filter group 1 across the install sessions. Named exception under the owner's decision: the install code
     # (both triggers, and the helpers they call) reads and writes only its own eight "REC FG1 IN ..." tables, with `if Insert() then;`:
     # no number sequence, no Commit, no other table, no IsolatedStorage. (RECFG1InstallSessionCode2.Codeunit.al)
+    # The owner decision covered those eight tables. The cells for al-runner pull request 11262 add four more of the same kind, which only
+    # this code writes: "REC FG1 IN TT Rows", "REC FG1 IN FR Rows", "REC FG1 IN TRY Rows" (also read through a RecordRef, or left by a
+    # try function that stops) and "REC FG1 IN Trig" (its insert runs the table trigger). (RECFG1InstallSessionCode3.Codeunit.al)
     'tests/al-language codeunit 63190',  # "REC FG1 IN Install"
 }
 # Subscribers of the install and upgrade events of codeunit "Extension Triggers" run at publish like a trigger does, so they need
