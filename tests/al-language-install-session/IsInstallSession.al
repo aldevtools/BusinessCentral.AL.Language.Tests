@@ -45,6 +45,7 @@ codeunit 75431 "LT IS9 State"
         SnapTaken: Boolean;
         SnapText: Text;
         SnapLast: DateTime;
+        SnapAt: DateTime;
 
     procedure Add(Name: Text)
     begin
@@ -61,8 +62,14 @@ codeunit 75431 "LT IS9 State"
         if SnapTaken then
             exit;
         SnapTaken := true;
+        SnapAt := CurrentDateTime();
         SnapText := Found;
         SnapLast := Last;
+    end;
+
+    procedure SnapshotAt(): DateTime
+    begin
+        exit(SnapAt);
     end;
 
     procedure Snapshot(var Last: DateTime): Text
