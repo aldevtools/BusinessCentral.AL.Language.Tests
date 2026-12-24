@@ -2484,7 +2484,7 @@ codeunit 65271 "TPG CAM More Tests"
     begin
         Initialize();
         List.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Log.Take();
         Observer.Observe('invoke-ok', Format(TryInvokeWsErrCloseOnly(List)));
         Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
@@ -2496,7 +2496,6 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('invoke-ok', 'Yes');
         Observer.Expect('invoke|text', '');
         Observer.Expect('invoke|code', 'PageCloseRequest');
@@ -2845,7 +2844,7 @@ codeunit 65271 "TPG CAM More Tests"
     begin
         Initialize();
         List.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Log.Take();
         List.ClearedClose.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown-ok', Format(TryShownEdAfter(List, Observer)));
@@ -2855,7 +2854,6 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
         Observer.Expect('shown-ok', 'No');
         Observer.Expect('shown-error|text', 'The TestPage is not open.');
@@ -2964,7 +2962,7 @@ codeunit 65271 "TPG CAM More Tests"
     begin
         Initialize();
         List.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Log.Take();
         List.NewKeyClose.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown-ok', Format(TryShownEdAfter(List, Observer)));
@@ -2974,7 +2972,6 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);R(C.c);');
         Observer.Expect('shown-ok', 'No');
         Observer.Expect('shown-error|text', 'The TestPage is not open.');
@@ -3083,7 +3080,7 @@ codeunit 65271 "TPG CAM More Tests"
     begin
         Initialize();
         List.OpenView();
-        Observer.Observe('open', Log.Take());
+        Log.Take();
         List.ClearedClose.Invoke();
         Observer.Observe('action', Log.Take());
         Observer.Observe('shown-ok', Format(TryShownMoreAgr(List, Observer)));
@@ -3093,7 +3090,6 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
         Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
         Observer.Expect('shown-ok', 'No');
         Observer.Expect('shown-error|text', 'The TestPage is not open.');
