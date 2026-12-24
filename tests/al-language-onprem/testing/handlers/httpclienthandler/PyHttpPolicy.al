@@ -9,15 +9,15 @@
 // PZHttpBlock.al BlockOutboundRequests.
 // BC versions: 27, 28, 29 (corpus CI). Tests that reach the handler assert on BC 29 only: Windows 27.5 and 28.5 call the handler with the BC 29
 // values (Windows check 2026-10-22), the Linux images of 27 and 28 do not (Linux suspect, bc-linux issue 192).
-// No outbound-request approval prompt (StrMenu Allow Always/Allow Once/Block Always/Block Once) appears (bc-linux bcc60c1c; a Windows container
-// never shows it, bc-linux 05752c9 #165). So no test binds a StrMenuHandler: a prompt would surface as 'Unhandled UI' in last_error, and
-// menu=0 in 'calls' records that none was answered. The *_StrMenuAllowOnce/_StrMenuBlockOnce/_StrMenuCancel tests keep their names and the
-// choice they would give; they now pin that the request runs the same as without a menu. Values: corpus CI on bc-linux bcc60c1c (27.5, 28.5,
-// 29.0); earlier images showed the prompt and the old values (status 200 OK / Unhandled UI / Block Once = status 400) were Linux-only.
-// Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
-//   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests
-//   that send a real request bind an Allow Once StrMenuHandler; the asserted values are the Allow Once values the Linux image produced when it
-//   answered the prompt itself (bc-linux patch 43). Linux CI defines the symbol once the bc-linux pin is past the change that turned patch 43 off.
+// Outbound-request approval prompt (StrMenu Allow Always/Allow Once/Block Always/Block Once): the tier asks it before every real send, also
+//   after an [HttpClientHandler] that answers true (HttpPromptFallThrough.al: without a StrMenuHandler that send gives MissingUIHandler). So under
+//   LT_HELD_BCLINUX_HTTP_PROMPT every test here that sends a real request binds ApprovalPromptAllowOnce, which answers Allow Once and does not
+//   count: menu=0 in 'calls' does not say that no prompt came. The *_StrMenuAllowOnce and *_StrMenuBlockOnce tests keep their names; the choice
+//   in their name is not given to the prompt. The asserted values are the Allow Once values, first read on a Linux image that answered the
+//   prompt itself (bc-linux patch 43, off since the image that ci.yml pins). A Windows sandbox container asks the prompt too (bc-linux #268,
+//   Windows nightly on BC 28.4); the earlier 'Windows never shows it' came from an onprem tier.
+// Correction (bc-linux issue 192, fixed 2026-10-31): the Linux images of 27 and 28 call the handler now, once per request, measured with a
+//   standalone app on 27.5, 28.5 and 29.0 (2026-12-23). The tests that reach the handler still assert on BC 29 only.
 
 codeunit 98700 "LT PY Http Default Policy"
 {
@@ -135,8 +135,12 @@ codeunit 98700 "LT PY Http Default Policy"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_NoStrMenu()
     var
         Observer: Codeunit "Probe Observer";
@@ -155,8 +159,12 @@ codeunit 98700 "LT PY Http Default Policy"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_StrMenuAllowOnce()
     var
         Observer: Codeunit "Probe Observer";
@@ -175,8 +183,12 @@ codeunit 98700 "LT PY Http Default Policy"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_StrMenuBlockOnce()
     var
         Observer: Codeunit "Probe Observer";
@@ -195,8 +207,12 @@ codeunit 98700 "LT PY Http Default Policy"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_UnusedResult_BlockOnce()
     var
         Observer: Codeunit "Probe Observer";
@@ -344,8 +360,12 @@ codeunit 98701 "LT PY Http Allow All"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_NoStrMenu()
     var
         Observer: Codeunit "Probe Observer";
@@ -364,8 +384,12 @@ codeunit 98701 "LT PY Http Allow All"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_StrMenuAllowOnce()
     var
         Observer: Codeunit "Probe Observer";
@@ -384,8 +408,12 @@ codeunit 98701 "LT PY Http Allow All"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_AnswersTrue_StrMenuBlockOnce()
     var
         Observer: Codeunit "Probe Observer";
@@ -404,8 +432,12 @@ codeunit 98701 "LT PY Http Allow All"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure Handler_UnusedResult_BlockOnce()
     var
         Observer: Codeunit "Probe Observer";
