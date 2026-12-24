@@ -619,6 +619,10 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('import', StaticErrorAfterInsert(false, false));
         Observer.Observe('export, own row before', StaticErrorAfterInsert(true, true));
         Observer.Observe('import, own row before', StaticErrorAfterInsert(true, false));
+        Observer.Expect('export', 'ret false [init inserterror;] error:init failed after insert|Dialog rows 77');
+        Observer.Expect('import', 'ret false [init inserterror;] error:init failed after insert|Dialog rows 77');
+        Observer.Expect('export, own row before', 'ret false [init inserterror;] error:init failed after insert|Dialog rows 1 77');
+        Observer.Expect('import, own row before', 'ret false [init inserterror;] error:init failed after insert|Dialog rows 1 77');
         Observer.Verify();
     end;
 
