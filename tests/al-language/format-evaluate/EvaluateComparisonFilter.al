@@ -29,7 +29,7 @@
 //     the earlier one); the statement in a TryFunction: 'The value "<text>" can't be evaluated into type <type>.', code 'Evaluate'.
 //   The observation is '<n> of 343 rejected' and, for each text that is not rejected like this, the text and what it gives
 //   (NumberTexts_ControlWithANumber shows one).
-//   Measured on a local BC 28.5 (Linux, W1, en-US session): all 343 texts are rejected into every target.
+//   Measured on a local BC 28.5 and a local BC 27.5 (Linux, W1, en-US session), both alike: all 343 texts are rejected into every target.
 // BC versions: 27, 28, 29 by CI
 table 73476 "LT ECF Row"
 {
