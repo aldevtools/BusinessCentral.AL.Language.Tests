@@ -7,7 +7,7 @@
 //   that write (UrBlockOrderTests.al), so the time stamps could follow it. Each cell compares the stamp with the time read before the
 //   statement and the time read 100 ms after it. Also the order of the stamps over the routines, and the stamps read through a
 //   changed row, a temporary copy, a filter, a query and a FlowField.
-// Measured on: BC 28.5 as a standalone app with three Subtype = Install codeunits, 2026-12-24. 27.5 and 29.0: the CI run of the pull request.
+// Measured on: BC 28.5 as a standalone app with the three "Extension Triggers" subscribers, 2026-12-24. 27.5 and 29.0: the CI run of the pull request.
 // Not measured: upgrade sessions.
 // BC versions: 27 - 29
 codeunit 75437 "LT ISO Install Stamp Tests"
@@ -147,7 +147,8 @@ codeunit 75437 "LT ISO Install Stamp Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: every way to read the stamp of an install row gives the stored value, older than the login of the test session.
+    // CLAIM: a temporary copy, a filter, a FlowField, a query and a row the test changed give the stored SystemCreatedAt of an install
+    //   row, which is older than the login of the test session.
     [Test]
     procedure InstallStamps_OtherReads_GiveTheStoredValue()
     var

@@ -19,7 +19,8 @@ table 79280 "LT ISO Buffered Row"
         field(3; Changed; Integer) { }
     }
 
-    keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
+    // Form before Routine: the primary key order differs from the order the routines write the rows in.
+    keys { key(PK; Form, Routine) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
 table 79281 "LT ISO Checked Row"
