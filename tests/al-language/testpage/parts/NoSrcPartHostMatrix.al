@@ -4,7 +4,7 @@
 // al-runner issue 11548: what a part without a SourceTable reads when its host moves or is filtered, by host page type
 // and method. "log" lists the part's triggers during the last step; each string was observed on a BC 28.5 container.
 
-codeunit 59414 "LT SLH Matrix Tests"
+codeunit 59440 "LT SLH Matrix Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

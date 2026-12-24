@@ -1,6 +1,6 @@
 // Fixtures of NoSrcPartHostMatrix.al: one part without a SourceTable on hosts of eight page types.
 
-page 59412 "LT SLH Matrix Part"
+page 59440 "LT SLH Matrix Part"
 {
     PageType = ListPart;
     layout { area(Content) { field(V; Global) { ApplicationArea = All; } } }
@@ -11,62 +11,62 @@ page 59412 "LT SLH Matrix Part"
     trigger OnAfterGetCurrRecord() begin Trace.Add('agcr'); end;
 }
 
-page 59413 "LT SLH M Doc"
+page 59441 "LT SLH M Doc"
 {
     PageType = Document;
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59414 "LT SLH M Card"
+page 59442 "LT SLH M Card"
 {
     PageType = Card;
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59415 "LT SLH M Plus"
+page 59443 "LT SLH M Plus"
 {
     PageType = ListPlus;
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59416 "LT SLH M List"
+page 59444 "LT SLH M List"
 {
     PageType = List;
     SourceTable = "LT SLH Head";
     layout { area(Content) { repeater(R) { field("No."; Rec."No.") { ApplicationArea = All; } } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59417 "LT SLH M Sheet"
+page 59445 "LT SLH M Sheet"
 {
     PageType = Worksheet;
     SourceTable = "LT SLH Head";
     layout { area(Content) { repeater(R) { field("No."; Rec."No.") { ApplicationArea = All; } } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59418 "LT SLH M Nav"
+page 59446 "LT SLH M Nav"
 {
     PageType = NavigatePage;
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59419 "LT SLH M Dlg"
+page 59447 "LT SLH M Dlg"
 {
     PageType = StandardDialog;
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59420 "LT SLH M NoType"
+page 59448 "LT SLH M NoType"
 {
     SourceTable = "LT SLH Head";
     layout { area(Content) { field("No."; Rec."No.") { ApplicationArea = All; } part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-codeunit 59416 "LT SLH M Trace"
+codeunit 59442 "LT SLH M Trace"
 {
     SingleInstance = true;
     var T: Text;
@@ -75,7 +75,7 @@ codeunit 59416 "LT SLH M Trace"
     procedure Get(): Text begin exit(T); end;
 }
 
-codeunit 59415 "LT SLH Arm"
+codeunit 59441 "LT SLH Arm"
 {
     SingleInstance = true;
     var Armed: Boolean;
@@ -83,20 +83,20 @@ codeunit 59415 "LT SLH Arm"
     procedure Fire() Result: Boolean begin Result := Armed; Armed := false; end;
 }
 
-table 59414 "LT SLH Line"
+table 59440 "LT SLH Line"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "Head No."; Integer) { } field(2; "Line No."; Integer) { } }
     keys { key(PK; "Head No.", "Line No.") { Clustered = true; } }
 }
 
-page 59425 "LT SLH M Opened"
+page 59449 "LT SLH M Opened"
 {
     PageType = Card;
     layout { area(Content) { part(Lines; "LT SLH Matrix Part") { ApplicationArea = All; } } }
 }
 
-page 59426 "LT SLH M Opening Lines"
+page 59450 "LT SLH M Opening Lines"
 {
     PageType = ListPart;
     SourceTable = "LT SLH Line";
@@ -117,7 +117,7 @@ page 59426 "LT SLH M Opening Lines"
     end;
 }
 
-page 59427 "LT SLH M Opening Host"
+page 59451 "LT SLH M Opening Host"
 {
     PageType = Document;
     SourceTable = "LT SLH Head";
