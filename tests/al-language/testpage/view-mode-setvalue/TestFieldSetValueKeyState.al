@@ -6,11 +6,13 @@
 // Probe: al-runner issue 11491: whether SetValue on the key of a row the page holds is still ignored when the page is left in
 //   another state (filter or key order set by the page, Rec changed without a store, subscribers, page properties, extension,
 //   CurrPage.Editable, other page types, pending edits, parts, routes).
-// Result (27.5, 28.5 and 29.0 alike): on a row the page holds that is stored, SetValue on the key changes nothing and raises
-//   nothing, also overlong, whatever state the page is in: a filter or descending key set by OnOpenPage, Rec changed and not
-//   stored, page event subscribers, ModifyAllowed or Editable false (also from a page extension), CurrPage.Editable calls, a
-//   Document or Worksheet page, a blank key, a second write, the View and Edit actions, a pending edit on the page or a part,
-//   after New() and First(), a stored, linked or temporary part row, a trapped and a modal page. On a blank new line it takes the key.
+// Result (27.5, 28.5 and 29.0 alike): on a row the page loaded, SetValue on the key changes nothing and raises nothing, with:
+//   a filter or descending key set by OnOpenPage, Rec changed and not stored, page event subscribers, ModifyAllowed false (also
+//   from a page extension), Editable false, CurrPage.Editable calls, a Document or Worksheet page, a blank key, a second write,
+//   the View and Edit actions, a pending edit on the page or a part, after New() and First(), a stored, linked or temporary part
+//   row, a part key after a host field write, a trapped and a modal page. An overlong value was measured with a filter, a changed
+//   Rec, ModifyAllowed false, a pending edit, a modal page and on parts. On a blank new line the key takes the value.
+//   A row the page inserted and still stands on is observed, not yet asserted.
 // Not measured: a composite key or a key of another type than Code, a validate trigger or TableRelation on the key, a row
 //   deleted after the page read it, a request page.
 
@@ -1411,7 +1413,7 @@ codeunit 80743 "TVS Tests"
 
     [Test]
     procedure TestField_SetValue_StoredPart_AfterHostWrite_PartKey_Other_KeepsValue()
-    // CLAIM: SetValue on a part key while the host has a pending edit: the part key keeps its value and the host edit is saved.
+    // CLAIM: SetValue on a part key after a host field write: the part key keeps its value and the host edit is saved.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Stored Part Host";
