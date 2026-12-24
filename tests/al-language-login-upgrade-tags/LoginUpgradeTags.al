@@ -7,13 +7,12 @@
 //   codeunit holds after the login filled a Boolean, a Text, a SecretText and an HttpClient (and what it holds in the fields the login left
 //   alone), and what the tests of the session keep of it. The Upgrade Tags table is internal to the System Application: the cells read it
 //   through the Upgrade Tag codeunit only.
-// Cells: login ran once (LUT Login calls); a tag set by every login (install session and test session) and a tag set only by the login of
-//   the test session (NavApp.IsInstalling false): HasUpgradeTag in the first tests, in a later test, in a later test codeunit; tags set
+// Cells: login ran once (LUT Login calls); a tag set by every login (install session and later ones) and a tag set only by a login that
+//   is not installing (NavApp.IsInstalling false; the test session, or an earlier web service session: not told apart): HasUpgradeTag in the first tests, in a later test, in a later test codeunit; tags set
 //   through SetAllUpgradeTags (per company and per database); a tag never set; a test that sets a tag itself (the handler shape: has it? no,
 //   set it, has it) and the next test, which still has it (a passing test's tag stays; the observing form of the helper fails every test,
-//   which rolls the tag back, so the value of that cell is the one the asserting run measured, on all three versions; the tag stays in the
-//   database, so the first test of a rerun in the same database sees it too); the holder: values the login set, fields it left alone, what a test sets and the next test sees.
-// A test's tag is rolled back when its codeunit ends (the later codeunit sees none, in any session). Not measured: SetUpgradeTag of a tag the login set (the duplicate insert is buffered, see install-upgrade/CmUpgradeTag.al); another company.
+//   which rolls the tag back, so the value of that cell is the one the asserting run measured, on all three versions); the holder: values the login set, fields it left alone, what a test sets and the next test sees.
+// A test's tag is rolled back when its codeunit ends (the later codeunit sees none, in any session). Not measured: SetUpgradeTag of a tag the login set (the duplicate insert is buffered, see tests/al-language/app-lifecycle/upgrade/general/CmUpgradeTag.al); another company.
 // BC versions: 27.5, 28.5, 29.0 (measured locally; the corpus CI run is the evidence)
 
 codeunit 98160 "LUT Tests"
@@ -66,7 +65,7 @@ codeunit 98160 "LUT Tests"
     end;
 
     [Test]
-    procedure UpgradeTag_TestSessionLoginSetTag_HasInTheFirstTest()
+    procedure UpgradeTag_NotInstallingLoginSetTag_HasInTheFirstTest()
     var
         UpgradeTag: Codeunit "Upgrade Tag";
         Tags: Codeunit "LUT Tags";
@@ -243,16 +242,16 @@ codeunit 98161 "LUT Tests Later"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('login tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagSet())));
-        Observer.Observe('test session login tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagLate())));
-        Observer.Observe('test session login database tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagDbLate(), '')));
+        Observer.Observe('not installing login tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagLate())));
+        Observer.Observe('not installing login database tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagDbLate(), '')));
         Observer.Observe('database tag', Format(UpgradeTag.HasUpgradeTag(Tags.TagDb(), '')));
         Observer.Observe('test tag of the other codeunit', Format(UpgradeTag.HasUpgradeTag('LUT-UT-TEST-A')));
         Observer.Observe('login calls', Format(Log.Calls()));
         Observer.Observe('holder secret empty', Format(Holder.SecretIsEmpty()));
         Observer.Observe('holder client has the login header', Format(Holder.ClientHasLoginHeader()));
         Observer.Expect('login tag', 'Yes');
-        Observer.Expect('test session login tag', 'Yes');
-        Observer.Expect('test session login database tag', 'Yes');
+        Observer.Expect('not installing login tag', 'Yes');
+        Observer.Expect('not installing login database tag', 'Yes');
         Observer.Expect('database tag', 'Yes');
         Observer.Expect('test tag of the other codeunit', 'No');
         Observer.Expect('login calls', '1');

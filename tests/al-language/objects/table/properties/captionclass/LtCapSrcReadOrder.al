@@ -6,7 +6,8 @@
 // page opened now, E = TestField error, S = SelectLatestVersion. log = events and expression runs of that step.
 // Seq_G: step 3 is asserted as far as BC showed it, steps 4 and 5 run without an assert.
 // The sequences share the session: a test expects the captions the earlier tests of this codeunit left there.
-// After_*: a bound OnAfterCaptionClassResolve subscriber that answers ''.
+// After_*: a bound OnAfterCaptionClassResolve subscriber that answers ''. Under 1033 the log shows no event: the answer is
+// the caption that an earlier read left in the session's cache, so the subscriber has no effect there.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
@@ -230,7 +231,7 @@ codeunit 97851 "LT CapSrc Read Order"
     end;
 
     [Test]
-    procedure Field_Caption_AfterSubscriberBlanks_Lang1033()
+    procedure Field_Caption_CachedBefore_BlankingSubscriberHasNoEffect_Lang1033()
     begin
         Out := 'OBS|' + After(26, 1033);
         Check('OBS|F=AFT three log=', 'After_A3_1033');

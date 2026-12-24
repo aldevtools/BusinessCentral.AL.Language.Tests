@@ -25,10 +25,14 @@
 //     1 ms SHORTER than the Sleep: measured on BC 29.0, Sleep(2000) gave 1999 ms in 5 of 30 runs and Sleep(20) gave 19 ms in 50 of
 //     1000 runs, so "at least the Sleep" does not hold (it also failed in the CI of this file on BC 28.5 and 29.0).
 //   - Hub, Disabled: A's row, marks, IsolatedStorage value and tail mark (written by a test after the last insert) all reach B.
-//   - Hub, Codeunit and Function isolation: the row, the marks and the IsolatedStorage value do not reach B (rolled back); the
-//     SingleInstance codeunit keeps its time (one session), and that time is not after B's clock.
+//   - Hub, Codeunit and Function isolation: the row, the marks and the IsolatedStorage value do not reach B (rolled back). The
+//     SingleInstance codeunit holds a time in B, and that time is not after B's clock. NOT shown: that it is the time of B's own A. The
+//     hub runs all codeunits in one session, "CCK Holder" keeps no route, and 89670 (Disabled) fills it first. So the pairs 89672/89673
+//     (Codeunit) and 89674/89675 (Function) would give the same answer if only the time of 89670 were kept. 89670/89671 is not affected.
 //   - 130450 with OnRun carry (Codeunit isolation or RequiredTestIsolation Disabled): the row, the marks, the IsolatedStorage value
 //     and the SingleInstance time written in OnRun reach B; the tail mark written by a test of A does not (rolled back).
+//     By HubLegOrder.al (this folder) only the rows of the discovery OnRun stay, so B compares with that run, not with A's own run.
+//     The held time of the pair 89678/89679 is not separated from the one 89676 left earlier in the same session.
 // Object ids 89660-89663, 89670-89679.
 // BC versions: 27.5, 28.5, 29.0
 // singleinstance-shared-on-purpose: the subject is the state a SingleInstance codeunit keeps from one test codeunit to the next

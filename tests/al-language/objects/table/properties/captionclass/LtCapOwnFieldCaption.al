@@ -4,6 +4,8 @@
 // The caption of a literal CaptionClass field, read several times on one page with a bound subscriber.
 // Each assert names its cell. A cell is one shape with its own table, page or CaptionClass text, so that the
 // session's caption cache of one cell does not answer another.
+// Not covered: a language change between the reads. For GlobalLanguage(1031) between read 2 and read 3 (SetValue), BC 28.5 gave
+// 'Literal2#2' (a second resolution) in one local run and 'Literal1#1' in another, where an earlier cell may have left 1031 on.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
@@ -380,7 +382,7 @@ codeunit 97844 "LT CapOwn Field Caption"
         Assert: Codeunit Assert;
 
     [Test]
-    procedure LiteralFieldCaption_Reads_UseOneResolution()
+    procedure LiteralFieldCaption_ReadsUnderOneLanguage_UseOneResolution()
     begin
         Assert.AreEqual('open=1 1=Literal1#1 2=Literal1#1 3=Literal1#1', DelChr(Cap_Pinned(), '>', ' '), 'Cap_Pinned');
         Assert.AreEqual('open=1 1=Literal1#1 2=Literal1#1 3=Literal1#1', DelChr(Cap_UnbindBind(), '>', ' '), 'Cap_UnbindBind');
