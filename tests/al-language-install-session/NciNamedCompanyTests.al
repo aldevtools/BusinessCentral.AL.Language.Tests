@@ -8,8 +8,8 @@
 //   RecordRef.Open(No, false, Company), RecordRef.ChangeCompany) reads that company's rows as a test session does; only a
 //   record that names no company raises "You must choose a company before you can access the "<caption>" table.".
 //   The error code was DB:Ok; it is logged and not asserted here.
-// Not measured: other writes on a named company, CalcFields, CalcSums, CountApprox, GetBySystemId, LockTable, Find('+');
-//   Get, FindLast, Find('-') and FindSet on the Microsoft tables; upgrade code.
+// Not measured here: other writes on a named company, CalcSums, GetBySystemId, LockTable, Find('+'); Get, FindLast,
+//   Find('-') and FindSet on the Microsoft tables; upgrade code. CalcFields and CountApprox: NciFlowFieldTests.al.
 // BC versions: 27 - 29
 codeunit 75439 "LT NCI Named Company Tests"
 {
