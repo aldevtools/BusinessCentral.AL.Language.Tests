@@ -1973,9 +1973,9 @@ codeunit 69623 "BVV Company Tests"
     // (ByValueSubscriberCrmStateTests.al) also have the caller in a second company and raise an event, for a TableType = CRM table; this file
     // uses a normal table.
     // Facts: the copy of a record handed by value to a procedure answers the session company for each of the 16 caller views here. The other
-    // routes and the modify trigger are measured for two caller views, Get and a ReadUncommitted FindSet (the "via var procedure" cells only
-    // for the FindSet), and answer the session company there too, except a RecordRef parameter and a subscriber with var on a var
-    // publisher parameter, which keep the company of the caller; see the CLAIM line of the test.
+    // routes and the RecordRef of the database modify trigger are measured for two caller views, Get and a ReadUncommitted FindSet (the
+    // "via var procedure" cells only for the FindSet), and answer the session company there too, except a RecordRef parameter and a
+    // subscriber with var on a var publisher parameter, which keep the company of the caller; see the CLAIM line of the test.
 
     local procedure OtherCompany(): Text[30]
     begin
@@ -2087,7 +2087,7 @@ codeunit 69623 "BVV Company Tests"
 
     [Test]
     procedure ByValue_CurrentCompany_CallerInOtherCompany_AnswersSessionCompanyExceptRecordRefParameter()
-    // CLAIM: when its caller did ChangeCompany to a second company, a record handed by value to a procedure, to a table procedure, to the subscriber of an event whose publisher parameter is by value, or to a subscriber without var of an event whose publisher parameter is var has CurrentCompany() of the session company (the procedure for each of the 16 caller views, the other routes and the modify trigger of the copy for a caller after Get and after a ReadUncommitted FindSet); a RecordRef parameter and a subscriber with var of an event whose publisher parameter is var keep the caller's company.
+    // CLAIM: when its caller did ChangeCompany to a second company, a record handed by value to a procedure, to a table procedure, to the subscriber of an event whose publisher parameter is by value, or to a subscriber without var of an event whose publisher parameter is var has CurrentCompany() of the session company (the procedure for each of the 16 caller views, the other routes and the RecordRef of the database modify trigger of the copy for a caller after Get and after a ReadUncommitted FindSet); a RecordRef parameter and a subscriber with var of an event whose publisher parameter is var keep the caller's company.
     var
         Observer: Codeunit "Probe Observer";
     begin
