@@ -14,6 +14,10 @@
 //   - A matching line inserted after the open is not shown by First(), also after CurrPage.Update(false).
 //   - A host that gains its first record makes the part apply the link and read its rows; a host filter that leaves no
 //     record drops the link again.
+//   - A value typed there is a line of its own. The W_ tests type a quantity or a key (with and without New()) and then
+//     take one further step, or close the page. Which step saves the line, what it answers and how often OnNewRecord and
+//     OnAfterGetCurrRecord run is the expected text. A second line with a blank key cannot be saved: Close() raises, and
+//     a test that ends without closing passes.
 // BC versions: 27, 28, 29
 
 table 72626 "LT CNH Head"
@@ -3099,5 +3103,890 @@ codeunit 72669 "LT CNH Tests"
         Observer.Observe('r', S);
         Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] First=No //0.00/ [] Set //5.00/ [] First=Yes //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
         Observer.Verify();
+    end;
+
+    // Chains on a list part (KL, KL1) and a card part (KC): the steps are the argument of Walk, one test a chain.
+    [Test]
+    procedure W_KL_KyFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,First'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] First=No /K1/0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Prev=No /K1/0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] KeyM1=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyNew()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,New'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] New //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyUpd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Upd'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KyClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Close [] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,First'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] First=Yes /K1/5.00/ [] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Prev=No /K1/5.00/ [] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] KeyM1=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetUpd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,Upd'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KySetClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Ky,Set,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Close [] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Close [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetKeyL1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,KeyL1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] KeyL1=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSetPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Set,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Set //5.00/ [] Prev=No //5.00/ [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSetNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Set,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Set //5.00/ [] Next=No //5.00/ [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSetLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Set,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Set //5.00/ [] Last=No //5.00/ [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSetNew()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Set,New'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Set //5.00/ [] New //5.00/ [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSetClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        asserterror Walk('Set,Next,Set,Close');
+        Observer.Observe('r', GetLastErrorText());
+        Observer.Expect('r', 'The record in table LT CNH Line already exists. Identification fields and values: Head='''',No.=''''');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,First'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] First=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Prev=Yes //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,KeyOwn'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] KeyOwn=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] KeyM1=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKyClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Close [] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextKySet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Set,Next,Ky,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] Next=Yes //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] tbl=//5/,/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,First'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] First=No //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Prev=Yes //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,KeyOwn'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] KeyOwn=No //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] KeyM1=No //0.00/ [New;Curr /;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKyClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Close [] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,First'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] First=No //0.00/ [New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Prev=Yes //0.00/ [New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Next=Yes //0.00/ [New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,KeyOwn'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] KeyOwn=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] KeyM1=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetUpd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,Upd'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewKySetClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Ky,Set,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] Set /K1/5.00/ [] Close [] tbl=/K1/5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewSetClose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Set,Close'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] Close [] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewSetKeyBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Set,KeyBlank'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] KeyBlank=Yes //0.00/ [New;Curr /;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewPrevNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Prev,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Prev=Yes //0.00/ [New;Curr /;] Next=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewPrevSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Prev,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Prev=Yes //0.00/ [New;Curr /;] Set //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewFirstSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,First,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] First=No //0.00/ [New;Curr /;] Set //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_NewLastSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('New,Last,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;New;Curr /;] Set //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_LastPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Last,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] Prev=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_LastNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Last,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] Next=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_LastKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Last,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] KeyM1=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_LastSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Last,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] Set //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_LastNew()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Last,New'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_UpdLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Upd,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] Last=No //0.00/ [New;Curr /;New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_UpdNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Upd,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] Next=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_UpdPrev()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Upd,Prev'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] Prev=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_UpdKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Upd,KeyM1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] KeyM1=No //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_UpdNew()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('Upd,New'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] Upd //0.00/ [New;Curr /;New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KeyBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('KeyBlank'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] KeyBlank=Yes //0.00/ [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KeyM1Set()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('KeyM1,Set'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] KeyM1=No //0.00/ [] Set //5.00/ [] tbl=//0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_KeyM1Last()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', Walk('KeyM1,Last'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;New;Curr /;] KeyM1=No //0.00/ [] Last=No //0.00/ [New;Curr /;New;Curr /;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KC_NextNextKeyMiss()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkKC('Next,Next,KeyMiss'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] Next=Yes H1/L1/8.00/K [Get H1/L1;Curr H1/L1;] Next=Yes H2/M1/4.00/X [Get H2/M1;Curr H2/M1;] KeyMiss=No H2/M1/4.00/X [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KC_NewKyKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkKC('New,Ky,KeyOwn'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Ky /K1/0.00/ [] KeyOwn=Yes /K1/0.00/ [New;Curr /;New;Curr /;Get /K1;Curr /K1;] tbl=/K1/0/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KC_NewSetKeyL1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkKC('New,Set,KeyL1'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] New //0.00/ [New;Curr /;] Set //5.00/ [] KeyL1=Yes H1/L1/8.00/K [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;] tbl=//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KC_KeyMissNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkKC('KeyMiss,Next'));
+        Observer.Expect('r', 'open [New;Curr /;New;Curr /;] KeyMiss=No H2/M1/4.00/X [New;Curr /;New;Curr /;Get H1/L1;Curr H1/L1;Get H2/M1;Curr H2/M1;] Next=No H2/M1/4.00/X [] tbl=H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL1_KyLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkPlain('Ky,Last'));
+        Observer.Expect('r', 'open [] Ky K1/0.00 [] Last=Yes K1/0.00 [] tbl=/K1/0/,H1/L1/8/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL1_NewKyKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkPlain('New,Ky,KeyOwn'));
+        Observer.Expect('r', 'open [] New /0.00 [] Ky K1/0.00 [] KeyOwn=No /0.00 [] tbl=/K1/0/,H1/L1/8/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL1_KyKeyM1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkPlain('Ky,KeyM1'));
+        Observer.Expect('r', 'open [] Ky K1/0.00 [] KeyM1=No K1/0.00 [] tbl=/K1/0/,H1/L1/8/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL1_NewKySetKeyOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('r', WalkPlain('New,Ky,Set,KeyOwn'));
+        Observer.Expect('r', 'open [] New /0.00 [] Ky K1/0.00 [] Set K1/5.00 [] KeyOwn=No K1/5.00 [] tbl=/K1/5/,H1/L1/8/K,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W_KL_SetNextSet_TestEnds()
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        Commit();
+        TP.OpenEdit();
+        TP.Cst.Qty.SetValue(5);
+        Observer.Observe('next', Format(TP.Cst.Next()));
+        TP.Cst.Qty.SetValue(5);
+        Observer.Observe('tbl', Data.Dump());
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('tbl', '//5/,H1/L1/8/K,H2/M1/4/X,');
+        Observer.Verify();
+    end;
+
+    local procedure Walk(Steps: Text) S: Text
+    var
+        TP: TestPage "LT CNH KL Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        Step: Text;
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        foreach Step in Steps.Split(',') do begin
+            case Step of
+                'New':
+                    begin
+                        TP.Cst.New();
+                        S += ' New';
+                    end;
+                'Set':
+                    begin
+                        TP.Cst.Qty.SetValue(5);
+                        S += ' Set';
+                    end;
+                'Ky':
+                    begin
+                        TP.Cst."No.".SetValue('K1');
+                        S += ' Ky';
+                    end;
+                'Upd':
+                    begin
+                        TP.Upd.Invoke();
+                        S += ' Upd';
+                    end;
+                'Close':
+                    begin
+                        TP.Close();
+                        S += ' Close';
+                    end;
+                'First':
+                    S += ' First=' + Format(TP.Cst.First());
+                'Next':
+                    S += ' Next=' + Format(TP.Cst.Next());
+                'Prev':
+                    S += ' Prev=' + Format(TP.Cst.Previous());
+                'Last':
+                    S += ' Last=' + Format(TP.Cst.Last());
+                'KeyM1':
+                    S += ' KeyM1=' + Format(TP.Cst.GoToKey('H2', 'M1'));
+                'KeyL1':
+                    S += ' KeyL1=' + Format(TP.Cst.GoToKey('H1', 'L1'));
+                'KeyOwn':
+                    S += ' KeyOwn=' + Format(TP.Cst.GoToKey('', 'K1'));
+                'KeyBlank':
+                    S += ' KeyBlank=' + Format(TP.Cst.GoToKey('', ''));
+                else
+                    Error('unknown step %1', Step);
+            end;
+            if Step <> 'Close' then
+                S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+            S += ' [' + Log.Take() + ']';
+        end;
+        S += ' tbl=' + Data.Dump();
+    end;
+
+    local procedure WalkKC(Steps: Text) S: Text
+    var
+        TP: TestPage "LT CNH KC Log";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        Step: Text;
+    begin
+        Data.Init(false, true);
+        Data.Other();
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        foreach Step in Steps.Split(',') do begin
+            case Step of
+                'New':
+                    begin
+                        TP.Cst.New();
+                        S += ' New';
+                    end;
+                'Set':
+                    begin
+                        TP.Cst.Qty.SetValue(5);
+                        S += ' Set';
+                    end;
+                'Ky':
+                    begin
+                        TP.Cst."No.".SetValue('K1');
+                        S += ' Ky';
+                    end;
+                'Next':
+                    S += ' Next=' + Format(TP.Cst.Next());
+                'KeyL1':
+                    S += ' KeyL1=' + Format(TP.Cst.GoToKey('H1', 'L1'));
+                'KeyMiss':
+                    S += ' KeyMiss=' + Format(TP.Cst.GoToKey('H9', 'X'));
+                'KeyOwn':
+                    S += ' KeyOwn=' + Format(TP.Cst.GoToKey('', 'K1'));
+                else
+                    Error('unknown step %1', Step);
+            end;
+            if Step <> 'Close' then
+                S += ' ' + StrSubstNo('%1/%2/%3/%4', TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
+            S += ' [' + Log.Take() + ']';
+        end;
+        S += ' tbl=' + Data.Dump();
+    end;
+
+    local procedure WalkPlain(Steps: Text) S: Text
+    var
+        TP: TestPage "LT CNH KL1 Plain";
+        Data: Codeunit "LT CNH Data";
+        Log: Codeunit "LT CNH Log";
+        Step: Text;
+    begin
+        Data.Init(false, true);
+        TP.OpenEdit();
+        S := 'open [' + Log.Take() + ']';
+        foreach Step in Steps.Split(',') do begin
+            case Step of
+                'New':
+                    begin
+                        TP.Cst.New();
+                        S += ' New';
+                    end;
+                'Set':
+                    begin
+                        TP.Cst.Qty.SetValue(5);
+                        S += ' Set';
+                    end;
+                'Ky':
+                    begin
+                        TP.Cst."No.".SetValue('K1');
+                        S += ' Ky';
+                    end;
+                'Last':
+                    S += ' Last=' + Format(TP.Cst.Last());
+                'KeyM1':
+                    S += ' KeyM1=' + Format(TP.Cst.GoToKey('H2', 'M1'));
+                'KeyOwn':
+                    S += ' KeyOwn=' + Format(TP.Cst.GoToKey('', 'K1'));
+                else
+                    Error('unknown step %1', Step);
+            end;
+            if Step <> 'Close' then
+                S += ' ' + StrSubstNo('%1/%2', TP.Cst."No.".Value, TP.Cst.Qty.Value);
+            S += ' [' + Log.Take() + ']';
+        end;
+        S += ' tbl=' + Data.Dump();
     end;
 }
