@@ -6,6 +6,7 @@
 // Area: row code of a DeleteAll over three rows that reads stored rows, 11 kinds of read (another table with two rows: IsEmpty, IsEmpty
 //   with a filter, Count, Get, FindFirst, FindSet, Count through a RecordRef, a count FlowField; the own table: IsEmpty, Count, FindSet)
 //   at 4 places (OnBeforeDeleteEvent, OnDelete, OnDatabaseDelete, OnAfterDeleteEvent), Ascending(false) and ascending.
+//   DeleteAll(true) at every place; DeleteAll(false) only descending with the read in OnDatabaseDelete.
 // Not in this area: writes, Commit and errors in the row code, secondary keys, MarkedOnly, a temporary record, a RecordRef as the caller.
 // Facts (the same for every kind of read and place):
 //   - A read in the row code does not change the order: descending gives rows 3,2,1, ascending 1,2,3, each row's code before the next row.
