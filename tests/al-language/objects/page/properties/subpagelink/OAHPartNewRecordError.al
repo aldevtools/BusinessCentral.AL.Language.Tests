@@ -4,18 +4,25 @@
 // local object: the linked ListPart's raising OnNewRecord is under test; the SingleInstance log is used by test codeunit 70493 only.
 // Probe (al-runner issue 10688): the OnNewRecord of a ListPart linked on a List or Card host raises, at the open and when a host or
 //   part step reaches it. The runs without a raise are beside each shape. OAHLinkedPartNewRecord.al has the trigger runs themselves.
-// Facts (local BC 28.5):
-//   - Error('x') and Error('') in the part's OnNewRecord do not fail the host step: Next and Previous return Yes, the open succeeds,
-//     GetLastErrorText holds the text, and the trigger runs twice with no OnAfterGetCurrRecord of the part. ValidationErrorCount
-//     is not 0 in most shapes. After New() on the host the last error text is already empty.
+// Facts (BC 28.5):
+//   - Error('x') and Error('') in the part's OnNewRecord do not fail the host step: Next and Previous return Yes, GetLastErrorText
+//     holds the text, and the trigger runs twice with no OnAfterGetCurrRecord for the row whose OnNewRecord raised. When the page
+//     goes back to a row, the part runs OnAfterGetCurrRecord for that row. ValidationErrorCount is not 0 in most shapes.
+//   - Next past the last row with Error() returns Yes, but the List host is back on the last row (E02, E03, E24).
+//   - Error() at the open does not fail the open on a List host with a row (E10) or on a Card host (E23). The exception is a List
+//     host without rows: there a local BC 28.5 run with Error() in the trigger did not return (the test codeunit timed out), and
+//     Error('') was not run at that shape on its own. No test asserts it.
+//   - New() on a List host does not run the part's OnNewRecord. The first read of the part runs it, and the error text is set
+//     then (E28; E14).
+//   - a read of the part can run its triggers: each log takes those runs as show-ev, apart from the following step.
 //   - a failing Get does not fail the step either: three runs, ValidationErrorCount 0, the last error text is the Get text.
 //   - New() on the part does not fail for Error or Get.
-//   - FieldError fails the step (Next to a host row without part rows), and the page stays usable. After New() on the part under
+//   - FieldError fails Next to a stored host row without part rows, and the page stays usable (E09). After New() on the part under
 //     RunModal the page closes. TestField at the open closes the page.
 //   - rows the trigger inserted before it raised stay.
 //   - a part row whose key field is blank is what the part shows on the host's new line.
-//   - a failing Get at the open of a List host without rows: what a following First() runs differed between two measurements,
-//     so E20 does not assert that step.
+//   - a failing Get at the open of a List host without rows: what a following First() runs differed between two measurements.
+//     E20 asserts neither the runs of the part reads after the open nor that step.
 // BC versions: 27, 28, 29
 
 table 70489 "OAH E Hdr"
@@ -360,6 +367,8 @@ codeunit 70493 "OAH E Tests"
     begin
         Log.Step('|' + Name + ': vc=' + Format(P.ValidationErrorCount()) + '/' + Format(P.Lines.ValidationErrorCount()) +
             ' host=' + P."Code".Value() + ' part=' + P.Lines.HC.Value() + '/' + P.Lines.Descr.Value());
+        // Reading the part runs its triggers: those runs belong to this read, not to the next step.
+        Note(Name + '-ev');
     end;
 
     local procedure Body(var P: TestPage "OAH E List")
@@ -381,7 +390,6 @@ codeunit 70493 "OAH E Tests"
         end;
         Show(P, 'show');
         if Stay then begin
-            Note('show-ev');
             Log.Step('|db:' + Rows());
             P.Lines.Descr.SetValue('typed');
             Note('type');
@@ -423,8 +431,9 @@ codeunit 70493 "OAH E Tests"
         P.Close();
         Note('close');
         R := Log.All() + '|rows:' + Rows();
+        // E20: what the part reads after the open and First() run is not asserted (see the header).
         if SkipSecondStep then
-            R := CopyStr(R, 1, StrPos(R, '|2nd=') - 1) + CopyStr(R, StrPos(R, '|rows:'));
+            R := CopyStr(R, 1, StrPos(R, '|show-ev:') - 1) + CopyStr(R, StrPos(R, '|rows:'));
         Observer.Observe('result', R);
     end;
 
@@ -444,14 +453,14 @@ codeunit 70493 "OAH E Tests"
         Page.RunModal(Page::"OAH E List", Hdr);
     end;
 
-    local procedure RunLM(Hosts: Integer; L1: Integer; L2: Integer; NewPre: Text; NewArmed: Text; Kind: Integer; NewDirect: Boolean; NewStay: Boolean)
+    local procedure RunLM(Hosts: Integer; L1: Integer; L2: Integer; NewPre: Text; NewArmed: Text; Kind: Integer)
     begin
         Pre := NewPre;
         Armed := NewArmed;
-        Direct := NewDirect;
-        Stay := NewStay;
+        Direct := false;
+        Stay := false;
         Seed(Hosts, L1, L2);
-        Log.Reset(Kind, NewStay);
+        Log.Reset(Kind, false);
         ClearLastError();
         if Armed = 'open' then
             Log.Arm();
@@ -470,14 +479,8 @@ codeunit 70493 "OAH E Tests"
                 R := Format(P.First());
             'next':
                 R := Format(P.Next());
-            'prev':
-                R := Format(P.Previous());
-            'hnew':
-                P.New();
             'pnew':
                 P.Lines.New();
-            'pfirst':
-                R := Format(P.Lines.First());
         end;
     end;
 
@@ -493,14 +496,10 @@ codeunit 70493 "OAH E Tests"
         V: Text;
     begin
         ClearLastError();
-        if Direct then begin
-            R := ActCard(P, What);
-            V := 'ok ' + R;
-        end else
-            if TryActCard(P, What, R) then
-                V := 'ok ' + R
-            else
-                V := 'RAISED';
+        if TryActCard(P, What, R) then
+            V := 'ok ' + R
+        else
+            V := 'RAISED';
         V += ' last=<' + GetLastErrorText() + '>';
         Note(Name + '=' + V);
         ClearLastError();
@@ -510,6 +509,7 @@ codeunit 70493 "OAH E Tests"
     begin
         Log.Step('|' + Name + ': vc=' + Format(P.ValidationErrorCount()) + '/' + Format(P.Lines.ValidationErrorCount()) +
             ' host=' + P."Code".Value() + ' part=' + P.Lines.HC.Value() + '/' + P.Lines.Descr.Value());
+        Note(Name + '-ev');
     end;
 
     local procedure BodyCard(var P: TestPage "OAH E Card")
@@ -530,16 +530,8 @@ codeunit 70493 "OAH E Tests"
             StepCard(P, Armed, Armed);
         end;
         ShowCard(P, 'show');
-        if Stay then begin
-            Note('show-ev');
-            Log.Step('|db:' + Rows());
-            P.Lines.Descr.SetValue('typed');
-            Note('type');
-            ShowCard(P, 'show2');
-        end else begin
-            StepCard(P, 'first', '2nd');
-            ShowCard(P, 'show2');
-        end;
+        StepCard(P, 'first', '2nd');
+        ShowCard(P, 'show2');
     end;
 
     [TryFunction]
@@ -548,21 +540,19 @@ codeunit 70493 "OAH E Tests"
         P.OpenEdit();
     end;
 
-    local procedure RunCE(Hosts: Integer; L1: Integer; L2: Integer; NewPre: Text; NewArmed: Text; Kind: Integer; NewDirect: Boolean; NewStay: Boolean)
+    local procedure RunCE(Hosts: Integer; L1: Integer; L2: Integer; NewPre: Text; NewArmed: Text; Kind: Integer)
     var
         P: TestPage "OAH E Card";
         R: Text;
     begin
         Pre := NewPre;
         Armed := NewArmed;
-        Direct := NewDirect;
-        Stay := NewStay;
         Seed(Hosts, L1, L2);
-        Log.Reset(Kind, NewStay);
+        Log.Reset(Kind, false);
         ClearLastError();
         if Armed = 'open' then
             Log.Arm();
-        if Direct or (Armed <> 'open') then
+        if Armed <> 'open' then
             P.OpenEdit()
         else
             if not TryOpenCard(P) then
@@ -573,8 +563,6 @@ codeunit 70493 "OAH E Tests"
         P.Close();
         Note('close');
         R := Log.All() + '|rows:' + Rows();
-        if SkipSecondStep then
-            R := CopyStr(R, 1, StrPos(R, '|2nd=') - 1) + CopyStr(R, StrPos(R, '|rows:'));
         Observer.Observe('result', R);
     end;
 
@@ -583,7 +571,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'next', 0, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hN() hc() N() n c() N() n c() N() n c()|show: vc=0/0 host= part=/|2nd=ok Yes last=<>:N() n c() N() n c() N() n c() hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hN() hc() N() n c() N() n c() N() n c()|show: vc=0/0 host= part=/|show-ev:N() n c() N() n c() N() n c()|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -592,7 +580,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'next', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -601,7 +589,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'next', 2, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -610,7 +598,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'next', 5, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:hN() hc() N() N() N()|show: vc=0/0 host= part=/|2nd=ok Yes last=<>:N() N() N() N() hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:hN() hc() N() N() N()|show: vc=0/0 host= part=/|show-ev:N() N() N() N()|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -619,7 +607,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'next', 1, true, true);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|show-ev:|db:h=[H1] l=[H1,10000,row H1] side=2|type:|show2: vc=0/0 host=H1 part=H1/typed|close:|rows:h=[H1] l=[H1,10000,typed] side=2');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|show-ev:|db:h=[H1] l=[H1,10000,row H1] side=2|type:|show2: vc=0/0 host=H1 part=H1/typed|show2-ev:|close:|rows:h=[H1] l=[H1,10000,typed] side=2');
         Observer.Verify();
     end;
 
@@ -628,7 +616,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(2, 1, 0, 'first', 'next', 0, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hg(H2) hg(H2) hc(H2) N(H2) n c(H2) N(H2) n c(H2) N(H2) n c(H2)|show: vc=0/0 host=H2 part=H2/|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<>:hg(H2) hg(H2) hc(H2) N(H2) n c(H2) N(H2) n c(H2) N(H2) n c(H2)|show: vc=0/0 host=H2 part=H2/|show-ev:|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -637,7 +625,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(2, 1, 0, 'first', 'next', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hg(H2) hg(H2) hc(H2) N(H2) N(H2)|show: vc=2/2 host=H2 part=/|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hg(H2) hg(H2) hc(H2) N(H2) N(H2)|show: vc=2/2 host=H2 part=/|show-ev:|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -646,7 +634,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(2, 1, 0, 'first', 'next', 5, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:hg(H2) hg(H2) hc(H2) N(H2) N(H2) N(H2)|show: vc=0/0 host=H2 part=/|2nd=ok Yes last=<>:N(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:hg(H2) hg(H2) hc(H2) N(H2) N(H2) N(H2)|show: vc=0/0 host=H2 part=/|show-ev:N(H2)|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -655,7 +643,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(2, 1, 0, 'first', 'next', 3, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=RAISED last=<You must specify Req in OAH E Line Header Code=''H2'',Line No.=''0''.>:hg(H2) hg(H2) hc(H2) N(H2)|show: vc=0/0 host=H2 part=/|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H2) hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=RAISED last=<You must specify Req in OAH E Line Header Code=''H2'',Line No.=''0''.>:hg(H2) hg(H2) hc(H2) N(H2)|show: vc=0/0 host=H2 part=/|show-ev:|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -664,7 +652,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 0, 0, '', 'open', 1, false, false);
-        Observer.Expect('result', '|openlast=<boom>|open:hg(H1) hg(H1) hc(H1) N(H1) N(H1)|show: vc=2/2 host=H1 part=/|2nd=ok Yes last=<>:|show2: vc=2/2 host=H1 part=/|close:|rows:h=[H1] l= side=0');
+        Observer.Expect('result', '|openlast=<boom>|open:hg(H1) hg(H1) hc(H1) N(H1) N(H1)|show: vc=2/2 host=H1 part=/|show-ev:|2nd=ok Yes last=<>:|show2: vc=2/2 host=H1 part=/|show2-ev:|close:|rows:h=[H1] l= side=0');
         Observer.Verify();
     end;
 
@@ -673,7 +661,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 0, 0, '', 'open', 5, false, false);
-        Observer.Expect('result', '|openlast=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>|open:hg(H1) hg(H1) hc(H1) N(H1) N(H1) N(H1)|show: vc=0/0 host=H1 part=/|2nd=ok Yes last=<>:N(H1)|show2: vc=0/0 host=H1 part=/|close:|rows:h=[H1] l= side=0');
+        Observer.Expect('result', '|openlast=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>|open:hg(H1) hg(H1) hc(H1) N(H1) N(H1) N(H1)|show: vc=0/0 host=H1 part=/|show-ev:N(H1)|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=/|show2-ev:|close:|rows:h=[H1] l= side=0');
         Observer.Verify();
     end;
 
@@ -682,7 +670,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 0, 0, 'first;next', 'prev', 0, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|first:|next:hN() hc() N() n c() N() n c() N() n c()|prev=ok Yes last=<>:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|show: vc=0/0 host=H1 part=H1/|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/|close:|rows:h=[H1] l= side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|first:|next:hN() hc() N() n c() N() n c() N() n c()|prev=ok Yes last=<>:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|show: vc=0/0 host=H1 part=H1/|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/|show2-ev:|close:|rows:h=[H1] l= side=0');
         Observer.Verify();
     end;
 
@@ -691,7 +679,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 0, 0, 'first;next', 'prev', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|first:|next:hN() hc() N() n c() N() n c() N() n c()|prev=ok Yes last=<boom>:hg(H1) hg(H1) hc(H1) N(H1) N(H1)|show: vc=2/2 host=H1 part=/|2nd=ok Yes last=<>:|show2: vc=2/2 host=H1 part=/|close:|rows:h=[H1] l= side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) N(H1) n c(H1) N(H1) n c(H1) N(H1) n c(H1)|first:|next:hN() hc() N() n c() N() n c() N() n c()|prev=ok Yes last=<boom>:hg(H1) hg(H1) hc(H1) N(H1) N(H1)|show: vc=2/2 host=H1 part=/|show-ev:|2nd=ok Yes last=<>:|show2: vc=2/2 host=H1 part=/|show2-ev:|close:|rows:h=[H1] l= side=0');
         Observer.Verify();
     end;
 
@@ -700,7 +688,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'hnew', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|hnew=ok  last=<>:hN() hc()|show: vc=0/2 host= part=/|2nd=ok Yes last=<>:N() N() hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|hnew=ok  last=<>:hN() hc()|show: vc=0/2 host= part=/|show-ev:N() N()|2nd=ok Yes last=<>:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[][H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -709,7 +697,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'pnew', 0, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<>:N(H1) n c(H1)|show: vc=0/0 host=H1 part=H1/|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<>:N(H1) n c(H1)|show: vc=0/0 host=H1 part=H1/|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -718,7 +706,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'pnew', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<boom>:N(H1) g(H1) g(H1) c(H1)|show: vc=1/1 host=H1 part=H1/row H1|2nd=ok Yes last=<>:|show2: vc=1/1 host=H1 part=H1/row H1|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<boom>:N(H1) g(H1) g(H1) c(H1)|show: vc=1/1 host=H1 part=H1/row H1|show-ev:|2nd=ok Yes last=<>:|show2: vc=1/1 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -727,7 +715,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(1, 1, 0, 'first', 'pnew', 5, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:N(H1)|show: vc=0/0 host=H1 part=/|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=/|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|pnew=ok  last=<The OAH E Hdr does not exist. Identification fields and values: Code=''NOPE''>:N(H1)|show: vc=0/0 host=H1 part=/|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=/|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -736,7 +724,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(0, 0, 0, '', 'pfirst', 0, false, false);
-        Observer.Expect('result', '|open:hN() hc() hN() hc() N() n c() N() n c() N() n c()|pfirst=ok No last=<>:N() n c() N() n c() N() n c()|show: vc=0/0 host= part=/|2nd=ok Yes last=<>:|show2: vc=0/0 host= part=/|close:|rows:h=[] l= side=0');
+        Observer.Expect('result', '|open:hN() hc() hN() hc() N() n c() N() n c() N() n c()|pfirst=ok No last=<>:N() n c() N() n c() N() n c()|show: vc=0/0 host= part=/|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host= part=/|show2-ev:|close:|rows:h=[] l= side=0');
         Observer.Verify();
     end;
 
@@ -745,7 +733,7 @@ codeunit 70493 "OAH E Tests"
     begin
         SkipSecondStep := false;
         RunLE(0, 0, 0, '', 'pfirst', 1, false, false);
-        Observer.Expect('result', '|open:hN() hc() hN() hc() N() n c() N() n c() N() n c()|pfirst=ok No last=<boom>:N() N()|show: vc=2/2 host= part=/|2nd=ok Yes last=<>:|show2: vc=2/2 host= part=/|close:|rows:h=[] l= side=0');
+        Observer.Expect('result', '|open:hN() hc() hN() hc() N() n c() N() n c() N() n c()|pfirst=ok No last=<boom>:N() N()|show: vc=2/2 host= part=/|show-ev:|2nd=ok Yes last=<>:|show2: vc=2/2 host= part=/|show2-ev:|close:|rows:h=[] l= side=0');
         Observer.Verify();
     end;
 
@@ -762,8 +750,8 @@ codeunit 70493 "OAH E Tests"
     procedure E21_CardEdit_NextToEmptyRow_Error()
     begin
         SkipSecondStep := false;
-        RunCE(2, 1, 0, 'first', 'next', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:hg(H1) hc(H1)|next=ok Yes last=<boom>:hg(H2) hc(H2) N(H2) N(H2)|show: vc=2/2 host=H2 part=/|2nd=ok Yes last=<>:hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
+        RunCE(2, 1, 0, 'first', 'next', 1);
+        Observer.Expect('result', '|open:hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:hg(H1) hc(H1)|next=ok Yes last=<boom>:hg(H2) hc(H2) N(H2) N(H2)|show: vc=2/2 host=H2 part=/|show-ev:|2nd=ok Yes last=<>:hg(H1) hc(H1) g(H1) g(H1) c(H1)|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1][H2] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -771,8 +759,8 @@ codeunit 70493 "OAH E Tests"
     procedure E22_CardEdit_PartNew_Error()
     begin
         SkipSecondStep := false;
-        RunCE(1, 1, 0, 'first', 'pnew', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:hg(H1) hc(H1)|pnew=ok  last=<boom>:N(H1) g(H1) g(H1) c(H1)|show: vc=1/1 host=H1 part=H1/row H1|2nd=ok Yes last=<>:hg(H1) hc(H1)|show2: vc=1/1 host=H1 part=H1/row H1|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        RunCE(1, 1, 0, 'first', 'pnew', 1);
+        Observer.Expect('result', '|open:hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:hg(H1) hc(H1)|pnew=ok  last=<boom>:N(H1) g(H1) g(H1) c(H1)|show: vc=1/1 host=H1 part=H1/row H1|show-ev:|2nd=ok Yes last=<>:hg(H1) hc(H1)|show2: vc=1/1 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -780,8 +768,8 @@ codeunit 70493 "OAH E Tests"
     procedure E23_CardEdit_OpenNoHost_Error()
     begin
         SkipSecondStep := false;
-        RunCE(0, 0, 0, '', 'open', 1, false, false);
-        Observer.Expect('result', '|openlast=<boom>|open:hN() hc() N() N()|show: vc=2/2 host= part=/|2nd=ok No last=<>:hN() hc()|show2: vc=2/2 host= part=/|close:|rows:h= l= side=0');
+        RunCE(0, 0, 0, '', 'open', 1);
+        Observer.Expect('result', '|openlast=<boom>|open:hN() hc() N() N()|show: vc=2/2 host= part=/|show-ev:|2nd=ok No last=<>:hN() hc()|show2: vc=2/2 host= part=/|show2-ev:|close:|rows:h= l= side=0');
         Observer.Verify();
     end;
 
@@ -790,8 +778,8 @@ codeunit 70493 "OAH E Tests"
     procedure E24_ListModal_NextPastLast_Error()
     begin
         SkipSecondStep := false;
-        RunLM(1, 1, 0, 'first', 'next', 1, false, false);
-        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
+        RunLM(1, 1, 0, 'first', 'next', 1);
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|next=ok Yes last=<boom>:hN() hc() N() hg(H1) hg(H1) hc(H1) N() g(H1) g(H1) c(H1)|show: vc=0/0 host=H1 part=H1/row H1|show-ev:|2nd=ok Yes last=<>:|show2: vc=0/0 host=H1 part=H1/row H1|show2-ev:|close:|rows:h=[H1] l=[H1,10000,row H1] side=0');
         Observer.Verify();
     end;
 
@@ -800,7 +788,7 @@ codeunit 70493 "OAH E Tests"
     procedure E25_ListModal_OpenEmptyPart_TestField()
     begin
         SkipSecondStep := false;
-        RunLM(1, 0, 0, '', 'open', 4, false, false);
+        RunLM(1, 0, 0, '', 'open', 4);
         Observer.Expect('result', 'MODAL RAISED last=<Req must have a value in OAH E Line: Header Code=H1, Line No.=0. It cannot be zero or empty.> DUMP  ~pending=hg(H1) hg(H1) hc(H1) N(H1)');
         Observer.Verify();
     end;
@@ -810,7 +798,7 @@ codeunit 70493 "OAH E Tests"
     procedure E26_ListModal_PartNew_FieldError()
     begin
         SkipSecondStep := false;
-        RunLM(1, 1, 0, 'first', 'pnew', 3, false, false);
+        RunLM(1, 1, 0, 'first', 'pnew', 3);
         Observer.Expect('result', 'MODAL RAISED last=<You must specify Req in OAH E Line Header Code=''H1'',Line No.=''0''.> DUMP |open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first: ~pending=N(H1)');
         Observer.Verify();
     end;
@@ -857,6 +845,31 @@ codeunit 70493 "OAH E Tests"
         Observer.Expect('partfirst log', 'g() g() c()');
         Observer.Expect('prev', 'Yes H1');
         Observer.Expect('prev log', 'hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure E28_ListEdit_HostNew_Error_ThenPartRead()
+    var
+        P: TestPage "OAH E List";
+        Part: Text;
+    begin
+        Seed(1, 1, 0);
+        Log.Reset(1, false);
+        Direct := false;
+        ClearLastError();
+        P.OpenEdit();
+        Note('open');
+        P.First();
+        Note('first');
+        Log.Arm();
+        Step(P, 'hnew', 'hnew');
+        Part := P.Lines.HC.Value();
+        Note('read=' + Part + ' last=<' + GetLastErrorText() + '>');
+        P.Close();
+        Note('close');
+        Observer.Observe('result', Log.All());
+        Observer.Expect('result', '|open:hg(H1) hg(H1) hc(H1) g(H1) g(H1) c(H1)|first:|hnew=ok  last=<>:hN() hc()|read= last=<boom>:N() N()|close:');
         Observer.Verify();
     end;
 }

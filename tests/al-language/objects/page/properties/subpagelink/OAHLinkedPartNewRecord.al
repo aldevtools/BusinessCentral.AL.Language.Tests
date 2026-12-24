@@ -5,12 +5,12 @@
 // Probe (al-runner issue 10688): a ListPart linked on a List host that is opened with Page.RunModal (with a blank record, with a record
 //   positioned on a row, and with no host rows) or OpenEdit, the host's Next onto its new line and back, and the new line of a part after New()
 //   and on a new host row with a blank key. OnNewRecord that raises an error is in OAHPartNewRecordError.al.
-// Facts (local BC 27.5, 28.5 and 29.0; the no-host-rows and Next-past-last cells on local BC 28.5):
+// Facts (BC 27.5, 28.5 and 29.0):
 //   - while the host row has a part row, the part runs no OnNewRecord, also when RunModal gets a record positioned on a host row.
 //   - after the host moves to a row without part rows, OnNewRecord runs and Rec holds that row's code in the key field of the link.
 //   - New() on the part runs OnNewRecord with the values of the key fields of the link; non-key link fields stay blank, and stay blank in the stored line.
 //   - on a new host row with a blank key (OpenNew, New() on a List host) the key field of the link is blank in OnNewRecord. After New() on the
-//     host or the part that row is stored (Get succeeds).
+//     part that row is stored (Get succeeds; M04, M05). These cells do not read the host row between New() on the host and New() on the part.
 //   - a List host without rows, and Next past the last row, run the part's OnNewRecord while no host row is stored (Get fails). First on the
 //     empty part runs it again, and the blank host row is then stored.
 //   - the logs keep every run of a trigger: the number of runs is what BC does.
