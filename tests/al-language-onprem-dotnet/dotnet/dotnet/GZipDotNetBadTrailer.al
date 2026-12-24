@@ -41,7 +41,19 @@
 //   - The InStream the GZipStream was made on stays where it was for AL: Position, EOS, Length and the next Read are those before the call. A
 //     stream made on an InStream that was read from decodes from that position on.
 //     A second GZipStream made on the same InStream after a Read by the first one decodes from AL's position too, so from the start.
-// Not covered: AL reading the InStream (or asking its EOS or Position) between two Reads; ReadByte; an array other than Byte[].
+// Facts of the tests from GZipDotNet_AnotherGZipStreamAfterCopyToOutStream on (measured first on a local BC 28.5 on Linux):
+//   - The InStream has one position for .NET next to AL's own. Read and CopyTo move only the .NET one. Making a GZipStream on the InStream and any use
+//     of it by AL (also EOS, Length and Position) set the .NET one back to AL's. So after CopyTo or Dispose AL still stands at the start, a new
+//     GZipStream or GZipDecompress decodes everything again, and a second CopyTo of the same GZipStream gives nothing unless AL used the InStream
+//     in between. Of two GZipStreams made one after the other the second finds what the first left. Position := 8 followed by CopyTo gives the whole text.
+//   - CreateInStream into the same variable, on the same or another Blob, does not change what the GZipStream reads.
+//   - CopyTo(OutStream) writes at the OutStream's position, over what is there, and leaves that position: the next copy or WriteText on the same
+//     OutStream goes over the copied bytes. Also when it raises.
+//   - After a raise of Read or CopyTo every later Read and CopyTo raises too and writes nothing. Read with Count 0 gives 0 on every open decompressing
+//     stream, also one that is no gzip and one that raised; after Dispose it raises ObjectDisposed, on a compressing stream InvalidOperation.
+//   - The Read that raises leaves the bytes of its call in the array for a wrong CRC32, ISIZE or both and for corrupt data, in a first and in a second
+//     member; a header error leaves nothing.
+// Not covered: AL using the InStream between two Reads; writing the Blob between two calls; ReadByte; an array other than Byte[].
 // BC versions: 27.5, 28.5, 29.0
 
 dotnet
@@ -1071,5 +1083,1041 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         Observer.Expect('copyto|code', 'DotNetInvoke:InvalidData');
         Observer.Expect('memory', '0');
         Observer.Verify();
+    end;
+
+    local procedure Opened(N: Integer; Kind: Text; var Wrapped: Codeunit "Temp Blob"; var InS: InStream; var Unzip: DotNet LtGzbGZipStream)
+    var
+        Plain: Codeunit "Temp Blob";
+        Mode: DotNet LtGzbCompressionMode;
+    begin
+        Clear(Wrapped);
+        Member(N, 'gz', Kind, Plain, Wrapped);
+        Wrapped.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+    end;
+
+    // The error of a call; an InvalidData error by its code alone (its text is asserted above).
+    local procedure ShortError(Ok: Boolean): Text
+    begin
+        if not Ok then
+            if GetLastErrorCode() = 'DotNetInvoke:InvalidData' then
+                exit('InvalidData');
+        exit(ErroredLines(Ok));
+    end;
+
+    // One call on a GZipStream: 'read N' (into an array of 40), 'memory' or 'outstream' (CopyTo).
+    local procedure Call(var Unzip: DotNet LtGzbGZipStream; What: Text): Text
+    var
+        Buffer: DotNet LtGzbBytes;
+        Memory: DotNet LtGzbMemoryStream;
+        Encoding: DotNet LtGzbEncoding;
+        Back: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Count: Integer;
+        N: Integer;
+        Ok: Boolean;
+        Result: Text;
+    begin
+        ClearLastError();
+        case What of
+            'memory':
+                begin
+                    Memory := Memory.MemoryStream();
+                    Ok := TryCopyMemory(Unzip, Memory, 0);
+                    exit(ShortError(Ok) + ' [' + Encoding.ASCII.GetString(Memory.ToArray()) + ']');
+                end;
+            'outstream':
+                begin
+                    Back.CreateOutStream(OutS);
+                    Ok := TryCopyOut(Unzip, OutS);
+                    Result := ShortError(Ok);
+                    if Back.HasValue() then
+                        exit(Result + ' [' + BlobText(Back) + ']');
+                    exit(Result + ' []');
+                end;
+        end;
+        Evaluate(Count, CopyStr(What, 6));
+        if Count > 40 then
+            NewArray(Count, Buffer)
+        else
+            NewArray(40, Buffer);
+        Ok := TryRead(Unzip, Buffer, 0, Count, N);
+        exit(ShortError(Ok) + ' n=' + Format(N) + ' [' + Show(Buffer) + ']');
+    end;
+
+    [Test]
+    procedure GZipDotNet_AnotherGZipStreamAfterCopyToOutStream()
+    var
+        Observer: Codeunit "Probe Observer";
+        Compression: Codeunit "Data Compression";
+        Wrapped: Codeunit "Temp Blob";
+        Back: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Unzip2: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'read 10,memory,outstream'.Split(',') do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Observer.Observe(What + ' first', Call(Unzip, 'outstream'));
+            Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+            Observer.Observe(What + ' second', Call(Unzip2, What));
+        end;
+        Opened(30, 'crc0', Wrapped, InS, Unzip);
+        Observer.Observe('raised first', Call(Unzip, 'outstream'));
+        Observer.Observe('raised position', Format(InS.Position));
+        Opened(30, 'valid', Wrapped, InS, Unzip);
+        Back.CreateOutStream(OutS);
+        Compression.GZipDecompress(InS, OutS);
+        Observer.Observe('data compression position', Format(InS.Position) + ' ' + Format(InS.EOS));
+        Observer.Expect('read 10 first', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('read 10 second', 'ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('memory first', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('memory second', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream first', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream second', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised first', 'InvalidData []');
+        Observer.Expect('raised position', '1');
+        Observer.Expect('data compression position', '1 No');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryDecompress(var InS: InStream; var OutS: OutStream)
+    var
+        Compression: Codeunit "Data Compression";
+    begin
+        Compression.GZipDecompress(InS, OutS);
+    end;
+
+    [TryFunction]
+    local procedure TryReadByte(var InS: InStream; var B: Byte; var Read: Integer)
+    begin
+        Read := InS.Read(B);
+    end;
+
+    [TryFunction]
+    local procedure TryState(var InS: InStream; var State: Text)
+    begin
+        State := Format(InS.Position) + ' ' + Format(InS.EOS) + ' ' + Format(InS.Length > 20);
+    end;
+
+    [Test]
+    procedure GZipDotNet_TwoGZipStreamsTakingTurns()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Unzip2: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        Kind: Text;
+        What: Text;
+    begin
+        Initialize();
+        foreach Kind in 'valid,crc0'.Split(',') do begin
+            foreach What in 'outstream,memory,read 10'.Split(',') do begin
+                // Both made before either is used.
+                Opened(30, Kind, Wrapped, InS, Unzip);
+                Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+                Observer.Observe(Kind + ' ' + What + ' made first: one', Call(Unzip, What));
+                Observer.Observe(Kind + ' ' + What + ' made first: two', Call(Unzip2, What));
+                Observer.Observe(Kind + ' ' + What + ' made first: one again', Call(Unzip, What));
+            end;
+            // The second one made after the first copied.
+            Opened(30, Kind, Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+            Observer.Observe(Kind + ' one again after two was made', Call(Unzip, 'outstream'));
+            Observer.Observe(Kind + ' two after that', Call(Unzip2, 'outstream'));
+            Opened(30, Kind, Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Unzip2 := Unzip2.GZipStream(InS, Mode.Decompress);
+            Call(Unzip2, 'outstream');
+            Observer.Observe(Kind + ' one again after two copied', Call(Unzip, 'outstream'));
+        end;
+        Observer.Expect('valid outstream made first: one', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('valid outstream made first: two', 'ok []');
+        Observer.Expect('valid outstream made first: one again', 'ok []');
+        Observer.Expect('valid memory made first: one', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('valid memory made first: two', 'ok []');
+        Observer.Expect('valid memory made first: one again', 'ok []');
+        Observer.Expect('valid read 10 made first: one', 'ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('valid read 10 made first: two', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('valid read 10 made first: one again', 'ok n=10 [klmnopqrst------------------------------]');
+        Observer.Expect('valid one again after two was made', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('valid two after that', 'ok []');
+        Observer.Expect('valid one again after two copied', 'ok []');
+        Observer.Expect('crc0 outstream made first: one', 'InvalidData []');
+        Observer.Expect('crc0 outstream made first: two', 'ok []');
+        Observer.Expect('crc0 outstream made first: one again', 'InvalidData []');
+        Observer.Expect('crc0 memory made first: one', 'InvalidData []');
+        Observer.Expect('crc0 memory made first: two', 'ok []');
+        Observer.Expect('crc0 memory made first: one again', 'InvalidData []');
+        Observer.Expect('crc0 read 10 made first: one', 'ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('crc0 read 10 made first: two', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('crc0 read 10 made first: one again', 'ok n=10 [klmnopqrst------------------------------]');
+        Observer.Expect('crc0 one again after two was made', 'InvalidData []');
+        Observer.Expect('crc0 two after that', 'InvalidData []');
+        Observer.Expect('crc0 one again after two copied', 'InvalidData []');
+        Observer.Verify();
+    end;
+
+    // What a use of the InStream gives after a GZipStream on it was used: a new GZipStream, GZipDecompress, or AL's own read.
+    local procedure Next(var InS: InStream; What: Text): Text
+    var
+        Back: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        OutS: OutStream;
+        B: Byte;
+        Read: Integer;
+        Ok: Boolean;
+        State: Text;
+    begin
+        ClearLastError();
+        Ok := TryState(InS, State);
+        State += ' ' + ShortError(Ok) + ' | ';
+        case What of
+            'decompress':
+                begin
+                    Back.CreateOutStream(OutS);
+                    State += ShortError(TryDecompress(InS, OutS));
+                    if Back.HasValue() then
+                        exit(State + ' [' + BlobText(Back) + ']');
+                    exit(State + ' []');
+                end;
+            'byte':
+                begin
+                    State += ShortError(TryReadByte(InS, B, Read));
+                    exit(State + ' ' + Format(Read) + ' ' + Format(B));
+                end;
+            'reset':
+                begin
+                    InS.ResetPosition();
+                    exit(State + Next(InS, 'decompress'));
+                end;
+        end;
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        exit(State + Call(Unzip, What));
+    end;
+
+    [Test]
+    procedure GZipDotNet_InStreamAfterDispose()
+    var
+        Observer: Codeunit "Probe Observer";
+        Compression: Codeunit "Data Compression";
+        Wrapped: Codeunit "Temp Blob";
+        Back: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        OutS: OutStream;
+        First: Text;
+        What: Text;
+    begin
+        Initialize();
+        foreach First in 'decompress,outstream'.Split(',') do
+            foreach What in 'decompress,outstream,memory,read 10,byte,reset'.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                case First of
+                    'decompress':
+                        begin
+                            Clear(Back);
+                            Back.CreateOutStream(OutS);
+                            Compression.GZipDecompress(InS, OutS);
+                        end;
+                    'nothing':
+                        Unzip.Dispose();
+                    else begin
+                        Call(Unzip, First);
+                        Unzip.Dispose();
+                    end;
+                end;
+                Observer.Observe(First + ' then ' + What, Next(InS, What));
+            end;
+        Observer.Expect('decompress then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('decompress then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('decompress then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('decompress then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('decompress then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('decompress then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('outstream then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('outstream then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('outstream then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_InStreamAfterReadAndDispose()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        First: Text;
+        What: Text;
+    begin
+        Initialize();
+        foreach First in 'read 10,memory,nothing'.Split(',') do
+            foreach What in 'decompress,outstream,memory,read 10,byte,reset'.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                case First of
+                    'nothing':
+                        Unzip.Dispose();
+                    else begin
+                        Call(Unzip, First);
+                        Unzip.Dispose();
+                    end;
+                end;
+                Observer.Observe(First + ' then ' + What, Next(InS, What));
+            end;
+        Observer.Expect('read 10 then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('read 10 then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('read 10 then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('read 10 then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('read 10 then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('read 10 then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('memory then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('memory then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('memory then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('memory then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('memory then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('memory then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('nothing then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('nothing then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('nothing then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('nothing then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('nothing then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('nothing then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_InStreamAfterCopyToWithoutDispose()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'decompress,outstream,memory,read 10,byte,reset'.Split(',') do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Observer.Observe('no dispose then ' + What, Next(InS, What));
+            Opened(30, 'crc0', Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Observer.Observe('raised then ' + What, Next(InS, What));
+        end;
+        Observer.Expect('no dispose then decompress', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised then decompress', '1 No Yes ok | InvalidData []');
+        Observer.Expect('no dispose then outstream', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised then outstream', '1 No Yes ok | InvalidData []');
+        Observer.Expect('no dispose then memory', '1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised then memory', '1 No Yes ok | InvalidData []');
+        Observer.Expect('no dispose then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('raised then read 10', '1 No Yes ok | ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('no dispose then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('raised then byte', '1 No Yes ok | ok 1 \u001F');
+        Observer.Expect('no dispose then reset', '1 No Yes ok | 1 No Yes ok | ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised then reset', '1 No Yes ok | 1 No Yes ok | InvalidData []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_TargetInUse()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Back: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        OutS: OutStream;
+        First: Integer;
+        Second: Integer;
+        Way: Text;
+    begin
+        Initialize();
+        foreach Way in 'copyto,decompress'.Split(',') do begin
+            Clear(Back);
+            Back.CreateOutStream(OutS);
+            OutS.WriteText('<<');
+            Opened(12, 'valid', Wrapped, InS, Unzip);
+            Fill(Way, Unzip, InS, OutS);
+            Observer.Observe(Way + ' after a write', BlobText(Back));
+            OutS.WriteText('>');
+            Observer.Observe(Way + ' then a write', BlobText(Back));
+            for First := 1 to 2 do
+                for Second := 1 to 2 do begin
+                    Clear(Back);
+                    Back.CreateOutStream(OutS);
+                    Opened(First * 10, 'valid', Wrapped, InS, Unzip);
+                    Fill(Way, Unzip, InS, OutS);
+                    Opened(Second * 10 + 1, 'valid', Wrapped, InS, Unzip);
+                    Fill(Way, Unzip, InS, OutS);
+                    Observer.Observe(Way + ' twice ' + Format(First * 10) + ' ' + Format(Second * 10 + 1), BlobText(Back));
+                    OutS.WriteText('>');
+                    Observer.Observe(Way + ' twice then a write ' + Format(First * 10) + ' ' + Format(Second * 10 + 1), BlobText(Back));
+                end;
+            Clear(Back);
+            Back.CreateOutStream(OutS);
+            Opened(10, 'valid', Wrapped, InS, Unzip);
+            Fill(Way, Unzip, InS, OutS);
+            Back.CreateOutStream(OutS);
+            Opened(3, 'valid', Wrapped, InS, Unzip);
+            Fill(Way, Unzip, InS, OutS);
+            Observer.Observe(Way + ' into a new OutStream on the same blob', BlobText(Back));
+            Clear(Back);
+            Back.CreateOutStream(OutS);
+            Opened(262144, 'crc0', Wrapped, InS, Unzip);
+            Observer.Observe(Way + ' raised', ShortError(TryFill(Way, Unzip, InS, OutS)));
+            OutS.WriteText('>');
+            Observer.Observe(Way + ' raised then a write', Format(Back.Length()) + ' ' + CopyStr(BlobText(Back), 1, 10));
+        end;
+        Observer.Expect('copyto after a write', '<<abcdefghijkl');
+        Observer.Expect('copyto then a write', '<<>bcdefghijkl');
+        Observer.Expect('copyto twice 10 11', 'abcdefghijk');
+        Observer.Expect('copyto twice then a write 10 11', '>bcdefghijk');
+        Observer.Expect('copyto twice 10 21', 'abcdefghijklmnopqrstu');
+        Observer.Expect('copyto twice then a write 10 21', '>bcdefghijklmnopqrstu');
+        Observer.Expect('copyto twice 20 11', 'abcdefghijklmnopqrst');
+        Observer.Expect('copyto twice then a write 20 11', '>bcdefghijklmnopqrst');
+        Observer.Expect('copyto twice 20 21', 'abcdefghijklmnopqrstu');
+        Observer.Expect('copyto twice then a write 20 21', '>bcdefghijklmnopqrstu');
+        Observer.Expect('copyto into a new OutStream on the same blob', 'abcdefghij');
+        Observer.Expect('copyto raised', 'InvalidData');
+        Observer.Expect('copyto raised then a write', '131072 >bcdefghij');
+        Observer.Expect('decompress after a write', '<<abcdefghijkl');
+        Observer.Expect('decompress then a write', '<<>bcdefghijkl');
+        Observer.Expect('decompress twice 10 11', 'abcdefghijk');
+        Observer.Expect('decompress twice then a write 10 11', '>bcdefghijk');
+        Observer.Expect('decompress twice 10 21', 'abcdefghijklmnopqrstu');
+        Observer.Expect('decompress twice then a write 10 21', '>bcdefghijklmnopqrstu');
+        Observer.Expect('decompress twice 20 11', 'abcdefghijklmnopqrst');
+        Observer.Expect('decompress twice then a write 20 11', '>bcdefghijklmnopqrst');
+        Observer.Expect('decompress twice 20 21', 'abcdefghijklmnopqrstu');
+        Observer.Expect('decompress twice then a write 20 21', '>bcdefghijklmnopqrstu');
+        Observer.Expect('decompress into a new OutStream on the same blob', 'abcdefghij');
+        Observer.Expect('decompress raised', 'InvalidData');
+        Observer.Expect('decompress raised then a write', '131072 >bcdefghij');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryFill(Way: Text; var Unzip: DotNet LtGzbGZipStream; var InS: InStream; var OutS: OutStream)
+    begin
+        Fill(Way, Unzip, InS, OutS);
+    end;
+
+    local procedure Fill(Way: Text; var Unzip: DotNet LtGzbGZipStream; var InS: InStream; var OutS: OutStream)
+    var
+        Compression: Codeunit "Data Compression";
+    begin
+        if Way = 'copyto' then
+            Unzip.CopyTo(OutS)
+        else
+            Compression.GZipDecompress(InS, OutS);
+    end;
+
+    [Test]
+    procedure GZipDotNet_SecondCallAfterCopyTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        First: Text;
+        Second: Text;
+    begin
+        Initialize();
+        foreach First in 'outstream,memory'.Split(',') do
+            foreach Second in 'read 40,read 0,outstream,memory'.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                Call(Unzip, First);
+                Observer.Observe(First + ' then ' + Second, Call(Unzip, Second));
+                Opened(30, 'crc0', Wrapped, InS, Unzip);
+                Call(Unzip, First);
+                Observer.Observe('raised ' + First + ' then ' + Second, Call(Unzip, Second));
+            end;
+        Observer.Expect('outstream then read 40', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('raised outstream then read 40', 'InvalidData n=-1 [----------------------------------------]');
+        Observer.Expect('outstream then read 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('raised outstream then read 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('outstream then outstream', 'ok []');
+        Observer.Expect('raised outstream then outstream', 'InvalidData []');
+        Observer.Expect('outstream then memory', 'ok []');
+        Observer.Expect('raised outstream then memory', 'InvalidData []');
+        Observer.Expect('memory then read 40', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('raised memory then read 40', 'InvalidData n=-1 [----------------------------------------]');
+        Observer.Expect('memory then read 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('raised memory then read 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('memory then outstream', 'ok []');
+        Observer.Expect('raised memory then outstream', 'InvalidData []');
+        Observer.Expect('memory then memory', 'ok []');
+        Observer.Expect('raised memory then memory', 'InvalidData []');
+        Observer.Verify();
+    end;
+
+    // One use of the InStream by AL.
+    local procedure Touch(var InS: InStream; var Wrapped: Codeunit "Temp Blob"; What: Text)
+    var
+        B: Byte;
+        N: Integer;
+    begin
+        case What of
+            'eos':
+                if InS.EOS then;
+            'length':
+                N := InS.Length;
+            'position':
+                N := InS.Position;
+            'byte':
+                InS.Read(B);
+            'end':
+                while not InS.EOS do
+                    InS.Read(B);
+            'reset':
+                InS.ResetPosition();
+            'position 1':
+                InS.Position := 1;
+            'position 8':
+                InS.Position := 8;
+            'create':
+                Wrapped.CreateInStream(InS);
+        end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterALUsedTheInStream()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Member30: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        What: Text;
+    begin
+        Initialize();
+        Member(30, 'gz', 'valid', Plain, Member30);
+        foreach What in 'eos,length,position,byte,end,reset,position 1,position 8,create'.Split(',') do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Touch(InS, Wrapped, What);
+            Observer.Observe('new, then ' + What, Call(Unzip, 'outstream'));
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Touch(InS, Wrapped, What);
+            Observer.Observe('copied, then ' + What, Call(Unzip, 'outstream'));
+            Opened(30, 'crc0', Wrapped, InS, Unzip);
+            Call(Unzip, 'outstream');
+            Touch(InS, Wrapped, What);
+            Observer.Observe('raised, then ' + What, Call(Unzip, 'outstream'));
+        end;
+        // One byte before the member: AL reads it after the GZipStream was made.
+        Clear(Wrapped);
+        Wrapped.CreateOutStream(OutS);
+        WriteHex('41', OutS);
+        Append(Member30, 0, OutS);
+        Wrapped.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        Touch(InS, Wrapped, 'byte');
+        Observer.Observe('byte before the member', Call(Unzip, 'outstream'));
+        Observer.Observe('byte before the member, again', Call(Unzip, 'outstream'));
+        Observer.Expect('new, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then eos', 'InvalidData []');
+        Observer.Expect('new, then length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then length', 'InvalidData []');
+        Observer.Expect('new, then position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then position', 'InvalidData []');
+        Observer.Expect('new, then byte', 'InvalidData []');
+        Observer.Expect('copied, then byte', 'ok []');
+        Observer.Expect('raised, then byte', 'InvalidData []');
+        Observer.Expect('new, then end', 'ok []');
+        Observer.Expect('copied, then end', 'ok []');
+        Observer.Expect('raised, then end', 'InvalidData []');
+        Observer.Expect('new, then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then reset', 'InvalidData []');
+        Observer.Expect('new, then position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then position 1', 'InvalidData []');
+        Observer.Expect('new, then position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('raised, then position 8', 'InvalidData []');
+        Observer.Expect('new, then create', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied, then create', 'ok []');
+        Observer.Expect('raised, then create', 'InvalidData []');
+        Observer.Expect('byte before the member', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('byte before the member, again', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterDispose()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        First: Text;
+    begin
+        Initialize();
+        foreach First in 'nothing,read 10,memory,outstream'.Split(',') do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            if First <> 'nothing' then
+                Call(Unzip, First);
+            Unzip.Dispose();
+            Observer.Observe(First, Call(Unzip, 'outstream'));
+        end;
+        Observer.Expect('nothing', 'error:A call to System.IO.Compression.GZipStream.CopyTo failed with this message: Cannot access a disposed object.\nObject name: ''System.IO.Compression.GZipStream''.|DotNetInvoke:ObjectDisposed []');
+        Observer.Expect('read 10', 'error:A call to System.IO.Compression.GZipStream.CopyTo failed with this message: Cannot access a disposed object.\nObject name: ''System.IO.Compression.GZipStream''.|DotNetInvoke:ObjectDisposed []');
+        Observer.Expect('memory', 'error:A call to System.IO.Compression.GZipStream.CopyTo failed with this message: Cannot access a disposed object.\nObject name: ''System.IO.Compression.GZipStream''.|DotNetInvoke:ObjectDisposed []');
+        Observer.Expect('outstream', 'error:A call to System.IO.Compression.GZipStream.CopyTo failed with this message: Cannot access a disposed object.\nObject name: ''System.IO.Compression.GZipStream''.|DotNetInvoke:ObjectDisposed []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CallsAfterARaisedRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CallsAfterARaise('read 700', Observer);
+        Observer.Expect('data member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('data member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 2', 'ok n=0 []; ok n=0 []; ok []; ok []; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CallsAfterARaisedCopyToOutStream()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CallsAfterARaise('outstream', Observer);
+        Observer.Expect('data member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('data member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 2', 'ok n=0 []; ok n=0 []; ok []; ok []; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CallsAfterARaisedCopyToMemory()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CallsAfterARaise('memory', Observer);
+        Observer.Expect('data member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('data member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('crc member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('name member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('method member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('flags member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('block member 2', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 1', 'InvalidData n=-1 []; ok n=0 []; InvalidData []; InvalidData []; ');
+        Observer.Expect('text member 2', 'ok n=0 []; ok n=0 []; ok []; ok []; ');
+        Observer.Verify();
+    end;
+
+    // Read, Read with Count 0 and both CopyTo after First raised, each on a new GZipStream; 'text' after a member is a tail and raises nothing.
+    local procedure CallsAfterARaise(First: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Bad: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        Cell: Text;
+        Second: Text;
+        Result: Text;
+        Members: Integer;
+    begin
+        Member(12, 'gz', 'valid', Plain, Good);
+        foreach Cell in 'data 1F8B0800000000000000|crc 1F8B0800000000000000|name 1F8B080800000000000041424300|method 1F8B6300000000000000|flags 1F8B0820000000000000|block 1F8B0800000000000000FF|text 41414141414141414141'.Split('|') do
+            for Members := 1 to 2 do begin
+                HexMember(Cell.Split(' ').Get(2), Cell.StartsWith('data'), Bad);
+                Clear(Wrapped);
+                Wrapped.CreateOutStream(OutS);
+                if Members = 2 then
+                    Append(Good, 0, OutS);
+                Append(Bad, 0, OutS);
+                Result := '';
+                foreach Second in 'read 40,read 0,outstream,memory'.Split(',') do begin
+                    Wrapped.CreateInStream(InS);
+                    Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+                    if Members = 2 then
+                        if First = 'read 700' then
+                            Call(Unzip, First);
+                    Call(Unzip, First);
+                    Result += Call(Unzip, Second).Replace('--', '') + '; ';
+                end;
+                Observer.Observe(Cell.Split(' ').Get(1) + ' member ' + Format(Members), Result);
+            end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_CountZeroOnABadStream()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'This is not a gzip stream at all.,A,12345'.Split(',') do begin
+            Clear(Wrapped);
+            Wrapped.CreateOutStream(OutS);
+            OutS.WriteText(What);
+            Wrapped.CreateInStream(InS);
+            Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+            Observer.Observe(What + ' count 0', Call(Unzip, 'read 0'));
+            Observer.Observe(What + ' count 40', Call(Unzip, 'read 40'));
+            Observer.Observe(What + ' count 0 again', Call(Unzip, 'read 0'));
+        end;
+        HexBlob('1F8B0804', Wrapped);
+        Wrapped.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        Observer.Observe('1F8B0804 count 0', Call(Unzip, 'read 0'));
+        Observer.Observe('1F8B0804 count 40', Call(Unzip, 'read 40'));
+        Opened(30, 'crc0', Wrapped, InS, Unzip);
+        Observer.Observe('crc0 count 0', Call(Unzip, 'read 0'));
+        Observer.Observe('crc0 count 40', Call(Unzip, 'read 40'));
+        Observer.Observe('crc0 count 0 again', Call(Unzip, 'read 0'));
+        Observer.Observe('crc0 count 40 again', Call(Unzip, 'read 40'));
+        Opened(30, 'valid', Wrapped, InS, Unzip);
+        Unzip.Dispose();
+        Observer.Observe('disposed count 0', Call(Unzip, 'read 0'));
+        Clear(Wrapped);
+        Wrapped.CreateOutStream(OutS);
+        Unzip := Unzip.GZipStream(OutS, Mode.Compress);
+        Observer.Observe('compressing count 0', Call(Unzip, 'read 0'));
+        Observer.Expect('This is not a gzip stream at all. count 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('This is not a gzip stream at all. count 40', 'InvalidData n=-1 [----------------------------------------]');
+        Observer.Expect('This is not a gzip stream at all. count 0 again', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('A count 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('A count 40', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('A count 0 again', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('12345 count 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('12345 count 40', 'InvalidData n=-1 [----------------------------------------]');
+        Observer.Expect('12345 count 0 again', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('1F8B0804 count 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('1F8B0804 count 40', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('crc0 count 0', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('crc0 count 40', 'InvalidData n=-1 [abcdefghijklmnopqrstuvwxyzabcd----------]');
+        Observer.Expect('crc0 count 0 again', 'ok n=0 [----------------------------------------]');
+        Observer.Expect('crc0 count 40 again', 'InvalidData n=-1 [----------------------------------------]');
+        Observer.Expect('disposed count 0', 'error:A call to System.IO.Compression.GZipStream.Read failed with this message: Cannot access a disposed object.\nObject name: ''System.IO.Compression.GZipStream''.|DotNetInvoke:ObjectDisposed n=-1 [----------------------------------------]');
+        Observer.Expect('compressing count 0', 'error:A call to System.IO.Compression.GZipStream.Read failed with this message: Reading from the compression stream is not supported.|DotNetInvoke:InvalidOperation n=-1 [----------------------------------------]');
+        Observer.Verify();
+    end;
+
+    // The Reads until one gives nothing or raises, and what the last one left in the array.
+    local procedure LastRead(Wrapped: Codeunit "Temp Blob"; Length: Integer): Text
+    var
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        Buffer: DotNet LtGzbBytes;
+        InS: InStream;
+        Result: Text;
+        Left: Text;
+        N: Integer;
+        Ok: Boolean;
+    begin
+        Wrapped.CreateInStream(InS);
+        Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+        repeat
+            NewArray(Length, Buffer);
+            ClearLastError();
+            Ok := TryRead(Unzip, Buffer, 0, Length, N);
+            Result += Format(N) + ',';
+        until (N <= 0) or not Ok;
+        if StrLen(Result) > 100 then
+            Result := CopyStr(Result, 1, 40) + '..' + CopyStr(Result, StrLen(Result) - 19) + ' reads=' + Format(Result.Split(',').Count() - 1);
+        Left := Show(Buffer).TrimEnd('-');
+        if StrLen(Left) > 40 then
+            Left := CopyStr(Left, 1, 20) + '..' + CopyStr(Left, StrLen(Left) - 19);
+        exit(ShortError(Ok) + ' ' + Result + ' left=' + Format(StrLen(Show(Buffer).TrimEnd('-'))) + ' [' + Left + ']');
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_RaiseArray_Trailer()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Bad: Codeunit "Temp Blob";
+        Joined: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Kind: Text;
+    begin
+        Initialize();
+        Member(12, 'gz', 'valid', Plain, Good);
+        foreach Kind in 'crc0,isize0,both0,bothflip'.Split(',') do begin
+            Clear(Bad);
+            Clear(Joined);
+            Member(30, 'gz', Kind, Plain, Bad);
+            Joined.CreateOutStream(OutS);
+            Append(Good, 0, OutS);
+            Append(Bad, 0, OutS);
+            Observer.Observe(Kind + ' first member', LastRead(Bad, 40));
+            Observer.Observe(Kind + ' first member array 10', LastRead(Bad, 10));
+            Observer.Observe(Kind + ' second member', LastRead(Joined, 40));
+            Observer.Observe(Kind + ' second member array 10', LastRead(Joined, 10));
+        end;
+        Clear(Bad);
+        Member(262144, 'gz', 'crc0', Plain, Bad);
+        Observer.Observe('262144 crc0', LastRead(Bad, 81920));
+        Clear(Bad);
+        Member(20000, 'stored16384', 'crc0', Plain, Bad);
+        Observer.Observe('stored 20000 crc0', LastRead(Bad, 4096));
+        Clear(Joined);
+        Joined.CreateOutStream(OutS);
+        Append(Good, 0, OutS);
+        Append(Bad, 0, OutS);
+        Observer.Observe('second member stored 20000 crc0', LastRead(Joined, 4096));
+        Observer.Expect('crc0 first member', 'InvalidData -1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('crc0 first member array 10', 'InvalidData 10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('crc0 second member', 'InvalidData 12,-1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('crc0 second member array 10', 'InvalidData 10,2,10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('isize0 first member', 'InvalidData -1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('isize0 first member array 10', 'InvalidData 10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('isize0 second member', 'InvalidData 12,-1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('isize0 second member array 10', 'InvalidData 10,2,10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('both0 first member', 'InvalidData -1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('both0 first member array 10', 'InvalidData 10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('both0 second member', 'InvalidData 12,-1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('both0 second member array 10', 'InvalidData 10,2,10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('bothflip first member', 'InvalidData -1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('bothflip first member array 10', 'InvalidData 10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('bothflip second member', 'InvalidData 12,-1, left=30 [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('bothflip second member array 10', 'InvalidData 10,2,10,10,-1, left=10 [uvwxyzabcd]');
+        Observer.Expect('262144 crc0', 'InvalidData 81920,81920,81920,-1, left=16384 [abcdefghijklmnopqrst..uvwxyzabcdefghijklmn]');
+        Observer.Expect('stored 20000 crc0', 'InvalidData 4096,4081,4096,4096,4096,4091,4096,4096,..6,4091,4096,4096,-1, reads=65 left=90 [cdefghijklmnopqrstuv..uvwxyzabcdefghijklmn]');
+        Observer.Expect('second member stored 20000 crc0', 'InvalidData 12,4096,4049,4096,4096,4096,4091,4096,40..6,4091,4096,4096,-1, reads=66 left=122 [wxyzabcdefghijklmnop..uvwxyzabcdefghijklmn]');
+        Observer.Verify();
+    end;
+
+    local procedure HexBlob(Hex: Text; var Wrapped: Codeunit "Temp Blob")
+    var
+        OutS: OutStream;
+    begin
+        Clear(Wrapped);
+        Wrapped.CreateOutStream(OutS);
+        WriteHex(Hex, OutS);
+    end;
+
+    local procedure WriteHex(Hex: Text; var OutS: OutStream)
+    var
+        B: Byte;
+        i: Integer;
+    begin
+        for i := 1 to StrLen(Hex) div 2 do begin
+            B := StrPos('0123456789ABCDEF', CopyStr(Hex, i * 2 - 1, 1)) * 16 - 16 + StrPos('0123456789ABCDEF', CopyStr(Hex, i * 2, 1)) - 1;
+            OutS.Write(B);
+        end;
+    end;
+
+    // A member with Head as its header (hex), the deflate data of a 700 byte text (BadData: one byte of it changed) and a trailer of zeros.
+    local procedure HexMember(Head: Text; BadData: Boolean; var Wrapped: Codeunit "Temp Blob")
+    var
+        Helper: Codeunit "GZip Wrap Helper";
+        Deflate: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Clear(Wrapped);
+        Wrapped.CreateOutStream(OutS);
+        WriteHex(Head, OutS);
+        if BadData then
+            Helper.Base64Deflate(BadDeflate(), Deflate)
+        else
+            Helper.Base64Deflate(GoodDeflate(), Deflate);
+        Append(Deflate, 0, OutS);
+        WriteHex('0000000000000000', OutS);
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_RaiseArray_Data()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Bad: Codeunit "Temp Blob";
+        Joined: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Cell: Text;
+        Head: Text;
+    begin
+        Initialize();
+        Member(12, 'gz', 'valid', Plain, Good);
+        foreach Cell in 'data 1F8B0800000000000000|crc 1F8B0800000000000000|name 1F8B080800000000000041424300'.Split('|') do begin
+            Head := Cell.Split(' ').Get(2);
+            HexMember(Head, Cell.StartsWith('data'), Bad);
+            Cell := Cell.Split(' ').Get(1);
+            Clear(Joined);
+            Joined.CreateOutStream(OutS);
+            Append(Good, 0, OutS);
+            Append(Bad, 0, OutS);
+            Observer.Observe(Cell + ' first member', LastRead(Bad, 4096));
+            Observer.Observe(Cell + ' first member array 100', LastRead(Bad, 100));
+            Observer.Observe(Cell + ' second member', LastRead(Joined, 4096));
+            Observer.Observe(Cell + ' second member array 100', LastRead(Joined, 100));
+        end;
+        Observer.Expect('data first member', 'InvalidData -1, left=245 [query19 stream83 rea..mber7 member26 arrr ]');
+        Observer.Expect('data first member array 100', 'InvalidData 100,100,-1, left=45 [1 page47 blob70 coun..mber7 member26 arrr ]');
+        Observer.Expect('data second member', 'InvalidData 12,-1, left=245 [query19 stream83 rea..mber7 member26 arrr ]');
+        Observer.Expect('data second member array 100', 'InvalidData 12,100,100,-1, left=45 [1 page47 blob70 coun..mber7 member26 arrr ]');
+        Observer.Expect('crc first member', 'InvalidData -1, left=700 [query19 stream83 rea.. member23 table36 re]');
+        Observer.Expect('crc first member array 100', 'InvalidData 100,100,100,100,100,100,-1, left=100 [ table17 stream70 ta.. member23 table36 re]');
+        Observer.Expect('crc second member', 'InvalidData 12,-1, left=700 [query19 stream83 rea.. member23 table36 re]');
+        Observer.Expect('crc second member array 100', 'InvalidData 12,100,100,100,100,100,100,-1, left=100 [ table17 stream70 ta.. member23 table36 re]');
+        Observer.Expect('name first member', 'InvalidData -1, left=700 [query19 stream83 rea.. member23 table36 re]');
+        Observer.Expect('name first member array 100', 'InvalidData 100,100,100,100,100,100,-1, left=100 [ table17 stream70 ta.. member23 table36 re]');
+        Observer.Expect('name second member', 'InvalidData 12,-1, left=700 [query19 stream83 rea.. member23 table36 re]');
+        Observer.Expect('name second member array 100', 'InvalidData 12,100,100,100,100,100,100,-1, left=100 [ table17 stream70 ta.. member23 table36 re]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_RaiseArray_Header()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Bad: Codeunit "Temp Blob";
+        Joined: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Cell: Text;
+        Head: Text;
+    begin
+        Initialize();
+        Member(12, 'gz', 'valid', Plain, Good);
+        foreach Cell in 'method 1F8B6300000000000000|flags 1F8B0820000000000000|headercrc 1F8B08020000000000000000|block 1F8B0800000000000000FF'.Split('|') do begin
+            Head := Cell.Split(' ').Get(2);
+            HexMember(Head, false, Bad);
+            Cell := Cell.Split(' ').Get(1);
+            Clear(Joined);
+            Joined.CreateOutStream(OutS);
+            Append(Good, 0, OutS);
+            Append(Bad, 0, OutS);
+            Observer.Observe(Cell + ' first member', LastRead(Bad, 4096));
+            Observer.Observe(Cell + ' first member array 100', LastRead(Bad, 100));
+            Observer.Observe(Cell + ' second member', LastRead(Joined, 4096));
+            Observer.Observe(Cell + ' second member array 100', LastRead(Joined, 100));
+        end;
+        Observer.Expect('method first member', 'InvalidData -1, left=0 []');
+        Observer.Expect('method first member array 100', 'InvalidData -1, left=0 []');
+        Observer.Expect('method second member', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('method second member array 100', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('flags first member', 'InvalidData -1, left=0 []');
+        Observer.Expect('flags first member array 100', 'InvalidData -1, left=0 []');
+        Observer.Expect('flags second member', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('flags second member array 100', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('headercrc first member', 'InvalidData -1, left=0 []');
+        Observer.Expect('headercrc first member array 100', 'InvalidData -1, left=0 []');
+        Observer.Expect('headercrc second member', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('headercrc second member array 100', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('block first member', 'InvalidData -1, left=0 []');
+        Observer.Expect('block first member array 100', 'InvalidData -1, left=0 []');
+        Observer.Expect('block second member', 'InvalidData 12,-1, left=0 []');
+        Observer.Expect('block second member array 100', 'InvalidData 12,-1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_InStreamCreatedAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Other: Codeunit "Temp Blob";
+        Plain: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        What: Text;
+    begin
+        Initialize();
+        Member(7, 'gz', 'valid', Plain, Other);
+        foreach What in 'read 10,memory,outstream'.Split(',') do begin
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Wrapped.CreateInStream(InS);
+            Observer.Observe('same blob ' + What, Call(Unzip, What));
+            Observer.Observe('same blob ' + What + ' position', Format(InS.Position));
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Call(Unzip, 'read 10');
+            Wrapped.CreateInStream(InS);
+            Observer.Observe('same blob after a read ' + What, Call(Unzip, What));
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            Other.CreateInStream(InS);
+            Observer.Observe('other blob ' + What, Call(Unzip, What));
+        end;
+        Observer.Expect('same blob read 10', 'ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('same blob read 10 position', '1');
+        Observer.Expect('same blob after a read read 10', 'ok n=10 [klmnopqrst------------------------------]');
+        Observer.Expect('other blob read 10', 'ok n=10 [abcdefghij------------------------------]');
+        Observer.Expect('same blob memory', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('same blob memory position', '1');
+        Observer.Expect('same blob after a read memory', 'ok [klmnopqrstuvwxyzabcd]');
+        Observer.Expect('other blob memory', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('same blob outstream', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('same blob outstream position', '1');
+        Observer.Expect('same blob after a read outstream', 'ok [klmnopqrstuvwxyzabcd]');
+        Observer.Expect('other blob outstream', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    local procedure GoodDeflate(): Text
+    begin
+        exit('XVJbksIwDLuKj9A8HR+n3U2ZnYEthPaDPT3GD3aGr4IjyZKS29HHIxDc99HnS0vAn2+C5VjXPkKE2+scs4xrhut86hmW87aU4hwZhmCcoliMgooNtnW9971NcOmXpQ/0bzZ+FX7xlQj7vJx7SXD6+7lWEhlMOsVgcjHpPJtaC2oNdTzB13b87u1jZ6wwjzE/Gv6blYCFDFGaDpKm4jUiRKQhPQQfq0BNiqekyqkaQn1XLykGxXHTgitadCsCI/eDJpdtb/Z8vOdt8MXguqWQ6klVCO0f6WmLXg++7akuWY9Zb4vzy162qYSQlYCSm5rqBaOnYLHKpDAu5nVbBW3OF6CEzwFNNsjFHdj70cJiFKHo/viHvDwPEu0hcJDRnw==');
+    end;
+
+    local procedure BadDeflate(): Text
+    begin
+        exit('XVJbksIwDLuKj9A8HR+n3U2ZnYEthPaDPT3GD3aGr4IjyZKS29HHIxDc99HnS0vAn2+C5VjXPkKE2+scs4xrhut86hmW87aU4hwZhmCcoliMgooNtnW9971NcOmXpQ/0bzZ+FX7xlQj7vJx7SXD6+7lWEhlMOsVgcjHpPJtaC2oNdTzB13b87u1jZ6wwjzHAGv6blYCFDFGaDpKm4jUiRKQhPQQfq0BNiqekyqkaQn1XLykGxXHTgitadCsCI/eDJpdtb/Z8vOdt8MXguqWQ6klVCO0f6WmLXg++7akuWY9Zb4vzy162qYSQlYCSm5rqBaOnYLHKpDAu5nVbBW3OF6CEzwFNNsjFHdj70cJiFKHo/viHvDwPEu0hcJDRnw==');
     end;
 }
