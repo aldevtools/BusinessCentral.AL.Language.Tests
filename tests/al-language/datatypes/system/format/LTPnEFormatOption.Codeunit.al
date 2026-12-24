@@ -8,10 +8,12 @@
 // BC versions: 29 (27 and 28 by CI)
 // Area of the Format_OptionMember_* tests: Format(Rec.Field::Member, Length, FormatNumber or FormatString), written against a local BC 28.5.54976.60419 service tier.
 // They settle the probes-needed row "Format of an Option member" (the forms with a length or a format number). Facts:
-//  - format numbers 0 and 1, <Text>, <Standard Format,0> and <Standard Format,1> give the caption of the session language, or the member name when the field has no caption for it;
+//  - format numbers 0 and 1, <Text>, <Standard Format,0> and <Standard Format,1> give the caption of the session language (OptionCaptionML);
+//    without one the OptionCaption text, also in a German session; the member name only when the member has no caption at all, also when OptionCaption lists fewer captions than members;
 //  - format numbers 2 and 9, <Number>, <Standard Format,2> and <Standard Format,9> give the ordinal;
-//  - every other format number raises InvalidStandardFormat, <Integer> raises InvalidFormatString; '' gives an empty text and a text without a field gives itself;
-//  - a positive length cuts on the right or fills with spaces on the right, a negative length only cuts; both also apply to the ordinal.
+//  - format numbers -1, 3 to 8 and 10 raise InvalidStandardFormat, <Integer> raises InvalidFormatString; '' gives an empty text and a text without a field gives itself;
+//  - a positive length cuts on the right or fills with spaces on the right, a negative length only cuts; both also apply to the ordinal (cutting is measured with the two-digit ordinal 10).
+// Also measured in record/table-properties/XTablePropsTests.al, PX_Format_OptionMember_LengthAndFormatNumber: format numbers 0, 1, 2 and 9 and some positive lengths, in English and German.
 
 // local object: the option captions of its fields are what the tests check
 table 72582 "LT PnE Option Rec"
@@ -42,6 +44,10 @@ table 72582 "LT PnE Option Rec"
         {
             OptionMembers = A,B;
             OptionCaption = 'Only One';
+        }
+        field(7; OptEleven; Option)
+        {
+            OptionMembers = M0,M1,M2,M3,M4,M5,M6,M7,M8,M9,M10;
         }
     }
     keys
@@ -1011,6 +1017,37 @@ codeunit 72581 "LT PnE Format Option"
         Observer.Expect('n10|code', 'InvalidStandardFormat');
         Observer.Expect('Integer|text', 'An invalid field or attribute has been specified for the ''Format'' property.\\<Integer>');
         Observer.Expect('Integer|code', 'InvalidFormatString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Format_OptionMember_TwoDigitOrdinal_Length_CutsOrPadsOnTheRight()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT PnE Option Rec";
+    begin
+        Initialize();
+
+        Observer.Observe('1, 2', Format(R.OptEleven::M10, 1, 2));
+        Observer.Observe('-1, 2', Format(R.OptEleven::M10, -1, 2));
+        Observer.Observe('1, 9', Format(R.OptEleven::M10, 1, 9));
+        Observer.Observe('-1, 9', Format(R.OptEleven::M10, -1, 9));
+        Observer.Observe('1, <Number>', Format(R.OptEleven::M10, 1, '<Number>'));
+        Observer.Observe('-1, <Number>', Format(R.OptEleven::M10, -1, '<Number>'));
+        Observer.Observe('2, 2', Format(R.OptEleven::M10, 2, 2));
+        Observer.Observe('4, 2', Format(R.OptEleven::M10, 4, 2));
+        Observer.Observe('-4, 2', Format(R.OptEleven::M10, -4, 2));
+        Observer.Observe('0, 2', Format(R.OptEleven::M10, 0, 2));
+        Observer.Expect('1, 2', '1');
+        Observer.Expect('-1, 2', '1');
+        Observer.Expect('1, 9', '1');
+        Observer.Expect('-1, 9', '1');
+        Observer.Expect('1, <Number>', '1');
+        Observer.Expect('-1, <Number>', '1');
+        Observer.Expect('2, 2', '10');
+        Observer.Expect('4, 2', '10  ');
+        Observer.Expect('-4, 2', '10');
+        Observer.Expect('0, 2', '10');
         Observer.Verify();
     end;
 }
