@@ -24,7 +24,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_DemandAll_EveryTriggerKindRunsThroughBothExtensionsInObjectIdOrder()
-    // CLAIM: modify() triggers of two reportextensions of one app run kind by kind, per kind through both extensions in object id order (not name order, not declaration order) where both modify the item; the items run SalesOrderLine, ServiceOrderLine, AssemblyLine.
+    // CLAIM: modify() triggers of two reportextensions of one app run kind by kind, per kind through both extensions in object id order (not name order, not declaration order) where both modify the item; the items run SalesOrderLine, ServiceOrderLine (added by Base Application's reportextension 5932), AssemblyLine (added by Base Application's reportextension 929).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -41,7 +41,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_DemandSalesOrders_ServiceAndAssemblyItemsBreakButTheirPrePostTriggersRun()
-    // CLAIM: When ServiceOrderLine and AssemblyLine break in their own OnPreDataItem (demand type Sales Orders), their Pre and Post modify triggers still run and no row trigger runs for the test's own line.
+    // CLAIM: When ServiceOrderLine (added by Base Application's reportextension 5932) and AssemblyLine (added by Base Application's reportextension 929) break in their own OnPreDataItem (demand type Sales Orders), their Pre and Post modify triggers still run and no row trigger runs for the test's own line.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -58,7 +58,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_DemandAssemblyComponents_SalesAndServiceItemsBreakButTheirPrePostTriggersRun()
-    // CLAIM: When SalesOrderLine and ServiceOrderLine break in their own OnPreDataItem (demand type Assembly Components), their Pre and Post modify triggers still run and no row trigger runs for the test's own line.
+    // CLAIM: When SalesOrderLine and ServiceOrderLine (added by Base Application's reportextension 5932) break in their own OnPreDataItem (demand type Assembly Components), their Pre and Post modify triggers still run and no row trigger runs for the test's own line.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -75,7 +75,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_ZeroRemainingQuantity_NoRowTriggerForTheLineButPreAndPostTriggersRun()
-    // CLAIM: When the view of the added data item AssemblyLine excludes the row, its Pre and Post modify triggers run and no row trigger runs for the test's own line.
+    // CLAIM: When the view of the added data item AssemblyLine (added by Base Application's reportextension 929) excludes the row, its Pre and Post modify triggers run and no row trigger runs for the test's own line.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -92,7 +92,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_BreakInOnBeforePreDataItem_TheTestLineIsNotReadAndLaterTriggersStillRun()
-    // CLAIM: CurrReport.Break() in the lower-id extension's OnBeforePreDataItem of AssemblyLine keeps the test's own line from being read; the higher-id extension's triggers, OnAfterPreDataItem and the Post triggers still run.
+    // CLAIM: CurrReport.Break() in the lower-id extension's OnBeforePreDataItem of AssemblyLine (added by Base Application's reportextension 929) keeps the test's own line from being read; the higher-id extension's triggers, OnAfterPreDataItem and the Post triggers still run.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -109,7 +109,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_BreakInOnAfterPreDataItem_TheTestLineIsNotReadAndLaterTriggersStillRun()
-    // CLAIM: CurrReport.Break() in the lower-id extension's OnAfterPreDataItem of AssemblyLine keeps the test's own line from being read; the higher-id extension's triggers and the Post triggers still run.
+    // CLAIM: CurrReport.Break() in the lower-id extension's OnAfterPreDataItem of AssemblyLine (added by Base Application's reportextension 929) keeps the test's own line from being read; the higher-id extension's triggers and the Post triggers still run.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -126,7 +126,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_SkipInOnBeforeAfterGetRecord_DoesNotStopTheRowOrTheOtherTriggers()
-    // CLAIM: CurrReport.Skip() in the lower-id extension's OnBeforeAfterGetRecord of AssemblyLine does not skip the row: the row is collected and the remaining triggers run.
+    // CLAIM: CurrReport.Skip() in the lower-id extension's OnBeforeAfterGetRecord of AssemblyLine (added by Base Application's reportextension 929) does not skip the row: the row is collected and the remaining triggers run.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -143,7 +143,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_SkipInOnAfterAfterGetRecord_DoesNotStopTheOtherTriggers()
-    // CLAIM: CurrReport.Skip() in the lower-id extension's OnAfterAfterGetRecord of AssemblyLine does not stop the remaining triggers.
+    // CLAIM: CurrReport.Skip() in the lower-id extension's OnAfterAfterGetRecord of AssemblyLine (added by Base Application's reportextension 929) does not stop the remaining triggers.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -160,7 +160,7 @@ codeunit 68752 "RMI Modify Added DataItems"
     [Test]
     [HandlerFunctions('OkGetDemandToReserve')]
     procedure ModifyAddedDataItem_RowWrittenInTheTriggers_OwnTriggerSeesTheOnBeforeWriteNotTheOnAfterWrite()
-    // CLAIM: A field written in OnBeforeAfterGetRecord (the last writer wins) reaches the row the data item's own trigger collects on SalesOrderLine and AssemblyLine; a write in OnAfterAfterGetRecord does not.
+    // CLAIM: A field written in OnBeforeAfterGetRecord (the last writer wins) reaches the row the data item's own trigger collects on SalesOrderLine and AssemblyLine (added by Base Application's reportextension 929); a write in OnAfterAfterGetRecord does not.
     var
         Observer: Codeunit "Probe Observer";
     begin
