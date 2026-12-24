@@ -22,6 +22,10 @@
 //     that says Editable = false, with the line table empty, the fields read Editable() No. On a Card with a source table
 //     that says it, on a row, after OpenView and a Caption(), Visible() or Enabled() read or a Filter set on the host, the
 //     fields read Editable() No.
+// Repeated on purpose: Card_EdL_OpenEdit, Card_EdL_OpenView, Card_EnL_OpenEdit and Card_EnL_OpenView read the first nine
+//     letters that Lnk_OpenEdit and Lnk_OpenView of PartUnderGroupNeighbours.al read for a const link (field links under
+//     such groups are also in PartUnderGroupState.al). They are the base the other group forms here compare with, and add
+//     NoteField.Enabled() and the First() row read; the Card_*_Run tests add Page.Run.
 // Not measured: three or more nested groups; a group expression that is true; groups on a Document, a ListPlus or a host
 //   without a source table; OpenNew, New() and Page.RunModal; a part control with Editable or Enabled = false literal.
 // BC versions: 27, 28, 29
