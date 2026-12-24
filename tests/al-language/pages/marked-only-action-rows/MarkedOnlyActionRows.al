@@ -169,6 +169,105 @@ page 76401 "REC MarkedMoves Plain"
     {
         area(Processing)
         {
+            action(LoopUpdT)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    LoopMark();
+                    Rec.MarkedOnly(true);
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                    CurrPage.Update(true);
+                end;
+            }
+            action(StayChangeSave)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Val := 999;
+                    Rec.MarkedOnly(true);
+                    CurrPage.SaveRecord();
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(StayChangeUpdate)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Val := 999;
+                    Rec.MarkedOnly(true);
+                    CurrPage.Update(true);
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(MoveChangeSave)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    Rec.Val := 999;
+                    Rec.MarkedOnly(true);
+                    CurrPage.SaveRecord();
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(MoveChangeUpdate)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    Rec.Val := 999;
+                    Rec.MarkedOnly(true);
+                    CurrPage.Update(true);
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(GetUnchangedSave)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Get(6);
+                    Rec.MarkedOnly(true);
+                    CurrPage.SaveRecord();
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(MoveChangeUpdateOff)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.FindLast();
+                    Rec.Val := 999;
+                    Rec.MarkedOnly(false);
+                    CurrPage.Update(true);
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
+            action(SaveThenTurnOn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Val := 999;
+                    CurrPage.SaveRecord();
+                    Rec.MarkedOnly(true);
+                    Log.Add('act:' + Format(Rec.No) + '/' + Format(Rec.Val) + '/' + Format(Rec.MarkedOnly(), 0, 2));
+                end;
+            }
             action(Loop)
             {
                 ApplicationArea = All;
@@ -1521,6 +1620,643 @@ codeunit 76411 "REC MarkedMoves Tests"
             Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
+    [Test]
+    procedure Cell_h1_db_m0_first_next()
+    // CLAIM: cell h1_db_m0_first_next of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'setVal', 500);
+        ReadPlain(P, 's');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 >Show a=0/0/No tv0:500 pv0:500 >setVal s=0/500/No >n'
+            + 'ext:1 o=0/0/No qc:OK close >ok stored0:500',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h1_db_m3_first_first()
+    // CLAIM: cell h1_db_m3_first_first of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '2,3,4');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'setVal', 500);
+        ReadPlain(P, 's');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'goto', 2);
+        ReadPlain(P, 'b');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 agr2 agr2 agr3 agr4 agr2 >Show a=2/20/Yes tv2:500 pv'
+            + '2:500 >setVal s=2/500/Yes >first:1 o=2/500/Yes >goto2:1 b=2/500/Yes om2:20>500 qc:OK close >ok store'
+            + 'd2:500',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h1_db_m3_first_prev()
+    // CLAIM: cell h1_db_m3_first_prev of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '2,3,4');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'setVal', 500);
+        ReadPlain(P, 's');
+        DoPlain(P, 'prev', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'goto', 2);
+        ReadPlain(P, 'b');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 agr2 agr2 agr3 agr4 agr2 >Show a=2/20/Yes tv2:500 pv'
+            + '2:500 >setVal s=2/500/Yes >prev:0 o=2/500/Yes >goto2:1 b=2/500/Yes om2:20>500 qc:OK close >ok stored'
+            + '2:500',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h1_db_m3_first_next_prev()
+    // CLAIM: cell h1_db_m3_first_next_prev of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '2,3,4');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        DoPlain(P, 'setVal', 500);
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'prev', 0);
+        ReadPlain(P, 'b');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 agr2 agr2 agr3 agr4 agr2 >Show tv2:500 pv2:500 >setV'
+            + 'al om2:20>500 >next:1 o=3/30/Yes >prev:1 b=2/500/Yes qc:OK close >ok stored2:500',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h2_agcr_last_n7_246_s5()
+    // CLAIM: cell h2_agcr_last_n7_246_s5 of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves CurrRec";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoCurrRec(P, 'goto', 5);
+        ReadCurrRec(P, 'r0');
+        DoCurrRec(P, 'Show', 0);
+        ReadCurrRec(P, 'a');
+        DoCurrRec(P, 'last', 0);
+        ReadCurrRec(P, 'o');
+        DoCurrRec(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 agcr3 agr4 agr4 ag'
+            + 'cr4 agr5 agr5 agcr5 >goto5:1 r0=5/50/No/v5/50/500/c5 agr5 act:5/1 agr6 agr6 agr4 agr2 agr6 agr6 agcr'
+            + '6 >Show a=6/60/Yes/v6/60/600/c6 agcr0 agr6 agr6 agcr6 >last:1 o=6/60/Yes/v6/60/600/c6 qc:OK close >o'
+            + 'k',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h3_ClearAfter_s5()
+    // CLAIM: cell h3_ClearAfter_s5 of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'goto', 5);
+        ReadPlain(P, 'r0');
+        DoPlain(P, 'ClearAfter', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'last', 0);
+        ReadPlain(P, 'l');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto5:1 r0=5/50/No agr5 agr5 act:5/1 >ClearAfter a=0/0'
+            + '/No >next:0 n=0/0/No >first:0 f=0/0/No >last:0 l=0/0/No qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h3_LoopUpdT_s5()
+    // CLAIM: cell h3_LoopUpdT_s5 of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '');
+
+        P.OpenEdit();
+        DoPlain(P, 'goto', 5);
+        ReadPlain(P, 'r0');
+        DoPlain(P, 'LoopUpdT', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'last', 0);
+        ReadPlain(P, 'l');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto5:1 r0=5/50/No agr5 agr5 act:7/1 agr6 agr6 agr4 ag'
+            + 'r2 >LoopUpdT a=6/60/Yes >next:1 n=0/0/Yes >first:1 f=2/20/Yes >last:1 l=6/60/Yes agr6 qc:OK close >o'
+            + 'k',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h3_Plain_s1()
+    // CLAIM: cell h3_Plain_s1 of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'goto', 1);
+        ReadPlain(P, 'r0');
+        DoPlain(P, 'Plain', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'last', 0);
+        ReadPlain(P, 'l');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto1:1 r0=1/10/No agr1 act:1/1 agr2 agr2 agr4 agr6 ag'
+            + 'r2 >Plain a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >last:1 l=6/60/Yes agr6 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h4_n60_first_gotofar()
+    // CLAIM: cell h4_n60_first_gotofar of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(60, '1,30,60');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'goto', 1);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'off');
+        DoPlain(P, 'goto', 59);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr16 agr17 ag'
+            + 'r18 agr19 agr20 agr1 agr1 act:1/1 agr1 agr1 agr30 agr60 agr1 >Show a=1/10/Yes >goto1:1 g=1/10/Yes ag'
+            + 'r1 act:1/0 agr1 agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr'
+            + '16 agr17 agr18 agr19 agr20 agr1 agr20 agr21 agr22 agr23 agr24 agr25 agr26 agr27 agr28 agr29 agr30 ag'
+            + 'r31 agr32 agr33 agr34 agr35 agr36 agr37 agr38 agr39 agr40 >Show off=1/10/Yes agr39 agr40 agr41 agr42'
+            + ' agr43 agr44 agr45 agr46 agr47 agr48 agr49 agr50 agr51 agr52 agr53 agr54 agr55 agr56 agr57 agr58 agr'
+            + '59 agr60 >goto59:1 o=59/590/No agr59 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h4_n60_last_gotofar()
+    // CLAIM: cell h4_n60_last_gotofar of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(60, '1,30,60');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'goto', 60);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'off');
+        DoPlain(P, 'goto', 2);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr16 agr17 ag'
+            + 'r18 agr19 agr20 agr1 agr1 act:1/1 agr1 agr1 agr30 agr60 agr1 >Show a=1/10/Yes >goto60:1 g=60/600/Yes'
+            + ' agr60 agr60 act:60/0 agr60 agr60 agr59 agr58 agr57 agr56 agr55 agr54 agr53 agr52 agr51 agr50 agr49 '
+            + 'agr48 agr47 agr46 agr45 agr44 agr43 agr42 agr41 agr40 agr60 agr40 agr39 agr38 agr37 agr36 agr35 agr3'
+            + '4 agr33 agr32 agr31 agr30 agr29 agr28 agr27 agr26 agr25 agr24 agr23 agr22 agr21 agr20 >Show off=60/6'
+            + '00/Yes agr60 agr20 agr19 agr18 agr17 agr16 agr15 agr14 agr13 agr12 agr11 agr10 agr9 agr8 agr7 agr6 a'
+            + 'gr5 agr4 agr3 agr2 agr1 >goto2:1 o=2/20/No agr2 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h4_n60_last_last()
+    // CLAIM: cell h4_n60_last_last of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(60, '1,30,60');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'goto', 60);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'off');
+        DoPlain(P, 'last', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr16 agr17 ag'
+            + 'r18 agr19 agr20 agr1 agr1 act:1/1 agr1 agr1 agr30 agr60 agr1 >Show a=1/10/Yes >goto60:1 g=60/600/Yes'
+            + ' agr60 agr60 act:60/0 agr60 agr60 agr59 agr58 agr57 agr56 agr55 agr54 agr53 agr52 agr51 agr50 agr49 '
+            + 'agr48 agr47 agr46 agr45 agr44 agr43 agr42 agr41 agr40 agr60 agr40 agr39 agr38 agr37 agr36 agr35 agr3'
+            + '4 agr33 agr32 agr31 agr30 agr29 agr28 agr27 agr26 agr25 agr24 agr23 agr22 agr21 agr20 >Show off=60/6'
+            + '00/Yes agr20 agr19 agr18 agr17 agr16 agr15 agr14 agr13 agr12 agr11 agr10 agr9 agr8 agr7 agr6 agr5 ag'
+            + 'r4 agr3 agr2 agr1 >last:1 o=60/600/Yes agr60 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h4_n60_last_next()
+    // CLAIM: cell h4_n60_last_next of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(60, '1,30,60');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'goto', 60);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'off');
+        DoPlain(P, 'nextn', 25);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr16 agr17 ag'
+            + 'r18 agr19 agr20 agr1 agr1 act:1/1 agr1 agr1 agr30 agr60 agr1 >Show a=1/10/Yes >goto60:1 g=60/600/Yes'
+            + ' agr60 agr60 act:60/0 agr60 agr60 agr59 agr58 agr57 agr56 agr55 agr54 agr53 agr52 agr51 agr50 agr49 '
+            + 'agr48 agr47 agr46 agr45 agr44 agr43 agr42 agr41 agr40 agr60 agr40 agr39 agr38 agr37 agr36 agr35 agr3'
+            + '4 agr33 agr32 agr31 agr30 agr29 agr28 agr27 agr26 agr25 agr24 agr23 agr22 agr21 agr20 >Show off=60/6'
+            + '00/Yes agr20 agr19 agr18 agr17 agr16 agr15 agr14 agr13 agr12 agr11 agr10 agr9 agr8 agr7 agr6 agr5 ag'
+            + 'r4 agr3 agr2 agr1 >nextn:end2 o=0/0/No qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h4_n60_mid_first()
+    // CLAIM: cell h4_n60_mid_first of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(60, '1,30,60');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'goto', 30);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'off');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr8 agr9 agr10 agr11 agr12 agr13 agr14 agr15 agr16 agr17 ag'
+            + 'r18 agr19 agr20 agr1 agr1 act:1/1 agr1 agr1 agr30 agr60 agr1 >Show a=1/10/Yes >goto30:1 g=30/300/Yes'
+            + ' agr30 agr30 act:30/0 agr30 agr30 agr31 agr32 agr33 agr34 agr35 agr36 agr37 agr38 agr39 agr40 agr41 '
+            + 'agr42 agr43 agr44 agr45 agr46 agr47 agr48 agr49 agr30 agr29 agr28 agr27 agr26 agr25 agr24 agr23 agr2'
+            + '2 agr21 agr20 agr19 agr18 agr17 agr16 agr15 agr14 agr13 agr12 agr11 agr10 agr30 agr10 agr9 agr8 agr7'
+            + ' agr6 agr5 agr4 agr3 agr2 agr1 agr30 agr49 agr50 agr51 agr52 agr53 agr54 agr55 agr56 agr57 agr58 agr'
+            + '59 agr60 >Show off=30/300/Yes >first:1 o=1/10/Yes agr1 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_h5_none_Show_Val()
+    // CLAIM: cell h5_none_Show_Val of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '2');
+
+        P.OpenEdit();
+        DoPlain(P, 'goto', 3);
+        ReadPlain(P, 'g');
+        DoPlain(P, 'setVal', 500);
+        ReadPlain(P, 's');
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 >goto3:1 g=3/30/No agr3 tv3:500 pv3:500 >setVal s=3/500/No om3:30'
+            + '>500 agr3 act:3/1 agr2 agr2 >Show a=2/20/Yes qc:OK close >ok stored3:500',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_l1_Keep_m0_next()
+    // CLAIM: cell l1_Keep_m0_next of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'Keep', 0);
+        ReadPlain(P, 'b');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 >Show a=0/0/No act:0/1 >Keep b=0/0/No >next:0 o=0/0/'
+            + 'No qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_l1_Keep_m1_last()
+    // CLAIM: cell l1_Keep_m1_last of the matrix behind al-runner issue 10550.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(5, '2');
+
+        P.OpenEdit();
+        DoPlain(P, 'Show', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'Keep', 0);
+        ReadPlain(P, 'b');
+        DoPlain(P, 'last', 0);
+        ReadPlain(P, 'o');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr1 agr1 act:1/1 agr2 agr2 >Show a=2/20/Yes agr2 act:2/1 agr2 agr2 >K'
+            + 'eep b=2/20/Yes >last:1 o=2/20/Yes agr2 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_StayChangeSave()
+    // CLAIM: a save by the action: the list keeps every row.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'StayChangeSave', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 agr2 >StayChan'
+            + 'geSave a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes qc:OK close >ok stored2'
+            + ':999',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_StayChangeUpdate()
+    // CLAIM: a save by the action: the row is saved and the marked rows are shown.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'StayChangeUpdate', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 agr2 agr2 agr4'
+            + ' agr6 agr2 >StayChangeUpdate a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 n2=4/40/Yes'
+            + ' agr4 qc:OK close >ok stored2:999',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_MoveChangeSave()
+    // CLAIM: a save by the action: the other row is not written.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'MoveChangeSave', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/1 agr2 agr2 agr4 agr6 agr2 '
+            + '>MoveChangeSave a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes agr4 qc:OK clo'
+            + 'se >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_MoveChangeUpdate()
+    // CLAIM: a save by the action: the other row is not written.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'MoveChangeUpdate', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/1 agr2 agr2 agr4 agr6 agr2 '
+            + '>MoveChangeUpdate a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes agr4 qc:OK c'
+            + 'lose >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_GetUnchangedSave()
+    // CLAIM: a save by the action: Rec gets the key of the row shown back.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'GetUnchangedSave', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/60/1 agr2 agr2 agr4 agr6 agr2 >'
+            + 'GetUnchangedSave a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes agr4 qc:OK cl'
+            + 'ose >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_MoveChangeUpdateOff()
+    // CLAIM: a save by the action: turning the view off writes no other row.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'Keep', 0);
+        DoPlain(P, 'MoveChangeUpdateOff', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 >Kee'
+            + 'p agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >MoveChangeUpdateOff a=2/20/Yes >nex'
+            + 't:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 qc:OK close >ok',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
+    [Test]
+    procedure Cell_save_SaveThenTurnOn()
+    // CLAIM: a save by the action: the order of the two calls.
+    var
+        P: TestPage "REC MarkedMoves Plain";
+    begin
+        Initialize(7, '2,4,6');
+
+        P.OpenEdit();
+        DoPlain(P, 'next', 0);
+        DoPlain(P, 'SaveThenTurnOn', 0);
+        ReadPlain(P, 'a');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n');
+        DoPlain(P, 'first', 0);
+        ReadPlain(P, 'f');
+        DoPlain(P, 'next', 0);
+        ReadPlain(P, 'n2');
+        DoPlain(P, 'ok', 0);
+        AddStoredChanges();
+
+        Assert.AreEqual(
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 agr2 >SaveThen'
+            + 'TurnOn a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes qc:OK close >ok stored2'
+            + ':999',
+            Log.Get(), 'Trigger order, rows shown and stored values');
+    end;
+
     [ModalPageHandler]
     procedure LookupHandler(var P: TestPage "REC MarkedMoves Plain")
     begin
@@ -1649,6 +2385,24 @@ codeunit 76411 "REC MarkedMoves Tests"
                     end;
                     Res := 'more';
                 end;
+            'LoopUpdT':
+                P.LoopUpdT.Invoke();
+            'StayChangeSave':
+                P.StayChangeSave.Invoke();
+            'StayChangeUpdate':
+                P.StayChangeUpdate.Invoke();
+            'MoveChangeSave':
+                P.MoveChangeSave.Invoke();
+            'MoveChangeUpdate':
+                P.MoveChangeUpdate.Invoke();
+            'GetUnchangedSave':
+                P.GetUnchangedSave.Invoke();
+            'MoveChangeUpdateOff':
+                P.MoveChangeUpdateOff.Invoke();
+            'SaveThenTurnOn':
+                P.SaveThenTurnOn.Invoke();
+            'prev':
+                Res := Format(P.Previous(), 0, 2);
             'Keep':
                 P.Keep.Invoke();
             'NoopUpdF':
