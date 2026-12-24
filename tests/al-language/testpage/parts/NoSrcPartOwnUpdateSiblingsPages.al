@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000)
 //
-// The pages of NoSrcPartOwnUpdateSiblings.al (codeunit 69201, al-runner issue 10372): a Document or Card host that has row
+// The pages of NoSrcPartOwnUpdateSiblings.al (codeunit 62470, al-runner issue 10372): a Document or Card host that has row
 // triggers of its own and other parts with row triggers, and a page extension that adds the sourceless part TP NSU Trig Part
 // (NoSrcPartOwnUpdatePages.al) and hands the row to it from OnAfterGetCurrRecord or from an action of the extension.
 
