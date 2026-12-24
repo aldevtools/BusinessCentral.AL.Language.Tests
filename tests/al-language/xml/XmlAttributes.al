@@ -1134,15 +1134,21 @@ codeunit 73402 "LT XmT Attributes"
         E := XmlElement.Create('e');
         E.SetAttribute('k', 'w');
         ObserveSet('xml_ns_beside_plain', Through, E, 'lang', 'http://www.w3.org/XML/1998/namespace');
+        ObserveSet('xmlns_ns', Through, XmlElement.Create('e'), 'n', 'http://www.w3.org/2000/xmlns/');
+        // Through the collection this stops the test (see above).
+        if Through = 'element' then
+            ObserveSet('xmlns_ns_default', Through, XmlElement.Create('e'), 'xmlns', 'http://www.w3.org/2000/xmlns/');
+    end;
+
+    local procedure ObserveOtherSets(Through: Text)
+    var
+        E: XmlElement;
+    begin
         E := XmlElement.Create('e');
         E.Add(XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'de'));
         ObserveSet('xml_ns_replaces_created', Through, E, 'lang', 'http://www.w3.org/XML/1998/namespace');
         Load('<e xml:lang="de"/>', E);
         ObserveSet('xml_ns_replaces_read', Through, E, 'lang', 'http://www.w3.org/XML/1998/namespace');
-        ObserveSet('xmlns_ns', Through, XmlElement.Create('e'), 'n', 'http://www.w3.org/2000/xmlns/');
-        // Through the collection this stops the test (see above).
-        if Through = 'element' then
-            ObserveSet('xmlns_ns_default', Through, XmlElement.Create('e'), 'xmlns', 'http://www.w3.org/2000/xmlns/');
         ObserveSet('ordinary_ns', Through, XmlElement.Create('e'), 'k', 'urn:x');
         E := XmlElement.Create('e');
         E.Add(XmlAttribute.CreateNamespaceDeclaration('n', 'urn:x'));
@@ -1739,8 +1745,37 @@ codeunit 73402 "LT XmT Attributes"
     end;
 
     [Test]
+    procedure XmlAttribute_WriteTo_OrdinaryNamespace_KeepsP0()
+    // CLAIM: an attribute with an ordinary namespace written on its own has the prefix p0, on an element that does not declare the namespace too
+    begin
+        ObserveAttribute('ordinary', 'k', 'urn:x', 'v');
+        ObserveRead('ordinary_det_is_declaration', 'k', 'urn:x', 'v', '-', false, 'is_declaration');
+        ObserveRead('ordinary_det_written', 'k', 'urn:x', 'v', '-', false, 'written');
+        ObserveRead('ordinary_det_written_used', 'k', 'urn:x', 'v', '-', false, 'written_used');
+        ObserveRead('ordinary_det_stream', 'k', 'urn:x', 'v', '-', false, 'stream');
+        ObserveRead('ordinary_att_is_declaration', 'k', 'urn:x', 'v', '-', true, 'is_declaration');
+        ObserveRead('ordinary_att_written', 'k', 'urn:x', 'v', '-', true, 'written');
+        ObserveRead('ordinary_att_written_used', 'k', 'urn:x', 'v', '-', true, 'written_used');
+        ObserveRead('ordinary_att_stream', 'k', 'urn:x', 'v', '-', true, 'stream');
+        Observer.Expect('ordinary_detached', 'p0:k|p0|k|urn:x No');
+        Observer.Expect('ordinary_detached_written', 'p0:k="v"');
+        Observer.Expect('ordinary_attached', ':k||k|urn:x');
+        Observer.Expect('ordinary_attached_written', 'p0:k="v"');
+        Observer.Expect('ordinary_element', '<e p1:k="v" xmlns:p1="urn:x" />');
+        Observer.Expect('ordinary_det_is_declaration', 'No');
+        Observer.Expect('ordinary_det_written', 'p0:k="v"');
+        Observer.Expect('ordinary_det_written_used', 'Yes p0:k="v"');
+        Observer.Expect('ordinary_det_stream', '8 p0:k="v"');
+        Observer.Expect('ordinary_att_is_declaration', 'No');
+        Observer.Expect('ordinary_att_written', 'p0:k="v"');
+        Observer.Expect('ordinary_att_written_used', 'Yes p0:k="v"');
+        Observer.Expect('ordinary_att_stream', '8 p0:k="v"');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure XmlAttribute_WriteTo_Namespace_KeepsItsPrefix()
-    // CLAIM: an attribute with a namespace written on its own: xml and xmlns as they are, any other with p0, on an element too
+    // CLAIM: an attribute in the xml or the xmlns namespace written on its own has that prefix, detached and on an element
     begin
         ObserveRead('lang_det_is_declaration', 'lang', 'http://www.w3.org/XML/1998/namespace', 'en', '-', false, 'is_declaration');
         ObserveRead('lang_det_written', 'lang', 'http://www.w3.org/XML/1998/namespace', 'en', '-', false, 'written');
@@ -1758,14 +1793,6 @@ codeunit 73402 "LT XmT Attributes"
         ObserveRead('decl_att_written', 'n', 'http://www.w3.org/2000/xmlns/', 'urn:x', '-', true, 'written');
         ObserveRead('decl_att_written_used', 'n', 'http://www.w3.org/2000/xmlns/', 'urn:x', '-', true, 'written_used');
         ObserveRead('decl_att_stream', 'n', 'http://www.w3.org/2000/xmlns/', 'urn:x', '-', true, 'stream');
-        ObserveRead('ordinary_det_is_declaration', 'k', 'urn:x', 'v', '-', false, 'is_declaration');
-        ObserveRead('ordinary_det_written', 'k', 'urn:x', 'v', '-', false, 'written');
-        ObserveRead('ordinary_det_written_used', 'k', 'urn:x', 'v', '-', false, 'written_used');
-        ObserveRead('ordinary_det_stream', 'k', 'urn:x', 'v', '-', false, 'stream');
-        ObserveRead('ordinary_att_is_declaration', 'k', 'urn:x', 'v', '-', true, 'is_declaration');
-        ObserveRead('ordinary_att_written', 'k', 'urn:x', 'v', '-', true, 'written');
-        ObserveRead('ordinary_att_written_used', 'k', 'urn:x', 'v', '-', true, 'written_used');
-        ObserveRead('ordinary_att_stream', 'k', 'urn:x', 'v', '-', true, 'stream');
         Observer.Expect('lang_det_is_declaration', 'No');
         Observer.Expect('lang_det_written', 'xml:lang="en"');
         Observer.Expect('lang_det_written_used', 'Yes xml:lang="en"');
@@ -1782,14 +1809,6 @@ codeunit 73402 "LT XmT Attributes"
         Observer.Expect('decl_att_written', 'xmlns:n="urn:x"');
         Observer.Expect('decl_att_written_used', 'Yes xmlns:n="urn:x"');
         Observer.Expect('decl_att_stream', '15 xmlns:n="urn:x"');
-        Observer.Expect('ordinary_det_is_declaration', 'No');
-        Observer.Expect('ordinary_det_written', 'p0:k="v"');
-        Observer.Expect('ordinary_det_written_used', 'Yes p0:k="v"');
-        Observer.Expect('ordinary_det_stream', '8 p0:k="v"');
-        Observer.Expect('ordinary_att_is_declaration', 'No');
-        Observer.Expect('ordinary_att_written', 'p0:k="v"');
-        Observer.Expect('ordinary_att_written_used', 'Yes p0:k="v"');
-        Observer.Expect('ordinary_att_stream', '8 p0:k="v"');
         Observer.Verify();
     end;
 
@@ -1807,7 +1826,6 @@ codeunit 73402 "LT XmT Attributes"
         ObserveAttribute('default_declaration_empty', 'xmlns', 'http://www.w3.org/2000/xmlns/', '');
         ObserveAttribute('xml_declared', 'xml', 'http://www.w3.org/2000/xmlns/', 'http://www.w3.org/XML/1998/namespace');
         ObserveAttribute('xml_declared_other', 'xml', 'http://www.w3.org/2000/xmlns/', 'urn:x');
-        ObserveAttribute('ordinary', 'k', 'urn:x', 'v');
         Observer.Expect('xml_lang_detached', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace No');
         Observer.Expect('xml_lang_detached_written', 'xml:lang="en"');
         Observer.Expect('xml_lang_attached', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
@@ -1834,11 +1852,6 @@ codeunit 73402 "LT XmT Attributes"
         Observer.Expect('xml_declared_attached_written', 'xmlns:xml="http://www.w3.org/XML/1998/namespace"');
         Observer.Expect('xml_declared_element', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" />');
         Observer.Expect('xml_declared_other_create', 'raised Argument: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
-        Observer.Expect('ordinary_detached', 'p0:k|p0|k|urn:x No');
-        Observer.Expect('ordinary_detached_written', 'p0:k="v"');
-        Observer.Expect('ordinary_attached', ':k||k|urn:x');
-        Observer.Expect('ordinary_attached_written', 'p0:k="v"');
-        Observer.Expect('ordinary_element', '<e p1:k="v" xmlns:p1="urn:x" />');
         Observer.Verify();
     end;
 
@@ -1871,16 +1884,8 @@ codeunit 73402 "LT XmT Attributes"
         Observer.Expect('xml_ns_declared_collection_xml', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:lang="en" />');
         Observer.Expect('xml_ns_beside_plain_collection_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
         Observer.Expect('xml_ns_beside_plain_collection_xml', '<e k="w" xml:lang="en" />');
-        Observer.Expect('xml_ns_replaces_created_collection_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
-        Observer.Expect('xml_ns_replaces_created_collection_xml', '<e xml:lang="en" />');
-        Observer.Expect('xml_ns_replaces_read_collection_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
-        Observer.Expect('xml_ns_replaces_read_collection_xml', '<e xml:lang="en" />');
         Observer.Expect('xmlns_ns_collection_name', 'xmlns:n|xmlns|n|http://www.w3.org/2000/xmlns/');
         Observer.Expect('xmlns_ns_collection_xml', '<e xmlns:n="en" />');
-        Observer.Expect('ordinary_ns_collection_name', ':k||k|urn:x');
-        Observer.Expect('ordinary_ns_collection_xml', '<e p1:k="en" xmlns:p1="urn:x" />');
-        Observer.Expect('ordinary_ns_declared_collection_name', 'n:k|n|k|urn:x');
-        Observer.Expect('ordinary_ns_declared_collection_xml', '<e xmlns:n="urn:x" n:k="en" />');
         Observer.Expect('collection_xml_ok', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" />');
         Observer.Expect('collection_empty_lang', '<e xml:lang="" />');
         Observer.Expect('collection_emptyname_uri', '<e k="v" />');
@@ -1903,22 +1908,46 @@ codeunit 73402 "LT XmT Attributes"
         Observer.Expect('xml_ns_declared_element_xml', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:lang="en" />');
         Observer.Expect('xml_ns_beside_plain_element_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
         Observer.Expect('xml_ns_beside_plain_element_xml', '<e k="w" xml:lang="en" />');
-        Observer.Expect('xml_ns_replaces_created_element_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
-        Observer.Expect('xml_ns_replaces_created_element_xml', '<e xml:lang="en" />');
-        Observer.Expect('xml_ns_replaces_read_element_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
-        Observer.Expect('xml_ns_replaces_read_element_xml', '<e xml:lang="en" />');
         Observer.Expect('xmlns_ns_element_name', 'xmlns:n|xmlns|n|http://www.w3.org/2000/xmlns/');
         Observer.Expect('xmlns_ns_element_xml', '<e xmlns:n="en" />');
         Observer.Expect('xmlns_ns_default_element_set', 'raised Argument: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
         Observer.Expect('xmlns_ns_default_element_name', 'not found');
         Observer.Expect('xmlns_ns_default_element_xml', '<e />');
+        Observer.Expect('element_xml_ok', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" />');
+        Observer.Expect('element_empty_lang', '<e xml:lang="" />');
+        Observer.Expect('element_emptyname_uri', '<e k="v" />');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Set_ReplacedOrOrdinaryNamespace_NamesTheAttribute()
+    // CLAIM: an attribute with a namespace set again, or set with an ordinary namespace: its name, prefix and written text
+    begin
+        ObserveOtherSets('collection');
+        Observer.Expect('xml_ns_replaces_created_collection_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xml_ns_replaces_created_collection_xml', '<e xml:lang="en" />');
+        Observer.Expect('xml_ns_replaces_read_collection_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xml_ns_replaces_read_collection_xml', '<e xml:lang="en" />');
+        Observer.Expect('ordinary_ns_collection_name', ':k||k|urn:x');
+        Observer.Expect('ordinary_ns_collection_xml', '<e p1:k="en" xmlns:p1="urn:x" />');
+        Observer.Expect('ordinary_ns_declared_collection_name', 'n:k|n|k|urn:x');
+        Observer.Expect('ordinary_ns_declared_collection_xml', '<e xmlns:n="urn:x" n:k="en" />');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_SetAttribute_ReplacedOrOrdinaryNamespace_NamesTheAttribute()
+    // CLAIM: an attribute with a namespace set again, or set with an ordinary namespace: its name, prefix and written text
+    begin
+        ObserveOtherSets('element');
+        Observer.Expect('xml_ns_replaces_created_element_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xml_ns_replaces_created_element_xml', '<e xml:lang="en" />');
+        Observer.Expect('xml_ns_replaces_read_element_name', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xml_ns_replaces_read_element_xml', '<e xml:lang="en" />');
         Observer.Expect('ordinary_ns_element_name', ':k||k|urn:x');
         Observer.Expect('ordinary_ns_element_xml', '<e p1:k="en" xmlns:p1="urn:x" />');
         Observer.Expect('ordinary_ns_declared_element_name', 'n:k|n|k|urn:x');
         Observer.Expect('ordinary_ns_declared_element_xml', '<e xmlns:n="urn:x" n:k="en" />');
-        Observer.Expect('element_xml_ok', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" />');
-        Observer.Expect('element_empty_lang', '<e xml:lang="" />');
-        Observer.Expect('element_emptyname_uri', '<e k="v" />');
         Observer.Verify();
     end;
 

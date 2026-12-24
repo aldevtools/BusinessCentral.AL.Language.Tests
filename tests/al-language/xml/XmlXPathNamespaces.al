@@ -1607,4 +1607,371 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Expect('own_table_given', 'No||No|No| No||No|No| Yes||No|No|');
         Observer.Verify();
     end;
+
+    local procedure AddByValue(NT: XmlNameTable; Name: Text)
+    begin
+        NT.Add(Name);
+    end;
+
+    local procedure AddByVar(var NT: XmlNameTable; Name: Text)
+    begin
+        NT.Add(Name);
+    end;
+
+    local procedure Returned(NT: XmlNameTable): XmlNameTable
+    begin
+        exit(NT);
+    end;
+
+    local procedure TakeByValue(Mgr: XmlNamespaceManager; NT: XmlNameTable)
+    begin
+        Mgr.NameTable(NT);
+    end;
+
+    local procedure TakeByVar(var Mgr: XmlNamespaceManager; NT: XmlNameTable)
+    begin
+        Mgr.NameTable(NT);
+    end;
+
+    // Runs one step list with fresh variables, then reads both: x, u and w in turn.
+    local procedure ObserveTableCopy(Cell: Text)
+    var
+        A: XmlNameTable;
+        B: XmlNameTable;
+        Tables: array[2] of XmlNameTable;
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        V: Variant;
+        Txt: Text;
+    begin
+        case Cell of
+            'NeverUsed_AddToSource':
+                begin
+                    B := A;
+                    A.Add('x');
+                end;
+            'NeverUsed_AddToCopy':
+                begin
+                    B := A;
+                    B.Add('x');
+                end;
+            'NeverUsed_ReadThenAddToSource':
+                begin
+                    B := A;
+                    Txt := Has(B, 'y');
+                    A.Add('x');
+                end;
+            'Used_AddToSource':
+                begin
+                    A.Add('u');
+                    B := A;
+                    A.Add('x');
+                end;
+            'Used_AddToCopy':
+                begin
+                    A.Add('u');
+                    B := A;
+                    B.Add('x');
+                end;
+            'OnlyRead_AddToCopy':
+                begin
+                    Txt := Has(A, 'y');
+                    B := A;
+                    B.Add('x');
+                end;
+            'ByValue_NeverUsed':
+                begin
+                    AddByValue(A, 'x');
+                    B := A;
+                end;
+            'ByValue_Used':
+                begin
+                    A.Add('u');
+                    AddByValue(A, 'x');
+                    B := A;
+                end;
+            'ByVar_NeverUsed':
+                begin
+                    AddByVar(A, 'x');
+                    B := A;
+                end;
+            'ReturnValue_NeverUsed':
+                begin
+                    B := Returned(A);
+                    B.Add('x');
+                end;
+            'ReturnValue_Used':
+                begin
+                    A.Add('u');
+                    B := Returned(A);
+                    B.Add('x');
+                end;
+            'ClearedAfterCopy':
+                begin
+                    A.Add('u');
+                    B := A;
+                    Clear(A);
+                    A.Add('x');
+                end;
+            'ClearedThenCopied':
+                begin
+                    A.Add('u');
+                    Clear(A);
+                    B := A;
+                    B.Add('x');
+                end;
+            'Document_AddToCopy':
+                begin
+                    XmlDocument.ReadFrom('<a/>', Doc);
+                    A := Doc.NameTable();
+                    B := A;
+                    B.Add('x');
+                end;
+            'Document_AddToSource':
+                begin
+                    XmlDocument.ReadFrom('<a/>', Doc);
+                    A := Doc.NameTable();
+                    B := A;
+                    A.Add('x');
+                end;
+            'ManagersOwn_AddToCopy':
+                begin
+                    A := Mgr.NameTable();
+                    B := A;
+                    B.Add('x');
+                end;
+            'Managed_CopyBeforeAddNamespace':
+                begin
+                    Mgr.NameTable(A);
+                    B := A;
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'Managed_NeverUsedCopiedBefore':
+                begin
+                    B := A;
+                    Mgr.NameTable(A);
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'Managed_TakesTheCopy':
+                begin
+                    B := A;
+                    Mgr.NameTable(B);
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'ArrayElement':
+                begin
+                    Tables[1] := A;
+                    Tables[1].Add('x');
+                    B := Tables[2];
+                end;
+            'Variant':
+                begin
+                    A.Add('u');
+                    V := A;
+                    B := V;
+                    B.Add('x');
+                end;
+            'CopyOverwritesUsed':
+                begin
+                    B.Add('w');
+                    B := A;
+                    A.Add('x');
+                end;
+        end;
+        Observer.Observe(Cell + '_source', Has(A, 'x') + ' ' + Has(A, 'u') + ' ' + Has(A, 'w'));
+        Observer.Observe(Cell + '_copy', Has(B, 'x') + ' ' + Has(B, 'u') + ' ' + Has(B, 'w'));
+    end;
+
+    local procedure ObserveManagerCopy(Cell: Text)
+    var
+        Copied: XmlNamespaceManager;
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        case Cell of
+            'TakesAfterCopy':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Mgr.NameTable(Doc.NameTable());
+                end;
+            'CopyTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                end;
+            'TakesAfterCopy_ThenDeclares':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Mgr.NameTable(Doc.NameTable());
+                    Mgr.AddNamespace('q', 'urn:q');
+                end;
+            'CopyTakes_ThenDeclares':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'CopiedAfterTaking':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Mgr.NameTable(Doc.NameTable());
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'ByValueTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    TakeByValue(Mgr, Doc.NameTable());
+                    Copied := Mgr;
+                end;
+            'ByVarTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    TakeByVar(Mgr, Doc.NameTable());
+                    Copied := Mgr;
+                end;
+            'CopyWithoutTaking':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'NeverUsedCopied':
+                begin
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'NeverUsedCopied_SourceDeclares':
+                begin
+                    Copied := Mgr;
+                    Mgr.AddNamespace('p', 'urn:p');
+                end;
+            'NeverUsedCopied_CopyTakes':
+                begin
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+        end;
+        Observer.Observe(Cell + '_source', ManagerState(Mgr));
+        Observer.Observe(Cell + '_copy', ManagerState(Copied));
+    end;
+
+    [Test]
+    procedure XmlNameTable_Copy_SharesTheTable()
+    // CLAIM: a copy of an XmlNameTable variable, by assignment, parameter, return value or Variant, is the same table, also when it was never used; Clear ends that
+    begin
+        ObserveTableCopy('NeverUsed_AddToSource');
+        ObserveTableCopy('NeverUsed_AddToCopy');
+        ObserveTableCopy('NeverUsed_ReadThenAddToSource');
+        ObserveTableCopy('Used_AddToSource');
+        ObserveTableCopy('Used_AddToCopy');
+        ObserveTableCopy('OnlyRead_AddToCopy');
+        ObserveTableCopy('ByValue_NeverUsed');
+        ObserveTableCopy('ByValue_Used');
+        ObserveTableCopy('ByVar_NeverUsed');
+        ObserveTableCopy('ReturnValue_NeverUsed');
+        ObserveTableCopy('ReturnValue_Used');
+        ObserveTableCopy('ClearedAfterCopy');
+        ObserveTableCopy('ClearedThenCopied');
+        ObserveTableCopy('Document_AddToCopy');
+        ObserveTableCopy('Document_AddToSource');
+        ObserveTableCopy('ManagersOwn_AddToCopy');
+        ObserveTableCopy('Managed_CopyBeforeAddNamespace');
+        ObserveTableCopy('Managed_NeverUsedCopiedBefore');
+        ObserveTableCopy('Managed_TakesTheCopy');
+        ObserveTableCopy('ArrayElement');
+        ObserveTableCopy('Variant');
+        ObserveTableCopy('CopyOverwritesUsed');
+        Observer.Expect('NeverUsed_AddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_ReadThenAddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_ReadThenAddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('Used_AddToSource_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToSource_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToCopy_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToCopy_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('OnlyRead_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('OnlyRead_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('ByValue_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ByValue_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ByValue_Used_source', 'Yes|x Yes|u No|');
+        Observer.Expect('ByValue_Used_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('ByVar_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ByVar_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_Used_source', 'Yes|x Yes|u No|');
+        Observer.Expect('ReturnValue_Used_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('ClearedAfterCopy_source', 'Yes|x No| No|');
+        Observer.Expect('ClearedAfterCopy_copy', 'No| Yes|u No|');
+        Observer.Expect('ClearedThenCopied_source', 'Yes|x No| No|');
+        Observer.Expect('ClearedThenCopied_copy', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('ManagersOwn_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('ManagersOwn_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_CopyBeforeAddNamespace_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_CopyBeforeAddNamespace_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_NeverUsedCopiedBefore_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_NeverUsedCopiedBefore_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_TakesTheCopy_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_TakesTheCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('ArrayElement_source', 'Yes|x No| No|');
+        Observer.Expect('ArrayElement_copy', 'No| No| No|');
+        Observer.Expect('Variant_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Variant_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('CopyOverwritesUsed_source', 'Yes|x No| No|');
+        Observer.Expect('CopyOverwritesUsed_copy', 'Yes|x No| No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_Copy_SharesTheManager()
+    // CLAIM: a copy of an XmlNamespaceManager variable is the same manager, also after one of them takes a table
+    begin
+        ObserveManagerCopy('TakesAfterCopy');
+        ObserveManagerCopy('CopyTakes');
+        ObserveManagerCopy('TakesAfterCopy_ThenDeclares');
+        ObserveManagerCopy('CopyTakes_ThenDeclares');
+        ObserveManagerCopy('CopiedAfterTaking');
+        ObserveManagerCopy('ByValueTakes');
+        ObserveManagerCopy('ByVarTakes');
+        ObserveManagerCopy('CopyWithoutTaking');
+        ObserveManagerCopy('NeverUsedCopied');
+        ObserveManagerCopy('NeverUsedCopied_SourceDeclares');
+        ObserveManagerCopy('NeverUsedCopied_CopyTakes');
+        Observer.Expect('TakesAfterCopy_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_ThenDeclares_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_ThenDeclares_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyTakes_ThenDeclares_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyTakes_ThenDeclares_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopiedAfterTaking_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopiedAfterTaking_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('ByValueTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByValueTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByVarTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByVarTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyWithoutTaking_source', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyWithoutTaking_copy', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_SourceDeclares_source', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_SourceDeclares_copy', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_CopyTakes_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_CopyTakes_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Verify();
+    end;
 }
