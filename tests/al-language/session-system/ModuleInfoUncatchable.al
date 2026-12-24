@@ -23,7 +23,7 @@
 //        test's Next is 3.
 //     S2 (SequenceRestartedThenNullReference): an earlier test inserted the sequence, drew three times and committed. The
 //        test restarts it at 10, draws once and fails. The next test's Next is 11.
-// Object ids: table 97979, page 97979, codeunits 97968, 97969, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
+// Object ids: table 97979, page 97979, codeunits 97962, 97968, 97969, 97979, 97982 to 97984, 97986, 97992, 97994, 97995, 97999.
 // BC versions: 27, 28, 29
 
 table 97979 "LT MIU Row"
@@ -98,6 +98,15 @@ codeunit 97983 "LT MIU Session Err"
     begin
         Writes.Add('E1-A');
         Error('plain x');
+    end;
+}
+
+codeunit 97962 "LT MIU Session Same Text"
+{
+    trigger OnRun()
+    begin
+        // A plain Error that carries the text of the read's own error.
+        Error('Unexpected CLR exception thrown.: System.NullReferenceException: Object reference not set to an instance of an object.');
     end;
 }
 
@@ -414,6 +423,28 @@ codeunit 97992 "LT MIU ModuleInfo Error Tests"
         NumberSequence.Restart('LTMIU-S2', 10);
         N := NumberSequence.Next('LTMIU-S2');
         Writes.FailedRead();
+    end;
+
+    [Test]
+    procedure E3_SessionErrorWithTheReadsText_StarterSeesNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Clean();
+        Writes.Add('E3-SEED');
+        Commit();
+        if Run(Codeunit::"LT MIU Session Same Text", Observer) then begin
+            Observer.Observe('last_error', GetLastErrorText());
+            Observer.Observe('seed_row', Writes.Has('E3-SEED'));
+        end;
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('last_error', '');
+        Observer.Expect('seed_row', 'Yes');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     local procedure Clean()
