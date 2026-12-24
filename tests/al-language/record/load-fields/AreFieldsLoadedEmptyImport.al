@@ -3,7 +3,7 @@
 // Scope: an ImportStream from a stream that holds no bytes (al-runner issues 10002, 11469).
 // Fixtures used: "AFM Item" (AreFieldsLoadedForms.al); System Application "Temp Blob".
 // Probe: written against observed behavior of BC 28.5.
-// Facts: a statement raises; a call whose result is used answers the null id. The field stays as it was, and the call does not
+// Facts: a statement raises; a call whose result is used answers the null id and leaves that error as the last one. The field stays as it was, and the call does not
 //   mark the record. Test names end in NF (never fetched) and FC (fetched, then Clear).
 
 codeunit 97945 "AFE Empty Import Tests"
@@ -556,6 +556,311 @@ codeunit 97945 "AFE Empty Import Tests"
     begin
         TB.CreateInStream(IStr);
         asserterror Item.Pics.ImportStream(IStr, 'a');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastError2()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorDocx()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorPng()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', 'image/png');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorText()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', 'text/plain');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorBlank()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', '');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastError2Filled()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Seeded: Codeunit "Temp Blob";
+        SeededStr: InStream;
+        Id: Guid;
+    begin
+        Src(Seeded, SeededStr);
+        Item.Pic.ImportStream(SeededStr, 'seed');
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorDocxFilled()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Seeded: Codeunit "Temp Blob";
+        SeededStr: InStream;
+        Id: Guid;
+    begin
+        Src(Seeded, SeededStr);
+        Item.Pic.ImportStream(SeededStr, 'seed');
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorOverEarlier()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        asserterror Error('earlier');
+        Id := Item.Pic.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastError2()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorDocx()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorPng()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a', 'image/png');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorText()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a', 'text/plain');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorBlank()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a', '');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastError2Filled()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Seeded: Codeunit "Temp Blob";
+        SeededStr: InStream;
+        Id: Guid;
+    begin
+        Src(Seeded, SeededStr);
+        Item.Pics.ImportStream(SeededStr, 'seed');
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorDocxFilled()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Seeded: Codeunit "Temp Blob";
+        SeededStr: InStream;
+        Id: Guid;
+    begin
+        Src(Seeded, SeededStr);
+        Item.Pics.ImportStream(SeededStr, 'seed');
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pics.ImportStream(IStr, 'a', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MSetUsedLastErrorOverEarlier()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        asserterror Error('earlier');
+        Id := Item.Pics.ImportStream(IStr, 'a');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
+        Check(GetLastErrorCode(), 'EmptyMediaStream');
+        Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
+    end;
+
+    [Test]
+    procedure MediaUsedLastErrorFourArgs()
+    var
+        Item: Record "AFM Item";
+        TB: Codeunit "Temp Blob";
+        IStr: InStream;
+        Id: Guid;
+    begin
+        TB.CreateInStream(IStr);
+        ClearLastError();
+        Id := Item.Pic.ImportStream(IStr, 'a', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'a.docx');
+        Check(Format(IsNullGuid(Id)), Format(true));
+        Check(GetLastErrorText(), 'Media object cannot be imported because the InStream object is empty.');
         Check(GetLastErrorCode(), 'EmptyMediaStream');
         Check(GetLastErrorText(true), 'Media object cannot be imported because the InStream object is empty.');
     end;
