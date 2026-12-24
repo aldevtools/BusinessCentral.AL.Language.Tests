@@ -57,8 +57,16 @@
 //   set to another key before the first refill, a host field other than the one that refills, the OpenEdit route for the field
 //   set twice or for a move, and host moves other than GoToRecord on the logging cards. Refills under other shapes:
 //   PartRefillTestFilter.al and PartRefillShapes.al.
-// Observe round, not yet observed (the CI run of this pull request is the observation; its tests end with Probe Observer (69160)
-//   and fail on purpose): GoToRecord twice to one row of a view of 1, 2, 3 or 25 rows, on the card and the logging card.
+// Fact (GoToRecord to a row and GoToRecord to it again, after the field refilled the part on N01, the first row; both return
+//   true). Asserted from the observe run of this pull request on BC 27.5 and 28.5, which agree; its 29.0 leg lost its runner, so
+//   the run of these assertions is the first measurement on 29.0.
+//   When the row is N01 (a view of 1 row, or of 2) the part's First() finds N01, and each GoToRecord runs only AGR(N01) and
+//   AGCR(N01), with no refill.
+//   When it is another row (2nd or 3rd of 3, 13th or 25th of 25) the part shows no row. The first GoToRecord runs AGR(N01),
+//   AGCR(N01) and then AGR, a refill and AGCR on every row from N02 to it, the refill reading the previous row in group 4 and
+//   N01 in group 0. The second runs AGR(N01) with a refill (g4 = the row the card stood on), then the same walk again.
+// Not measured: these views opened another way than the trapped Run; the part's First() of "PG PRC Card" on N01 alone does not
+//   show whether GoToRecord ran (the logging card shows its triggers).
 // BC versions: 27, 28, 29
 table 91141 "PG PRC Host"
 {
@@ -1176,7 +1184,6 @@ codeunit 91152 "PG PRC Tests"
     var
         Assert: Codeunit Assert;
         NoRowTok: Label 'no row', Locked = true;
-        Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
     var
@@ -2219,17 +2226,15 @@ codeunit 91152 "PG PRC Tests"
         exit(PGPRCQuietLogPlainCard.Lines."Item No.".Value());
     end;
 
-    // Observe round (follow-up of GoToRecord_CurrRecCard_RefillOnI1_ThenGoToRecordAgain_PartFindsNoRow and
-    //   GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_LogsRowTriggersAgain, which hold the second row of two): the card
-    //   opens on N01 of a view of 1, 2, 3 or 25 rows, the field refills the part, then GoToRecord to one row of the view and
-    //   GoToRecord to that row again. A logging cell of 25 rows is longer than one message: its _More tests carry the rest.
+    // GoToRecord twice to one row of a view of 1, 2, 3 or 25 rows: the card opens on N01 and the field refills the part first.
+    //   The second row of two is held by GoToRecord_CurrRecCard_RefillOnI1_ThenGoToRecordAgain_PartFindsNoRow and
+    //   GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_LogsRowTriggersAgain.
 
     local procedure InitializeRows(Rows: Integer; var PGPRCHost: Record "PG PRC Host")
     var
         Index: Integer;
     begin
         Initialize();
-        Observer.Discard();
         PGPRCHost.DeleteAll();
         for Index := 1 to Rows do
             InsertHost(RowNo(Index), 'Item');
@@ -2265,10 +2270,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N01', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual('N01', Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2292,10 +2297,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N01', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual('N01', Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2319,10 +2324,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N02', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2346,10 +2351,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N03', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2373,10 +2378,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N13', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2400,10 +2405,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N25', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
     end;
 
     [Test]
@@ -2433,11 +2438,11 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N01', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual('N01', Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);|again:AGR(N01);AGCR(N01);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 
     [Test]
@@ -2467,11 +2472,11 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N01', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual('N01', Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);|again:AGR(N01);AGCR(N01);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 
     [Test]
@@ -2501,11 +2506,11 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N02', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);|again:AGR(N01);RF(N01)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 
     [Test]
@@ -2535,11 +2540,11 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N03', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);|again:AGR(N01);RF(N01)[g4=N03,g0=N01];reset[g4=,g0=];n=1;AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 
     [Test]
@@ -2569,29 +2574,11 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More3()
-    begin
-        Observer.More();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N13', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);AGR(N04);RF(N04)[g4=N03,g0=N01];reset[g4=,g0=];n=1;AGCR(N04);AGR(N05);RF(N05)[g4=N04,g0=N01];reset[g4=,g0=];n=1;AGCR(N05);AGR(N06);RF(N06)[g4=N05,g0=N01];reset[g4=,g0=];n=1;AGCR(N06);AGR(N07);RF(N07)[g4=N06,g0=N01];reset[g4=,g0=];n=1;AGCR(N07);AGR(N08);RF(N08)[g4=N07,g0=N01];reset[g4=,g0=];n=1;AGCR(N08);AGR(N09);RF(N09)[g4=N08,g0=N01];reset[g4=,g0=];n=1;AGCR(N09);AGR(N10);RF(N10)[g4=N09,g0=N01];reset[g4=,g0=];n=1;AGCR(N10);AGR(N11);RF(N11)[g4=N10,g0=N01];reset[g4=,g0=];n=1;AGCR(N11);AGR(N12);RF(N12)[g4=N11,g0=N01];reset[g4=,g0=];n=1;AGCR(N12);AGR(N13);RF(N13)[g4=N12,g0=N01];reset[g4=,g0=];n=1;AGCR(N13);|again:AGR(N01);RF(N01)[g4=N13,g0=N01];reset[g4=,g0=];n=1;AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);AGR(N04);RF(N04)[g4=N03,g0=N01];reset[g4=,g0=];n=1;AGCR(N04);AGR(N05);RF(N05)[g4=N04,g0=N01];reset[g4=,g0=];n=1;AGCR(N05);AGR(N06);RF(N06)[g4=N05,g0=N01];reset[g4=,g0=];n=1;AGCR(N06);AGR(N07);RF(N07)[g4=N06,g0=N01];reset[g4=,g0=];n=1;AGCR(N07);AGR(N08);RF(N08)[g4=N07,g0=N01];reset[g4=,g0=];n=1;AGCR(N08);AGR(N09);RF(N09)[g4=N08,g0=N01];reset[g4=,g0=];n=1;AGCR(N09);AGR(N10);RF(N10)[g4=N09,g0=N01];reset[g4=,g0=];n=1;AGCR(N10);AGR(N11);RF(N11)[g4=N10,g0=N01];reset[g4=,g0=];n=1;AGCR(N11);AGR(N12);RF(N12)[g4=N11,g0=N01];reset[g4=,g0=];n=1;AGCR(N12);AGR(N13);RF(N13)[g4=N12,g0=N01];reset[g4=,g0=];n=1;AGCR(N13);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 
     [Test]
@@ -2621,28 +2608,10 @@ codeunit 91152 "PG PRC Tests"
         Shown := NoRowTok;
         if Card.Lines.First() then
             Shown := Card.Lines."Item No.".Value();
-        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
-        Observer.Observe('host', Card."No.".Value());
-        Observer.Observe('first', Shown);
-        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More3()
-    begin
-        Observer.More();
+        Assert.IsTrue(Moved, 'the first GoToRecord');
+        Assert.IsTrue(MovedAgain, 'the GoToRecord again');
+        Assert.AreEqual('N25', Card."No.".Value(), 'the host''s row after the step');
+        Assert.AreEqual(NoRowTok, Shown, 'the part''s First() after GoToRecord twice');
+        Assert.AreEqual('open:AGR(N01);RF(N01)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(N01);|set:VAL(N01);RF(N01)[g4=N01,g0=];reset[g4=,g0=];n=1;|goto:AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);AGR(N04);RF(N04)[g4=N03,g0=N01];reset[g4=,g0=];n=1;AGCR(N04);AGR(N05);RF(N05)[g4=N04,g0=N01];reset[g4=,g0=];n=1;AGCR(N05);AGR(N06);RF(N06)[g4=N05,g0=N01];reset[g4=,g0=];n=1;AGCR(N06);AGR(N07);RF(N07)[g4=N06,g0=N01];reset[g4=,g0=];n=1;AGCR(N07);AGR(N08);RF(N08)[g4=N07,g0=N01];reset[g4=,g0=];n=1;AGCR(N08);AGR(N09);RF(N09)[g4=N08,g0=N01];reset[g4=,g0=];n=1;AGCR(N09);AGR(N10);RF(N10)[g4=N09,g0=N01];reset[g4=,g0=];n=1;AGCR(N10);AGR(N11);RF(N11)[g4=N10,g0=N01];reset[g4=,g0=];n=1;AGCR(N11);AGR(N12);RF(N12)[g4=N11,g0=N01];reset[g4=,g0=];n=1;AGCR(N12);AGR(N13);RF(N13)[g4=N12,g0=N01];reset[g4=,g0=];n=1;AGCR(N13);AGR(N14);RF(N14)[g4=N13,g0=N01];reset[g4=,g0=];n=1;AGCR(N14);AGR(N15);RF(N15)[g4=N14,g0=N01];reset[g4=,g0=];n=1;AGCR(N15);AGR(N16);RF(N16)[g4=N15,g0=N01];reset[g4=,g0=];n=1;AGCR(N16);AGR(N17);RF(N17)[g4=N16,g0=N01];reset[g4=,g0=];n=1;AGCR(N17);AGR(N18);RF(N18)[g4=N17,g0=N01];reset[g4=,g0=];n=1;AGCR(N18);AGR(N19);RF(N19)[g4=N18,g0=N01];reset[g4=,g0=];n=1;AGCR(N19);AGR(N20);RF(N20)[g4=N19,g0=N01];reset[g4=,g0=];n=1;AGCR(N20);AGR(N21);RF(N21)[g4=N20,g0=N01];reset[g4=,g0=];n=1;AGCR(N21);AGR(N22);RF(N22)[g4=N21,g0=N01];reset[g4=,g0=];n=1;AGCR(N22);AGR(N23);RF(N23)[g4=N22,g0=N01];reset[g4=,g0=];n=1;AGCR(N23);AGR(N24);RF(N24)[g4=N23,g0=N01];reset[g4=,g0=];n=1;AGCR(N24);AGR(N25);RF(N25)[g4=N24,g0=N01];reset[g4=,g0=];n=1;AGCR(N25);|again:AGR(N01);RF(N01)[g4=N25,g0=N01];reset[g4=,g0=];n=1;AGR(N01);AGCR(N01);AGR(N02);RF(N02)[g4=N01,g0=N01];reset[g4=,g0=];n=1;AGCR(N02);AGR(N03);RF(N03)[g4=N02,g0=N01];reset[g4=,g0=];n=1;AGCR(N03);AGR(N04);RF(N04)[g4=N03,g0=N01];reset[g4=,g0=];n=1;AGCR(N04);AGR(N05);RF(N05)[g4=N04,g0=N01];reset[g4=,g0=];n=1;AGCR(N05);AGR(N06);RF(N06)[g4=N05,g0=N01];reset[g4=,g0=];n=1;AGCR(N06);AGR(N07);RF(N07)[g4=N06,g0=N01];reset[g4=,g0=];n=1;AGCR(N07);AGR(N08);RF(N08)[g4=N07,g0=N01];reset[g4=,g0=];n=1;AGCR(N08);AGR(N09);RF(N09)[g4=N08,g0=N01];reset[g4=,g0=];n=1;AGCR(N09);AGR(N10);RF(N10)[g4=N09,g0=N01];reset[g4=,g0=];n=1;AGCR(N10);AGR(N11);RF(N11)[g4=N10,g0=N01];reset[g4=,g0=];n=1;AGCR(N11);AGR(N12);RF(N12)[g4=N11,g0=N01];reset[g4=,g0=];n=1;AGCR(N12);AGR(N13);RF(N13)[g4=N12,g0=N01];reset[g4=,g0=];n=1;AGCR(N13);AGR(N14);RF(N14)[g4=N13,g0=N01];reset[g4=,g0=];n=1;AGCR(N14);AGR(N15);RF(N15)[g4=N14,g0=N01];reset[g4=,g0=];n=1;AGCR(N15);AGR(N16);RF(N16)[g4=N15,g0=N01];reset[g4=,g0=];n=1;AGCR(N16);AGR(N17);RF(N17)[g4=N16,g0=N01];reset[g4=,g0=];n=1;AGCR(N17);AGR(N18);RF(N18)[g4=N17,g0=N01];reset[g4=,g0=];n=1;AGCR(N18);AGR(N19);RF(N19)[g4=N18,g0=N01];reset[g4=,g0=];n=1;AGCR(N19);AGR(N20);RF(N20)[g4=N19,g0=N01];reset[g4=,g0=];n=1;AGCR(N20);AGR(N21);RF(N21)[g4=N20,g0=N01];reset[g4=,g0=];n=1;AGCR(N21);AGR(N22);RF(N22)[g4=N21,g0=N01];reset[g4=,g0=];n=1;AGCR(N22);AGR(N23);RF(N23)[g4=N22,g0=N01];reset[g4=,g0=];n=1;AGCR(N23);AGR(N24);RF(N24)[g4=N23,g0=N01];reset[g4=,g0=];n=1;AGCR(N24);AGR(N25);RF(N25)[g4=N24,g0=N01];reset[g4=,g0=];n=1;AGCR(N25);|first:', Seen + '|first:' + PGPRCLog.Take(), 'the host''s triggers and the part''s refills at each step');
     end;
 }

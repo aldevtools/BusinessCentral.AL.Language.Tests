@@ -27,10 +27,22 @@
 //   SEAT on Component No., with OpenEdit and with OpenView): Component No. is editable with OpenEdit and not with OpenView,
 //   SetValue raises no error on either and reads SEAT, and after the action the filtered row is SADDLE again.
 //   Measured on a local BC of each version the corpus CI requires, with that CI's builds, compiler and test runners.
-// Observe round, not yet observed (the CI run of this pull request is the observation; its tests end with Probe Observer (69160)
-//   and fail on purpose): the Card cells with a host step other than the action between the two filters (GoToKey, Next, Previous,
-//   a host filter, SetValue on "No."; GoToRecord on the Select Card), and the AsInteger() and AssertEquals() first reads on the
-//   Round Card.
+// Fact (host steps in place of the action, host rows KIT and NUT, OpenEdit and OpenView alike). Asserted from the observe run
+//   of this pull request on BC 27.5 and 28.5, which agree; its 29.0 leg lost its runner, so the run of these assertions is the
+//   first measurement on 29.0.
+//   "LT PFU Card": First() finds SADDLE before and after GoToKey (to NUT, or to KIT, the row it shows), Next, Previous and a
+//   filter on the host (NUT or KIT). The host then shows NUT after GoToKey(NUT), Next and the NUT filter, KIT after the others.
+//   "LT PFU Round Card", round before and after: GoToKey(NUT) 2 and 4; GoToKey(KIT) 2 and 3; Next 2 and 3; Previous (from NUT) 3
+//   and 4; either host filter 2 and 3. So each of these runs the refill, and the part shows it.
+//   "LT PFU Select Card" gives the same rounds, with Selected Yes before the step and No after it; so does GoToRecord to the row
+//   it shows (2 and 3).
+//   SetValue(KIT2) on the host "No." raises no error, the host still reads KIT, and the round (and Selected Yes) stay: no
+//   refill.
+//   Round Card, first read after the action (round 5) or after GoToRecord (round 3) with no Value() since before the step:
+//   AsInteger() and AssertEquals() see that round; a failing AssertEquals names it and has the code TestAssertEquals.
+// Not measured: these steps on a trapped Page variable Run() or a static Page.Run; whether "LT PFU Card" refills at all (its
+//   rows carry no round, so its cells hold the same values with or without a refill); whether the SetValue on "No." wrote
+//   anything; AssertEquals on "Component No." reads SADDLE with or without the refill.
 // BC versions: 27, 28, 29
 table 79070 "LT PFU Host"
 {
@@ -465,7 +477,6 @@ codeunit 79077 "LT PFU Tests"
 
     var
         Assert: Codeunit Assert;
-        Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
     var
@@ -881,17 +892,14 @@ codeunit 79077 "LT PFU Tests"
         Assert.AreEqual('before=T:SADDLE;after=T:WHEEL;filter=;', Seen, 'First after the action without a new filter');
     end;
 
-    // Observe round (follow-up of the cells above and of codeunits 79089 and 79094): the test filters the part and calls
-    //   First(), a host step other than the action runs, the test sets the same filter again, calls First() and reads the
-    //   row. The host has a second row, NUT. A step that returns a Boolean is recorded as `moved`, the host's "No." after
-    //   the step as `host`. On the Select Card the test sets Selected on the held row before the step, as the action cells do.
+    // A host step other than the action between the two filters. The host has a second row, NUT. On the Select Card the test
+    //   sets Selected on the held row before the step, as the action cells do.
 
     local procedure InitializeTwoHosts()
     var
         Host: Record "LT PFU Host";
     begin
         Initialize();
-        Observer.Discard();
         Host."No." := 'NUT';
         Host.Insert();
     end;
@@ -925,15 +933,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -950,15 +957,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -975,15 +981,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1000,15 +1005,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1024,14 +1028,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1047,14 +1050,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1070,14 +1072,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1094,15 +1095,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1119,15 +1119,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1144,15 +1143,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1169,15 +1167,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1193,14 +1190,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1216,14 +1212,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1239,14 +1234,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1263,15 +1257,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1288,15 +1281,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1313,15 +1305,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1338,15 +1329,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:3;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1362,14 +1352,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1385,14 +1374,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1408,14 +1396,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:2;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1432,15 +1419,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1457,15 +1443,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1482,15 +1467,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1507,15 +1491,14 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:3;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1531,14 +1514,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1554,14 +1536,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1577,14 +1558,13 @@ codeunit 79077 "LT PFU Tests"
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:2;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1602,15 +1582,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1628,15 +1607,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1654,15 +1632,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1680,15 +1657,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:3:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1705,14 +1681,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1729,14 +1704,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1753,14 +1727,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:2:Yes;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1778,15 +1751,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToRecord(Host);
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1804,15 +1776,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('NUT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1830,15 +1801,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToKey('KIT');
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1856,15 +1826,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.Next();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1882,15 +1851,14 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:3:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.Previous();
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1907,14 +1875,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'NUT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1931,14 +1898,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card.Filter.SetFilter("No.", 'KIT');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1955,14 +1921,13 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Card."No.".SetValue('KIT2');
-        Observer.Observe('host', Card."No.".Value());
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:2:Yes;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
     [Test]
@@ -1980,20 +1945,18 @@ codeunit 79077 "LT PFU Tests"
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
         Card.Lines.Selected.SetValue(true);
-        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
         Moved := Card.GoToRecord(Host);
-        Observer.Observe('moved', Format(Moved));
-        Observer.Observe('host', Card."No.".Value());
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
         Found := Card.Lines.First();
-        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
         Card.Close();
-        Observer.Finish();
     end;
 
-    // Observe round: on the Round Card the FIRST read of the part after the host step is AsInteger() or AssertEquals(),
-    //   with no Value() of the part since before the step. An AssertEquals against a value the part cannot hold records the
-    //   error text, which carries what the read saw.
+    // On the Round Card the first read of the part after the host step is AsInteger() or AssertEquals(), with no Value() of the
+    //   part since before the step.
 
     [Test]
     procedure OpenEdit_RoundCard_Action_FirstReadIsAsInteger()
@@ -2002,15 +1965,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
-        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
-        Observer.Finish();
+        Assert.AreEqual(5, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
     end;
 
     [Test]
@@ -2020,16 +1981,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         Card.Lines.Round.AssertEquals(5);
-        Observer.Observe('assertequals 5', 'passed');
-        Observer.Finish();
     end;
 
     [Test]
@@ -2039,16 +1997,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         asserterror Card.Lines.Round.AssertEquals(999);
-        Observer.ObserveError('assertequals 999');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''5''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2058,16 +2015,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         asserterror Card.Lines."Component No.".AssertEquals('NONE');
-        Observer.ObserveError('assertequals NONE');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2077,15 +2033,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
-        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
-        Observer.Finish();
+        Assert.AreEqual(3, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
     end;
 
     [Test]
@@ -2095,16 +2049,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         Card.Lines.Round.AssertEquals(3);
-        Observer.Observe('assertequals 3', 'passed');
-        Observer.Finish();
     end;
 
     [Test]
@@ -2114,16 +2065,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         asserterror Card.Lines.Round.AssertEquals(999);
-        Observer.ObserveError('assertequals 999');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''3''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2133,16 +2083,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenEdit();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         asserterror Card.Lines."Component No.".AssertEquals('NONE');
-        Observer.ObserveError('assertequals NONE');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2152,15 +2101,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
-        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
-        Observer.Finish();
+        Assert.AreEqual(5, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
     end;
 
     [Test]
@@ -2170,16 +2117,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         Card.Lines.Round.AssertEquals(5);
-        Observer.Observe('assertequals 5', 'passed');
-        Observer.Finish();
     end;
 
     [Test]
@@ -2189,16 +2133,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         asserterror Card.Lines.Round.AssertEquals(999);
-        Observer.ObserveError('assertequals 999');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''5''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2208,16 +2151,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.UpdateLines.Invoke();
         asserterror Card.Lines."Component No.".AssertEquals('NONE');
-        Observer.ObserveError('assertequals NONE');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2227,15 +2169,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
-        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
-        Observer.Finish();
+        Assert.AreEqual(3, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
     end;
 
     [Test]
@@ -2245,16 +2185,13 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         Card.Lines.Round.AssertEquals(3);
-        Observer.Observe('assertequals 3', 'passed');
-        Observer.Finish();
     end;
 
     [Test]
@@ -2264,16 +2201,15 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         asserterror Card.Lines.Round.AssertEquals(999);
-        Observer.ObserveError('assertequals 999');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''3''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 
     [Test]
@@ -2283,15 +2219,14 @@ codeunit 79077 "LT PFU Tests"
         Card: TestPage "LT PFU Round Card";
     begin
         Initialize();
-        Observer.Discard();
         Host.Get('KIT');
         Card.OpenView();
         Card.GoToRecord(Host);
         Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
-        Observer.Observe('found', Format(Card.Lines.First()));
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
         Card.GoToRecord(Host);
         asserterror Card.Lines."Component No.".AssertEquals('NONE');
-        Observer.ObserveError('assertequals NONE');
-        Observer.Finish();
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 }
