@@ -17,13 +17,8 @@ codeunit 94808 "LT Y90 Perm OpenPage"
         Observer: Codeunit "Probe Observer";
         Mock: Codeunit "Permissions Mock";
 
-#if BC28PLUS
     [Test]
     procedure Y90_Open_CaptionAndGrants()
-#else
-    // Linux suspect on BC 27: Windows 27.5 gives the asserted value, the Linux 27.5 container does not (hand-off, Fix round 27.5). Not a test on 27.
-    procedure Suspect_Open_CaptionAndGrants()
-#endif
     var
         WasStarted: Boolean;
     begin
@@ -44,13 +39,8 @@ codeunit 94808 "LT Y90 Perm OpenPage"
         Observer.Verify();
     end;
 
-#if BC28PLUS
     [Test]
     procedure Y90_Open_CodeunitStarSystemStarSet()
-#else
-    // Linux suspect on BC 27: Windows 27.5 gives the asserted value, the Linux 27.5 container does not (hand-off, Fix round 27.5). Not a test on 27.
-    procedure Suspect_Open_CodeunitStarSystemStarSet()
-#endif
     var
         WasStarted: Boolean;
     begin
@@ -206,6 +196,19 @@ codeunit 94808 "LT Y90 Perm OpenPage"
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
+        OpenPageWithoutSet();
+    end;
+
+    // In a session that has not opened a page without a permission set yet, a page opened under an exact set ends with 'Page <name> has to close.' whatever
+    // the set grants (BC 28.5: also a page without triggers that is granted by name, and also with page * = X and codeunit * = X; opening it again under the
+    // set does not help). One page opened without a set ends that, so the cases below measure the page and codeunit they name, in every test order.
+    local procedure OpenPageWithoutSet()
+    var
+        AnyPage: TestPage "LT Y90 Ref Card";
+    begin
+        Mock.ClearAssignments();
+        AnyPage.OpenView();
+        AnyPage.Close();
     end;
 
     local procedure RestoreMock(WasStarted: Boolean)

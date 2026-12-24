@@ -1025,10 +1025,11 @@ codeunit 97946 "PVT T L"
         RunCount: Integer;
 
     [Test]
-    [HandlerFunctions('ModalNone')]
+    [HandlerFunctions('ModalNone,RunShow')]
     procedure R3_set_L_vm_none_r_then_setcap_getprop_vr()
     var
         P: Page "PVT L";
+        Fresh: Page "PVT L";
     begin
         Log.Reset('page');
         ClearLastError();
@@ -1046,6 +1047,8 @@ codeunit 97946 "PVT T L"
         Log.Add('le=' + GetLastErrorCode());
         Log.Result('state', TryState(P));
         Observer.Observe('log', Log.Get());
+        // run2 stops before BC calls the page handler, and BC fails a test whose listed handler does not run: a second page variable opens the page.
+        Fresh.Run();
         Observer.Expect('log',
             'init open[hello|0] h|PVT L|Yes hend qc:OK run1=ok ans=None le=FormCloseNotAllowed s< s=ok >s cap=capset|ed=Yes|lk=No [hello|1] state=ok run2!InvalidFo' +
             'rmHandle:A page with the identical handle has previously been registered. le=InvalidFormHandle init [|0] state=ok');
@@ -1551,10 +1554,11 @@ codeunit 97949 "PVT T LR"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    [HandlerFunctions('ModalNone')]
+    [HandlerFunctions('ModalNone,RunShow')]
     procedure R3_set_LR_vm_none_r_then_rec4_vr()
     var
         P: Page "PVT LR";
+        Fresh: Page "PVT LR";
         Row: Record "PVT Row";
     begin
         Log.Reset('page');
@@ -1574,6 +1578,8 @@ codeunit 97949 "PVT T LR"
         Log.Result('state', TryState(P));
         LogRows();
         Observer.Observe('log', Log.Get());
+        // run2 stops before BC calls the page handler, and BC fails a test whose listed handler does not run: a second page variable opens the page.
+        Fresh.Run();
         Observer.Expect('log',
             'init open[hello|0]r0{} h1|PVT LR|Yes hend qc:OK run1=ok ans=None le=FormCloseNotAllowed s< s=ok >s [hello|1] state=ok run2!InvalidFormHandle:A page wi' +
             'th the identical handle has previously been registered. le=InvalidFormHandle init [|0] state=ok row1= row2= row3= row4= row5=');
