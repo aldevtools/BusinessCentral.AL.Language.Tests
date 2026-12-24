@@ -1174,6 +1174,7 @@ codeunit 91152 "PG PRC Tests"
     var
         Assert: Codeunit Assert;
         NoRowTok: Label 'no row', Locked = true;
+        Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
     var
@@ -2214,5 +2215,432 @@ codeunit 91152 "PG PRC Tests"
         if not PGPRCQuietLogPlainCard.Lines.First() then
             exit(NoRowTok);
         exit(PGPRCQuietLogPlainCard.Lines."Item No.".Value());
+    end;
+
+    // Observe round (follow-up of GoToRecord_CurrRecCard_RefillOnI1_ThenGoToRecordAgain_PartFindsNoRow and
+    //   GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_LogsRowTriggersAgain, which hold the second row of two): the card
+    //   opens on N01 of a view of 1, 2, 3 or 25 rows, the field refills the part, then GoToRecord to one row of the view and
+    //   GoToRecord to that row again. A logging cell of 25 rows is longer than one message: its _More tests carry the rest.
+
+    local procedure InitializeRows(Rows: Integer; var PGPRCHost: Record "PG PRC Host")
+    var
+        Index: Integer;
+    begin
+        Initialize();
+        Observer.Discard();
+        PGPRCHost.DeleteAll();
+        for Index := 1 to Rows do
+            InsertHost(RowNo(Index), 'Item');
+        PGPRCHost.SetRange("No.", RowNo(1), RowNo(Rows));
+        PGPRCHost.FindFirst();
+    end;
+
+    local procedure RowNo(Index: Integer): Code[20]
+    begin
+        if Index < 10 then
+            exit('N0' + Format(Index));
+        exit('N' + Format(Index));
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_OneRow_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(1, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(1)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(1)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_TwoRows_First_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(2, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(1)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(1)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_ThreeRows_Second_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(3, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(2)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(2)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_ThreeRows_Third_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(3, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(3)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(3)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_ManyRows_Middle_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(25, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(13)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(13)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_CurrRecCard_ManyRows_Last_PartFirst()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Card";
+        Card: TestPage "PG PRC Card";
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(25, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Card.RequiredQty.SetValue(5);
+        Moved := Card.GoToRecord(Host(RowNo(25)));
+        MovedAgain := Card.GoToRecord(Host(RowNo(25)));
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_OneRow_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(1, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(1)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(1)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_TwoRows_First_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(2, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(1)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(1)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ThreeRows_Second_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(3, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(2)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(2)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ThreeRows_Third_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(3, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(3)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(3)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(25, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(13)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(13)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Middle_Logs_More3()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs()
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Card";
+        Card: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+        Moved: Boolean;
+        MovedAgain: Boolean;
+        Shown: Text;
+    begin
+        InitializeRows(25, PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        Card.Trap();
+        CardPage.Run();
+        Seen := 'open:' + PGPRCLog.Take();
+        Card.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Moved := Card.GoToRecord(Host(RowNo(25)));
+        Seen += '|goto:' + PGPRCLog.Take();
+        MovedAgain := Card.GoToRecord(Host(RowNo(25)));
+        Seen += '|again:' + PGPRCLog.Take();
+        Shown := NoRowTok;
+        if Card.Lines.First() then
+            Shown := Card.Lines."Item No.".Value();
+        Observer.Observe('moved', Format(Moved) + ',' + Format(MovedAgain));
+        Observer.Observe('host', Card."No.".Value());
+        Observer.Observe('first', Shown);
+        Observer.Observe('log', Seen + '|first:' + PGPRCLog.Take());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure GoToRecordAgain_LogCard_ManyRows_Last_Logs_More3()
+    begin
+        Observer.More();
     end;
 }

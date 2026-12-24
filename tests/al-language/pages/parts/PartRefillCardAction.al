@@ -461,6 +461,7 @@ codeunit 79077 "LT PFU Tests"
 
     var
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
     var
@@ -874,5 +875,1419 @@ codeunit 79077 "LT PFU Tests"
         Seen += 'filter=' + Card.Lines.Filter.GetFilter("Component No.") + ';';
         Card.Close();
         Assert.AreEqual('before=T:SADDLE;after=T:WHEEL;filter=;', Seen, 'First after the action without a new filter');
+    end;
+
+    // Observe round (follow-up of the cells above and of codeunits 79089 and 79094): the test filters the part and calls
+    //   First(), a host step other than the action runs, the test sets the same filter again, calls First() and reads the
+    //   row. The host has a second row, NUT. A step that returns a Boolean is recorded as `moved`, the host's "No." after
+    //   the step as `host`. On the Select Card the test sets Selected on the held row before the step, as the action cells do.
+
+    local procedure InitializeTwoHosts()
+    var
+        Host: Record "LT PFU Host";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host."No." := 'NUT';
+        Host.Insert();
+    end;
+
+    local procedure CardShown(var Card: TestPage "LT PFU Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value());
+    end;
+
+    local procedure RoundShown(var Card: TestPage "LT PFU Round Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value());
+    end;
+
+    local procedure SelectShown(var Card: TestPage "LT PFU Select Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ':' + Card.Lines.Selected.Value());
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, CardShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, CardShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('before', Fact('before', Found, RoundShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, RoundShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToRecordSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToRecord(Host);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToKey('NUT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToKey('KIT');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card.Filter.SetFilter("No.", 'NUT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card.Filter.SetFilter("No.", 'KIT');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Card."No.".SetValue('KIT2');
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToRecordSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Observer.Observe('before', Fact('before', Found, SelectShown(Card)));
+        Moved := Card.GoToRecord(Host);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Card."No.".Value());
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Observer.Observe('after', Fact('after', Found, SelectShown(Card)));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    // Observe round: on the Round Card the FIRST read of the part after the host step is AsInteger() or AssertEquals(),
+    //   with no Value() of the part since before the step. An AssertEquals against a value the part cannot hold records the
+    //   error text, which carries what the read saw.
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+        Observer.Observe('assertequals 5', 'passed');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Observer.ObserveError('assertequals 999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Observer.ObserveError('assertequals NONE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+        Observer.Observe('assertequals 3', 'passed');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Observer.ObserveError('assertequals 999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Observer.ObserveError('assertequals NONE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+        Observer.Observe('assertequals 5', 'passed');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Observer.ObserveError('assertequals 999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Observer.ObserveError('assertequals NONE');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        Observer.Observe('asinteger', Format(Card.Lines.Round.AsInteger()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+        Observer.Observe('assertequals 3', 'passed');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Observer.ObserveError('assertequals 999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Observer.Discard();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First()));
+        Card.GoToRecord(Host);
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Observer.ObserveError('assertequals NONE');
+        Observer.Finish();
     end;
 }

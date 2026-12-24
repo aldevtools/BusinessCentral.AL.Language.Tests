@@ -719,6 +719,7 @@ codeunit 97109 "LT PR Tests"
 
     var
         Assert: Codeunit Assert;
+        Observer: Codeunit "Probe Observer";
 
     local procedure Initialize()
     var
@@ -1061,5 +1062,3066 @@ codeunit 97109 "LT PR Tests"
         Seen += Fact('after', Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal());
         Host.Close();
         Assert.AreEqual('before=T:0:10;after=T:0:30;', Seen, 'Worksheet, the plain part with StyleExpr on Allocated Qty. set in its OnAfterGetRecord: Refresh, then Filter.SetFilter and First on the part');
+    end;
+
+    // Observe round (follow-up of the cells above): each host of this codeunit opened with OpenView, OpenEdit and by a Page
+    //   variable Run() behind TestPage.Trap, with each host step between the test's two filters: the action (after a new
+    //   booking), GoToRecord, GoToKey, Next, Previous, a filter on the host and a SetValue on the host's "Resource No.".
+    //   The steps other than the action leave OP1 (resource R1) for OP2 (R2), Previous leaves OP2 for OP1. The cells the
+    //   tests above already hold (the action on OpenView, and the Worksheet's host Next on OpenView) are not repeated.
+
+    local procedure SeedTwo()
+    begin
+        Initialize();
+        Observer.Discard();
+        Seed();
+        AddOp('OP2', 'R2');
+        AddBooking(4, 'R2', TheDay(), 7);
+        AddBooking(5, 'R2', TheDay() + 1, 3);
+    end;
+
+    local procedure WorksheetFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', WorksheetFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', WorksheetFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    local procedure ListHostFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load List Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', ListHostFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', ListHostFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    local procedure BackgroundTaskFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Bg Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Commit();
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Commit();
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', BackgroundTaskFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', BackgroundTaskFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    local procedure TriggerPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Trig Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()) + 'text=' + Host.Load.QtyText.Value() + ';scope=' + Host.Load.Scope.Value() + ';');
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    local procedure TypedKeyTriggerPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Typed Trig Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()) + 'text=' + Host.Load.QtyText.Value() + ';scope=' + Host.Load.Scope.Value() + ';');
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', TypedKeyTriggerPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', TypedKeyTriggerPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    local procedure StyledPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Styled Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.GoToKey('OP2');
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Next();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Moved := Host.Previous();
+        Observer.Observe('moved', Format(Moved));
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host.Filter.SetFilter("No.", 'OP2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('before', StyledPartFact('before', Found, Host));
+        Host."Resource No.".SetValue('R2');
+        Observer.Observe('host', Host."No.".Value());
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Observer.Observe('after', StyledPartFact('after', Found, Host));
+        Host.Close();
+        Observer.Finish();
     end;
 }
