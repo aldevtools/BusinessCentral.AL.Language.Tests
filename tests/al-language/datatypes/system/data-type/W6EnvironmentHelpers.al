@@ -150,7 +150,7 @@ codeunit 67328 "W6 Environment Helpers"
         Observer.Expect('is_saas', 'Yes');
         Observer.Expect('is_sandbox', 'Yes');
         Observer.Expect('is_production', 'No');
-        Observer.Expect('is_onprem', 'Yes');
+        Observer.Expect('is_onprem', 'No');
         Observer.Expect('environment_name_blank', 'No');
         Observer.Expect('tenant_license_state_row_count', '0');
         Observer.Expect('tenant_license_state_is_empty', 'Yes');

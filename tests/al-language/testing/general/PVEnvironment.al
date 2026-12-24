@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Probe: written against a real BC 27.5 service tier and run on BC 29.0.54011.55816; every literal below is what those tiers produced.
 //
-// "Environment Information" without any test library: IsSaaS Yes, IsOnPrem Yes, IsSandbox Yes, IsProduction No, GetEnvironmentName 'Sandbox' (the bc-linux container is a sandbox).
+// "Environment Information" without any test library: IsSaaS Yes, IsOnPrem No (the application identifier is FIN), IsSandbox Yes, IsProduction No, GetEnvironmentName 'Sandbox' (the bc-linux container is a sandbox).
 // Preview rings (AL Runner issue 6675): IsPreview and IsEarlyPreview of "Environment Information" without a testability flag; the role-center
 //   pages "SO Processor Activities" and "O365 Activities" call ShowEarlyPreviewNotification in OnOpenPage, which reads IsEarlyPreview.
 // Fixtures used: self-contained codeunit 69340 (the OnPrem app has the sandbox / production switch probe)
@@ -25,7 +25,7 @@ codeunit 69340 "PV Environment Probe"
         Observer.Observe('default_is_production', Format(EnvInfo.IsProduction()));
         Observer.Observe('default_environment_name', '[' + EnvInfo.GetEnvironmentName() + ']');
         Observer.Expect('default_is_saas', 'Yes');
-        Observer.Expect('default_is_onprem', 'Yes');
+        Observer.Expect('default_is_onprem', 'No');
         Observer.Expect('default_is_sandbox', 'Yes');
         Observer.Expect('default_is_production', 'No');
         Observer.Expect('default_environment_name', '[Sandbox]');

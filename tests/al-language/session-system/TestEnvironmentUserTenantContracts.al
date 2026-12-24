@@ -150,7 +150,7 @@ codeunit 68310 "Probe Environment Contracts"
         Assert.IsFalse(EnvironmentInformation.IsProduction(), 'IsProduction');
         Assert.IsTrue(EnvironmentInformation.IsSaaS(), 'IsSaaS');
         Assert.IsFalse(EnvironmentInformation.IsOnPrem(), 'IsOnPrem is false: the application identifier of a sandbox tier is FIN, not NAV');
-        Assert.IsFalse(EnvironmentInformation.IsFinancials(), 'IsFinancials');
+        Assert.IsTrue(EnvironmentInformation.IsFinancials(), 'IsFinancials is true: the application identifier is FIN');
     end;
 
     [Test]
