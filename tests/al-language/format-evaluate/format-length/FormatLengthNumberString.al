@@ -1716,4 +1716,44 @@ codeunit 87531 "FLN Number Str Lengths"
         Observer.Expect('1234567.5 L-8', '[1234567.]');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure OtherStrings()
+    var
+        Observer: Codeunit "Probe Observer";
+        I: Integer;
+        B: BigInteger;
+    begin
+        I := 8;
+        Observer.Observe('other 0', '[' + Format(I, 2, 'M<Integer>') + ']');
+        I := -1234;
+        Observer.Observe('other 1', '[' + Format(I, 3, '<Sign><Integer>') + ']');
+        I := 8;
+        Observer.Observe('other 2', '[' + Format(I, 2, '<Integer>.<Integer>') + ']');
+        I := 12;
+        Observer.Observe('other 3', '[' + Format(I, -2, '<Integer>') + ']');
+        I := 123;
+        Observer.Observe('other 4', '[' + Format(I, -2, '<Integer Thousand>') + ']');
+        I := 8;
+        Observer.Observe('other 5', '[' + Format(I, -5, 'N<Integer>') + ']');
+        B := 123;
+        Observer.Observe('other 6', '[' + Format(B, -2, '<Integer>') + ']');
+        B := 8;
+        Observer.Observe('other 7', '[' + Format(B, 5, '<Integer,4>') + ']');
+        B := 8;
+        Observer.Observe('other 8', '[' + Format(B, 5, '') + ']');
+        I := 8;
+        Observer.Observe('other 9', '[' + Format(I, 2, '<Integer,3>') + ']');
+        Observer.Expect('other 0', '[M8]');
+        Observer.Expect('other 1', '[-12]');
+        Observer.Expect('other 2', '[8.]');
+        Observer.Expect('other 3', '[12]');
+        Observer.Expect('other 4', '[12]');
+        Observer.Expect('other 5', '[N8]');
+        Observer.Expect('other 6', '[12]');
+        Observer.Expect('other 7', '[    8]');
+        Observer.Expect('other 8', '[     ]');
+        Observer.Expect('other 9', '[  ]');
+        Observer.Verify();
+    end;
 }
