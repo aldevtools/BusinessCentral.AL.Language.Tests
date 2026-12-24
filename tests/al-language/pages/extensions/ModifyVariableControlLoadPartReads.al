@@ -48,8 +48,9 @@
 //     variable, procedures and a temporary table, as the reported extension's chart, and one copy per fact without it (add-in,
 //     action, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
 //   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
-//     without the procedures, OpenNew, Page.Run routes, an empty table, Editable() of the added columns bound to a variable and of
-//     the modified column, and Enabled(), Caption() or a value of a column.
+//     without the procedures, OpenNew, Page.Run routes, a card part over a filled table, a copy of LoadChart read alone (the
+//     copies are read only among all reads), Editable() of Capacity, of the added columns bound to a variable, of the modified
+//     column and of CardNoActions and CardNormal, and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
