@@ -6,11 +6,13 @@
 //   Areas: a document written with OutStream.Write(Text) for each type, stream encoding and use of the answer, with a control without the zero byte;
 //   a zero byte written before, between, inside and after the tokens; a single value and a zero byte; a Blob field assigned from another record.
 //   The result line is 'ret=<the answer> json=<WriteTo of what was read> eos=<EOS after it>', 'ret=No', or 'error <text>/<code>'.
-// Result (predicted, from the UTF-16 cells of aldevtools/BusinessCentral.AL.Language.Tests#2680): a zero byte between two tokens and after the
-//   document is skipped; it ends a number; inside true or a number it makes the document invalid.
+// Result (77 of the tests measured on 27.5, 28.5 and 29.0, the same on all three): a zero byte between two tokens and after the document is
+//   skipped; it ends a number; inside true or a number it makes the document invalid. OutStream.Write(Text, Length) on a UTF-8 stream does not
+//   cut the text: 11 characters with Length 7 give 12 bytes. On a stream with the default encoding it does (TestProbeStreamContracts.al, write_text_len3).
+//   Still predicted: what ReadFrom answers in the two OutStreamWriteLength tests, and the 8 bytes on the MS-DOS stream.
 // Already pinned elsewhere: a zero byte inside a string (JsonReadFromControlChars.al); text after the document (JsonReadFromStreamTokens.al);
 //   UTF-16 bytes, where every second byte is 0 (aldevtools/BusinessCentral.AL.Language.Tests#2680).
-// Not measured: ReadFrom(Text) with a zero character (a Text cannot hold it, JsonReadFromControlChars.al), ReadFromYaml, XmlDocument.ReadFrom.
+// Not measured: OutStream.Write(Text, Length) on a Windows or UTF-16 stream, ReadFrom(Text) with a zero character (a Text cannot hold it, JsonReadFromControlChars.al), ReadFromYaml, XmlDocument.ReadFrom.
 // BC versions: 27, 28, 29
 
 codeunit 80241 "JSON ReadFrom ZeroByte Tests"
@@ -331,11 +333,22 @@ codeunit 80241 "JSON ReadFrom ZeroByte Tests"
     end;
 
     [Test]
-    procedure JsonObject_ReadFrom_OutStreamWriteLength_ReadsDocument()
-    // CLAIM: JsonObject.ReadFrom(InStream) of a document that OutStream.Write(Text, Length) cut to its first 7 characters reads {"a":1}.
+    procedure JsonObject_ReadFrom_OutStreamWriteLengthUtf8_ReadsDocument()
+    // CLAIM: JsonObject.ReadFrom(InStream) of a document and more text that OutStream.Write(Text, Length) wrote on a UTF-8 stream (all 11 characters and one zero byte, although Length is 7) reads {"a":1}.
     begin
         Initialize();
-        WriteCut('{"a":1}rest', 7);
+        WriteWithLength('{"a":1}rest', 7, TextEncoding::UTF8, 12);
+        ReadJsonObject(true);
+        Observer.Expect('result', 'ret=Yes json={"a":1} eos=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonObject_ReadFrom_OutStreamWriteLengthMsDos_ReadsDocument()
+    // CLAIM: JsonObject.ReadFrom(InStream) of a document that OutStream.Write(Text, Length) wrote on an MS-DOS stream (the first 7 characters and one zero byte) reads {"a":1}.
+    begin
+        Initialize();
+        WriteWithLength('{"a":1}rest', 7, TextEncoding::MSDos, 8);
         ReadJsonObject(true);
         Observer.Expect('result', 'ret=Yes json={"a":1} eos=No');
         Observer.Verify();
@@ -898,13 +911,13 @@ codeunit 80241 "JSON ReadFrom ZeroByte Tests"
         CheckLength(StrLen(Document) + 1);
     end;
 
-    local procedure WriteCut(Document: Text; Length: Integer)
+    local procedure WriteWithLength(Document: Text; Length: Integer; Encoding: TextEncoding; ExpectedBytes: Integer)
     var
         OutStr: OutStream;
     begin
-        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        TempBlob.CreateOutStream(OutStr, Encoding);
         OutStr.Write(Document, Length);
-        CheckLength(Length + 1);
+        CheckLength(ExpectedBytes);
     end;
 
     local procedure WriteTwo(First: Text; Second: Text)
@@ -955,6 +968,8 @@ codeunit 80241 "JSON ReadFrom ZeroByte Tests"
         TempSource.Data.CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.Write(Document);
         Target.Data := TempSource.Data;
+        if Target.Data.Length() <> StrLen(Document) + 1 then
+            Error('The assigned Blob holds %1 bytes, not %2.', Target.Data.Length(), StrLen(Document) + 1);
         Target.Data.CreateInStream(InStr);
         J.ReadFrom(InStr);
         J.WriteTo(Out);
