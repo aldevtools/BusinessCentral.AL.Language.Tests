@@ -7,22 +7,12 @@
 //     the inherent properties, X with InherentPermissions = X, E with InherentEntitlements = X, B with both.
 // BC versions: 27 - 29
 
-codeunit 61950 "LT RTP Log"
+// The reports write through this publisher, so each test codeunit reads only what its own log instance collected.
+codeunit 61951 "LT RTP Events"
 {
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Tag: Text)
+    [IntegrationEvent(false, false)]
+    procedure OnTag(Tag: Text)
     begin
-        Entries += Tag + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
     end;
 
     procedure Rights(): Text
@@ -31,6 +21,26 @@ codeunit 61950 "LT RTP Log"
         Other: Record "LT RIB Other";
     begin
         exit('read=' + Format(Row.ReadPermission(), 0, 2) + ' write=' + Format(Other.WritePermission(), 0, 2));
+    end;
+}
+
+codeunit 61950 "LT RTP Log"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Entries: Text;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT RTP Events", OnTag, '', false, false)]
+    local procedure Add(Tag: Text)
+    begin
+        Entries += Tag + ' ';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
     end;
 }
 
@@ -47,28 +57,28 @@ report 61951 "LT RTP Proc N"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61952 "LT RTP Proc X"
@@ -85,28 +95,28 @@ report 61952 "LT RTP Proc X"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61953 "LT RTP Proc E"
@@ -123,28 +133,28 @@ report 61953 "LT RTP Proc E"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61954 "LT RTP Proc B"
@@ -162,28 +172,28 @@ report 61954 "LT RTP Proc B"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61955 "LT RTP Data N"
@@ -198,28 +208,28 @@ report 61955 "LT RTP Data N"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61956 "LT RTP Data X"
@@ -235,28 +245,28 @@ report 61956 "LT RTP Data X"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61957 "LT RTP Data E"
@@ -272,28 +282,28 @@ report 61957 "LT RTP Data E"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 report 61958 "LT RTP Data B"
@@ -310,28 +320,28 @@ report 61958 "LT RTP Data B"
 
             trigger OnAfterGetRecord()
             begin
-                Log.Add('row' + Format(Row.Id));
+                Events.OnTag('row' + Format(Row.Id));
             end;
         }
     }
 
     trigger OnInitReport()
     begin
-        Log.Add('init');
+        Events.OnTag('init');
     end;
 
     trigger OnPreReport()
     begin
-        Log.Add('pre ' + Log.Rights());
+        Events.OnTag('pre ' + Events.Rights());
     end;
 
     trigger OnPostReport()
     begin
-        Log.Add('post');
+        Events.OnTag('post');
     end;
 
     var
-        Log: Codeunit "LT RTP Log";
+        Events: Codeunit "LT RTP Events";
 }
 
 codeunit 61959 "LT RTP Compare"
@@ -366,7 +376,9 @@ codeunit 61959 "LT RTP Compare"
     local procedure RunOne(ReportId: Integer): Text
     begin
         Seed();
+        if BindSubscription(Log) then;
         Report.Run(ReportId, false);
+        UnbindSubscription(Log);
         exit('ok ' + Log.Take());
     end;
 
@@ -374,10 +386,14 @@ codeunit 61959 "LT RTP Compare"
     var
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
+        Saved: Boolean;
     begin
         Seed();
         TempBlob.CreateOutStream(OutS);
-        if not Report.SaveAs(ReportId, '', ReportFormat::Xml, OutS) then
+        if BindSubscription(Log) then;
+        Saved := Report.SaveAs(ReportId, '', ReportFormat::Xml, OutS);
+        UnbindSubscription(Log);
+        if not Saved then
             exit('error ' + GetLastErrorText() + ' ' + Log.Take());
         if not TempBlob.HasValue() then
             exit('empty ' + Log.Take());
