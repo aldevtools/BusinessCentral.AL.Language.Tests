@@ -21,7 +21,7 @@ pageextension 60002 "TLEC M UnitPage" extends "TLEC UnitPage"
     Caption = 'TLEC UnitPage from main';
 }
 
-tableextension 60000 "TLEC M Three Ext" extends "TLEC XA Three Table"
+tableextension 67000 "TLEC M Three Ext" extends "TLEC XA Three Table"
 {
     fields
     {

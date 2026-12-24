@@ -1,7 +1,7 @@
 // Scope: in-scope
 // Fixtures of "TlExtension Captions" (tests/al-language/localization/app-xliff/TlExtensionCaptions.al).
 
-table 79950 "TLEC XA Row"
+table 79953 "TLEC XA Row"
 {
     Caption = 'TLEC XA row caption';
 
