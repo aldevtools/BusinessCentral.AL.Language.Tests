@@ -153,6 +153,21 @@ page 67495 "LT NSPR Host"
                     CurrPage.Lines.Page.Refill('');
                 end;
             }
+            action(BuildFortyWheels)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Rows: Text;
+                    i: Integer;
+                begin
+                    Rows := 'WHEEL,SADDLE';
+                    for i := 1 to 39 do
+                        Rows += ',WHEEL';
+                    CurrPage.Lines.Page.Refill(Rows);
+                end;
+            }
         }
     }
 }
@@ -619,6 +634,370 @@ codeunit 67496 "LT NSPR Test"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure EditHost_SetCurrentKeyClearedFilterNoRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over no row after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_SetCurrentKeyClearedFilterNoRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over no row after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_SetCurrentKeyClearedFilterOneRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over one row after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'onlywheel');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_SetCurrentKeyClearedFilterOneRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over one row after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'onlywheel');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_SetCurrentKeyClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over two rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_SetCurrentKeyClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over two rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_SetCurrentKeyClearedFilterFiveRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over five rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_SetCurrentKeyClearedFilterFiveRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over five rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'key');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingClearedFilterNoRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over no row after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_DescendingClearedFilterNoRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over no row after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingClearedFilterOneRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over one row after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'onlywheel');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_DescendingClearedFilterOneRow_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over one row after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'onlywheel');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over two rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_DescendingClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over two rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingClearedFilterFiveRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over five rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_DescendingClearedFilterFiveRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over five rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'clear');
+        Step(Host, 'step 5', 'descending');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_ValueFilterFortyRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows for a value filter that matches forty rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'forty');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_ValueFilterFortyRows_WalkedUntilNo_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure EditHost_ValueFilterFortyRows_WalkedUntilNo_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows for a value filter that matches forty rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'forty');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo_More2()
+    begin
+        Observer.More();
+    end;
+
     local procedure Step(var Host: TestPage "LT NSPR Host"; Name: Text; What: Text)
     begin
         ClearLastError();
@@ -642,6 +1021,8 @@ codeunit 67496 "LT NSPR Test"
                 Host.BuildFive.Invoke();
             'none':
                 Host.BuildNone.Invoke();
+            'forty':
+                Host.BuildFortyWheels.Invoke();
             'saddle':
                 Host.Lines.Filter.SetFilter("Component No.", 'SADDLE');
             'wheel':
@@ -652,6 +1033,10 @@ codeunit 67496 "LT NSPR Test"
                 Host.Lines.Filter.SetFilter("Component No.", 'BELL');
             'clear':
                 Host.Lines.Filter.SetFilter("Component No.", '');
+            'key':
+                Host.Lines.Filter.SetCurrentKey("Component No.");
+            'descending':
+                Host.Lines.Filter.Ascending(false);
             'close':
                 Host.Close();
         end;
@@ -675,7 +1060,7 @@ codeunit 67496 "LT NSPR Test"
         Value := Host.Lines.ComponentNo.Value();
     end;
 
-    // First and the value shown, then Next and the value shown until Next answers No, seven times at most.
+    // First and the value shown, then Next and the value shown until Next answers No, 45 times at most.
     local procedure Look(var Host: TestPage "LT NSPR Host"; Name: Text)
     var
         Found: Boolean;
@@ -686,7 +1071,7 @@ codeunit 67496 "LT NSPR Test"
         else
             Observer.ObserveError(Name + ' first');
         Show(Host, Name + ' value');
-        for i := 1 to 7 do begin
+        for i := 1 to 45 do begin
             if TryNext(Host, Found) then
                 Observer.Observe(Name + ' next ' + Format(i), Format(Found))
             else begin
