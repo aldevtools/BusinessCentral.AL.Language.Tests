@@ -8,7 +8,7 @@
 //   They cannot raise: StartOnce() writes a START row with `if Insert()`, and a routine that finds its START row writes nothing.
 // BC versions: 27 - 29
 
-table 79270 "LT ISO Buffered Row"
+table 79275 "LT ISO Buffered Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,7 +22,7 @@ table 79270 "LT ISO Buffered Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79271 "LT ISO Checked Row"
+table 79276 "LT ISO Checked Row"
 {
     DataClassification = SystemMetadata;
 
@@ -36,7 +36,7 @@ table 79271 "LT ISO Checked Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79272 "LT ISO Copied Row"
+table 79277 "LT ISO Copied Row"
 {
     DataClassification = SystemMetadata;
 
@@ -50,7 +50,7 @@ table 79272 "LT ISO Copied Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79273 "LT ISO Call"
+table 79278 "LT ISO Call"
 {
     DataClassification = SystemMetadata;
 
@@ -65,7 +65,7 @@ table 79273 "LT ISO Call"
     keys { key(PK; Routine, Form) { Clustered = true; } }
 }
 
-table 79274 "LT ISO Host"
+table 79279 "LT ISO Host"
 {
     DataClassification = SystemMetadata;
 
@@ -78,7 +78,7 @@ table 79274 "LT ISO Host"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-query 79270 "LT ISO Created"
+query 79275 "LT ISO Created"
 {
     elements
     {
@@ -91,7 +91,7 @@ query 79270 "LT ISO Created"
     }
 }
 
-codeunit 79270 "LT ISO Work"
+codeunit 79275 "LT ISO Work"
 {
     procedure StartOnce(Routine: Integer): Boolean
     var
@@ -246,7 +246,7 @@ codeunit 79270 "LT ISO Work"
     end;
 }
 
-codeunit 79271 "LT ISO Install First"
+codeunit 79276 "LT ISO Install First"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
     local procedure InstallPerCompany()
@@ -257,7 +257,7 @@ codeunit 79271 "LT ISO Install First"
     end;
 }
 
-codeunit 79272 "LT ISO Install Second"
+codeunit 79277 "LT ISO Install Second"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
     local procedure InstallPerCompany()
@@ -268,7 +268,7 @@ codeunit 79272 "LT ISO Install Second"
     end;
 }
 
-codeunit 79273 "LT ISO Install Third"
+codeunit 79278 "LT ISO Install Third"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerCompany', '', false, false)]
     local procedure InstallPerCompany()
@@ -279,7 +279,7 @@ codeunit 79273 "LT ISO Install Third"
     end;
 }
 
-codeunit 79274 "LT ISO Subs"
+codeunit 79279 "LT ISO Subs"
 {
     // The row of routine 0: written while this app's install session opens the company, before its install code. In another session
     // the context differs, or the START row is there.
