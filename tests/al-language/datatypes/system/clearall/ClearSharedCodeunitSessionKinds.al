@@ -24,7 +24,7 @@ table 84913 "CNP Session Cell"
     }
 }
 
-// "CNP Call Library" without its Commit: a page background task session cannot commit.
+// "CNP Call Library" without its Commit.
 codeunit 84918 "CNP Session Library Open"
 {
     procedure PostPick()
@@ -78,7 +78,8 @@ tableextension 84913 "CNP Session Cell Ext" extends "CNP Session Cell"
     end;
 }
 
-// Runs one route of the library path in its own session: mode 1 (the owner writes) and mode 2 (the owner runs the register).
+// Runs one route of the library path in its own session. Routes plain, ext and error run mode 1 (the owner writes) and
+// mode 2 (the owner runs the register); routes open, openext and openerror run mode 1 only.
 codeunit 84914 "CNP Session Worker"
 {
     trigger OnRun()
