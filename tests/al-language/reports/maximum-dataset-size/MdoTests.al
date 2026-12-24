@@ -1359,14 +1359,20 @@ codeunit 61979 "LT MDO Tests"
         SaveStatement(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'SaveSt', false, 'SaveAs statement statement');
         SaveUsed(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'SaveUsed', false, 'SaveAs used used');
         SaveStatement(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'SaveUsed', false, 'SaveAs used statement');
-        SaveUsed(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error used');
-        SaveStatement(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error statement');
         Observer.Expect('Run used', 'answer=0 error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('Run statement', 'answer=raised error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs statement used', 'answer=0 error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs statement statement', 'answer=raised error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs used used', 'answer=1 error=limit content=rows 1 2 3 side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 inner=0[AL:OperationCanceled] after PreDI AG1 AG2 AG3 PostDI Post xPost ');
         Observer.Expect('SaveAs used statement', 'answer=1 error=- content=rows 1 2 3 side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 inner=0[AL:OperationCanceled] after PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_NoneExt_Xml_xPre_Error()
+    begin
+        SaveUsed(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error used');
+        SaveStatement(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error statement');
         Observer.Expect('Error used', 'answer=0 error=plain content=- side=0 log=Init Pre xPre ');
         Observer.Expect('Error statement', 'answer=raised error=plain content=- side=0 log=Init Pre xPre ');
         Observer.Verify();
@@ -1447,14 +1453,20 @@ codeunit 61979 "LT MDO Tests"
         SaveStatement(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'SaveSt', false, 'SaveAs statement statement');
         SaveUsed(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'SaveUsed', false, 'SaveAs used used');
         SaveStatement(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'SaveUsed', false, 'SaveAs used statement');
-        SaveUsed(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error used');
-        SaveStatement(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error statement');
         Observer.Expect('Run used', 'answer=0 error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('Run statement', 'answer=raised error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs statement used', 'answer=0 error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs statement statement', 'answer=raised error=limit content=- side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 ');
         Observer.Expect('SaveAs used used', 'answer=1 error=limit content=rows 1 2 3 side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 inner=0[AL:OperationCanceled] after PreDI AG1 AG2 AG3 PostDI Post xPost ');
         Observer.Expect('SaveAs used statement', 'answer=1 error=- content=rows 1 2 3 side=0 log=Init Pre xPre iInit iPre iPreDI iAG1 iAG2 iAG3 inner=0[AL:OperationCanceled] after PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_RdlcExt_Xml_xPre_Error()
+    begin
+        SaveUsed(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error used');
+        SaveStatement(Report::"LT MDO Outer RdlcExt", ReportFormat::Xml, 'xPre', 'Err', false, 'Error statement');
         Observer.Expect('Error used', 'answer=0 error=plain content=- side=0 log=Init Pre xPre ');
         Observer.Expect('Error statement', 'answer=raised error=plain content=- side=0 log=Init Pre xPre ');
         Observer.Verify();
