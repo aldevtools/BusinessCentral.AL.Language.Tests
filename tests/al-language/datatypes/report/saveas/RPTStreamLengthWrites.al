@@ -14,14 +14,12 @@
 // Leans on: RPTStreamLength.Codeunit.al (a saved Blob has a length, the stream's equals it; Media.ImportStream takes the stream);
 //   streams/blob-tempblob/InStreamBeforeBlobWrite.al (a reader made before a write sees it; a new OutStream overwrites from the start and
 //   does not truncate; an OutStream made earlier appends at its position).
-// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0 (every test, and of the eleven that differed from the guess as of commit
-//   204b0fc14 the first differing reading):
-//   - through the OutStream the save used, a write (WriteText, or Media.ExportStream) leaves the length of the stream made before it at saved;
-//   - after Media.ImportStream of the stream, CopyStream of the same stream copies the whole document, and a second ImportStream gives a value.
-// Not measured, derived from the readings above:
-//   - in the five *ThroughTheSavesOutStream tests without CalcFields, 'blob' and 'head' after 'stream';
-//   - in *_ImportStream_ThenCopyStream, 'copy HasValue' (as the control *_CopyStream_WithoutImport measured it);
-//   - both *_ImportStream_ThenState tests whole: 'before' and 'after' the import (their expectations were in the wrong order).
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0 (every reading below, as of commit 22c527c013 plus the four 'head' values that run
+//   corrected):
+//   - through the OutStream the save used, a write (WriteText, or Media.ExportStream) leaves the length of the Blob, and of the stream made
+//     before it, at saved; a write of other content replaces the start of the Blob ('head' is abc);
+//   - after Media.ImportStream of the stream, its position is still at the start and EOS is false; CopyStream of the same stream copies the
+//     whole document (the copy has a value), and a second ImportStream gives a value.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the tests commit, and the row needs a Blob field and a Media field
@@ -172,7 +170,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('stream Length > 0', 'Yes');
         Observer.Expect('stream', 'saved');
         Observer.Expect('blob', 'saved');
-        Observer.Expect('head', '%PD');
+        Observer.Expect('head', 'abc');
         Observer.Verify();
     end;
 
@@ -305,7 +303,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('stream Length > 0', 'Yes');
         Observer.Expect('stream', 'saved');
         Observer.Expect('blob', 'saved');
-        Observer.Expect('head', '%PD');
+        Observer.Expect('head', 'abc');
         Observer.Verify();
     end;
 
@@ -475,7 +473,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('stream Length > 0', 'Yes');
         Observer.Expect('stream', 'saved');
         Observer.Expect('blob', 'saved');
-        Observer.Expect('head', '%PD');
+        Observer.Expect('head', 'abc');
         Observer.Verify();
     end;
 
@@ -919,7 +917,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('stream Length > 0', 'Yes');
         Observer.Expect('stream', 'saved');
         Observer.Expect('blob', 'saved');
-        Observer.Expect('head', '%PD');
+        Observer.Expect('head', 'abc');
         Observer.Verify();
     end;
 
