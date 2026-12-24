@@ -1273,7 +1273,7 @@ codeunit 76861 "PVR T D"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [HandlerFunctions('RunClose')]
@@ -1392,8 +1392,8 @@ codeunit 76861 "PVR T D"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR D")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -1402,8 +1402,8 @@ codeunit 76861 "PVR T D"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR D")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -1491,7 +1491,7 @@ codeunit 76877 "PVR T C"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [HandlerFunctions('RunNone')]
@@ -1626,7 +1626,7 @@ codeunit 76877 "PVR T C"
     var
         P: Page "PVR C";
     begin
-        RunNo := 0;
+        RunCount := 0;
         Log.Reset('-');
         ClearLastError();
         P.SetDetails('hello');
@@ -1770,8 +1770,8 @@ codeunit 76877 "PVR T C"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR C")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -1780,8 +1780,8 @@ codeunit 76877 "PVR T C"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR C")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -1869,7 +1869,7 @@ codeunit 76878 "PVR T L"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [HandlerFunctions('RunClose')]
@@ -2125,8 +2125,8 @@ codeunit 76878 "PVR T L"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR L")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -2135,8 +2135,8 @@ codeunit 76878 "PVR T L"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR L")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -2224,7 +2224,7 @@ codeunit 76879 "PVR T F"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [HandlerFunctions('RunNone')]
@@ -2318,8 +2318,8 @@ codeunit 76879 "PVR T F"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR F")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -2328,8 +2328,8 @@ codeunit 76879 "PVR T F"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR F")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -2447,7 +2447,7 @@ codeunit 76913 "PVR T CR"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
@@ -2550,8 +2550,8 @@ codeunit 76913 "PVR T CR"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR CR")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -2576,8 +2576,8 @@ codeunit 76913 "PVR T CR"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR CR")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -2696,7 +2696,7 @@ codeunit 76914 "PVR T LR"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
@@ -2774,8 +2774,8 @@ codeunit 76914 "PVR T LR"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR LR")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -2800,8 +2800,8 @@ codeunit 76914 "PVR T LR"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR LR")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
@@ -2920,7 +2920,7 @@ codeunit 76915 "PVR T CG"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "PVR Log";
         Answer: Action;
-        RunNo: Integer;
+        RunCount: Integer;
 
     [Test]
     [HandlerFunctions('RunCloseThenRunNone')]
@@ -2928,7 +2928,7 @@ codeunit 76915 "PVR T CG"
     var
         P: Page "PVR CG";
     begin
-        RunNo := 0;
+        RunCount := 0;
         Log.Reset('page');
         ClearLastError();
         P.SetDetails('hello');
@@ -2985,8 +2985,8 @@ codeunit 76915 "PVR T CG"
     [PageHandler]
     procedure RunCloseThenRunNone(var P: TestPage "PVR CG")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             RunClose(P)
         else
             RunNone(P);
@@ -3011,8 +3011,8 @@ codeunit 76915 "PVR T CG"
     [ModalPageHandler]
     procedure ModalCloseThenModalNone(var P: TestPage "PVR CG")
     begin
-        RunNo += 1;
-        if RunNo = 1 then
+        RunCount += 1;
+        if RunCount = 1 then
             ModalClose(P)
         else
             ModalNone(P);
