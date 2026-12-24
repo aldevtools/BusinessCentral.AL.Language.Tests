@@ -122,6 +122,36 @@ xmlport 60006 "XPI Import Only Port"
         Log: Codeunit "XPI Log";
 }
 
+xmlport 60007 "XPI Export Only Plain"
+{
+    Direction = Export;
+    Format = Xml;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            textelement(V) { }
+        }
+    }
+}
+
+xmlport 60008 "XPI Import Only Plain"
+{
+    Direction = Import;
+    Format = Xml;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            textelement(V) { }
+        }
+    }
+}
+
 codeunit 60280 "XPI First Use Call Tests"
 {
     Subtype = Test;
@@ -129,6 +159,7 @@ codeunit 60280 "XPI First Use Call Tests"
 
     var
         Log: Codeunit "XPI Log";
+        GlobalPort: XmlPort "XPI Port";
 
     local procedure Initialize()
     var
@@ -289,6 +320,11 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('dropped', Log.Take());
         TakeUnused(PassThrough());
         Observer.Observe('returned twice', Log.Take());
+        TakeUnused(ExitLocal());
+        Observer.Observe('exit with an unused local', Log.Take());
+        TakeUnused(ExitGlobal());
+        TakeUsed(ExitGlobal());
+        Observer.Observe('exit with an unused global, twice', Log.Take());
         Observer.Verify();
     end;
 
@@ -302,6 +338,20 @@ codeunit 60280 "XPI First Use Call Tests"
     local procedure PassThrough(): XmlPort "XPI Port"
     begin
         exit(Make(false));
+    end;
+
+    local procedure ExitLocal(): XmlPort "XPI Port"
+    var
+        Port: XmlPort "XPI Port";
+    begin
+        Log.Add('[exit]');
+        exit(Port);
+    end;
+
+    local procedure ExitGlobal(): XmlPort "XPI Port"
+    begin
+        Log.Add('[exit]');
+        exit(GlobalPort);
     end;
 
     local procedure TakeUnused(Port: XmlPort "XPI Port")
@@ -339,6 +389,21 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Verify();
     end;
 
+    // The same calls with the result used, on ports without OnInitXmlPort.
+    [Test]
+    procedure XPI_WrongDirection_PortWithoutTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Commit();
+        Observer.Observe('import result', WrongDirection('', 'plainimport'));
+        Observer.Observe('static import result', WrongDirection('', 'plainstaticimport'));
+        Observer.Observe('export result', WrongDirection('', 'plainexport'));
+        Observer.Observe('static export result', WrongDirection('', 'plainstaticexport'));
+        Observer.Verify();
+    end;
+
     local procedure WrongDirection(What: Text; Step: Text) Result: Text
     begin
         Log.Arm(What, 1);
@@ -356,12 +421,14 @@ codeunit 60280 "XPI First Use Call Tests"
         TempBlob: Codeunit "Temp Blob";
         ExportOnly: XmlPort "XPI Export Only Port";
         ImportOnly: XmlPort "XPI Import Only Port";
+        ExportPlain: XmlPort "XPI Export Only Plain";
+        ImportPlain: XmlPort "XPI Import Only Plain";
         InStr: InStream;
         OutStr: OutStream;
         Ok: Boolean;
     begin
         Source(TempBlob, InStr);
-        if Step in ['dest', 'staticexport', 'staticexportret'] then
+        if Step in ['dest', 'staticexport', 'staticexportret', 'plainstaticexport'] then
             TempBlob.CreateOutStream(OutStr);
         case Step of
             'import':
@@ -390,6 +457,14 @@ codeunit 60280 "XPI First Use Call Tests"
                 end;
             'staticexport':
                 Xmlport.Export(Xmlport::"XPI Import Only Port", OutStr);
+            'plainimport':
+                Ok := ExportPlain.Import();
+            'plainstaticimport':
+                Ok := Xmlport.Import(Xmlport::"XPI Export Only Plain", InStr);
+            'plainexport':
+                Ok := ImportPlain.Export();
+            'plainstaticexport':
+                Ok := Xmlport.Export(Xmlport::"XPI Import Only Plain", OutStr);
             'staticexportret':
                 Ok := Xmlport.Export(Xmlport::"XPI Import Only Port", OutStr);
         end;
@@ -513,6 +588,7 @@ codeunit 60280 "XPI First Use Call Tests"
         InStr: InStream;
         Value: Text[1];
         One: Byte;
+        Number: Integer;
     begin
         Row.DeleteAll();
         Value[1] := 233;
@@ -525,8 +601,10 @@ codeunit 60280 "XPI First Use Call Tests"
             Result := Failure();
         Result += ' [' + Log.Take() + ']';
         TempBlob.CreateInStream(InStr);
-        while InStr.Read(One) > 0 do
-            Result += ' ' + Format(One, 0, 9);
+        while InStr.Read(One) > 0 do begin
+            Number := One;
+            Result += ' ' + Format(Number, 0, 9);
+        end;
     end;
 
     [TryFunction]
