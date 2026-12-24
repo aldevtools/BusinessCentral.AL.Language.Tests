@@ -5,7 +5,7 @@
 //   80932), manual subscriber 80926, login binder 80927, tables and pages 80928-80931.
 // local object: the login binding and the CaptionClass expression are the thing under test (standing rule 2).
 // Why this app: the binder's OnAfterLogin subscriber binds a manual OnResolveCaptionClass subscriber in every session of the CI job that
-//   publishes it. Only test-login-session publishes this app, so the own-area pin (CaptionClassOwnArea.al:587) keeps its session.
+//   publishes it. Only test-login-session publishes this app, so the own-area pin (codeunit 62409, OwnArea_Issue7410_Card_LiteralCaptionReadTwice) keeps its session.
 // Probe (review of al-runner PR 10286, finding M1): the pin's session has one manual binding left by the login, Base Application's
 //   "API - Upd. Ref. Fields Binder" (table events). Here a SingleInstance binder of this app, shaped like that binder, binds at login a
 //   manual subscriber of OnResolveCaptionClass that answers areas MLCM* and logs every MLC* area. Each test changes one fact:

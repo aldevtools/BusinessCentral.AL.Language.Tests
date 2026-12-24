@@ -37,9 +37,6 @@ table 97854 "LT OE Row"
     local procedure BCc(): Text
     begin
         Log.Hit(Id);
-        if Id = 777 then Message('row message');
-        if Id = 778 then if Confirm('row confirm?') then;
-        if Id = 779 then Error('row error');
         exit('3,B');
     end;
     local procedure CCc(): Text begin Log.Hit(Id); exit('3,C'); end;

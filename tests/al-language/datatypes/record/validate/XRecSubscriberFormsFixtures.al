@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: none; own objects 85123..85141 (XRF Row and its table extension, XRF Child, XRF Log, the subscriber codeunits
+// Fixtures used: none; own objects 85123..85138 (XRF Row and its table extension, XRF Child, XRF Log, the subscriber codeunits
 //   XRF Subs *, XRF Modify Subs, XRF Card, XRF Help and the three XRF Tests * codeunits)
 // local object: the field kinds, the subscriber forms and the callers of the Validate are what is under test.
 // singleinstance-shared-on-purpose: XRF Log is the log of every cell; each test resets it first and reads it back before the next one starts

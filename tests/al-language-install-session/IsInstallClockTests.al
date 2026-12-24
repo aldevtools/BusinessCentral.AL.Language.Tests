@@ -3,6 +3,7 @@
 // Scope: in-scope
 // Fixtures used: LT ISC Row, Ref, Trig, Src, Dst, Cells, Insert And End, Subs (IsInstallClock.al); LT ISC Order, Names
 // (IsInstallOrderNames.al); LT Y79 XA Order and the install codeunit 61376 of XApp A (the InstallOrder_ tests).
+// The InstallOrder_ tests were measured locally on BC 28.5 only; 27 and 29 are measured by the CI run.
 // Probe: al-runner pull request 11291. When BC sets SystemCreatedAt: at the call that adds the row, in install code and in a test
 //   session, also for a plain Insert() whose result is not used. Measured with a standalone app on BC 27.5, 28.5 and 29.0 (local
 //   observe), 2026-12-23. A plain Insert() is often not yet sent to SQL when the call returns, and still carries the time of

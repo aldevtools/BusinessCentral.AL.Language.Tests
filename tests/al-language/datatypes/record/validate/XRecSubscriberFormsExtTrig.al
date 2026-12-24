@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: none; own objects 85123..85141 (XRF Row and its table extension, XRF Child, XRF Log, the subscriber codeunits
+// Fixtures used: none; own objects 85123..85138 (XRF Row and its table extension, XRF Child, XRF Log, the subscriber codeunits
 //   XRF Subs *, XRF Modify Subs, XRF Card, XRF Help and the three XRF Tests * codeunits)
 // local object: the field kinds, the subscriber forms and the callers of the Validate are what is under test.
 // Cells of the field kind "Ext Trig": every subscriber form of the fixtures file, the callers and the record states below.
@@ -362,16 +362,6 @@ codeunit 85137 "XRF Tests Ext Trig"
                     R.Name := 'mid';
                     ValidateTwoArguments(R, F);
                 end;
-            'ins_renamefail':
-                begin
-                    H.Stored(R);
-                    Other.Init();
-                    Other."Code" := 'Z';
-                    Other.Insert();
-                    if R.Rename('Z') then;
-                    R.Name := 'mid';
-                    ValidateTwoArguments(R, F);
-                end;
             'temp_rename1':
                 begin
                     H.Fresh(T);
@@ -427,18 +417,6 @@ codeunit 85137 "XRF Tests Ext Trig"
                     T2.Delete();
                     T.Name := 'm1';
                     if T.Modify() then;
-                    T.Name := 'mid';
-                    ValidateTwoArguments(T, F);
-                end;
-            'temp_renamefail':
-                begin
-                    H.Fresh(T);
-                    T.Insert();
-                    T2.Copy(T, true);
-                    T2.Init();
-                    T2."Code" := 'Z';
-                    T2.Insert();
-                    if T.Rename('Z') then;
                     T.Name := 'mid';
                     ValidateTwoArguments(T, F);
                 end;

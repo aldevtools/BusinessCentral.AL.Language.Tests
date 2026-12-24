@@ -5,6 +5,8 @@
 // Each assert names its cell: Pg_<page>_<way>_<language>; V OpenView, E OpenEdit, N OpenNew, T Page.Run, R Page.Run with a
 // record, M Page.RunModal. open = resolver events of the open (each listed once), runs = expression runs of the open (e with a
 // blank record, r with the row), main / lines / fact = field captions per page part, read = events and runs of those reads.
+// Not covered: a RoleCenter through Page.Run (NullReferenceException in the platform) or RunModal (its handler is not called), and a
+// ConfirmationDialog opened by anything but RunModal.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // The *_EmptyTable tests are the same cells over a source table with no row.
 // BC versions: 27.0+

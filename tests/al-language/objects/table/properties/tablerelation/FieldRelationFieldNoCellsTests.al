@@ -14,7 +14,7 @@
 //   cell reads the added table and 0, except the two `if` shapes, which read 0/0.
 // Not measured: FlowFields inside table extensions; other source and key types per formula; where() on the FlowField's relation
 //   (FieldRelationFieldNoFlowFields.al measures lookup); modify() by a third app; a base relation with a where() or `if`; else branches.
-// BC versions: 27, 28, 29
+// BC versions: 27, 28, 29 (measured locally on 28.5; 27 and 29 by the CI run)
 
 codeunit 50600 "R296 Cells Tests"
 {

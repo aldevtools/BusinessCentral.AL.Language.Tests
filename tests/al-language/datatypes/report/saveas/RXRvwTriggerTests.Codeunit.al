@@ -3,7 +3,8 @@
 // Fixtures used: reports 96947, 96948, 96963 - 96979 and 96987, table 96988 and codeunit 96989 of RxRvwTriggerFixtures.al; tables, enums and
 //   codeunit RX Rvw Lib (96895) of RxRvwFixtures.al
 // Probe (al-runner issue 10585): more shapes of RXRvwBodyTests.Codeunit.al. Trees with OnPreDataItem, OnPostDataItem or a writing
-//   OnAfterGetRecord on one of the three items; the test also asserts what the triggers wrote. And a report with a DefaultRenderingLayout
+//   OnAfterGetRecord on one of the three items; the test also asserts what the triggers wrote (an empty trigger or
+//   one that only adds to Calc writes nothing: those cells check only the body). And a report with a DefaultRenderingLayout
 //   under a temporary user-defined layout selection, over a stored Report Layout Selection row of the company that selects Word or RDLC.
 // BC versions: 27 - 29
 

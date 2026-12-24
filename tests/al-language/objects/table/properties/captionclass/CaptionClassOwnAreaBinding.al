@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (69160); own log and OnResolveCaptionClass subscriber 76332 (SingleInstance, used only by test codeunit
 //   76336), manual subscribers 76333-76335, tables 76332-76337, pages 76332-76336.
 // local object: the CaptionClass expression and the subscribers bound around it are the thing under test (standing rule 2).
-// Probe (review of al-runner PR 10286, finding M1): CaptionClassOwnArea.al:587 (OwnArea_Issue7410_Card_LiteralCaptionReadTwice) measured a
+// Probe (review of al-runner PR 10286, finding M1): codeunit 62409 (OwnArea_Issue7410_Card_LiteralCaptionReadTwice) measured a
 //   Card over a field with a literal own area in a session whose only manual binding is the one Base Application's
 //   "API - Upd. Ref. Fields Binder" makes at login (subscribers of table events). Each test here changes one fact: what the TEST binds
 //   before the open. A: nothing (the pin's session). B: a manual subscriber of a table event. C: a manual subscriber of
@@ -15,7 +15,7 @@
 // Facts: in every cell the open raises OnResolveCaptionClass once per field of the table (also the field without a control) and per bound
 //   subscriber, the static subscriber first; the Caption() reads, the Close and FieldCaption after it raise nothing. A bound answering
 //   subscriber's caption is the one shown (C); a bound subscriber that does not answer is still called, with Resolved already true (D, E).
-// Login-bound OnResolveCaptionClass subscribers: tests/al-language-login-session/LoginCaptionBinding.al.
+// Login-bound OnResolveCaptionClass subscribers: tests/al-language-login-session/language/types/LoginCaptionBinding.al.
 // Measured on BC 27.5, 28.5 and 29.0 (standalone app, local observe), 2026-12-04.
 // BC versions: 27 - 29
 

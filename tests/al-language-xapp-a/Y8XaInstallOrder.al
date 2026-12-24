@@ -176,6 +176,7 @@ codeunit 61376 "LT Y79 XA Install"
     end;
 }
 
+// Writer Y85: loads the package data files of Y85XaPackageData.al (NavApp.LoadPackageData), each table only while it is empty.
 codeunit 94449 "LT Y85 Pkg Install"
 
 {

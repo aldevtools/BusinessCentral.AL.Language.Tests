@@ -5,7 +5,7 @@
 // al-runner issue 9953 (Y79_AllObjWithCaption_TableDataRow_AppColumns_TableTypes, _Virtual, _XappA, _SystemApp): the four app columns of the
 //   AllObjWithCaption TableData row equal the Table row's and AllObj's TableData row's for every table kind measured: TableType Temporary, CRM
 //   and CDS (CDS reads subtype CRM), the virtual tables Integer, AllObj, Date and Field, and Normal tables of XApp A and System Application.
-//   First measured with a standalone app on local BC 27.5, 28.5 and 29.0 (same on all three), then on a local BC 29.0 full-app leg.
+//   First measured with a standalone app on local BC 27.5, 28.5 and 29.0 (same on all three; the CRM table was then in this app), then on a local BC 29.0 full-app leg.
 // BC versions: 29 (27 and 28 by CI)
 // RISKY: reads the AL Namespace columns (62 of AllObj, 63 of AllObjWithCaption); own file so a compile failure drops only this file.
 
