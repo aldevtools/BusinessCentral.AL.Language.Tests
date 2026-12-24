@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
-// Fixtures used: own tables, pages and a log codeunit (LT PRV); Library Assert.
+// Fixtures used: own tables, pages and a log codeunit (LT PRV); Assert.
 // Question: when does a part read its rows again because of the OnValidate of a control on its host?
 // What BC does (BC 28.5):
 //   - The host's OnValidate that turns the part's Visible expression from false to true makes the part read again at the end of
@@ -1045,7 +1045,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
 
     var
         Log: Codeunit "LT PRV Log";
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     local procedure Seed(Rows: Integer; Show: Boolean; Guarded: Boolean; Steps: Text)
     var
