@@ -686,8 +686,8 @@ codeunit 74202 "LT StT CopyStream"
     // CopyStream into a new OutStream of a Blob that already holds 16 characters. A copy without a byte count cuts the Blob at the end of
     // the copied bytes, also when nothing is left to copy. A copy with a byte count, like WriteText, writes over the first bytes and keeps
     // the rest. The rest of a stored or temporary row that was read without CalcFields is gone in both cases, and stays when nothing is
-    // written. Each OutStream of a Blob has its own position. What an InStream created before the copy reads beyond the new end is not
-    // asserted: it differed between the target kinds. Measured on a local BC 28.5 in a standalone app with the same tests; the corpus CI
+    // written. Each OutStream of a Blob has its own position. An InStream created before the copy that stands beyond the new end reads the old
+    // bytes; a read past the old end too gave random bytes or an error, so only a bounded read is asserted. Measured on a local BC 28.5 in a standalone app with the same tests; the corpus CI
     // checks the other versions.
     // Target kinds: temp = codeunit Temp Blob, row = stored row after Get and CalcFields, tmp = temporary row after Get and CalcFields,
     // mem = record variable never inserted, get = stored row after Get without CalcFields, mod = stored row after Modify in the same
@@ -953,6 +953,53 @@ codeunit 74202 "LT StT CopyStream"
                     Out.WriteText('12');
                     CreateOut(Kind, Target, Row, TempRow, Mem, Other, Out);
                     CopyStream(Out, Ins);
+                end;
+            34: // CopyOverContent_InStreamMadeBefore_Read3
+                begin
+                    CreateIn(Kind, Target, Row, TempRow, Mem, Other, Before);
+                    Before.ReadText(Part, 3);
+                    CopyStream(Out, Ins);
+                    Observer.Observe(Name + 'before-pos', Format(Before.Position()));
+                    Observer.Observe(Name + 'before-eos', Format(Before.EOS()));
+                    Part := '';
+                    Before.ReadText(Part);
+                    Observer.Observe(Name + 'before-rest', Part);
+                end;
+            35: // CopyOverContent_InStreamMadeBefore_Read4
+                begin
+                    CreateIn(Kind, Target, Row, TempRow, Mem, Other, Before);
+                    Before.ReadText(Part, 4);
+                    CopyStream(Out, Ins);
+                    Observer.Observe(Name + 'before-pos', Format(Before.Position()));
+                    Observer.Observe(Name + 'before-eos', Format(Before.EOS()));
+                    // Bytes of the old content: BC reads on in the memory behind the Blob. A longer read ends in random bytes or an error.
+                    Part := '';
+                    Before.ReadText(Part, 3);
+                    Observer.Observe(Name + 'before-old-rest', Part);
+                end;
+            36: // CopyOverContent_InStreamMadeBefore_Unread_SourceDrained
+                begin
+                    CreateIn(Kind, Target, Row, TempRow, Mem, Other, Before);
+                    Ins.ReadText(Part);
+                    CopyStream(Out, Ins);
+                    Observer.Observe(Name + 'before-pos', Format(Before.Position()));
+                    Observer.Observe(Name + 'before-eos', Format(Before.EOS()));
+                    Part := '';
+                    Before.ReadText(Part);
+                    Observer.Observe(Name + 'before-rest', Part);
+                end;
+            37: // CopyOverContent_InStreamMadeBefore_Read2_SourceDrained
+                begin
+                    CreateIn(Kind, Target, Row, TempRow, Mem, Other, Before);
+                    Before.ReadText(Part, 2);
+                    Ins.ReadText(Part);
+                    CopyStream(Out, Ins);
+                    Observer.Observe(Name + 'before-pos', Format(Before.Position()));
+                    Observer.Observe(Name + 'before-eos', Format(Before.EOS()));
+                    // Bytes of the old content: BC reads on in the memory behind the Blob. A longer read ends in random bytes or an error.
+                    Part := '';
+                    Before.ReadText(Part, 3);
+                    Observer.Observe(Name + 'before-old-rest', Part);
                 end;
         end;
         CreateIn(Kind, Target, Row, TempRow, Mem, Other, Ins);
@@ -2150,6 +2197,474 @@ codeunit 74202 "LT StT CopyStream"
         Observer.Observe('tmp', T);
         Observer.Expect('row', '0123456789abcdef');
         Observer.Expect('tmp', '0123456789abcdef');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_InStreamMadeBefore_Read3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverContentAllKinds(Observer, 34);
+        Observer.Expect('temp-before-pos', '4');
+        Observer.Expect('temp-before-eos', 'Yes');
+        Observer.Expect('temp-before-rest', '');
+        Observer.Expect('temp-text', 'XYZ');
+        Observer.Expect('temp-length', '3');
+        Observer.Expect('row-before-pos', '4');
+        Observer.Expect('row-before-eos', 'Yes');
+        Observer.Expect('row-before-rest', '');
+        Observer.Expect('row-text', 'XYZ');
+        Observer.Expect('row-stored', 'XYZ');
+        Observer.Expect('tmp-before-pos', '4');
+        Observer.Expect('tmp-before-eos', 'Yes');
+        Observer.Expect('tmp-before-rest', '');
+        Observer.Expect('tmp-text', 'XYZ');
+        Observer.Expect('tmp-stored', 'XYZ');
+        Observer.Expect('mem-before-pos', '4');
+        Observer.Expect('mem-before-eos', 'Yes');
+        Observer.Expect('mem-before-rest', '');
+        Observer.Expect('mem-text', 'XYZ');
+        Observer.Expect('mem-length', '3');
+        Observer.Expect('get-before-pos', '1');
+        Observer.Expect('get-before-eos', 'No');
+        Observer.Expect('get-before-rest', 'XYZ');
+        Observer.Expect('get-text', 'XYZ');
+        Observer.Expect('get-stored', 'XYZ');
+        Observer.Expect('mod-before-pos', '4');
+        Observer.Expect('mod-before-eos', 'Yes');
+        Observer.Expect('mod-before-rest', '');
+        Observer.Expect('mod-text', 'XYZ');
+        Observer.Expect('mod-stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_InStreamMadeBefore_Read4()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverContentAllKinds(Observer, 35);
+        Observer.Expect('temp-before-pos', '5');
+        Observer.Expect('temp-before-eos', 'Yes');
+        Observer.Expect('temp-before-old-rest', '456');
+        Observer.Expect('temp-text', 'XYZ');
+        Observer.Expect('temp-length', '3');
+        Observer.Expect('row-before-pos', '5');
+        Observer.Expect('row-before-eos', 'Yes');
+        Observer.Expect('row-before-old-rest', '456');
+        Observer.Expect('row-text', 'XYZ');
+        Observer.Expect('row-stored', 'XYZ');
+        Observer.Expect('tmp-before-pos', '5');
+        Observer.Expect('tmp-before-eos', 'Yes');
+        Observer.Expect('tmp-before-old-rest', '456');
+        Observer.Expect('tmp-text', 'XYZ');
+        Observer.Expect('tmp-stored', 'XYZ');
+        Observer.Expect('mem-before-pos', '5');
+        Observer.Expect('mem-before-eos', 'Yes');
+        Observer.Expect('mem-before-old-rest', '456');
+        Observer.Expect('mem-text', 'XYZ');
+        Observer.Expect('mem-length', '3');
+        Observer.Expect('get-before-pos', '1');
+        Observer.Expect('get-before-eos', 'No');
+        Observer.Expect('get-before-old-rest', 'XYZ');
+        Observer.Expect('get-text', 'XYZ');
+        Observer.Expect('get-stored', 'XYZ');
+        Observer.Expect('mod-before-pos', '5');
+        Observer.Expect('mod-before-eos', 'Yes');
+        Observer.Expect('mod-before-old-rest', '456');
+        Observer.Expect('mod-text', 'XYZ');
+        Observer.Expect('mod-stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_InStreamMadeBefore_Unread_SourceDrained()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverContentAllKinds(Observer, 36);
+        Observer.Expect('temp-before-pos', '1');
+        Observer.Expect('temp-before-eos', 'Yes');
+        Observer.Expect('temp-before-rest', '');
+        Observer.Expect('temp-text', '');
+        Observer.Expect('temp-length', '0');
+        Observer.Expect('row-before-pos', '1');
+        Observer.Expect('row-before-eos', 'Yes');
+        Observer.Expect('row-before-rest', '');
+        Observer.Expect('row-text', '');
+        Observer.Expect('row-stored', '');
+        Observer.Expect('tmp-before-pos', '1');
+        Observer.Expect('tmp-before-eos', 'Yes');
+        Observer.Expect('tmp-before-rest', '');
+        Observer.Expect('tmp-text', '');
+        Observer.Expect('tmp-stored', '');
+        Observer.Expect('mem-before-pos', '1');
+        Observer.Expect('mem-before-eos', 'Yes');
+        Observer.Expect('mem-before-rest', '');
+        Observer.Expect('mem-text', '');
+        Observer.Expect('mem-length', '0');
+        Observer.Expect('get-before-pos', '1');
+        Observer.Expect('get-before-eos', 'Yes');
+        Observer.Expect('get-before-rest', '');
+        Observer.Expect('get-text', '');
+        Observer.Expect('get-stored', '');
+        Observer.Expect('mod-before-pos', '1');
+        Observer.Expect('mod-before-eos', 'Yes');
+        Observer.Expect('mod-before-rest', '');
+        Observer.Expect('mod-text', '');
+        Observer.Expect('mod-stored', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_InStreamMadeBefore_Read2_SourceDrained()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverContentAllKinds(Observer, 37);
+        Observer.Expect('temp-before-pos', '3');
+        Observer.Expect('temp-before-eos', 'Yes');
+        Observer.Expect('temp-before-old-rest', '234');
+        Observer.Expect('temp-text', '');
+        Observer.Expect('temp-length', '0');
+        Observer.Expect('row-before-pos', '3');
+        Observer.Expect('row-before-eos', 'Yes');
+        Observer.Expect('row-before-old-rest', '234');
+        Observer.Expect('row-text', '');
+        Observer.Expect('row-stored', '');
+        Observer.Expect('tmp-before-pos', '3');
+        Observer.Expect('tmp-before-eos', 'Yes');
+        Observer.Expect('tmp-before-old-rest', '234');
+        Observer.Expect('tmp-text', '');
+        Observer.Expect('tmp-stored', '');
+        Observer.Expect('mem-before-pos', '3');
+        Observer.Expect('mem-before-eos', 'Yes');
+        Observer.Expect('mem-before-old-rest', '234');
+        Observer.Expect('mem-text', '');
+        Observer.Expect('mem-length', '0');
+        Observer.Expect('get-before-pos', '1');
+        Observer.Expect('get-before-eos', 'Yes');
+        Observer.Expect('get-before-old-rest', '');
+        Observer.Expect('get-text', '');
+        Observer.Expect('get-stored', '');
+        Observer.Expect('mod-before-pos', '3');
+        Observer.Expect('mod-before-eos', 'Yes');
+        Observer.Expect('mod-before-old-rest', '234');
+        Observer.Expect('mod-text', '');
+        Observer.Expect('mod-stored', '');
+        Observer.Verify();
+    end;
+
+    // A temporary row read without CalcFields by Route, then a copy of 'XYZ' over its 16 characters.
+    local procedure CopyOverUnloadedTempRow(var Observer: Codeunit "Probe Observer"; Route: Integer)
+    var
+        Writer: Record "LT StT Rec" temporary;
+        TempRow: Record "LT StT Rec" temporary;
+        Copied: Record "LT StT Rec" temporary;
+        RowId: Guid;
+        i: Integer;
+        Out: OutStream;
+    begin
+        Writer.Copy(TempRow, true);
+        for i := 1 to 3 do begin
+            Writer.Init();
+            Writer.Id := i;
+            Clear(Writer.Data);
+            Writer.Data.CreateOutStream(Out);
+            Out.WriteText('0123456789abcdef');
+            Writer.Insert();
+        end;
+        Writer.Get(2);
+        RowId := Writer.SystemId;
+        case Route of
+            1:
+                TempRow.GetBySystemId(RowId); // the null id of a temporary row that kept none: reads the first row
+            2:
+                TempRow.FindFirst();
+            3:
+                TempRow.FindLast();
+            4:
+                TempRow.Find('-');
+            5:
+                TempRow.Find('+');
+            6:
+                begin
+                    TempRow.Id := 2;
+                    TempRow.Find('=');
+                end;
+            7:
+                begin
+                    TempRow.Id := 2;
+                    TempRow.Find('>');
+                end;
+            8:
+                begin
+                    TempRow.Id := 2;
+                    TempRow.Find('<');
+                end;
+            9:
+                TempRow.FindSet();
+            10:
+                begin
+                    TempRow.FindSet();
+                    TempRow.Next();
+                end;
+            11:
+                begin
+                    TempRow.Get(1);
+                    TempRow.Next(2);
+                end;
+            12:
+                begin
+                    TempRow.Get(3);
+                    TempRow.Rename(9);
+                end;
+            13:
+                begin
+                    TempRow.FindFirst();
+                    TempRow.Rename(9);
+                end;
+            14:
+                begin
+                    TempRow.Get(2);
+                    Copied.Copy(TempRow);
+                    CopyOverUnloaded(Observer, Copied, false);
+                    exit;
+                end;
+            15:
+                begin
+                    TempRow.Get(2);
+                    CopyOverUnloadedByValue(Observer, TempRow);
+                    exit;
+                end;
+        end;
+        CopyOverUnloaded(Observer, TempRow, true);
+    end;
+
+    local procedure CopyOverUnloadedByValue(var Observer: Codeunit "Probe Observer"; TempRow: Record "LT StT Rec" temporary)
+    begin
+        CopyOverUnloaded(Observer, TempRow, false);
+    end;
+
+    local procedure CopyOverUnloaded(var Observer: Codeunit "Probe Observer"; var TempRow: Record "LT StT Rec" temporary; Stored: Boolean)
+    var
+        Source: Codeunit "Temp Blob";
+        Out: OutStream;
+        Ins: InStream;
+        Part: Text;
+    begin
+        Source.CreateOutStream(Out);
+        Out.WriteText('XYZ');
+        Source.CreateInStream(Ins);
+        Observer.Observe('id', Format(TempRow.Id));
+        TempRow.Data.CreateOutStream(Out);
+        CopyStream(Out, Ins);
+        TempRow.Data.CreateInStream(Ins);
+        Ins.ReadText(Part);
+        Observer.Observe('text', Part);
+        Observer.Observe('length', Format(TempRow.Data.Length()));
+        if not Stored then
+            exit;
+        TempRow.Modify();
+        TempRow.Get(TempRow.Id);
+        TempRow.CalcFields(Data);
+        TempRow.Data.CreateInStream(Ins);
+        Part := '';
+        Ins.ReadText(Part);
+        Observer.Observe('stored', Part);
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_GetBySystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 1);
+        Observer.Expect('id', '1');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 2);
+        Observer.Expect('id', '1');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 3);
+        Observer.Expect('id', '3');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 4);
+        Observer.Expect('id', '1');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 5);
+        Observer.Expect('id', '3');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindEquals()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 6);
+        Observer.Expect('id', '2');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindGreater()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 7);
+        Observer.Expect('id', '3');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindLess()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 8);
+        Observer.Expect('id', '1');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 9);
+        Observer.Expect('id', '1');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindSetNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 10);
+        Observer.Expect('id', '2');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_NextWithoutFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 11);
+        Observer.Expect('id', '3');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_Get_Rename()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 12);
+        Observer.Expect('id', '9');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_FindFirst_Rename()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 13);
+        Observer.Expect('id', '9');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Expect('stored', 'XYZ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_Get_Copy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 14);
+        Observer.Expect('id', '2');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CopyOverContent_TempRow_Get_ByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CopyOverUnloadedTempRow(Observer, 15);
+        Observer.Expect('id', '2');
+        Observer.Expect('text', 'XYZ');
+        Observer.Expect('length', '3');
         Observer.Verify();
     end;
 }
