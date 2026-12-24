@@ -2067,7 +2067,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] V[v;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'V', Expected);
     end;
@@ -2075,7 +2075,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VK()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VK[v;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VK', Expected);
     end;
@@ -2083,7 +2083,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VX()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VX[v;spFU;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;sR1;sF=>t2;sR2;sN1=0;sN-1=0;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[]f val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VX', Expected);
     end;
@@ -2091,7 +2091,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VU()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VU[v;spU;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VU', Expected);
     end;
@@ -2099,7 +2099,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VF()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VF[v;spF;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VF', Expected);
     end;
@@ -2107,7 +2107,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VW()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VW[v;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VW', Expected);
     end;
@@ -2115,7 +2115,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VWUO()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VWUO[v;spU;pU;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=>t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VWUO', Expected);
     end;
@@ -2123,7 +2123,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_X()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] X[v;spFU;sR1;sF=>t2;sR2;sN1=0;sN-1=0;sR2;sF=t2;sR2;sC2;] vis[]f val[]2 next[]f val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'X', Expected);
     end;
@@ -2131,7 +2131,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] U[v;spU;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]f val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'U', Expected);
     end;
@@ -2139,7 +2139,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_n_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] U[v;spU;sR2;sF=>t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]f val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, '>,U', Expected);
     end;
@@ -2147,7 +2147,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_n_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] H[v;] V[v;sF=><t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, '>,H,V', Expected);
     end;
@@ -2155,7 +2155,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_V_n_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] V[v;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] H[v;] V[v;sF=><t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'V,>,H,V', Expected);
     end;
@@ -2163,7 +2163,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_F_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] F[v;spF;] V[v;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'F,V', Expected);
     end;
@@ -2171,7 +2171,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_N()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] N[v;] vis[]f val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'N', Expected);
     end;
@@ -2179,7 +2179,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesHidden_VOK()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VOK[v;pU;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=>t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, false, false, 'VOK', Expected);
     end;
@@ -2187,7 +2187,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_W()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] W[v;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'W', Expected);
     end;
@@ -2195,7 +2195,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_HW()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] HW[v;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]f val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'HW', Expected);
     end;
@@ -2203,7 +2203,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_WU()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] WU[v;spU;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'WU', Expected);
     end;
@@ -2211,7 +2211,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_UO()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] UO[v;spU;pU;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=>t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'UO', Expected);
     end;
@@ -2219,7 +2219,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_Q()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] Q[v;pU;spU;sR1;sF=>t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=>t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'Q', Expected);
     end;
@@ -2227,7 +2227,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_X()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] X[v;spFU;sR1;sF=>t2;sR2;sN1=0;sN-1=0;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[]f val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'X', Expected);
     end;
@@ -2235,7 +2235,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_M()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] M[v;spM4;] vis[]t val[]1 next[sR2;sR2;sF=t2;sR2;sC2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, 'M', Expected);
     end;
@@ -2243,7 +2243,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_n_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] U[v;spU;sR2;sF=>t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, '>,U', Expected);
     end;
@@ -2251,7 +2251,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_n_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] H[v;] V[v;sF=><t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, '>,H,V', Expected);
     end;
@@ -2259,7 +2259,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure TwoParts_LinesShown_n_HW_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;sF=><t1;sR1;sN1=1;sR2;sN1=1;sR4;sN1=0;sR1;sN-1=0;sR1;sF=t1;sR1;sC1;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[sR2;sR2;sF=t2;sR2;sC2;true;] HW[v;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] V[v;sF=><t2;sR2;sN1=1;sR4;sN1=0;sR2;sN-1=-1;sR1;sN-1=0;sR2;sR2;sF=t2;sR2;sC2;] vis[]t val[]2 next[sR4;sR4;sF=t4;sR4;sC4;]t val[]4 close[]', Locked = true;
     begin
         RunEdit('Two', false, 4, true, false, '>,HW,V', Expected);
     end;
@@ -2267,7 +2267,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsHidden_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] V[v;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, false, false, 'V', Expected);
     end;
@@ -2275,7 +2275,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsHidden_VF()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] VF[v;pF;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, false, false, 'VF', Expected);
     end;
@@ -2283,7 +2283,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsHidden_VX()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] VX[v;pFU;F=><f0;new;C0;new;C0;new;C0;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, false, false, 'VX', Expected);
     end;
@@ -2291,7 +2291,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsShown_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] U[v;pU;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, true, false, 'U', Expected);
     end;
@@ -2299,7 +2299,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsShown_X()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] X[v;pFU;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, true, false, 'X', Expected);
     end;
@@ -2307,7 +2307,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsShown_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] H[v;] V[v;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, true, false, 'H,V', Expected);
     end;
@@ -2315,7 +2315,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_0RowsShown_M()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><f0;new;C0;new;C0;new;C0;] M[v;pM0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 0, true, false, 'M', Expected);
     end;
@@ -2323,7 +2323,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsHidden_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] V[v;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[new;C0;]t val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, false, false, 'V', Expected);
     end;
@@ -2331,7 +2331,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsHidden_VF()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] VF[v;pF;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[new;C0;]t val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, false, false, 'VF', Expected);
     end;
@@ -2339,7 +2339,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsHidden_VX()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] VX[v;pFU;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;F=>f1;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, false, false, 'VX', Expected);
     end;
@@ -2347,7 +2347,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsShown_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] U[v;pU;F=>t1;R1;N1=0;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[new;C0;]t val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, true, false, 'U', Expected);
     end;
@@ -2355,7 +2355,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsShown_X()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] X[v;pFU;F=>f1;F=><f0;new;C0;new;C0;new;C0;] vis[]t val[]0 next[]f val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, true, false, 'X', Expected);
     end;
@@ -2363,7 +2363,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsShown_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] H[v;] V[v;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[new;C0;]t val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, true, false, 'H,V', Expected);
     end;
@@ -2371,7 +2371,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_1RowsShown_M()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=0;N-1=0;F=t1;R1;C1;] M[v;pM1;] vis[]t val[]1 next[new;C0;]t val[]0 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 1, true, false, 'M', Expected);
     end;
@@ -2379,7 +2379,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsHidden_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] V[v;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[R2;F=t2;R2;C2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, false, false, 'V', Expected);
     end;
@@ -2387,7 +2387,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsHidden_VF()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VF[v;pF;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[R2;F=t2;R2;C2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, false, false, 'VF', Expected);
     end;
@@ -2395,7 +2395,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsHidden_VX()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] VX[v;pFU;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;F=>t2;R2;N1=1;R3;N1=0;R2;N-1=0;F=t2;R2;C2;] vis[]t val[]2 next[R3;F=t3;R3;C3;]t val[]3 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, false, false, 'VX', Expected);
     end;
@@ -2403,7 +2403,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] U[v;pU;F=>t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[R2;F=t2;R2;C2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, 'U', Expected);
     end;
@@ -2411,7 +2411,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_X()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] X[v;pFU;F=>t2;R2;N1=1;R3;N1=0;R2;N-1=0;F=t2;R2;C2;] vis[]t val[]2 next[R3;F=t3;R3;C3;]t val[]3 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, 'X', Expected);
     end;
@@ -2419,7 +2419,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] H[v;] V[v;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] vis[]t val[]1 next[R2;F=t2;R2;C2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, 'H,V', Expected);
     end;
@@ -2427,7 +2427,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_M()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] M[v;pM4;] vis[]t val[]1 next[R2;F=t2;R2;C2;]t val[]2 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, 'M', Expected);
     end;
@@ -2435,7 +2435,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_n_U()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[R2;F=t2;R2;C2;true;] U[v;pU;F=>t2;R2;N1=1;R3;N1=1;R4;N1=0;R2;N-1=-1;R1;N-1=0;R2;F=t2;R2;C2;] vis[]t val[]2 next[R3;F=t3;R3;C3;]t val[]3 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, '>,U', Expected);
     end;
@@ -2443,7 +2443,7 @@ codeunit 72706 "LT PRV Part Reads Again Tests"
     [Test]
     procedure Editable_4RowsShown_n_H_V()
     var
-        Expected: Label 'OBS', Locked = true;
+        Expected: Label 'open[hC;F=><t1;R1;N1=1;R2;N1=1;R3;N1=1;R4;N1=0;R1;N-1=0;F=t1;R1;C1;] >[R2;F=t2;R2;C2;true;] H[v;] V[v;F=><t2;R2;N1=1;R3;N1=1;R4;N1=0;R2;N-1=-1;R1;N-1=0;R2;F=t2;R2;C2;] vis[]t val[]2 next[R3;F=t3;R3;C3;]t val[]3 close[]', Locked = true;
     begin
         RunEdit('LfE', false, 4, true, false, '>,H,V', Expected);
     end;
