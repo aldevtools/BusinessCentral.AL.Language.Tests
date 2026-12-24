@@ -11,8 +11,8 @@
 //      none under OpenNew with a taken key. There New() raises DB:ClientInsertDenied.
 //   3. The part starts on its first line, or on the new line when it has none. New() opens a new line directly below the current one.
 //      First and Last go to a stored line, Next goes down but never leaves a new line, Previous goes to the line above.
-//   4. The write on a stored line changes that line, stored at Close. On the new line it stores nothing, because the line holds the
-//      blank member already. With no line at all it raises TestRowNotFound.
+//   4. The write on a stored line changes that line, stored at Close. On the new line it stores nothing (our explanation, not shown by
+//      the tests: the line holds the blank member already). With no line at all it raises TestRowNotFound.
 //   The number of enum members (3 or 2), the number of lines and further stored headers change nothing.
 // Area: cell name = opening (E OpenEdit, V OpenView, N OpenNew with key H1 typed), stored headers (Z none, B blank key, H key H1, HX keys
 //   H1 and H2), enum members (3, 2), lines under the linked key, calls (C none, F First, L Last, X Next, W New, LN Last and Next).
