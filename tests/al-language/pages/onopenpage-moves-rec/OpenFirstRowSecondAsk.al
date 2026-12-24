@@ -16,6 +16,9 @@
 //   value of every row read (R:<No.>/<id>/<value>); they observe the log as 'asks' and 'reads' (from the first R: on). <value> is
 //   LinesAlt (assigned 7 or calculated), LinesKey (a calculated count whose condition column is the counted table's first key
 //   field, 3 for R1) or the Date Filter. MZ runs if Rec.Get('ZZ') then; on '=><' and MO runs Rec.Get('R5'), both answering true.
+// Control: TwoParts_OpenView_FindAnswer_OneAskShowsFirstRow is the control for the other modes next to the later part; codeunit
+//   67397 "LT OFX Tests", HostTwoParts_OpenView_PlainLaterPart (OpenFirstRowLaterParts.al), already pins its ask, reads and
+//   current row.
 // Cells: K and M (MV in the filtered view) over a normal table (OpenView), on OpenEdit, trapped Page.Run, RunModal, in a filtered
 //   view and in a ListPart followed by a second unlinked ListPart; MF and ML on a temporary and a normal-table List; A, C, D, F,
 //   G1, G2, H1, H2, I next to the later part; K and M bodies without any Find(Which), temporary and normal table; on a List over
