@@ -6,11 +6,13 @@
 // Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
-// Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
-//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
-//   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
+// Not measured: Char, Byte, RecordId and Media controls; other numbers, texts and locales; a page with triggers beyond
+//   OnOpenPage; a table field on a host page; SetValue on a table field; another session language or time zone than the CI
+//   containers (en-US, UTC).
 // Also pinned, for some cells: testpage/notifications-and-control-values/CaTestPageTests.al (codeunit 84110) and
 //   pages/parts/NewHostNoSourcePartCalls.al.
+// RunModal, Trap, and controls with OptionCaption, DecimalPlaces or AutoFormatType are measured in
+//   TestPageAsConversionMore.al.
 // BC versions: 27-29
 
 codeunit 84389 "LT ASC Var Tests"

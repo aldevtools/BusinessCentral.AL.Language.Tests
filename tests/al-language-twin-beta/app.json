@@ -1,0 +1,46 @@
+{
+  "id": "7a3c0000-0000-0000-0000-000000000002",
+  "name": "AL Language Twin Beta",
+  "publisher": "Beta Twin Publisher",
+  "version": "1.0.0.0",
+  "brief": "Twin table fixture: table \"LT TW Twin\" declared in several apps (al-runner issue 9893, PR 10639).",
+  "description": "Fixture of tests/al-language/events/subscriber-namespace/TwTable*.al. It holds no tests; see CONTRIBUTING.md, Multi-app fixtures.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 86102,
+      "to": 86102
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "internalsVisibleTo": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ Event publishers and subscribers, BindSubscription, platform trigger events, sub
 - `isolated-events/`: isolated events (IntegrationEvent with Isolated = true): what a subscriber that commits and then raises leaves, with several and nested subscribers, the kind of write around a Commit, and which platform operations commit (4 AL files).
 - `page-events/`: page events (5 AL files).
 - `platform-triggers/`: platform trigger events (26 AL files).
-- `subscriber-by-id/`: subscribers that name their publisher by object id instead of by name (2 AL files).
+- `subscriber-by-id/`: subscribers that name their publisher by object id instead of by name (5 AL files).
 - `subscriber-order/`: the order subscribers run in (8 AL files).
 - `table-events/`: table events (2 AL files).
 
