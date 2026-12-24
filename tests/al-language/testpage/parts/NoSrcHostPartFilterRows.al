@@ -9,11 +9,13 @@
 // is First and the value shown, then Next and the value shown until Next answers No.
 // Rule: one blank row after the last matching row, none when no row matches.
 // Result: the same values through OpenEdit and OpenView, on BC 27.5, 28.5 and 29.0 (CI), no version guard. The part shows
-//   one row for each matching row, in primary key order, then one more Next answers Yes and shows an empty value, and the
-//   Next after it answers No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two or five rows (WHEEL shown two
-//   or five times) or one row of five; a cleared filter over one row (WHEEL) or five rows (WHEEL, SADDLE, BOLT, NUT, SEAT).
-//   A filter 'BELL' that matches no row, and a cleared filter over a part the second action refilled with no row: First
-//   answers No, Next answers No, the value is empty both times.
+//   one row for each matching row, then one more Next answers Yes and shows an empty value, and the Next after it answers
+//   No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two or five rows (WHEEL shown two or five times); a
+//   filter 'BOLT', which only the second action writes, matching one row of five; a cleared filter over one row (WHEEL) or
+//   five rows (WHEEL, SADDLE, BOLT, NUT, SEAT: primary key order, which is also the insert order here, not sorted by
+//   "Component No."). A filter 'BELL' that matches no row, and a cleared filter over a part the second action refilled with
+//   no row: First answers No, Next answers No, the value is empty both times. The 'BELL' case refills the same two rows, so
+//   it does not by itself show that the second action ran.
 // Not measured: a CardPart, a part over a stored table, a part with a SubPageLink, a host without a source table that is
 // not a Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a filter matching three, four or
 // more than five rows, a cleared filter over two to four or more than five rows, a value filter over a part refilled with no
@@ -427,7 +429,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_ClearedFilterFiveRows_BlankRowAfterTheFive()
-    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, then one blank row, through OpenEdit.
+    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, which is also the insert order here, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -465,7 +467,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_ClearedFilterFiveRows_BlankRowAfterTheFive()
-    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, then one blank row, through OpenView.
+    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, which is also the insert order here, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -503,7 +505,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_ValueFilterOneOfFiveRows_BlankRowAfterTheOne()
-    // CLAIM: after a second action a value filter that matches one row of five shows it, then one blank row, through OpenEdit.
+    // CLAIM: after a second action a value filter on BOLT, which only the second action writes, shows that one row of five, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -516,12 +518,24 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'bolt');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'BOLT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ViewHost_ValueFilterOneOfFiveRows_BlankRowAfterTheOne()
-    // CLAIM: after a second action a value filter that matches one row of five shows it, then one blank row, through OpenView.
+    // CLAIM: after a second action a value filter on BOLT, which only the second action writes, shows that one row of five, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -534,7 +548,19 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'bolt');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'BOLT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
