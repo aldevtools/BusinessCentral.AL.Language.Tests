@@ -5,10 +5,10 @@ HttpClient, HttpRequestMessage, HttpResponseMessage, HttpContent and HttpHeaders
 ## Topics
 
 - (area folder itself): 13 AL files that are about the area as a whole or were not given a topic yet.
-- `client/`: HttpClient and requests (11 AL files).
-- `content/`: HttpContent (2 AL files).
-- `headers/`: HttpHeaders and cookies (23 AL files).
-- `test-messages/`: test HTTP request and response messages (1 AL file).
+- `../datatypes/httpclient/addcertificate/`, `../datatypes/httpclient/data-type/`, `../datatypes/httpclient/send/`, `../datatypes/httpclient/get/`, `../datatypes/httpclient/useservercertificatevalidation/`, `../datatypes/system/clear/`, `../datatypes/httpheaders/getsecretvalues/`: HttpClient and requests (11 AL files).
+- `../datatypes/httpcontent/writefrom/`, `../datatypes/httpresponsemessage/content/`, `../datatypes/httpcontent/data-type/`, `../datatypes/httprequestmessage/content/`: HttpContent (2 AL files).
+- `../datatypes/httpheaders/data-type/`, `../datatypes/httpcontent/data-type/`, `../datatypes/httpcontent/writefrom/`, `../datatypes/httpclient/defaultrequestheaders/`, `../datatypes/httpheaders/add/`, `../datatypes/cookie/data-type/`, `../datatypes/httpheaders/keys/`, `../datatypes/httpheaders/tryaddwithoutvalidation/`, `../datatypes/httpcontent/getheaders/`, `../datatypes/httpheaders/contains/`, `../datatypes/httprequestmessage/setcookie/`: HttpHeaders and cookies (23 AL files).
+- `../datatypes/testhttprequestmessage/data-type/`: test HTTP request and response messages (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

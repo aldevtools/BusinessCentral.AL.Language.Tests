@@ -5,17 +5,17 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 ## Topics
 
 - (area folder itself): 145 AL files that are about the area as a whole or were not given a topic yet.
-- `arrays/`: arrays (5 AL files).
-- `caption-class-events/`: CaptionClass and language change events (1 AL file).
-- `clear/`: Clear and ClearAll (1 AL file).
+- `../language/variables/arrays/`, `../datatypes/system/clear/`: arrays (5 AL files).
+- `../objects/table/properties/captionclass/`: CaptionClass and language change events (1 AL file).
+- `../datatypes/system/clear/`: Clear and ClearAll (1 AL file).
 - `date-time/`: Date, Time and DateTime, date formulas and date functions (96 AL files).
-- `decimal-integer/`: Decimal, Integer, BigInteger and rounding (25 AL files).
+- `../datatypes/decimal/data-type/`, `../language/operators/general/`, `../datatypes/system/format/`, `../datatypes/biginteger/data-type/`, `../datatypes/system/data-type/`, `../datatypes/system/round/`, `../datatypes/option/data-type/`, `../datatypes/char/data-type/`, `../objects/table/properties/decimalplaces/`, `../datatypes/variant/data-type/`, `../datatypes/boolean/data-type/`, `../datatypes/system/evaluate/`, `../datatypes/system/power/`, `../../al-language-support/types/decimal-integer/`, `../datatypes/integer/data-type/`: Decimal, Integer, BigInteger and rounding (25 AL files).
 - `duration/`: Duration and its arithmetic (16 AL files).
 - `enum-option/`: Enum and Option values, ordinals, names and conversions (22 AL files).
-- `guid/`: Guid (4 AL files).
+- `../datatypes/guid/data-type/`, `../language/operators/general/`: Guid (4 AL files).
 - `operators-expressions/`: operators, precedence, ternary, implicit conversions (34 AL files).
 - `operators-expressions/div-mod-result-type/`: the result type of `div` and `mod` per operand pair and operand source (local, field, parameter, global, call result, array element), zero divisors, typed sinks, a Decimal or a Variant as the argument of an Integer parameter of a builtin, and Format of a quotient (127 AL files).
-- `page-style/`: PageStyle (1 AL file).
+- `../objects/page/properties/styleexpr/`: PageStyle (1 AL file).
 - `text-code-char/`: Text, Code, Char, Byte, Label and SecretText as values (16 AL files).
 - `variant/`: Variant and its Is* tests (40 AL files).
 

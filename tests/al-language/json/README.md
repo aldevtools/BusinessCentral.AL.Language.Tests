@@ -27,4 +27,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 4. Name the folder after the topic, never after a writer, an issue or a batch.
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
-- `management-properties/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `../platform/system-application/`: neutral public-API and page contracts reproduced from AL Runner reports.

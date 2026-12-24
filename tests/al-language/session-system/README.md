@@ -5,10 +5,10 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 ## Topics
 
 - (area folder itself): 83 AL files that are about the area as a whole or were not given a topic yet.
-- `background-session/`: what a background session (Session.StartSession) leaves in the database when it fails or ends cleanly (2 AL files).
+- `../datatypes/session/startsession/`: what a background session (Session.StartSession) leaves in the database when it fails or ends cleanly (2 AL files).
 - `callstack/`: SessionInformation.Callstack read in triggers, procedures and events of every object type (7 AL files, CallstackFullText.al reads the whole text including the frames below the test procedure, CallstackRunnerFrames.al pins every frame of Microsoft's test runner below it).
 - `company/`: Company and CompanyName (6 AL files).
-- `isolated-storage/`: IsolatedStorage and encryption (9 AL files).
+- `../datatypes/isolatedstorage/data-type/`, `../datatypes/isolatedstorage/get/`, `../datatypes/codeunit/run/`, `../datatypes/system/deleteencryptionkey/`, `../datatypes/system/encryptionenabled/`, `../datatypes/integer/data-type/`, `../datatypes/system/decrypt/`: IsolatedStorage and encryption (9 AL files).
 - `session/`: Session, User and system functions (11 AL files).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
