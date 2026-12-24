@@ -4145,6 +4145,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -4190,6 +4191,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -4235,6 +4237,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -4286,6 +4289,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -4337,6 +4341,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -4388,6 +4393,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -4439,6 +4445,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -4496,6 +4503,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -4553,6 +4561,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -4610,6 +4619,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -4667,6 +4677,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -4718,6 +4729,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
@@ -4769,6 +4781,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -4820,6 +4833,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
@@ -4871,6 +4885,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 4, true);
@@ -4928,6 +4943,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 2, true);
@@ -4985,6 +5001,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -5030,6 +5047,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
@@ -5075,6 +5093,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -5132,6 +5151,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
@@ -5189,6 +5209,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -5246,6 +5267,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
@@ -5303,6 +5325,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -5359,6 +5382,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -5415,6 +5439,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
@@ -5474,6 +5499,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
@@ -5533,6 +5559,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
@@ -5589,6 +5616,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
+        SibObserver.Discard();
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
