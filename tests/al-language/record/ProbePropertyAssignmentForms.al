@@ -1201,6 +1201,422 @@ codeunit 69451 "Probe Property Assign Forms"
         Observer.Expect('System.WorkDate unchanged', 'Yes');
         Observer.Verify();
     end;
+
+    // al-runner 9465, review of 11592: GetRoot with its result unused on a document without a root element, as call and as assignment.
+    // Element: the name of the variable's element before and after the call that raised.
+
+    [Test]
+    procedure GetRoot_ResultUnused_Created_ElementAddedThenRemoveNodes_Raises()
+    // CLAIM: the element added to a created document goes with RemoveNodes: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        CreatedThenEmptied(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_Read_RemoveNodes_Raises()
+    // CLAIM: a document read without a declaration, then RemoveNodes: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        ReadThenEmptied(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_Read_RootRemoved_Raises()
+    // CLAIM: a document read without a declaration, then Remove on its root: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        ReadThenRootRemoved(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_ReadWithDeclaration_RemoveNodes_Raises()
+    // CLAIM: a document read with a declaration, then RemoveNodes: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        ReadWithDeclarationThenEmptied(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_OnlyAComment_Raises()
+    // CLAIM: a document that holds a comment and no element: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        OnlyComment(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_OnlyADeclaration_Raises()
+    // CLAIM: a document that holds a declaration and no node: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        OnlyDeclaration(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_OnlyAProcessingInstruction_Raises()
+    // CLAIM: a document that holds a processing instruction and no element: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        OnlyProcessingInstruction(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure GetRoot_ResultUnused_OnlyADocumentType_Raises()
+    // CLAIM: a document that holds a document type and no element: GetRoot raises, as a call and as an assignment.
+    var
+        Doc: XmlDocument;
+    begin
+        Initialize();
+        OnlyDocumentType(Doc);
+        CheckGetRoot(Doc);
+    end;
+
+    [Test]
+    procedure RecTarget_TableProcedure_AssignmentIsTheCall()
+    // CLAIM: Rec.Get := v and Rec.FindSet := true in a table procedure do what the call does.
+    var
+        Row: Record "REC AssignRec Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Observer.Observe('Rec.Get := 2', Row.GetByAssignment(2));
+        Row.Get(3);
+        Observer.Observe('Rec.Get(2)', Row.GetByCall(2));
+        Row.Get(3);
+        Observer.Observe('Rec.FindSet := true', Row.FindSetByAssignment());
+        Row.Get(3);
+        Observer.Observe('Rec.FindSet(true)', Row.FindSetByCall());
+        Observer.Expect('Rec.Get := 2', '2 row2');
+        Observer.Expect('Rec.Get(2)', '2 row2');
+        Observer.Expect('Rec.FindSet := true', '1 row1;2 row2;3 row3;');
+        Observer.Expect('Rec.FindSet(true)', '1 row1;2 row2;3 row3;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XRecTarget_TableTrigger_AssignmentIsTheCall()
+    // CLAIM: xRec.Get := v in OnModify of a table reads the row into xRec, as the call does.
+    var
+        Row: Record "REC AssignRec Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Row.Form := Row.Form::Assignment;
+        Row.Modify(true);
+        Observer.Observe('xRec.Get := 2', Row.Seen);
+        Row.Get(3);
+        Row.Form := Row.Form::Call;
+        Row.Modify(true);
+        Observer.Observe('xRec.Get(2)', Row.Seen);
+        Observer.Expect('xRec.Get := 2', 'Rec 3 row3, xRec 2 row2');
+        Observer.Expect('xRec.Get(2)', 'Rec 3 row3, xRec 2 row2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecTarget_OnRunOfTableNoCodeunit_AssignmentIsTheCall()
+    // CLAIM: Rec.Get := v and Rec.FindSet := true in OnRun of a codeunit with TableNo do what the call does; the caller sees the row.
+    var
+        Row: Record "REC AssignRec Row";
+        Runner: Codeunit "REC AssignRec Runner";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Row.Form := Row.Form::Assignment;
+        Runner.Run(Row);
+        Observer.Observe('assignment', Runner.Seen() + ' | ' + Row.Describe());
+        Row.Get(3);
+        Row.Form := Row.Form::Call;
+        Runner.Run(Row);
+        Observer.Observe('call', Runner.Seen() + ' | ' + Row.Describe());
+        Observer.Expect('assignment', '1 row1 | 2 ran row2');
+        Observer.Expect('call', '1 row1 | 2 ran row2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecTarget_PageAction_AssignmentIsTheCall()
+    // CLAIM: Rec.Get := v, Rec.FindSet := true and xRec.Get := v in a page action do what the call does.
+    var
+        Row: Record "REC AssignRec Row";
+        Card: TestPage "REC AssignRec Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RecGetAssignment.Invoke();
+        Observer.Observe('Rec.Get := 2', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.RecGetCall.Invoke();
+        Observer.Observe('Rec.Get(2)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.RecFindSetAssignment.Invoke();
+        Observer.Observe('Rec.FindSet := true', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.RecFindSetCall.Invoke();
+        Observer.Observe('Rec.FindSet(true)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.XRecGetAssignment.Invoke();
+        Observer.Observe('xRec.Get := 2', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.XRecGetCall.Invoke();
+        Observer.Observe('xRec.Get(2)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('Rec.Get := 2', '2 row2 | row2');
+        Observer.Expect('Rec.Get(2)', '2 row2 | row2');
+        Observer.Expect('Rec.FindSet := true', '1 row1 | row1');
+        Observer.Expect('Rec.FindSet(true)', '1 row1 | row1');
+        Observer.Expect('xRec.Get := 2', '2 row2 | row3');
+        Observer.Expect('xRec.Get(2)', '2 row2 | row3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunTarget_RecOfPage_AssignmentIsTheCall()
+    // CLAIM: Runner.Run := Rec in a page action runs the codeunit on the page's record, as the call does.
+    var
+        Row: Record "REC AssignRec Row";
+        Card: TestPage "REC AssignRec Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(1);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RunAssignment.Invoke();
+        Observer.Observe('Runner.Run := Rec', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Initialize();
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RunCall.Invoke();
+        Observer.Observe('Runner.Run(Rec)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('Runner.Run := Rec', '1 ran row1 | ran row1');
+        Observer.Expect('Runner.Run(Rec)', '1 ran row1 | ran row1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunTarget_RecOfPage_RunnerMovesToAnotherRow()
+    // CLAIM: Runner.Run := Rec in a page action where the codeunit moves the record to another row and changes it: as the call.
+    var
+        Row: Record "REC AssignRec Row";
+        Card: TestPage "REC AssignRec Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.RunAssignment.Invoke();
+        Observer.Observe('Runner.Run := Rec', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.GoToRecord(Row);
+        Card.RunCall.Invoke();
+        Observer.Observe('Runner.Run(Rec)', Card.Shown.Value() + ' | ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('Runner.Run := Rec', '2 ran row2 | row2');
+        Observer.Expect('Runner.Run(Rec)', '2 ran row2 | row2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageUpdate_PageExtensionAction_AssignmentIsTheCall()
+    // CLAIM: CurrPage.Update := true in an action of a page extension saves the changed record at once, as the call does. Without it
+    // the action still sees the old text in the database, and the page saves the record after the action.
+    var
+        Row: Record "REC AssignRec Row";
+        Card: TestPage "REC AssignRec Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.ExtUpdateAssignment.Invoke();
+        Row.Get(3);
+        Observer.Observe('CurrPage.Update := true', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
+        Card.Close();
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.ExtUpdateCall.Invoke();
+        Row.Get(3);
+        Observer.Observe('CurrPage.Update(true)', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
+        Card.Close();
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.ExtNoUpdate.Invoke();
+        Row.Get(3);
+        Observer.Observe('no Update', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('CurrPage.Update := true', 'in the action ext assignment | after it ext assignment | page ext assignment');
+        Observer.Expect('CurrPage.Update(true)', 'in the action ext call | after it ext call | page ext call');
+        Observer.Expect('no Update', 'in the action row3 | after it ext no update | page ext no update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UnbindSubscription_NeverBound_AssignmentIsTheCall()
+    // CLAIM: UnbindSubscription with its result unused raises nothing for a codeunit that was never bound, in both forms.
+    var
+        Runner: Codeunit "ALT Manual Event Sub";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ClearLastError();
+        UnbindSubscription := Runner;
+        Observer.Observe('assignment', 'went on, last error <' + GetLastErrorText() + '>');
+        UnbindSubscription(Runner);
+        Observer.Observe('call', 'went on, last error <' + GetLastErrorText() + '>');
+        Observer.Expect('assignment', 'went on, last error <>');
+        Observer.Expect('call', 'went on, last error <>');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "REC AssignRec Row";
+        I: Integer;
+    begin
+        Row.DeleteAll();
+        for I := 1 to 3 do begin
+            Row.Init();
+            Row.Id := I;
+            Row.Txt := 'row' + Format(I);
+            Row.Insert();
+        end;
+    end;
+
+    local procedure CheckGetRoot(Doc: XmlDocument)
+    var
+        Root: XmlElement;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Root := XmlElement.Create('before');
+        Observer.Observe('call', Format(TryCallGetRoot(Doc, Root)));
+        Observer.ObserveError('call');
+        Observer.Observe('call|element', NameOf(Root));
+        Root := XmlElement.Create('before');
+        Observer.Observe('assignment', Format(TryAssignGetRoot(Doc, Root)));
+        Observer.ObserveError('assignment');
+        Observer.Observe('assignment|element', NameOf(Root));
+        Observer.Expect('call', 'No');
+        Observer.Expect('call|text', 'The XML node is not set.');
+        Observer.Expect('call|code', 'XmlNodeNotFound');
+        Observer.Expect('call|element', 'before');
+        Observer.Expect('assignment', 'No');
+        Observer.Expect('assignment|text', 'The XML node is not set.');
+        Observer.Expect('assignment|code', 'XmlNodeNotFound');
+        Observer.Expect('assignment|element', 'before');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryCallGetRoot(Doc: XmlDocument; var Root: XmlElement)
+    begin
+        Doc.GetRoot(Root);
+    end;
+
+    [TryFunction]
+    local procedure TryAssignGetRoot(Doc: XmlDocument; var Root: XmlElement)
+    begin
+        Doc.GetRoot := Root;
+    end;
+
+    local procedure NameOf(Element: XmlElement) Name: Text
+    begin
+        if not TryName(Element, Name) then
+            Name := 'raises';
+    end;
+
+    [TryFunction]
+    local procedure TryName(Element: XmlElement; var Name: Text)
+    begin
+        Name := Element.Name();
+    end;
+
+    local procedure CreatedThenEmptied(var Doc: XmlDocument)
+    begin
+        Doc := XmlDocument.Create();
+        Doc.Add(XmlElement.Create('r'));
+        Doc.RemoveNodes();
+    end;
+
+    local procedure ReadThenEmptied(var Doc: XmlDocument)
+    begin
+        XmlDocument.ReadFrom('<r/>', Doc);
+        Doc.RemoveNodes();
+    end;
+
+    local procedure ReadThenRootRemoved(var Doc: XmlDocument)
+    var
+        Root: XmlElement;
+    begin
+        XmlDocument.ReadFrom('<r/>', Doc);
+        Doc.GetRoot(Root);
+        Root.Remove();
+    end;
+
+    local procedure ReadWithDeclarationThenEmptied(var Doc: XmlDocument)
+    begin
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r/>', Doc);
+        Doc.RemoveNodes();
+    end;
+
+    local procedure OnlyComment(var Doc: XmlDocument)
+    begin
+        Doc := XmlDocument.Create();
+        Doc.Add(XmlComment.Create('c'));
+    end;
+
+    local procedure OnlyDeclaration(var Doc: XmlDocument)
+    begin
+        Doc := XmlDocument.Create();
+        Doc.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', 'yes'));
+    end;
+
+    local procedure OnlyProcessingInstruction(var Doc: XmlDocument)
+    begin
+        Doc := XmlDocument.Create();
+        Doc.Add(XmlProcessingInstruction.Create('t', 'd'));
+    end;
+
+    local procedure OnlyDocumentType(var Doc: XmlDocument)
+    begin
+        Doc := XmlDocument.Create();
+        Doc.Add(XmlDocumentType.Create('r'));
+    end;
 }
 
 codeunit 92290 "LT Y29 Assign Target"
@@ -1362,5 +1778,261 @@ table 96422 "REC AssignCall Named"
         RecRef.GetTable(Rec);
         FieldValue := RecRef.Field(2).Value();
         exit('field ' + Format(FieldValue) + ' marked ' + Format(Rec.Mark()));
+    end;
+}
+
+// al-runner 9465, review of 11592 (the RecTarget_, XRecTarget_, RunTarget_ and PageUpdate_ tests of codeunit 69451).
+// local object: the code of these objects is the subject: Rec and xRec exist only in the objects' own code, CurrPage in a page extension only there.
+table 81924 "REC AssignRec Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Txt; Text[30]) { }
+        field(3; Form; Option) { OptionMembers = " ",Assignment,Call; }
+        field(4; Seen; Text[100]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnModify()
+    begin
+        case Rec.Form of
+            Rec.Form::Assignment:
+                xRec.Get := 2;
+            Rec.Form::Call:
+                xRec.Get(2);
+            else
+                exit;
+        end;
+        Rec.Seen := CopyStr('Rec ' + Rec.Describe() + ', xRec ' + xRec.Describe(), 1, MaxStrLen(Rec.Seen));
+    end;
+
+    procedure Describe(): Text
+    begin
+        exit(Format(Rec.Id) + ' ' + Rec.Txt);
+    end;
+
+    procedure GetByAssignment(RowId: Integer): Text
+    begin
+        Rec.Get := RowId;
+        exit(Rec.Describe());
+    end;
+
+    procedure GetByCall(RowId: Integer): Text
+    begin
+        Rec.Get(RowId);
+        exit(Rec.Describe());
+    end;
+
+    procedure FindSetByAssignment() Result: Text
+    begin
+        Rec.FindSet := true;
+        repeat
+            Result += Rec.Describe() + ';';
+        until Rec.Next() = 0;
+    end;
+
+    procedure FindSetByCall() Result: Text
+    begin
+        Rec.FindSet(true);
+        repeat
+            Result += Rec.Describe() + ';';
+        until Rec.Next() = 0;
+    end;
+}
+
+codeunit 81925 "REC AssignRec Runner"
+{
+    TableNo = "REC AssignRec Row";
+
+    trigger OnRun()
+    begin
+        if Rec.Id = 1 then begin
+            Rec.Txt := CopyStr('ran ' + Rec.Txt, 1, MaxStrLen(Rec.Txt));
+            exit;
+        end;
+        if Rec.Form = Rec.Form::Call then begin
+            Rec.FindSet(true);
+            SeenText := Rec.Describe();
+            Rec.Get(2);
+        end else begin
+            Rec.FindSet := true;
+            SeenText := Rec.Describe();
+            Rec.Get := 2;
+        end;
+        Rec.Txt := CopyStr('ran ' + Rec.Txt, 1, MaxStrLen(Rec.Txt));
+    end;
+
+    procedure Seen(): Text
+    begin
+        exit(SeenText);
+    end;
+
+    var
+        SeenText: Text;
+}
+
+page 81926 "REC AssignRec Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    SourceTable = "REC AssignRec Row";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { }
+            field(Txt; Rec.Txt) { }
+            field(Shown; ShownText) { }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RecGetAssignment)
+            {
+                trigger OnAction()
+                begin
+                    Rec.Get := 2;
+                    ShownText := Rec.Describe();
+                end;
+            }
+            action(RecGetCall)
+            {
+                trigger OnAction()
+                begin
+                    Rec.Get(2);
+                    ShownText := Rec.Describe();
+                end;
+            }
+            action(RecFindSetAssignment)
+            {
+                trigger OnAction()
+                begin
+                    Rec.FindSet := true;
+                    ShownText := Rec.Describe();
+                end;
+            }
+            action(RecFindSetCall)
+            {
+                trigger OnAction()
+                begin
+                    Rec.FindSet(true);
+                    ShownText := Rec.Describe();
+                end;
+            }
+            action(XRecGetAssignment)
+            {
+                trigger OnAction()
+                begin
+                    xRec.Get := 2;
+                    ShownText := xRec.Describe();
+                end;
+            }
+            action(XRecGetCall)
+            {
+                trigger OnAction()
+                begin
+                    xRec.Get(2);
+                    ShownText := xRec.Describe();
+                end;
+            }
+            action(RunAssignment)
+            {
+                trigger OnAction()
+                var
+                    Runner: Codeunit "REC AssignRec Runner";
+                begin
+                    Runner.Run := Rec;
+                    ShownText := Rec.Describe();
+                end;
+            }
+            action(RunCall)
+            {
+                trigger OnAction()
+                var
+                    Runner: Codeunit "REC AssignRec Runner";
+                begin
+                    Rec.Form := Rec.Form::Call;
+                    Runner.Run(Rec);
+                    ShownText := Rec.Describe();
+                end;
+            }
+        }
+    }
+
+    var
+        ShownText: Text;
+}
+
+pageextension 81927 "REC AssignRec Card Ext" extends "REC AssignRec Card"
+{
+    layout
+    {
+        addlast(Content)
+        {
+            field(ExtSeen; ExtSeenText) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        addlast(Processing)
+        {
+            action(ExtUpdateAssignment)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Txt := 'ext assignment';
+                    CurrPage.Update := true;
+                    ExtSeenText := StoredText();
+                end;
+            }
+            action(ExtUpdateCall)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Txt := 'ext call';
+                    CurrPage.Update(true);
+                    ExtSeenText := StoredText();
+                end;
+            }
+            action(ExtNoUpdate)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Txt := 'ext no update';
+                    ExtSeenText := StoredText();
+                end;
+            }
+        }
+    }
+
+    var
+        ExtSeenText: Text;
+
+    // The text the database holds at this point of the action.
+    local procedure StoredText(): Text
+    var
+        Row: Record "REC AssignRec Row";
+    begin
+        Row.Get(Rec.Id);
+        exit(Row.Txt);
     end;
 }
