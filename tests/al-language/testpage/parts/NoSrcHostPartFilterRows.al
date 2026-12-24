@@ -64,13 +64,14 @@ page 67494 "LT NSPR Part"
     begin
         Rec.Reset();
         Rec.DeleteAll();
-        foreach Name in Rows.Split(',') do begin
-            LineNo += 10000;
-            Rec.Init();
-            Rec."Line No." := LineNo;
-            Rec."Component No." := CopyStr(Name, 1, MaxStrLen(Rec."Component No."));
-            Rec.Insert();
-        end;
+        foreach Name in Rows.Split(',') do
+            if Name <> '' then begin
+                LineNo += 10000;
+                Rec.Init();
+                Rec."Line No." := LineNo;
+                Rec."Component No." := CopyStr(Name, 1, MaxStrLen(Rec."Component No."));
+                Rec.Insert();
+            end;
         CurrPage.Update(false);
     end;
 }
@@ -137,6 +138,15 @@ page 67495 "LT NSPR Host"
                 trigger OnAction()
                 begin
                     CurrPage.Lines.Page.Refill('WHEEL,SADDLE,BOLT,NUT,SEAT');
+                end;
+            }
+            action(BuildNone)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.Refill('');
                 end;
             }
         }
@@ -489,6 +499,102 @@ codeunit 67496 "LT NSPR Test"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure EditHost_ValueFilterOneOfFiveRows_BlankRowAfterTheOne()
+    // CLAIM: after a second action a value filter that matches one row of five shows it, then one blank row, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ViewHost_ValueFilterOneOfFiveRows_BlankRowAfterTheOne()
+    // CLAIM: after a second action a value filter that matches one row of five shows it, then one blank row, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'five');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EditHost_ClearedFilterNoRow_Observed()
+    // CLAIM: observes a cleared filter over a part the second action refilled with no row, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_ClearedFilterNoRow_Observed()
+    // CLAIM: observes a cleared filter over a part the second action refilled with no row, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'none');
+        Step(Host, 'step 4', 'clear');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
     local procedure Step(var Host: TestPage "LT NSPR Host"; Name: Text; What: Text)
     begin
         ClearLastError();
@@ -510,6 +616,8 @@ codeunit 67496 "LT NSPR Test"
                 Host.BuildWheel.Invoke();
             'five':
                 Host.BuildFive.Invoke();
+            'none':
+                Host.BuildNone.Invoke();
             'saddle':
                 Host.Lines.Filter.SetFilter("Component No.", 'SADDLE');
             'wheel':
