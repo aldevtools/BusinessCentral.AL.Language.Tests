@@ -1756,4 +1756,160 @@ codeunit 87531 "FLN Number Str Lengths"
         Observer.Expect('other 9', '[  ]');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure Decimal_CommaStrings()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: Decimal;
+    begin
+        V := 1234.5;
+        Observer.Observe('dec D0 L0', '[' + Format(V, 0, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L3', '[' + Format(V, 3, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L-3', '[' + Format(V, -3, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L6', '[' + Format(V, 6, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L-6', '[' + Format(V, -6, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L9', '[' + Format(V, 9, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L-9', '[' + Format(V, -9, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L12', '[' + Format(V, 12, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D0 L-12', '[' + Format(V, -12, '<Sign><Integer><Decimals><Comma,.>') + ']');
+        Observer.Observe('dec D1 L0', '[' + Format(V, 0, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L3', '[' + Format(V, 3, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L-3', '[' + Format(V, -3, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L6', '[' + Format(V, 6, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L-6', '[' + Format(V, -6, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L9', '[' + Format(V, 9, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L-9', '[' + Format(V, -9, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L12', '[' + Format(V, 12, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D1 L-12', '[' + Format(V, -12, '<Sign><Integer><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L0', '[' + Format(V, 0, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L3', '[' + Format(V, 3, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L-3', '[' + Format(V, -3, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L6', '[' + Format(V, 6, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L-6', '[' + Format(V, -6, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L9', '[' + Format(V, 9, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L-9', '[' + Format(V, -9, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L12', '[' + Format(V, 12, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Observe('dec D2 L-12', '[' + Format(V, -12, '<Integer><1000Character,.><Decimals><Comma,,>') + ']');
+        Observer.Expect('dec D0 L0', '[1234.5]');
+        Observer.Expect('dec D0 L3', '[123]');
+        Observer.Expect('dec D0 L-3', '[123]');
+        Observer.Expect('dec D0 L6', '[1234.5]');
+        Observer.Expect('dec D0 L-6', '[1234.5]');
+        Observer.Expect('dec D0 L9', '[   1234.5]');
+        Observer.Expect('dec D0 L-9', '[1234.5]');
+        Observer.Expect('dec D0 L12', '[      1234.5]');
+        Observer.Expect('dec D0 L-12', '[1234.5]');
+        Observer.Expect('dec D1 L0', '[1234,5]');
+        Observer.Expect('dec D1 L3', '[123]');
+        Observer.Expect('dec D1 L-3', '[123]');
+        Observer.Expect('dec D1 L6', '[1234,5]');
+        Observer.Expect('dec D1 L-6', '[1234,5]');
+        Observer.Expect('dec D1 L9', '[   1234,5]');
+        Observer.Expect('dec D1 L-9', '[1234,5]');
+        Observer.Expect('dec D1 L12', '[      1234,5]');
+        Observer.Expect('dec D1 L-12', '[1234,5]');
+        Observer.Expect('dec D2 L0', '[1.234,5]');
+        Observer.Expect('dec D2 L3', '[1.2]');
+        Observer.Expect('dec D2 L-3', '[1.2]');
+        Observer.Expect('dec D2 L6', '[1.234,]');
+        Observer.Expect('dec D2 L-6', '[1.234,]');
+        Observer.Expect('dec D2 L9', '[  1.234,5]');
+        Observer.Expect('dec D2 L-9', '[1.234,5]');
+        Observer.Expect('dec D2 L12', '[     1.234,5]');
+        Observer.Expect('dec D2 L-12', '[1.234,5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Integer_SeparatorStrings()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: Integer;
+    begin
+        V := 1234567;
+        Observer.Observe('int I0 L0', '[' + Format(V, 0, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L3', '[' + Format(V, 3, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L-3', '[' + Format(V, -3, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L6', '[' + Format(V, 6, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L-6', '[' + Format(V, -6, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L9', '[' + Format(V, 9, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L-9', '[' + Format(V, -9, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L12', '[' + Format(V, 12, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I0 L-12', '[' + Format(V, -12, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('int I1 L0', '[' + Format(V, 0, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L3', '[' + Format(V, 3, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L-3', '[' + Format(V, -3, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L6', '[' + Format(V, 6, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L-6', '[' + Format(V, -6, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L9', '[' + Format(V, 9, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L-9', '[' + Format(V, -9, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L12', '[' + Format(V, 12, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('int I1 L-12', '[' + Format(V, -12, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Expect('int I0 L0', '[1.234.567]');
+        Observer.Expect('int I0 L3', '[1.2]');
+        Observer.Expect('int I0 L-3', '[1.2]');
+        Observer.Expect('int I0 L6', '[1.234.]');
+        Observer.Expect('int I0 L-6', '[1.234.]');
+        Observer.Expect('int I0 L9', '[1.234.567]');
+        Observer.Expect('int I0 L-9', '[1.234.567]');
+        Observer.Expect('int I0 L12', '[   1.234.567]');
+        Observer.Expect('int I0 L-12', '[1.234.567]');
+        Observer.Expect('int I1 L0', '[1,234,567]');
+        Observer.Expect('int I1 L3', '[1,2]');
+        Observer.Expect('int I1 L-3', '[1,2]');
+        Observer.Expect('int I1 L6', '[1,234,]');
+        Observer.Expect('int I1 L-6', '[1,234,]');
+        Observer.Expect('int I1 L9', '[1,234,567]');
+        Observer.Expect('int I1 L-9', '[1,234,567]');
+        Observer.Expect('int I1 L12', '[   1,234,567]');
+        Observer.Expect('int I1 L-12', '[1,234,567]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BigInteger_SeparatorStrings()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: BigInteger;
+    begin
+        V := 1234567;
+        Observer.Observe('big B0 L0', '[' + Format(V, 0, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L3', '[' + Format(V, 3, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L-3', '[' + Format(V, -3, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L6', '[' + Format(V, 6, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L-6', '[' + Format(V, -6, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L9', '[' + Format(V, 9, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L-9', '[' + Format(V, -9, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L12', '[' + Format(V, 12, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B0 L-12', '[' + Format(V, -12, '<Integer><1000Character,.>') + ']');
+        Observer.Observe('big B1 L0', '[' + Format(V, 0, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L3', '[' + Format(V, 3, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L-3', '[' + Format(V, -3, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L6', '[' + Format(V, 6, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L-6', '[' + Format(V, -6, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L9', '[' + Format(V, 9, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L-9', '[' + Format(V, -9, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L12', '[' + Format(V, 12, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Observe('big B1 L-12', '[' + Format(V, -12, '<Integer Thousand><Comma,.>') + ']');
+        Observer.Expect('big B0 L0', '[1.234.567]');
+        Observer.Expect('big B0 L3', '[1.2]');
+        Observer.Expect('big B0 L-3', '[1.2]');
+        Observer.Expect('big B0 L6', '[1.234.]');
+        Observer.Expect('big B0 L-6', '[1.234.]');
+        Observer.Expect('big B0 L9', '[1.234.567]');
+        Observer.Expect('big B0 L-9', '[1.234.567]');
+        Observer.Expect('big B0 L12', '[   1.234.567]');
+        Observer.Expect('big B0 L-12', '[1.234.567]');
+        Observer.Expect('big B1 L0', '[1,234,567]');
+        Observer.Expect('big B1 L3', '[1,2]');
+        Observer.Expect('big B1 L-3', '[1,2]');
+        Observer.Expect('big B1 L6', '[1,234,]');
+        Observer.Expect('big B1 L-6', '[1,234,]');
+        Observer.Expect('big B1 L9', '[1,234,567]');
+        Observer.Expect('big B1 L-9', '[1,234,567]');
+        Observer.Expect('big B1 L12', '[   1,234,567]');
+        Observer.Expect('big B1 L-12', '[1,234,567]');
+        Observer.Verify();
+    end;
 }
