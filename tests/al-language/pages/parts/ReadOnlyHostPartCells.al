@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81612, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81614, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -65,7 +65,7 @@
 //   reads No there as well), and on a host over a table that stands on no row, where the host's own field of Rec reads No
 //   and every other read stays Yes.
 //   Probe (al-runner issue 11681, observe round): the same host, parts that do not say InsertAllowed or DeleteAllowed (pages
-//   81600 to 81612), by every route and host state above, and host calls (Caption, Visible, Enabled, moves, filter) after OpenView.
+//   81600 to 81614), by every route and host state above, and host calls (Caption, Visible, Enabled, moves, filter) after OpenView.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -1184,6 +1184,67 @@ page 81612 "LT RHP RO Bare Code Host"
     var
         HostPlainCell: Decimal;
         IsTrue: Boolean;
+}
+
+page 81613 "LT RHP Bare Prop Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(QtyEnOff; Rec.Qty) { Enabled = false; }
+                field(QtyEdVar; Rec.Qty) { Editable = IsTrue; }
+                field(QtyVisVar; Rec.Qty) { Visible = IsTrue; }
+                field(Plain; PlainCell) { }
+                field(PlainEnOff; PlainCell) { Enabled = false; }
+                field(PlainEdVar; PlainCell) { Editable = IsTrue; }
+                field(PlainEnVar; PlainCell) { Enabled = IsTrue; }
+                field(PlainVisVar; PlainCell) { Visible = IsTrue; }
+                field(PlainTip; PlainCell) { ToolTip = 'A page variable.'; }
+                field(PlainCap; PlainCell) { Caption = 'Plain Caption'; }
+                field(PlainAa; PlainCell) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81614 "LT RHP RO Bare Prop Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Props; "LT RHP Bare Prop Cells") { }
+        }
+    }
 }
 
 codeunit 80792 "LT RHP Tests"
@@ -6575,5 +6636,45 @@ codeunit 80792 "LT RHP Tests"
         Head: Record "LT SPNB Header";
     begin
         Head.DeleteAll();
+    end;
+
+    [Test]
+    procedure BareProp_OpenEdit()
+    // CLAIM: Editable() of the fields with control properties of a part that allows insert and delete, on the read-only Card, OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        if TryBareProps(Host, Result) then
+            Observer.Observe('Props', Result)
+        else
+            Observer.ObserveError('Props');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareProp_OpenView()
+    // CLAIM: Editable() of the fields with control properties of a part that allows insert and delete, on the read-only Card, OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+    begin
+        Initialize(1);
+        Host.OpenView();
+        if TryBareProps(Host, Result) then
+            Observer.Observe('Props', Result)
+        else
+            Observer.ObserveError('Props');
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryBareProps(var Host: TestPage "LT RHP RO Bare Prop Host"; var Result: Text)
+    begin
+        Result := Host.Props."No.".Value() + ' ' + L(Host.Props.Qty.Editable()) + L(Host.Props.QtyEnOff.Editable()) + L(Host.Props.QtyEdVar.Editable()) + L(Host.Props.QtyVisVar.Editable()) + L(Host.Props.Plain.Editable()) + L(Host.Props.PlainEnOff.Editable()) + L(Host.Props.PlainEdVar.Editable()) + L(Host.Props.PlainEnVar.Editable()) + L(Host.Props.PlainVisVar.Editable()) + L(Host.Props.PlainTip.Editable()) + L(Host.Props.PlainCap.Editable()) + L(Host.Props.PlainAa.Editable());
     end;
 }
