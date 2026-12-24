@@ -5,14 +5,15 @@
 // What BC does (BC 28.5):
 //   - The host's OnValidate that turns the part's Visible expression from false to true makes the part read again at the end of
 //     the validate: OnFindRecord('=><') from the row the part stands on, the whole window, then OnAfterGetCurrRecord. A filter
-//     that a procedure of the part set on Rec before that read is gone.
+//     that a procedure of the part set on Rec before that read is skipped by
+//     that read; an Update read after it applies it again (Full_4RowsHidden_F_VU).
 //   - A procedure of the part that runs the part's CurrPage.Update makes it read again with OnFindRecord('=>') and with the
 //     filter the procedure set on Rec; a part that stands on no row is asked '=><'. A hidden part does this too.
 //   - Both in one validate: first the read of the Visible turn, then the read of the Update.
 //   - CurrPage.Update of the host reads the part again without the filter the procedure set.
 //   - A call of a part procedure alone, a filter set on the part's Rec, a move of its Rec, or a turn from true to false: no read.
 //   - A part whose OnFindRecord returns false runs OnAfterGetCurrRecord on the blank row: once after OpenEdit, twice in a host
-//     that runs modal.
+//     that runs modal. The count after OpenEdit does not hold for the editable empty part.
 // Test names: <Full|Plain|Modal|RecBound>_<rows>Rows<Shown|Hidden>[Guarded]_<steps>.
 //   Full = the part has OnFindRecord and OnNextRecord, Plain = it has neither, Modal = the host runs with RunModal,
 //   RecBound = the step is typed in a control on the host's record. Shown/Hidden = the part's Visible expression at the open.
