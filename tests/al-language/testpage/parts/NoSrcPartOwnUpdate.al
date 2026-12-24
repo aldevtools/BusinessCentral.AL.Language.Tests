@@ -128,7 +128,11 @@
 //               plus PartUpdated. With the call from OnAfterGetCurrRecord and Update(false) the part shows the host's current
 //               row after the open and both moves; without Update it keeps the previous row's text after a move until the
 //               next action. With the call from the action the part is empty until the first action and keeps that row's
-//               text after a move until the next action, with or without Update. The factbox with no row stays empty.
+//               text after a move until the next action, with or without Update. That action is the extension's (the host's own action was run only while the part
+//               already showed the current row). The factbox with no row stays empty, and the subform shows its first row
+//               (Hello from R1) at every step, also with the host on row 2. Both
+//               rows match the P130 subform's link and none the factbox's, so the part reads of those two cannot show
+//               whether they were refreshed.
 //   Not measured by the Sib_* cells: other parts with no row or several rows outside P130, or without SubPageLink; Update(); Update(true)
 //               and the Variant procedure outside All, AGCR, GoTo; View and Trap on hosts other than All; the call from the action via Trap; OpenNew; RunModal;
 //               a sourceless part or a row trigger of the host declared by another app.
@@ -6010,7 +6014,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_P130_AGCR_Quiet_GoTo_PartLagsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the previous row's text after each move; the action after the first move replaces it; the trigger order is in the Expect lines.
     [Test]
     procedure Sib_P130_AGCR_Quiet_GoTo_PartLagsRow()
     var
@@ -6109,7 +6113,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_P130_AGCR_Quiet_ViewGoTo_PartLagsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the previous row's text after each move; the action after the first move replaces it; the trigger order is in the Expect lines.
     [Test]
     procedure Sib_P130_AGCR_Quiet_ViewGoTo_PartLagsRow()
     var
