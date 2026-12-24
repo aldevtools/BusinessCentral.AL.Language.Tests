@@ -1823,6 +1823,25 @@ table 94664 "LT SQJ Tmp"
     }
 }
 
+codeunit 94667 "LT SQJ Tmp Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Value: Text)
+    begin
+        Entries += Value + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
 page 94665 "LT SQJ Tmp List"
 {
     PageType = List;
@@ -1888,25 +1907,6 @@ page 94665 "LT SQJ Tmp List"
         Rec.MarkedOnly(Only);
         Log.Add(StrSubstNo('g%1 flag=%2 tag=%3 g2=%4 mo=%5', Group, Rec.GetFilter(Flag), Rec.GetFilter(Tag), Group2, Only));
         Log.Add(StrSubstNo('key=%1 asc=%2 n=%3 m=%4 temp=%5', Rec.CurrentKey(), Rec.Ascending(), Total, Marked, Rec.IsTemporary()));
-    end;
-}
-
-codeunit 94667 "LT SQJ Tmp Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Value: Text)
-    begin
-        Entries += Value + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
     end;
 }
 
