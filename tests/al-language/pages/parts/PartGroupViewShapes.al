@@ -15,7 +15,11 @@
 //     <Quantity Editable()><Quantity Enabled()><"No." Editable()><NoteField Editable()><QtyTrue Editable()>
 //     <QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()><NoteField Enabled()>
 //   "<part>.row" is <First() result> and the "No." value, read after all letters.
-// Result: not yet observed (observe round; the CI run of this branch is the observation).
+// Result (BC 27.5 and 28.5 the same, observe run of this branch's commit 7d1ade6; no read raised):
+//     A false group reads the same whether its property is a literal, an expression or an outer group around a true
+//     inner one, over a filter(..), const(..) or sorting(..) view, on a Card and a Document, with a row and without:
+//     Off*: Quantity, NoteField and QtyTrue Editable() read No. En*: Quantity, QtyEnTrue, TestPart and NoteField
+//     Enabled() read No. The rest follows the row state and route, as in PartFilterViewNoRow.al.
 // Not measured: a group expression that is true; three or more levels; ListPlus and hosts without a source table;
 //   OpenNew, Page.Run, New() and a host on no record.
 // BC versions: 27, 28, 29
@@ -1813,7 +1817,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardOffX(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffXW1', 'NYNNNYYYYY');
+        Observer.Expect('OffXW0', 'NYNNNYYYYY');
+        Observer.Expect('OffXCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffXCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffXW1.row', 'Y L1');
+        Observer.Expect('OffXW0.row', 'N ');
+        Observer.Expect('OffXCW1.row', 'Y L1');
+        Observer.Expect('OffXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1830,7 +1842,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardOffX(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffXW1', 'NYNNNYYNYY');
+        Observer.Expect('OffXW0', 'NYNNNYYNYY');
+        Observer.Expect('OffXCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffXCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffXW1.row', 'Y L1');
+        Observer.Expect('OffXW0.row', 'N ');
+        Observer.Expect('OffXCW1.row', 'Y L1');
+        Observer.Expect('OffXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1847,7 +1867,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardOffN(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffNW1', 'NYNNNYYYYY');
+        Observer.Expect('OffNW0', 'NYNNNYYYYY');
+        Observer.Expect('OffNCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffNCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffNW1.row', 'Y L1');
+        Observer.Expect('OffNW0.row', 'N ');
+        Observer.Expect('OffNCW1.row', 'Y L1');
+        Observer.Expect('OffNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1864,7 +1892,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardOffN(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffNW1', 'NYNNNYYNYY');
+        Observer.Expect('OffNW0', 'NYNNNYYNYY');
+        Observer.Expect('OffNCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffNCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffNW1.row', 'Y L1');
+        Observer.Expect('OffNW0.row', 'N ');
+        Observer.Expect('OffNCW1.row', 'Y L1');
+        Observer.Expect('OffNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1881,7 +1917,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardEnX(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnXW1', 'YNNYYNYYNN');
+        Observer.Expect('EnXW0', 'YNNYYNYYNN');
+        Observer.Expect('EnXCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnXCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnXW1.row', 'Y L1');
+        Observer.Expect('EnXW0.row', 'N ');
+        Observer.Expect('EnXCW1.row', 'Y L1');
+        Observer.Expect('EnXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1898,7 +1942,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardEnX(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnXW1', 'NNNYNNYNNN');
+        Observer.Expect('EnXW0', 'NNNYNNYNNN');
+        Observer.Expect('EnXCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnXCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnXW1.row', 'Y L1');
+        Observer.Expect('EnXW0.row', 'N ');
+        Observer.Expect('EnXCW1.row', 'Y L1');
+        Observer.Expect('EnXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1915,7 +1967,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardEnN(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnNW1', 'YNNYYNYYNN');
+        Observer.Expect('EnNW0', 'YNNYYNYYNN');
+        Observer.Expect('EnNCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnNCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnNW1.row', 'Y L1');
+        Observer.Expect('EnNW0.row', 'N ');
+        Observer.Expect('EnNCW1.row', 'Y L1');
+        Observer.Expect('EnNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1932,7 +1992,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadCardEnN(TP);
         if not TryCloseCard(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnNW1', 'NNNYNNYNNN');
+        Observer.Expect('EnNW0', 'NNNYNNYNNN');
+        Observer.Expect('EnNCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnNCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnNW1.row', 'Y L1');
+        Observer.Expect('EnNW0.row', 'N ');
+        Observer.Expect('EnNCW1.row', 'Y L1');
+        Observer.Expect('EnNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1949,7 +2017,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffX(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffXW1', 'NYNNNYYYYY');
+        Observer.Expect('OffXW0', 'NYNNNYYYYY');
+        Observer.Expect('OffXCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffXCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffXW1.row', 'Y L1');
+        Observer.Expect('OffXW0.row', 'N ');
+        Observer.Expect('OffXCW1.row', 'Y L1');
+        Observer.Expect('OffXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1966,7 +2042,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffX(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffXW1', 'NYNNNYYNYY');
+        Observer.Expect('OffXW0', 'NYNNNYYNYY');
+        Observer.Expect('OffXCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffXCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffXW1.row', 'Y L1');
+        Observer.Expect('OffXW0.row', 'N ');
+        Observer.Expect('OffXCW1.row', 'Y L1');
+        Observer.Expect('OffXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1983,7 +2067,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffN(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffNW1', 'NYNNNYYYYY');
+        Observer.Expect('OffNW0', 'NYNNNYYYYY');
+        Observer.Expect('OffNCW1', 'NYNNNYYYYY');
+        Observer.Expect('OffNCW0', 'NYNNNYYYYY');
+        Observer.Expect('OffNW1.row', 'Y L1');
+        Observer.Expect('OffNW0.row', 'N ');
+        Observer.Expect('OffNCW1.row', 'Y L1');
+        Observer.Expect('OffNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2000,7 +2092,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffN(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffNW1', 'NYNNNYYNYY');
+        Observer.Expect('OffNW0', 'NYNNNYYNYY');
+        Observer.Expect('OffNCW1', 'NYNNNYYNYY');
+        Observer.Expect('OffNCW0', 'NYNNNYYNYY');
+        Observer.Expect('OffNW1.row', 'Y L1');
+        Observer.Expect('OffNW0.row', 'N ');
+        Observer.Expect('OffNCW1.row', 'Y L1');
+        Observer.Expect('OffNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2017,7 +2117,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnX(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnXW1', 'YNNYYNYYNN');
+        Observer.Expect('EnXW0', 'YNNYYNYYNN');
+        Observer.Expect('EnXCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnXCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnXW1.row', 'Y L1');
+        Observer.Expect('EnXW0.row', 'N ');
+        Observer.Expect('EnXCW1.row', 'Y L1');
+        Observer.Expect('EnXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2034,7 +2142,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnX(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnXW1', 'NNNYNNYNNN');
+        Observer.Expect('EnXW0', 'NNNYNNYNNN');
+        Observer.Expect('EnXCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnXCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnXW1.row', 'Y L1');
+        Observer.Expect('EnXW0.row', 'N ');
+        Observer.Expect('EnXCW1.row', 'Y L1');
+        Observer.Expect('EnXCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2051,7 +2167,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnN(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnNW1', 'YNNYYNYYNN');
+        Observer.Expect('EnNW0', 'YNNYYNYYNN');
+        Observer.Expect('EnNCW1', 'YNNYYNYYNN');
+        Observer.Expect('EnNCW0', 'NNNYNNYYNN');
+        Observer.Expect('EnNW1.row', 'Y L1');
+        Observer.Expect('EnNW0.row', 'N ');
+        Observer.Expect('EnNCW1.row', 'Y L1');
+        Observer.Expect('EnNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2068,7 +2192,15 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnN(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnNW1', 'NNNYNNYNNN');
+        Observer.Expect('EnNW0', 'NNNYNNYNNN');
+        Observer.Expect('EnNCW1', 'NNNYNNYNNN');
+        Observer.Expect('EnNCW0', 'NNNYNNYNNN');
+        Observer.Expect('EnNW1.row', 'Y L1');
+        Observer.Expect('EnNW0.row', 'N ');
+        Observer.Expect('EnNCW1.row', 'Y L1');
+        Observer.Expect('EnNCW0.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2085,7 +2217,19 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffVK1', 'NYNNNYYYYY');
+        Observer.Expect('OffVCK1', 'NYNNNYYYYY');
+        Observer.Expect('OffVK0', 'NYNNNYYYYY');
+        Observer.Expect('OffVCK0', 'NYNNNYYYYY');
+        Observer.Expect('OffVS1', 'NYNNNYYYYY');
+        Observer.Expect('OffVCS1', 'NYNNNYYYYY');
+        Observer.Expect('OffVK1.row', 'Y L1');
+        Observer.Expect('OffVCK1.row', 'Y L1');
+        Observer.Expect('OffVK0.row', 'N ');
+        Observer.Expect('OffVCK0.row', 'N ');
+        Observer.Expect('OffVS1.row', 'Y L1');
+        Observer.Expect('OffVCS1.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2102,7 +2246,19 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('OffVK1', 'NYNNNYYNYY');
+        Observer.Expect('OffVCK1', 'NYNNNYYNYY');
+        Observer.Expect('OffVK0', 'NYNNNYYNYY');
+        Observer.Expect('OffVCK0', 'NYNNNYYNYY');
+        Observer.Expect('OffVS1', 'NYNNNYYNYY');
+        Observer.Expect('OffVCS1', 'NYNNNYYNYY');
+        Observer.Expect('OffVK1.row', 'Y L1');
+        Observer.Expect('OffVCK1.row', 'Y L1');
+        Observer.Expect('OffVK0.row', 'N ');
+        Observer.Expect('OffVCK0.row', 'N ');
+        Observer.Expect('OffVS1.row', 'Y L1');
+        Observer.Expect('OffVCS1.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2119,7 +2275,19 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnVK1', 'YNNYYNYYNN');
+        Observer.Expect('EnVCK1', 'YNNYYNYYNN');
+        Observer.Expect('EnVK0', 'YNNYYNYYNN');
+        Observer.Expect('EnVCK0', 'NNNYNNYYNN');
+        Observer.Expect('EnVS1', 'YNNYYNYYNN');
+        Observer.Expect('EnVCS1', 'YNNYYNYYNN');
+        Observer.Expect('EnVK1.row', 'Y L1');
+        Observer.Expect('EnVCK1.row', 'Y L1');
+        Observer.Expect('EnVK0.row', 'N ');
+        Observer.Expect('EnVCK0.row', 'N ');
+        Observer.Expect('EnVS1.row', 'Y L1');
+        Observer.Expect('EnVCS1.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2136,6 +2304,18 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Finish();
+        Observer.Expect('EnVK1', 'NNNYNNYNNN');
+        Observer.Expect('EnVCK1', 'NNNYNNYNNN');
+        Observer.Expect('EnVK0', 'NNNYNNYNNN');
+        Observer.Expect('EnVCK0', 'NNNYNNYNNN');
+        Observer.Expect('EnVS1', 'NNNYNNYNNN');
+        Observer.Expect('EnVCS1', 'NNNYNNYNNN');
+        Observer.Expect('EnVK1.row', 'Y L1');
+        Observer.Expect('EnVCK1.row', 'Y L1');
+        Observer.Expect('EnVK0.row', 'N ');
+        Observer.Expect('EnVCK0.row', 'N ');
+        Observer.Expect('EnVS1.row', 'Y L1');
+        Observer.Expect('EnVCS1.row', 'Y L1');
+        Observer.Verify();
     end;
 }
