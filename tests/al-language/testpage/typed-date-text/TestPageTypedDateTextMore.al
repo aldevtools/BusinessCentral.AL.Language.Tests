@@ -5,10 +5,10 @@
 //   GlobalLanguage 1031.
 // Facts:
 //   - Three or more digits for a month, day, hour or minute are grouped in another way (02/004/27 is 27 February of the year 4).
-//   - An hour alone, four digits, six digits for the date and a date without a year (this year) are read; words that name no date and
+//   - An hour alone, four digits, six digits for the date and a date without a year (that of the work date) are read; words that name no date and
 //     a text after the time are refused. A time after T is dropped (02/04/27T17:06 is midnight).
 //   - A Date control drops a time after the date.
-//   - A number alone is that day of the current month. A date without a year is read with every separator, and so are the forms above
+//   - A number alone is that day of the month of the work date. A date without a year is read with every separator, and so are the forms above
 //     with - or . in place of /.
 //   - A Variant that holds a Text or a Code is not read as typed text: every text tried is refused, with Evaluate:Conversion from BC 28 on and
 //     with the .NET conversion error (code Conversion) on BC 27.
@@ -133,12 +133,12 @@ codeunit 79172 "TP DateTime Text More Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_NoYear_IsThisYear()
+    procedure DateTimeControl_SetValue_NoYear_IsYearOfWorkDate()
     begin
         Initialize();
         TryRelative('02/04 05:06 PM');
         Observer.Expect('02/04 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04 05:06 PM|stored', '<this year>-02-04 17:06:00');
+        Observer.Expect('02/04 05:06 PM|stored', '<work year>-02-04 17:06:00');
         Observer.Verify();
     end;
 
@@ -497,7 +497,7 @@ codeunit 79172 "TP DateTime Text More Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_NoYearOtherSeparators_IsThisYear()
+    procedure DateTimeControl_SetValue_NoYearOtherSeparators_IsYearOfWorkDate()
     begin
         Initialize();
         TryRelative('02/04');
@@ -508,15 +508,15 @@ codeunit 79172 "TP DateTime Text More Tests"
         TryRelative('02/30');
         TryRelative('02-30 05:06 PM');
         Observer.Expect('02/04|ok', 'Yes');
-        Observer.Expect('02/04|stored', '<this year>-02-04 00:00:00');
+        Observer.Expect('02/04|stored', '<work year>-02-04 00:00:00');
         Observer.Expect('02-04|ok', 'Yes');
-        Observer.Expect('02-04|stored', '<this year>-02-04 00:00:00');
+        Observer.Expect('02-04|stored', '<work year>-02-04 00:00:00');
         Observer.Expect('02.04|ok', 'Yes');
-        Observer.Expect('02.04|stored', '<this year>-02-04 00:00:00');
+        Observer.Expect('02.04|stored', '<work year>-02-04 00:00:00');
         Observer.Expect('02-04 05:06 PM|ok', 'Yes');
-        Observer.Expect('02-04 05:06 PM|stored', '<this year>-02-04 17:06:00');
+        Observer.Expect('02-04 05:06 PM|stored', '<work year>-02-04 17:06:00');
         Observer.Expect('02.04 05:06 PM|ok', 'Yes');
-        Observer.Expect('02.04 05:06 PM|stored', '<this year>-02-04 17:06:00');
+        Observer.Expect('02.04 05:06 PM|stored', '<work year>-02-04 17:06:00');
         Observer.Expect('02/30|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30'' is not an acceptable value for ''DtVarCtl''. The value "02/30" can''t be evaluated into type DateTime.''');
         Observer.Expect('02/30|code', 'TestValidation');
         Observer.Expect('02/30|stored', '');
@@ -915,13 +915,13 @@ codeunit 79172 "TP DateTime Text More Tests"
         Pg.Close();
     end;
 
-    // The month depends on the day of the run: only the relation to it is observed.
+    // The month is that of the work date: only the relation to it is observed.
     local procedure TryDayOfMonth(Input: Text; Day: Integer)
     var
         Pg: TestPage "TP DateTime Text Card";
         Expected: Date;
     begin
-        Expected := DMY2Date(Day, Date2DMY(Today(), 2), Date2DMY(Today(), 3));
+        Expected := DMY2Date(Day, Date2DMY(WorkDate(), 2), Date2DMY(WorkDate(), 3));
         Pg.OpenEdit();
         ObserveOutcome(Input, SetVar(Pg, Input));
         Observer.Observe(Input + '|midnight of that day', Format(Pg.StoredCtl.Value() = Format(Expected, 0, 9) + ' 00:00:00'));
@@ -937,7 +937,7 @@ codeunit 79172 "TP DateTime Text More Tests"
         ObserveOutcome(Input, SetVar(Pg, Input));
         Stored := Pg.StoredCtl.Value();
         Stored := Stored.Replace(Format(Today(), 0, 9), '<today>').Replace(Format(WorkDate(), 0, 9), '<workdate>');
-        Stored := Stored.Replace(Format(Date2DMY(Today(), 3)) + '-', '<this year>-');
+        Stored := Stored.Replace(Format(Date2DMY(WorkDate(), 3)) + '-', '<work year>-');
         Observer.Observe(Input + '|stored', Stored);
         Pg.Close();
     end;

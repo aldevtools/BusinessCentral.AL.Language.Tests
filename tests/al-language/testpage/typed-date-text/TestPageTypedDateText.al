@@ -1949,7 +1949,7 @@ codeunit 79171 "TP DateTime Text Tests"
         ObserveOutcome(Input, SetVar(Pg, Input));
         Stored := Pg.StoredCtl.Value();
         Stored := Stored.Replace(Format(Today(), 0, 9), '<today>').Replace(Format(WorkDate(), 0, 9), '<workdate>');
-        Stored := Stored.Replace(Format(Date2DMY(Today(), 3)) + '-', '<this year>-');
+        Stored := Stored.Replace(Format(Date2DMY(WorkDate(), 3)) + '-', '<work year>-');
         Observer.Observe(Input + '|stored', Stored);
         Pg.Close();
     end;
