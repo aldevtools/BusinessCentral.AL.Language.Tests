@@ -41,16 +41,17 @@
 //     SetValue of ViewAs, then Visible() of the extension's actions and OK.
 //   Each cell logs the validate triggers and, apart, every trigger of the ListParts and of the lines' extension; it asserts the
 //   parts' log of the reads, of the SetValue and of the close. The part triggers the open runs are asserted in the
-//   PartTriggersAtOpenAndClose cells only: the read cells take them and do not assert them (they are the open's, not the read's).
+//   PartTriggersAtOpenAndClose cells and in every AfterChartPartReads cell; the other read cells take them and do not assert them (they are the open's, not the read's).
 //   - AfterChartPartReads_* (al-runner issue 10470, the remaining part reads): "XA ModVarCP ListPlus" (78827), a copy of the
 //     ListPlus page, where the lines' extension adds columns that declare AutoFormatType (0 and 2), and the host's extension adds
-//     two actions and OnClosePage as 78830 has, and five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
+//     two actions as 78830 has, an OnClosePage that only logs while the Flag is true (78830's sets ViewAs back), and five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
 //     variable, procedures and a temporary table, as the reported extension's chart, and one copy per fact without it (add-in,
 //     action, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
 //   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
 //     without the procedures, OpenNew, Page.Run routes, a card part over a filled table, a copy of LoadChart read alone (the
 //     copies are read only among all reads), Editable() of Capacity, of the added columns bound to a variable, of the modified
-//     column and of CardNoActions and CardNormal, and Enabled(), Caption() or a value of a column.
+//     column and of CardNoActions and CardNormal, a read alone of Lines.Visible() and, with the Flag true, of
+//     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
@@ -1957,14 +1958,7 @@ codeunit 78835 "PAG ModVarLP Tests"
         Way.SetExtensionsWay(ExtensionsWay);
         InsertRow(Row);
         LP.OpenView();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('parts at open', Log.TakePart());
-        Observer.Observe('reads', ChartAllReads(LP));
-        Observer.Observe('after read', Log.Take());
-        Observer.Observe('parts at read', Log.TakePart());
-        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-        Observer.Observe('set month', Log.Take());
-        Observer.Observe('parts at set month', Log.TakePart());
+        ChartCell(LP, 15);
         LP.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('parts at close', Log.TakePart());
