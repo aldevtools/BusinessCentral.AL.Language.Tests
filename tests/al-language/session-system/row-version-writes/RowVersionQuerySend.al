@@ -21,6 +21,10 @@
 // - Open sends the queried table's waiting rows and numbers them before it applies its filters, also when a filter on Id matches none.
 // - Waiting rows of another table stay waiting; checked Inserts of another table take their versions at once, below the queried rows.
 // - The versions the query shows are final: a Get after the query and after a Commit() reads the same.
+// On two local Windows containers (BC 27.5.54899.60106 and 28.5.54976.59776, run with al runtests) a plain Insert takes its version at
+// once, so 10 of these 12 tests fail there. On the same containers RowVersionSendOrder.al fails 14 of its 33 tests,
+// RowVersionWriteShapes.al 1 of 16 and RowVersionBulkFlush.al 63 of 66, with the values of an Insert that is sent at once. The
+// container setup is the likely difference; its cause was not established (the server setting BufferedInsertEnabled could not be read).
 // BC versions: 27+
 
 // local object: the test inserts into it, commits and counts the row versions of its plain Inserts
