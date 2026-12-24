@@ -4,9 +4,10 @@
 // Probe: measured on local BC 27.5, 28.5 and 29.0 service tiers (al-runner issue 10199); every literal asserted below is what those tiers produced. The corpus CI matrix checks the same versions.
 // Facts: element text with each character class, written on every path of Xml Invalid Chars Paths. Every WriteTo path raises Argument for every forbidden character and writes every allowed one. InnerXml writes the forbidden characters below U+D800 and U+FFFE/U+FFFF as character references (&#x1; ...). Not asserted: InnerXml of element text with a lone surrogate (U+D800 or U+DC00) fails the test with "Unexpected CLR exception thrown.: System.ArgumentException" that neither asserterror nor a TryFunction catches.
 // Area of the XmlElement_InnerXml_* tests, written against a local BC 28.5.54976.60419 service tier: InnerXml of an element with more than one child or with a child element that
-//   holds the character (27 content shapes, U+0001, U+001F, U+FFFE, TAB, LF and CR each). Facts: the character is written by the kind of node that holds it, whatever stands beside it
+//   holds the character (33 content shapes, U+0001, U+001F, U+FFFE, TAB, LF and CR each). Facts: the character is written by the kind of node that holds it, whatever stands beside it
 //   and however deep it is: a text writes U+0001, U+001F and U+FFFE as character references (&#x1;) and keeps TAB, LF and CR; a comment, CDATA or processing instruction
-//   keeps every one of them raw; an attribute of a child element writes all of them as character references except TAB, which it keeps.
+//   keeps every one of them raw; an attribute of a child or grandchild element, in a namespace or not, writes all of them as character references except TAB, which it keeps;
+//   a namespace that InnerXml has to declare on that element (xmlns="urn:n", xmlns="") stands after the attribute.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 96923 "Xml Invalid Chars Elem Paths"
@@ -499,6 +500,7 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
     var
         Root: XmlElement;
         Child: XmlElement;
+        GrandChild: XmlElement;
     begin
         Root := XmlElement.Create('a');
         case Shape of
@@ -640,6 +642,49 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
                 begin
                     Child := XmlElement.Create('b');
                     Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'grandchild attribute':
+                begin
+                    Child := XmlElement.Create('b');
+                    GrandChild := XmlElement.Create('c');
+                    GrandChild.SetAttribute('k', Value);
+                    Child.Add(GrandChild);
+                    Root.Add(Child);
+                end;
+            'text then child attribute':
+                begin
+                    Root.Add(XmlText.Create('t'));
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'element then child attribute':
+                begin
+                    Root.Add(XmlElement.Create('e'));
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'child attribute then text':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Root.Add(XmlText.Create('t'));
+                end;
+            'child in namespace attribute':
+                begin
+                    Child := XmlElement.Create('b', 'urn:n');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'grandchild without namespace attribute':
+                begin
+                    Child := XmlElement.Create('b', 'urn:n');
+                    GrandChild := XmlElement.Create('c');
+                    GrandChild.SetAttribute('k', Value);
+                    Child.Add(GrandChild);
                     Root.Add(Child);
                 end;
             else
@@ -1067,6 +1112,94 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
         Observer.Expect('child attribute u0009', 'ok <b k="x\u0009y" />');
         Observer.Expect('child attribute u000A', 'ok <b k="x&#xA;y" />');
         Observer.Expect('child attribute u000D', 'ok <b k="x&#xD;y" />');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeOfDescendant_WritesForbiddenCharAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('grandchild attribute u0001', ShapeInnerXml('grandchild attribute', 1));
+        Observer.Observe('grandchild attribute u001F', ShapeInnerXml('grandchild attribute', 31));
+        Observer.Observe('grandchild attribute uFFFE', ShapeInnerXml('grandchild attribute', 65534));
+        Observer.Observe('text then child attribute u0001', ShapeInnerXml('text then child attribute', 1));
+        Observer.Observe('text then child attribute u001F', ShapeInnerXml('text then child attribute', 31));
+        Observer.Observe('text then child attribute uFFFE', ShapeInnerXml('text then child attribute', 65534));
+        Observer.Observe('element then child attribute u0001', ShapeInnerXml('element then child attribute', 1));
+        Observer.Observe('element then child attribute u001F', ShapeInnerXml('element then child attribute', 31));
+        Observer.Observe('element then child attribute uFFFE', ShapeInnerXml('element then child attribute', 65534));
+        Observer.Observe('child attribute then text u0001', ShapeInnerXml('child attribute then text', 1));
+        Observer.Observe('child attribute then text u001F', ShapeInnerXml('child attribute then text', 31));
+        Observer.Observe('child attribute then text uFFFE', ShapeInnerXml('child attribute then text', 65534));
+        Observer.Observe('child in namespace attribute u0001', ShapeInnerXml('child in namespace attribute', 1));
+        Observer.Observe('child in namespace attribute u001F', ShapeInnerXml('child in namespace attribute', 31));
+        Observer.Observe('child in namespace attribute uFFFE', ShapeInnerXml('child in namespace attribute', 65534));
+        Observer.Observe('grandchild without namespace attribute u0001', ShapeInnerXml('grandchild without namespace attribute', 1));
+        Observer.Observe('grandchild without namespace attribute u001F', ShapeInnerXml('grandchild without namespace attribute', 31));
+        Observer.Observe('grandchild without namespace attribute uFFFE', ShapeInnerXml('grandchild without namespace attribute', 65534));
+        Observer.Expect('grandchild attribute u0001', 'ok <b><c k="x&#x1;y" /></b>');
+        Observer.Expect('grandchild attribute u001F', 'ok <b><c k="x&#x1F;y" /></b>');
+        Observer.Expect('grandchild attribute uFFFE', 'ok <b><c k="x&#xFFFE;y" /></b>');
+        Observer.Expect('text then child attribute u0001', 'ok t<b k="x&#x1;y" />');
+        Observer.Expect('text then child attribute u001F', 'ok t<b k="x&#x1F;y" />');
+        Observer.Expect('text then child attribute uFFFE', 'ok t<b k="x&#xFFFE;y" />');
+        Observer.Expect('element then child attribute u0001', 'ok <e /><b k="x&#x1;y" />');
+        Observer.Expect('element then child attribute u001F', 'ok <e /><b k="x&#x1F;y" />');
+        Observer.Expect('element then child attribute uFFFE', 'ok <e /><b k="x&#xFFFE;y" />');
+        Observer.Expect('child attribute then text u0001', 'ok <b k="x&#x1;y" />t');
+        Observer.Expect('child attribute then text u001F', 'ok <b k="x&#x1F;y" />t');
+        Observer.Expect('child attribute then text uFFFE', 'ok <b k="x&#xFFFE;y" />t');
+        Observer.Expect('child in namespace attribute u0001', 'ok <b k="x&#x1;y" xmlns="urn:n" />');
+        Observer.Expect('child in namespace attribute u001F', 'ok <b k="x&#x1F;y" xmlns="urn:n" />');
+        Observer.Expect('child in namespace attribute uFFFE', 'ok <b k="x&#xFFFE;y" xmlns="urn:n" />');
+        Observer.Expect('grandchild without namespace attribute u0001', 'ok <b xmlns="urn:n"><c k="x&#x1;y" xmlns="" /></b>');
+        Observer.Expect('grandchild without namespace attribute u001F', 'ok <b xmlns="urn:n"><c k="x&#x1F;y" xmlns="" /></b>');
+        Observer.Expect('grandchild without namespace attribute uFFFE', 'ok <b xmlns="urn:n"><c k="x&#xFFFE;y" xmlns="" /></b>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeOfDescendant_KeepsTabWritesLineEndAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('grandchild attribute u0009', ShapeInnerXml('grandchild attribute', 9));
+        Observer.Observe('grandchild attribute u000A', ShapeInnerXml('grandchild attribute', 10));
+        Observer.Observe('grandchild attribute u000D', ShapeInnerXml('grandchild attribute', 13));
+        Observer.Observe('text then child attribute u0009', ShapeInnerXml('text then child attribute', 9));
+        Observer.Observe('text then child attribute u000A', ShapeInnerXml('text then child attribute', 10));
+        Observer.Observe('text then child attribute u000D', ShapeInnerXml('text then child attribute', 13));
+        Observer.Observe('element then child attribute u0009', ShapeInnerXml('element then child attribute', 9));
+        Observer.Observe('element then child attribute u000A', ShapeInnerXml('element then child attribute', 10));
+        Observer.Observe('element then child attribute u000D', ShapeInnerXml('element then child attribute', 13));
+        Observer.Observe('child attribute then text u0009', ShapeInnerXml('child attribute then text', 9));
+        Observer.Observe('child attribute then text u000A', ShapeInnerXml('child attribute then text', 10));
+        Observer.Observe('child attribute then text u000D', ShapeInnerXml('child attribute then text', 13));
+        Observer.Observe('child in namespace attribute u0009', ShapeInnerXml('child in namespace attribute', 9));
+        Observer.Observe('child in namespace attribute u000A', ShapeInnerXml('child in namespace attribute', 10));
+        Observer.Observe('child in namespace attribute u000D', ShapeInnerXml('child in namespace attribute', 13));
+        Observer.Observe('grandchild without namespace attribute u0009', ShapeInnerXml('grandchild without namespace attribute', 9));
+        Observer.Observe('grandchild without namespace attribute u000A', ShapeInnerXml('grandchild without namespace attribute', 10));
+        Observer.Observe('grandchild without namespace attribute u000D', ShapeInnerXml('grandchild without namespace attribute', 13));
+        Observer.Expect('grandchild attribute u0009', 'ok <b><c k="x\u0009y" /></b>');
+        Observer.Expect('grandchild attribute u000A', 'ok <b><c k="x&#xA;y" /></b>');
+        Observer.Expect('grandchild attribute u000D', 'ok <b><c k="x&#xD;y" /></b>');
+        Observer.Expect('text then child attribute u0009', 'ok t<b k="x\u0009y" />');
+        Observer.Expect('text then child attribute u000A', 'ok t<b k="x&#xA;y" />');
+        Observer.Expect('text then child attribute u000D', 'ok t<b k="x&#xD;y" />');
+        Observer.Expect('element then child attribute u0009', 'ok <e /><b k="x\u0009y" />');
+        Observer.Expect('element then child attribute u000A', 'ok <e /><b k="x&#xA;y" />');
+        Observer.Expect('element then child attribute u000D', 'ok <e /><b k="x&#xD;y" />');
+        Observer.Expect('child attribute then text u0009', 'ok <b k="x\u0009y" />t');
+        Observer.Expect('child attribute then text u000A', 'ok <b k="x&#xA;y" />t');
+        Observer.Expect('child attribute then text u000D', 'ok <b k="x&#xD;y" />t');
+        Observer.Expect('child in namespace attribute u0009', 'ok <b k="x\u0009y" xmlns="urn:n" />');
+        Observer.Expect('child in namespace attribute u000A', 'ok <b k="x&#xA;y" xmlns="urn:n" />');
+        Observer.Expect('child in namespace attribute u000D', 'ok <b k="x&#xD;y" xmlns="urn:n" />');
+        Observer.Expect('grandchild without namespace attribute u0009', 'ok <b xmlns="urn:n"><c k="x\u0009y" xmlns="" /></b>');
+        Observer.Expect('grandchild without namespace attribute u000A', 'ok <b xmlns="urn:n"><c k="x&#xA;y" xmlns="" /></b>');
+        Observer.Expect('grandchild without namespace attribute u000D', 'ok <b xmlns="urn:n"><c k="x&#xD;y" xmlns="" /></b>');
         Observer.Verify();
     end;
 }
