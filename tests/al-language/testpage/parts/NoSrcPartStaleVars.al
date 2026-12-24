@@ -21,6 +21,9 @@
 // triggers; other elements of the array, other array types and dimensions; Guid, Duration, DateFormula, RecordId, Byte and
 // Char variables; an extension with more than one of these triggers; triggers on the table itself; OnBeforeValidate; event
 // subscribers on the modify or validate; a page extension of the host.
+// The no-trigger cell (SetValue_GoToRecord_NoTrigger_PartLagsRow) is the control for the four trigger cells, on a table of the
+// same shape, and also reads the stored value; NoSrcPartStaleText.al Doc_SetValue_OnHostBetweenMoves_PartKeepsOpenText
+// already pins the lag after a host SetValue.
 // A log: a = OnAfterGetRecord and c = OnAfterGetCurrRecord of the host, V = the part set its variables, A = the host action,
 // M / B / F = the extension's OnModify / OnBeforeModify / OnAfterModify, v = its OnAfterValidate.
 // BC versions: 27, 28, 29 by CI
@@ -157,7 +160,6 @@ codeunit 64191 "TP NSV Tests"
         Number: Integer;
     begin
         Initialize();
-        Row.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
@@ -194,7 +196,6 @@ codeunit 64191 "TP NSV Tests"
         Number: Integer;
     begin
         Initialize();
-        Row.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
@@ -231,7 +232,6 @@ codeunit 64191 "TP NSV Tests"
         Number: Integer;
     begin
         Initialize();
-        Row.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
@@ -268,7 +268,6 @@ codeunit 64191 "TP NSV Tests"
         Number: Integer;
     begin
         Initialize();
-        Row.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
@@ -305,7 +304,6 @@ codeunit 64191 "TP NSV Tests"
         Number: Integer;
     begin
         Initialize();
-        Row.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
@@ -336,9 +334,19 @@ codeunit 64191 "TP NSV Tests"
     local procedure Initialize()
     var
         Row: Record "ALT Universal";
+        PlainRow: Record "TP NSV Plain Row";
+        OnModRow: Record "TP NSV OnMod Row";
+        BefModRow: Record "TP NSV BefMod Row";
+        AftModRow: Record "TP NSV AftMod Row";
+        ValidRow: Record "TP NSV Valid Row";
         Number: Integer;
     begin
         Row.DeleteAll();
+        PlainRow.DeleteAll();
+        OnModRow.DeleteAll();
+        BefModRow.DeleteAll();
+        AftModRow.DeleteAll();
+        ValidRow.DeleteAll();
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
