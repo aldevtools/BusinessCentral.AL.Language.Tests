@@ -6,13 +6,14 @@
 // Probe: al-runner issue 11491: whether SetValue on the key of a row the page holds is still ignored when the page is left in
 //   another state (filter or key order set by the page, Rec changed without a store, subscribers, page properties, extension,
 //   CurrPage.Editable, other page types, pending edits, parts, routes).
-// Result (27.5, 28.5 and 29.0 alike): on a row the page loaded, SetValue on the key changes nothing and raises nothing, with:
+// Result (27.5, 28.5 and 29.0 alike): on a row the page holds, SetValue on the key changes nothing and raises nothing, with:
 //   a filter or descending key set by OnOpenPage, Rec changed and not stored, page event subscribers, ModifyAllowed false (also
 //   from a page extension), Editable false, CurrPage.Editable calls, a Document or Worksheet page, a blank key, a second write,
 //   the View and Edit actions, a pending edit on the page or a part, after New() and First(), a stored, linked or temporary part
 //   row, a part key after a host field write, a trapped and a modal page. An overlong value was measured with a filter, a changed
 //   Rec, ModifyAllowed false, a pending edit, a modal page and on parts. On a blank new line the key takes the value.
-//   A row the page inserted and still stands on is observed, not yet asserted.
+//   It is the same on a row the page inserted (after OpenNew or New()) and still stands on. After CurrPage.Editable(false) from
+//   an action or OnAfterGetCurrRecord the page and a control still read Editable() = Yes.
 // Not measured: a composite key or a key of another type than Code, a validate trigger or TableRelation on the key, a row
 //   deleted after the page read it, a request page.
 
@@ -760,7 +761,7 @@ codeunit 80743 "TVS Tests"
 
     [Test]
     procedure TestField_SetValue_LockedByAction_OpenEdit_Key_Other_KeepsValue()
-    // CLAIM: SetValue on the key after an action called CurrPage.Editable(false): nothing is raised and the key keeps its value.
+    // CLAIM: After an action called CurrPage.Editable(false) the page and a control still read Editable() = Yes, and SetValue on the key raises nothing and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Locking Card";
@@ -780,7 +781,7 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose8(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;ctl=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -811,7 +812,7 @@ codeunit 80743 "TVS Tests"
 
     [Test]
     procedure TestField_SetValue_EditableOnCurrRecord_OpenEdit_Key_Other_KeepsValue()
-    // CLAIM: SetValue on the key after OnAfterGetCurrRecord called CurrPage.Editable(false): nothing is raised and the key keeps its value.
+    // CLAIM: After OnAfterGetCurrRecord called CurrPage.Editable(false) the page and a control still read Editable() = Yes, and SetValue on the key raises nothing and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Row Editable Card";
@@ -830,7 +831,7 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose10(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;ctl=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1146,8 +1147,8 @@ codeunit 80743 "TVS Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_SavedNewRow_Key_Other()
-    // CLAIM: SetValue on the key of a new row the page has inserted and still stands on.
+    procedure TestField_SetValue_InsertedRow_OpenNew_Key_Other_KeepsValue()
+    // CLAIM: On a row the page inserted after OpenNew and still stands on, SetValue on the key raises nothing and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1166,13 +1167,13 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=N;openlog=;ok=Yes;err=;value=N;log=;rows=N/,;closed=N/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_NewCallSavedRow_Key_Other()
-    // CLAIM: SetValue on the key of a row inserted after New() that the page still stands on.
+    procedure TestField_SetValue_InsertedRow_NewCall_Key_Other_KeepsValue()
+    // CLAIM: On a row the page inserted after New() and still stands on, SetValue on the key raises nothing and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1193,7 +1194,7 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=N;openlog=;ok=Yes;err=;value=N;log=;rows=H/name,N/,;closed=H/name,N/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
