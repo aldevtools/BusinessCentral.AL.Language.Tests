@@ -8,7 +8,7 @@
 //   They cannot raise: StartOnce() writes a START row with `if Insert()`, and a routine that finds its START row writes nothing.
 // BC versions: 27 - 29
 
-table 79275 "LT ISO Buffered Row"
+table 79280 "LT ISO Buffered Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,7 +22,7 @@ table 79275 "LT ISO Buffered Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79276 "LT ISO Checked Row"
+table 79281 "LT ISO Checked Row"
 {
     DataClassification = SystemMetadata;
 
@@ -36,7 +36,7 @@ table 79276 "LT ISO Checked Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79277 "LT ISO Copied Row"
+table 79282 "LT ISO Copied Row"
 {
     DataClassification = SystemMetadata;
 
@@ -50,7 +50,7 @@ table 79277 "LT ISO Copied Row"
     keys { key(PK; Routine, Form) { Clustered = true; } key(Created; SystemCreatedAt) { } }
 }
 
-table 79278 "LT ISO Call"
+table 79283 "LT ISO Call"
 {
     DataClassification = SystemMetadata;
 
@@ -65,7 +65,7 @@ table 79278 "LT ISO Call"
     keys { key(PK; Routine, Form) { Clustered = true; } }
 }
 
-table 79279 "LT ISO Host"
+table 79284 "LT ISO Host"
 {
     DataClassification = SystemMetadata;
 
