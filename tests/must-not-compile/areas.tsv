@@ -2884,3 +2884,9 @@ stem	area
 5428-tableext-properties-unknown-base-table	table-objects
 5429-tableext-modify-autoincrement-of-third-app-field	table-objects
 5430-tableext-modify-autoincrement-of-indirect-app-field	table-objects
+3294-subscriber-report-kind-id-literal	events
+3295-subscriber-xmlport-kind-id-literal	events
+3296-subscriber-query-kind-id-literal	events
+3297-subscriber-codeunit-kind-page-id-literal	events
+3298-subscriber-codeunit-kind-database-id-literal	events
+3299-subscriber-codeunit-kind-missing-id-literal	events
