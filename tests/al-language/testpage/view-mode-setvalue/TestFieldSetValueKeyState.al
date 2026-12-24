@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: none (table "TVM Row" and codeunit "TVM Log" of TestFieldSetValueViewMode.al; own pages, pageextension and codeunits 85123 - 85144)
+// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; own pages, pageextension and codeunits 85123 - 85145)
 //   (writer TVS)
 // local object: the pages' own triggers, properties and parts are under test
 // Probe: al-runner issue 11491: whether SetValue on the key of a row the page holds is still ignored when the page is left in
@@ -88,7 +88,7 @@ page 85126 "TVS Changing Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Rec.Name := 'unsaved';
         Log.Add('g');
@@ -302,14 +302,14 @@ page 85136 "TVS New Trigger Card"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Log.Add('n');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Log.Add('i');
         exit(true);
@@ -317,7 +317,7 @@ page 85136 "TVS New Trigger Card"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Log.Add('z');
     end;
@@ -428,12 +428,55 @@ pageextension 85142 "TVS Extended Card Ext" extends "TVS Extended Card"
     ModifyAllowed = false;
 }
 
+codeunit 85145 "TVS Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Clear()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry;
+    end;
+
+    procedure Dump(): Text
+    begin
+        exit(Entries);
+    end;
+
+    procedure Fill(var Row: Record "TVM Row")
+    begin
+        Row.Init();
+        Row."No." := 'H';
+        Row.Name := 'name';
+        Row.Insert();
+    end;
+
+    procedure FillThree(var Row: Record "TVM Row")
+    var
+        No: Integer;
+    begin
+        for No := 1 to 3 do begin
+            Row.Init();
+            Row."No." := 'R' + Format(No);
+            Row.Insert();
+        end;
+        Row.FindFirst();
+    end;
+}
+
 codeunit 85143 "TVS Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"TVS Subscribed Card", 'OnOpenPageEvent', '', false, false)]
     local procedure OnOpen(var Rec: Record "TVM Row")
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Log.Add('o');
     end;
@@ -441,7 +484,7 @@ codeunit 85143 "TVS Subscriber"
     [EventSubscriber(ObjectType::Page, Page::"TVS Subscribed Card", 'OnAfterGetRecordEvent', '', false, false)]
     local procedure OnRead(var Rec: Record "TVM Row")
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
     begin
         Log.Add('g');
     end;
@@ -453,7 +496,7 @@ codeunit 85144 "TVS Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "TVM Log";
+        Log: Codeunit "TVS Log";
         Modal: Text;
         ModalValue: Text;
 
