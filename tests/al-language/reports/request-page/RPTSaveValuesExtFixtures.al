@@ -20,6 +20,25 @@ codeunit 87770 "RPT SVX Log"
     end;
 }
 
+codeunit 87782 "RPT SVX Types Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
 enum 87771 "RPT SVX Color"
 {
     Extensible = true;
@@ -82,7 +101,7 @@ reportextension 87773 "RPT SVX Types Ext" extends "RPT SVX Types"
     end;
 
     var
-        Log: Codeunit "RPT SVX Log";
+        Log: Codeunit "RPT SVX Types Log";
         ExtIntVal: Integer;
         ExtDecVal: Decimal;
         ExtDateVal: Date;

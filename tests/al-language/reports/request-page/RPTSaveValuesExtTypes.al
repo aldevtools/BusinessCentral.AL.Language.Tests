@@ -1,7 +1,7 @@
 // A report extension adds request page fields to a report with SaveValues = true. Claim: after a close with OK the next run shows the values the user set in the
 // extension's fields, and the extension's OnPreReport reads them, for Integer, Decimal, Date, Option, Enum, Code, Guid and DateTime; a later OK with the type's
 // default value replaces them. Boolean and Text: codeunit 84549, SaveValues_ExtensionFields_SecondRun.
-// Fixtures used: the objects of RPTSaveValuesExtFixtures.al (87770 to 87773), Probe Observer (codeunit 69160).
+// Fixtures used: the objects of RPTSaveValuesExtFixtures.al (87771 to 87773, 87782), Probe Observer (codeunit 69160).
 codeunit 87778 "RPT SVX Types Tests"
 {
     // local object: each test commits, and runs the reports of this topic.
@@ -10,7 +10,7 @@ codeunit 87778 "RPT SVX Types Tests"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "RPT SVX Log";
+        Log: Codeunit "RPT SVX Types Log";
         HandlerMode: Integer;
         ShapeName: Text;
 
