@@ -23,10 +23,10 @@
 //   ("..., the connecting endpoint violates security requirements. ..."); the reporter's BC 29.0 container on Windows gives
 //   HttpRequest:HttpRequest ("There was an error while executing the HTTP request, error request: ConnectionError. Make sure you are
 //   connecting to a valid endpoint."). Which one BC online (SaaS) gives is not measured.
-// HELD (LT_HELD_BCLINUX_HTTP_PROMPT, "bind the StrMenuHandler"): only a sandbox tier asks the prompt. The bc-linux runner image that
-//   ci.yml pins is built from a commit before bc-linux #268: it answers the prompt with Allow Once itself (StartupHook patch 43), so no
-//   StrMenuHandler runs there and these tests would fail with "UI handlers were not executed". So pull request CI neither compiles nor
-//   runs this codeunit; ci.yml can define the symbol once its image is past #268. nightly-windows.yml defines it on sandbox artifacts.
+// HELD (LT_HELD_BCLINUX_HTTP_PROMPT, "bind the StrMenuHandler"): only a sandbox tier asks the prompt. A bc-linux runner image
+//   built before bc-linux #268 answers the prompt with Allow Once itself (StartupHook patch 43), so no StrMenuHandler runs there and these
+//   tests would fail with "UI handlers were not executed". The image that ci.yml pins is past #268, so ci.yml defines the symbol.
+//   nightly-windows.yml defines it on sandbox artifacts.
 //   The values above were measured on the bc-linux image with the patch switched off (BC_DISABLE_PATCHES=43), on the CI artifacts of
 //   27.5, 28.5 and 29.0. They match the reporter's Windows BC 29.0 container in every cell he measured (prompt shown, Allow Once /
 //   Block Once Boolean, IsBlockedByEnvironment, code and texts of Block Once, text(true) = text) except the loopback error above. No
