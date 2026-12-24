@@ -11,6 +11,9 @@
 // The related tables: two-field key, "Area Code" Code[10] (NotBlank, Editable = false, its own TableRelation) and "Slot Code" Code[20]
 //   (NotBlank), OnInsert, OnModify, OnDelete and OnValidate triggers. The looked-up field is Code[20], its control has Importance = Additional,
 //   and the host page has an OnOpenPage that sets another field and calls CurrPage.Update(), and an OnQueryClosePage.
+// The host page saves its empty row while it opens (CurrPage.Update), so the test types a "No." on the new row: without it, the SetValue of
+//   "Area Code" failed with "The record in table LKR Pick already exists" (commit 38c8c89737, all eight tests). The cause is inferred: the same
+//   flow without OnOpenPage (LookupRelationWhere.al, "LKW Temp Dialog") inserts its row.
 // A reading is rows=<Slot Codes walked with First/Next> value=<control after Lookup> tpfilter=<TestPage.Filter.GetFilter("Area Code")>
 //   log=<what ran of the host page, the related table and the lookup list, in order> got=<Yes/No: OnAfterGetRecord ran, OnAfterGetCurrRecord ran>.
 // Derived, from LookupRelationWhere.al: the list shows the rows of the typed area, the filter reads as that value, OK writes the row the handler
@@ -1014,6 +1017,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotA.Lookup();
         Value := P.SlotA.Value();
@@ -1031,6 +1035,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotB.Lookup();
         Value := P.SlotB.Value();
@@ -1048,6 +1053,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotC.Lookup();
         Value := P.SlotC.Value();
@@ -1065,6 +1071,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotD.Lookup();
         Value := P.SlotD.Value();
@@ -1082,6 +1089,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotE.Lookup();
         Value := P.SlotE.Value();
@@ -1099,6 +1107,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotF.Lookup();
         Value := P.SlotF.Value();
@@ -1116,6 +1125,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotG.Lookup();
         Value := P.SlotG.Value();
@@ -1133,6 +1143,7 @@ codeunit 51515 "LKR Lookup Lists"
         Initialize();
         P.OpenNew();
         P.New();
+        P."No.".SetValue('N1');
         P."Area Code".SetValue('P1');
         P.SlotH.Lookup();
         Value := P.SlotH.Value();

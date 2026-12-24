@@ -22,9 +22,9 @@
 // Not derived, measured by corpus CI on the cells as of commit f256540a43, all as first guessed: filter group 0 for a table-field relation
 //   and for field() and filter() on a control; the blank host field filters for the blank value (only /N1 shows); a filter() relation reads as
 //   written (P2|''); a control of a page without a source table behaves the same; New() on a StandardDialog after OpenNew works.
-// Guesses of the cells appended at the end of the file ("More shapes"): the CI run decides them; they are listed there.
-// The appended cells cover: a Code[20] host field against a Code[10] related field, a control or page that is not editable or enabled, a filtered
-//   list with no row, a quoted value with a blank in const() and filter(), and a related table with a DrillDownPageId and no LookupPageId.
+// The cells appended at the end ("More shapes") are measured up to commit 38c8c89737; their Editable()/Enabled() readings are guesses. There:
+//   a 12 character field() value raises and no list opens; a control or page that is not editable or enabled still writes the pick; a list with no
+//   row has no OK action; filter() of a value with a blank reads P 2|''; a DrillDownPageId without a LookupPageId ends in a NullReferenceException.
 // Not measured here: a lookup opened while the control holds a value and the list has rows (LTY80LKTests.Codeunit.al pins that without where()),
 //   and field() in the relation of a control on a page without a source table (does not compile, AL0186).
 // BC versions: 27, 28, 29
@@ -664,15 +664,16 @@ codeunit 91578 "LKW Lookup Where Relation"
     end;
 
     // ---- More shapes (appended; the cells above keep their lines)
-    // Derived: the Code[20] value that fits, and const() and filter() of a quoted value with a blank, read like the cells above.
-    // Not derived, the CI run decides:
-    //   - a 12 character value of a Code[20] host field against a Code[10] related field: guessed as an empty list, no error (LongHostField_*TwelveCharacters);
-    //   - a control with Editable = false or Enabled = false, or a page with Editable = false: guessed that the list opens and the pick is not written
-    //     (*NotEditable*, ControlNotEnabled);
-    //   - a filtered list with no row: guessed that OK and Cancel raise nothing and leave the value (NoMatchingRow_*);
-    //   - how a quoted value with a blank reads in the filter text (Spaced*). It is in single quotes: in double quotes, const() and
-    //     filter() of a Code field do not compile (AL0186), on a table field or on a control;
-    //   - that a related table with only a DrillDownPageId opens that page, filtered like a LookupPageId page (DrillDownPageOnly_*).
+    // Measured by corpus CI on the cells as of commit 38c8c89737, the same on 27.5, 28.5 and 29.0:
+    //   - a Code[20] value that fits reads like the cells above; 12 characters against a Code[10] related field raise StringLengthExceeded out of
+    //     Lookup() and no list opens (LongHostField_*);
+    //   - a control with Editable = false or Enabled = false, and a page with Editable = false: the list opens and the pick is written and stored;
+    //   - a filtered list with no row: invoking OK fails (TestActionNotFound, the list has no OK action); Cancel leaves the value (NoMatchingRow_*);
+    //   - filter() of a quoted value with a blank reads P 2|'' in the filter text, without quotes (SpacedFilter_*). The value is in single quotes:
+    //     in double quotes, const() and filter() of a Code field do not compile (AL0186), on a table field or on a control;
+    //   - a related table with a DrillDownPageId and no LookupPageId: Lookup() ends the test with a NullReferenceException that the TryFunction
+    //     does not catch (DrillDownPageOnly_*, kept as procedures that are not tests).
+    // Guesses, the next CI run decides: what Editable() and Enabled() of the looked-up control answer in the *NotEditable* and *NotEnabled* cells.
 
     [Test]
     [HandlerFunctions('ChildListHandler')]
@@ -716,7 +717,7 @@ codeunit 91578 "LKW Lookup Where Relation"
             Page.RunModal(Page::"LKW Child List");
         P.Close();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=ABCDEFGHIJKL groups=g0=Parent Code: ABCDEFGHIJKL;');
+        Observer.Expect('reading', 'lookup=TestWrapped:StringLengthExceeded: The length of the string is 12, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJKL rows=handler not run value= tpfilter= groups=');
         Observer.Verify();
     end;
 
@@ -762,7 +763,7 @@ codeunit 91578 "LKW Lookup Where Relation"
             Page.RunModal(Page::"LKW Child List");
         P.Close();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=ABCDEFGHIJKL groups=g0=Parent Code: ABCDEFGHIJKL;');
+        Observer.Expect('reading', 'lookup=TestWrapped:StringLengthExceeded: The length of the string is 12, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJKL rows=handler not run value= tpfilter= groups=');
         Observer.Verify();
     end;
 
@@ -784,11 +785,12 @@ codeunit 91578 "LKW Lookup Where Relation"
         // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
         if Rows = 'handler not run' then
             Page.RunModal(Page::"LKW Child List");
+        Reading += ' editable=' + Format(P.FieldByField.Editable());  // guess
         P.Close();
         Host.Get('H1');
         Reading += ' stored=' + Host."By Field";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1; editable=No stored=A2');
         Observer.Verify();
     end;
 
@@ -810,11 +812,12 @@ codeunit 91578 "LKW Lookup Where Relation"
         // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
         if Rows = 'handler not run' then
             Page.RunModal(Page::"LKW Child List");
+        Reading += ' editable=' + Format(P.FieldByField.Editable()) + ' enabled=' + Format(P.FieldByField.Enabled());  // guess
         P.Close();
         Host.Get('H1');
         Reading += ' stored=' + Host."By Field";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1; editable=Yes enabled=No stored=A2');
         Observer.Verify();
     end;
 
@@ -836,11 +839,12 @@ codeunit 91578 "LKW Lookup Where Relation"
         // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
         if Rows = 'handler not run' then
             Page.RunModal(Page::"LKW Child List");
+        Reading += ' editable=' + Format(P.FieldByField.Editable());  // guess
         P.Close();
         Host.Get('H1');
         Reading += ' stored=' + Host."By Field";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1; editable=No stored=A2');
         Observer.Verify();
     end;
 
@@ -862,11 +866,12 @@ codeunit 91578 "LKW Lookup Where Relation"
         // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
         if Rows = 'handler not run' then
             Page.RunModal(Page::"LKW Child List");
+        Reading += ' editable=' + Format(P.CtlByField.Editable());  // guess
         P.Close();
         Host.Get('H1');
         Reading += ' stored=' + Host."Plain 1";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1; editable=No stored=A2');
         Observer.Verify();
     end;
 
@@ -892,7 +897,7 @@ codeunit 91578 "LKW Lookup Where Relation"
         Host.Get('H1');
         Reading += ' stored=' + Host."By Field";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
+        Observer.Expect('reading', 'lookup=TestActionNotFound: The built-in action = OK is not found on the page. rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
         Observer.Verify();
     end;
 
@@ -947,7 +952,7 @@ codeunit 91578 "LKW Lookup Where Relation"
         Host.Get('H1');
         Reading += ' stored=' + Host."By Field";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value=A1 tpfilter=P9 groups=g0=Parent Code: P9; stored=A1');
+        Observer.Expect('reading', 'lookup=TestActionNotFound: The built-in action = OK is not found on the page. rows= value=A1 tpfilter=P9 groups=g0=Parent Code: P9; stored=A1');
         Observer.Verify();
     end;
 
@@ -1005,7 +1010,7 @@ codeunit 91578 "LKW Lookup Where Relation"
         Host.Get('H1');
         Reading += ' stored=' + Host."By Const";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P2 groups=g0=Parent Code: P2; stored=');
+        Observer.Expect('reading', 'lookup=TestActionNotFound: The built-in action = OK is not found on the page. rows= value= tpfilter=P2 groups=g0=Parent Code: P2; stored=');
         Observer.Verify();
     end;
 
@@ -1031,7 +1036,7 @@ codeunit 91578 "LKW Lookup Where Relation"
         Host.Get('H1');
         Reading += ' stored=' + Host."Plain 1";
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
+        Observer.Expect('reading', 'lookup=TestActionNotFound: The built-in action = OK is not found on the page. rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
         Observer.Verify();
     end;
 
@@ -1079,7 +1084,7 @@ codeunit 91578 "LKW Lookup Where Relation"
             Page.RunModal(Page::"LKW Child List");
         P.Close();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=''P 2''|'''' groups=g0=Parent Code: ''P 2''|'''';');
+        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=P 2|'''' groups=g0=Parent Code: P 2|'''';');
         Observer.Verify();
     end;
 
@@ -1127,13 +1132,13 @@ codeunit 91578 "LKW Lookup Where Relation"
             Page.RunModal(Page::"LKW Child List");
         P.Close();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=''P 2''|'''' groups=g0=Parent Code: ''P 2''|'''';');
+        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=P 2|'''' groups=g0=Parent Code: P 2|'''';');
         Observer.Verify();
     end;
 
-    [Test]
-    [HandlerFunctions('DrillListHandler')]
-    procedure DrillDownPageOnly_ByField_SecondRow_OK()
+    // BC 27.5, 28.5 and 29.0: Lookup() ends the test with "Unexpected CLR exception thrown.: System.NullReferenceException", which the
+    // TryFunction does not catch, so this is not a test. The expected reading below is the unconfirmed first guess.
+    local procedure DrillDownPageOnly_ByField_SecondRow_OK()
     var
         P: TestPage "LKW Card More";
         Outcome: Text;
@@ -1155,9 +1160,9 @@ codeunit 91578 "LKW Lookup Where Relation"
         Observer.Verify();
     end;
 
-    [Test]
-    [HandlerFunctions('DrillListHandler')]
-    procedure DrillDownPageOnly_ByConst_SecondRow_OK()
+    // BC 27.5, 28.5 and 29.0: Lookup() ends the test with "Unexpected CLR exception thrown.: System.NullReferenceException", which the
+    // TryFunction does not catch, so this is not a test. The expected reading below is the unconfirmed first guess.
+    local procedure DrillDownPageOnly_ByConst_SecondRow_OK()
     var
         P: TestPage "LKW Card More";
         Outcome: Text;
@@ -1179,9 +1184,9 @@ codeunit 91578 "LKW Lookup Where Relation"
         Observer.Verify();
     end;
 
-    [Test]
-    [HandlerFunctions('DrillListHandler')]
-    procedure DrillDownPageOnly_NoWhere_SecondRow_OK()
+    // BC 27.5, 28.5 and 29.0: Lookup() ends the test with "Unexpected CLR exception thrown.: System.NullReferenceException", which the
+    // TryFunction does not catch, so this is not a test. The expected reading below is the unconfirmed first guess.
+    local procedure DrillDownPageOnly_NoWhere_SecondRow_OK()
     var
         P: TestPage "LKW Card More";
         Outcome: Text;
