@@ -68,6 +68,14 @@ codeunit 97868 "AFR Loaded Read Only Tests"
             Error('AreFieldsLoaded: expected %1', Loaded);
     end;
 
+    // What MediaSet.Insert and Remove answered. Here both answer false (Insert also with the id of an existing media, tried once),
+    // so the MediaSetInsert and MediaSetRemove cells show only that a call which answers false leaves no mark.
+    local procedure AnsweredFalse(Ok: Boolean; Method: Text)
+    begin
+        if Ok then
+            Error('%1 answered true', Method);
+    end;
+
     local procedure ActNone(var Item: Record "AFR Item")
     var Helpers: Codeunit "AFR Helpers";
     begin
@@ -867,7 +875,7 @@ codeunit 97868 "AFR Loaded Read Only Tests"
     local procedure ActMediaSetInsert(var Item: Record "AFR Item")
     var Helpers: Codeunit "AFR Helpers";
     begin
-        if Item.Pics.Insert(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Insert(CreateGuid()), 'MediaSet.Insert');
     end;
 
     [Test]
@@ -879,7 +887,7 @@ codeunit 97868 "AFR Loaded Read Only Tests"
         Seed();
         Item.Get('A');
         Clear(Item);
-        if Item.Pics.Insert(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Insert(CreateGuid()), 'MediaSet.Insert');
         Expect(Item, false);
     end;
 
@@ -890,7 +898,7 @@ codeunit 97868 "AFR Loaded Read Only Tests"
         Helpers: Codeunit "AFR Helpers";
     begin
         Seed();
-        if Item.Pics.Insert(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Insert(CreateGuid()), 'MediaSet.Insert');
         Expect(Item, false);
     end;
 
@@ -907,9 +915,10 @@ codeunit 97868 "AFR Loaded Read Only Tests"
     end;
 
     local procedure ActMediaSetRemove(var Item: Record "AFR Item")
-    var Helpers: Codeunit "AFR Helpers";
+    var
+        Helpers: Codeunit "AFR Helpers";
     begin
-        if Item.Pics.Remove(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Remove(CreateGuid()), 'MediaSet.Remove');
     end;
 
     [Test]
@@ -921,7 +930,7 @@ codeunit 97868 "AFR Loaded Read Only Tests"
         Seed();
         Item.Get('A');
         Clear(Item);
-        if Item.Pics.Remove(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Remove(CreateGuid()), 'MediaSet.Remove');
         Expect(Item, false);
     end;
 
@@ -932,7 +941,7 @@ codeunit 97868 "AFR Loaded Read Only Tests"
         Helpers: Codeunit "AFR Helpers";
     begin
         Seed();
-        if Item.Pics.Remove(CreateGuid()) then;
+        AnsweredFalse(Item.Pics.Remove(CreateGuid()), 'MediaSet.Remove');
         Expect(Item, false);
     end;
 

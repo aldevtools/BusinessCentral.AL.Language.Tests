@@ -123,10 +123,11 @@ codeunit 97938 "AFF Ctl"
         Fail := NewFail;
     end;
 
-    procedure Stop(): Text
+    procedure Stop() Result: Text
     begin
         On := false;
-        exit(Log);
+        Result := Log;
+        Log := '';
     end;
 
     procedure Fails(): Boolean
@@ -768,7 +769,7 @@ codeunit 97940 "AFF Loaded Failed Write Tests"
         Before := Fresh.Six(Item);
         Item.ModifyAll(Amount, 7);
         Observer.Observe('ModifyAll_FC', StrSubstNo('OBS %1 before=%2 rec=%3 log=%4 {%5}', Fresh.YN(Ok), Before, Fresh.Six(Item), Ctl.Stop(), Err));
-        Observer.Expect('ModifyAll_FC', 'OBS n before=nnnnnn rec=nnnnnn log=ren:YYYYYY/nnnnnn; {}');
+        Observer.Expect('ModifyAll_FC', 'OBS n before=nnnnnn rec=nnnnnn log= {}');
         Observer.Verify();
     end;
 
@@ -789,7 +790,7 @@ codeunit 97940 "AFF Loaded Failed Write Tests"
         Before := Fresh.Six(Item);
         Item.DeleteAll();
         Observer.Observe('DeleteAll_FC', StrSubstNo('OBS %1 before=%2 rec=%3 log=%4 {%5}', Fresh.YN(Ok), Before, Fresh.Six(Item), Ctl.Stop(), Err));
-        Observer.Expect('DeleteAll_FC', 'OBS n before=nnnnnn rec=nnnnnn log=ren:YYYYYY/nnnnnn; {}');
+        Observer.Expect('DeleteAll_FC', 'OBS n before=nnnnnn rec=nnnnnn log= {}');
         Observer.Verify();
     end;
 
