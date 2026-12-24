@@ -1,3 +1,34 @@
+// The selection tests count calls in their own log: a SingleInstance codeunit is not shared between test codeunits.
+codeunit 98770 "RX Cnt Sel Log"
+{
+    SingleInstance = true;
+
+    var
+        All: TextBuilder;
+
+    procedure Reset()
+    begin
+        All.Clear();
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(All.ToText());
+    end;
+
+    procedure Src(): Decimal
+    begin
+        All.Append('src;');
+        exit(2.5);
+    end;
+
+    procedure Fmt(): Text
+    begin
+        All.Append('fmt;');
+        exit('EUR');
+    end;
+}
+
 // The evaluation count of a column's AutoFormatExpression follows the layout that renders the save, however it is selected:
 // a Report Layout Selection row, a Tenant Report Layout Selection row, a design-time selection of a declared layout or of a
 // user's Word layout (al-runner 6924). BC 28.5.
@@ -24,7 +55,7 @@ report 98766 "RX Cnt Sel Rdlc"
     }
 
     var
-        Log: Codeunit "RX Cnt Log";
+        Log: Codeunit "RX Cnt Sel Log";
 }
 
 report 98767 "RX Cnt Sel Word"
@@ -50,7 +81,7 @@ report 98767 "RX Cnt Sel Word"
     }
 
     var
-        Log: Codeunit "RX Cnt Log";
+        Log: Codeunit "RX Cnt Sel Log";
 }
 
 codeunit 98768 "RX Cnt Selection Tests"
@@ -59,7 +90,7 @@ codeunit 98768 "RX Cnt Selection Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RX Cnt Log";
+        Log: Codeunit "RX Cnt Sel Log";
         Assert: Codeunit Assert;
 
     local procedure Seed(Id: Integer; Mode: Text)
@@ -113,7 +144,7 @@ codeunit 98768 "RX Cnt Selection Tests"
         if Mode = 'USER' then
             Design.SetSelectedLayout('U1');
         ClearLastError();
-        Log.Reset('');
+        Log.Reset();
     end;
 
     local procedure CopyUserLayout(Id: Integer)
