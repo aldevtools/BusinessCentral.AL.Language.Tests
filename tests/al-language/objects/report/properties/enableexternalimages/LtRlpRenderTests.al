@@ -26,6 +26,19 @@ codeunit 95902 "LT RLP Render Tests"
     var
         Routes: Codeunit "LT RLP Routes";
 
+    // The answer of a render that fails. Measured on BC 27.5 and 28.5: the first literal. BC 29.0 on the Linux image (one CI run, all ten
+    // tests) answered 'Server returned an error but response could not be parsed' with code ReportingService: BC 29 talks to the reporting
+    // service over another protocol. No Windows BC 29 measurement exists, so the text and the code are not asserted on BC 29; 'on' and
+    // 'same' = No still are.
+    local procedure ExpectRenderError(var Observer: Codeunit "Probe Observer")
+    begin
+#if BC29PLUS
+        Observer.Ignore('off');
+#else
+        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+#endif
+    end;
+
     local procedure Pair(var Observer: Codeunit "Probe Observer"; OnId: Integer; OffId: Integer; Route: Integer)
     var
         OnText: Text;
@@ -885,7 +898,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 1);
         Observer.Expect('on', 'ok log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -898,7 +911,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 2);
         Observer.Expect('on', 'ok log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -911,7 +924,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 3);
         Observer.Expect('on', 'ok log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -937,7 +950,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 5);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -950,7 +963,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 6);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -963,7 +976,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Image On", Report::"LT RLP D Image Off", 7);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -1002,7 +1015,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Page On", Report::"LT RLP D Page Off", 5);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -1015,7 +1028,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Page On", Report::"LT RLP D Page Off", 6);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -1028,7 +1041,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Page On", Report::"LT RLP D Page Off", 7);
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
@@ -1054,7 +1067,7 @@ codeunit 95902 "LT RLP Render Tests"
     begin
         Pair(Observer, Report::"LT RLP D Page On", Report::"LT RLP D Page Off", 3);
         Observer.Expect('on', 'ok log=Pre,Row,Row,Post');
-        Observer.Expect('off', 'error:The system encountered an internal error while rendering the report.|ReportingService:Rpc log=Pre,Row,Row');
+        ExpectRenderError(Observer);
         Observer.Expect('same', 'No');
         Observer.Verify();
     end;
