@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row"
 //   and enum "XA ModVarPT Period"; from XApp A (tests/al-language-xapp-a/ModVarLPXaObjects.al): codeunit "XA ModVarLP Log",
-//   table "XA ModVarLP Line", pages "XA ModVarLP Lines", "XA ModVarLP Bare Lines", "XA ModVarLP ListPlus" and
-//   "XA ModVarLP Bare ListPlus"
+//   table "XA ModVarLP Line", pages "XA ModVarLP Lines", "XA ModVarLP Bare Lines", "XA ModVarLP ListPlus",
+//   "XA ModVarLP Bare ListPlus", "XA ModVarCP Lines" and "XA ModVarCP ListPlus"
 // local object: the page extensions' modify() triggers and properties, their parts, fields and actions, and the parts' pages
 //   are under test (pages 78833, 78834, 78837 and 78839-78843, table 78838, control add-in "PAG ModVarLP AddIn", page
 //   extensions 78830-78832, 78844 and 78845); codeunit 78836 stands for the codeunit the
@@ -42,14 +42,16 @@
 //   Each cell logs the validate triggers and, apart, every trigger of the ListParts and of the lines' extension; it asserts the
 //   parts' log of the reads, of the SetValue and of the close. The part triggers the open runs are asserted in the
 //   PartTriggersAtOpenAndClose cells only: the read cells take them and do not assert them (they are the open's, not the read's).
-// Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
-//   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 //   - AfterChartPartReads_* (al-runner issue 10470, the remaining part reads): "XA ModVarCP ListPlus" (78827), a copy of the
 //     ListPlus page, where the lines' extension adds columns that declare AutoFormatType (0 and 2), and the host's extension adds
-//     five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
+//     two actions and OnClosePage as 78830 has, and five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
 //     variable, procedures and a temporary table, as the reported extension's chart, and one copy per fact without it (add-in,
 //     action, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
-//   Not measured there: a part with page triggers or a page extension, OpenNew, and Enabled(), Caption() or a value of a column.
+//   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
+//     without the procedures, OpenNew, Page.Run routes, an empty table, Editable() of the added columns bound to a variable and of
+//     the modified column, and Enabled(), Caption() or a value of a column.
+// Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
+//   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
 //   other page types; an error in a trigger.
 // BC versions: 27-29
@@ -806,6 +808,37 @@ pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
         }
     }
 
+    actions
+    {
+        addlast(Processing)
+        {
+            action(PreviousSet)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Set';
+                Visible = PreviousFound;
+                Enabled = PreviousFound;
+
+                trigger OnAction()
+                begin
+                    Log.Add('ext.PreviousSet');
+                end;
+            }
+            action(NextSet)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Set';
+                Visible = PreviousFound;
+                Enabled = PreviousFound;
+
+                trigger OnAction()
+                begin
+                    Log.Add('ext.NextSet');
+                end;
+            }
+        }
+    }
+
     trigger OnOpenPage()
     begin
         Flag := Way.ExtensionsWay();
@@ -818,8 +851,16 @@ pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
         UpdateParts();
     end;
 
+    trigger OnClosePage()
+    begin
+        if not Flag then
+            exit;
+        Log.Add('ext.OnClosePage');
+    end;
+
     local procedure UpdateParts()
     begin
+        PreviousFound := true;
         CurrPage.LoadChart.Page.SetNo(Rec."No.");
         CurrPage.LoadChart.Page.UpdateChart();
     end;
@@ -828,6 +869,7 @@ pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
         Log: Codeunit "XA ModVarLP Log";
         Way: Codeunit "PAG ModVarLP Way";
         Flag: Boolean;
+        PreviousFound: Boolean;
 }
 
 pageextension 78845 "PAG ModVarCP Lines Ext" extends "XA ModVarCP Lines"
@@ -863,6 +905,8 @@ pageextension 78845 "PAG ModVarCP Lines Ext" extends "XA ModVarCP Lines"
                 ApplicationArea = All;
                 AutoFormatType = 2;
                 Caption = 'Ext Money';
+                DecimalPlaces = 0 : 5;
+                ToolTip = 'The amount the extension shows.';
                 Visible = Flag;
             }
         }
@@ -903,8 +947,10 @@ codeunit 78835 "PAG ModVarLP Tests"
     local procedure Initialize()
     var
         Row: Record "XA ModVarPT Row";
+        Line: Record "XA ModVarLP Line";
     begin
         Row.DeleteAll();
+        Line.DeleteAll();
         Log.Take();
         Log.TakePart();
         Way.SetExtensionsWay(false);
@@ -1915,6 +1961,9 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Observe('reads', ChartAllReads(LP));
         Observer.Observe('after read', Log.Take());
         Observer.Observe('parts at read', Log.TakePart());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         LP.Close();
         Observer.Observe('close', Log.Take());
         Observer.Observe('parts at close', Log.TakePart());
