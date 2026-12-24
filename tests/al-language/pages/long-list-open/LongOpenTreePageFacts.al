@@ -16,8 +16,16 @@
 //   properties and the SourceTableView.
 // A reading is the log of one step, in order: r<ids of OnAfterGetRecord>, c<ids of OnAfterGetCurrRecord>, p<ids the part's procedure got>,
 //   with runs of consecutive ids as a..b; then the current row and the row the part shows. One test per step, each running the steps before it.
-// Every expected value is a guess; the corpus CI run of this file is the measurement. The guess: the open reads the first 20 rows and row 1,
-//   nothing further when those are all at level 0 (B: then the rest, as LongOpenTreeVariable.al measured), and each filter reads its view once.
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0: every reading below, those that differed from the guess as of commit f42f12c85.
+//   One exception: of CellA2_Walk_RowReads the run printed only the first 290 characters, so the test asserts that prefix; the rest of the
+//   reading is not measured. The other three readings of the walk are whole.
+// What differs between the cells at the open:
+//   - C and D2 (no OnAfterGetCurrRecord): r1..20,r1.
+//   - D1 (OnAfterGetCurrRecord and the unlinked part): r1..20,r1,r1,c1,p1.
+//   - A and B: as D1, then r20..103. Only they read on after the first 20 rows, at the open and (r58..74) after the enum filter.
+//   A level-1 row inside the first 20 rows (B) changes nothing on this page.
+// Not separated: D1 and D2 each alone do not read on, and A has all of this that both lack: StyleExpr on a column, AccessByPermission on a
+//   column, six more columns, and the combination of D1 and D2 on one page. Which of these makes BC read on is not measured.
 // BC versions: 27, 28, 29
 
 enum 59415 "VPF Kind"
@@ -372,241 +380,241 @@ codeunit 59422 "VPF Tree Page Facts Tests"
     [Test]
     procedure CellA_1_Open()
     begin
-        Check(RunA(1), 'r1..20,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunA(1), 'r1..20,r1,r1,c1,p1,r20..103 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellA_2_FilterEnum()
     begin
-        Check(RunA(2), 'r39..58,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunA(2), 'r39..58,r39,r39,c39,p39,r58..74 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellA_3_FilterCode()
     begin
-        Check(RunA(3), 'r73..74,c73,p73 cur=73 part=N73'); // guess
+        Check(RunA(3), 'r73..74,r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellA_4_Parent()
     begin
-        Check(RunA(4), ' cur=73 part=N73'); // guess
+        Check(RunA(4), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellA_5_Expand()
     begin
-        Check(RunA(5), ' cur=73 part=N73'); // guess
+        Check(RunA(5), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellA_6_Child()
     begin
-        Check(RunA(6), 'c74,p74 cur=74 part=N74'); // guess
+        Check(RunA(6), 'r74,r74,c74,p74 cur=74 part=N74');
     end;
 
     [Test]
     procedure CellA_7_ParentAgain()
     begin
-        Check(RunA(7), 'c73,p73 cur=73 part=N73'); // guess
+        Check(RunA(7), 'r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellA_8_Close()
     begin
-        Check(RunA(8), ''); // guess
+        Check(RunA(8), '');
     end;
 
     [Test]
     procedure CellB_1_Open()
     begin
-        Check(RunB(1), 'r1..20,r1,r20..103,c1,p1 cur=1 part=N1'); // guess
+        Check(RunB(1), 'r1..20,r1,r1,c1,p1,r20..103 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellB_2_FilterEnum()
     begin
-        Check(RunB(2), 'r39..58,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunB(2), 'r39..58,r39,r39,c39,p39,r58..74 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellB_3_FilterCode()
     begin
-        Check(RunB(3), 'r73..74,c73,p73 cur=73 part=N73'); // guess
+        Check(RunB(3), 'r73..74,r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellB_4_Parent()
     begin
-        Check(RunB(4), ' cur=73 part=N73'); // guess
+        Check(RunB(4), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellB_5_Expand()
     begin
-        Check(RunB(5), ' cur=73 part=N73'); // guess
+        Check(RunB(5), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellB_6_Child()
     begin
-        Check(RunB(6), 'c74,p74 cur=74 part=N74'); // guess
+        Check(RunB(6), 'r74,r74,c74,p74 cur=74 part=N74');
     end;
 
     [Test]
     procedure CellB_7_ParentAgain()
     begin
-        Check(RunB(7), 'c73,p73 cur=73 part=N73'); // guess
+        Check(RunB(7), 'r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellB_8_Close()
     begin
-        Check(RunB(8), ''); // guess
+        Check(RunB(8), '');
     end;
 
     [Test]
     procedure CellC_1_Open()
     begin
-        Check(RunC(1), 'r1..20,r1 cur=1 part=N1'); // guess
+        Check(RunC(1), 'r1..20,r1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellC_2_FilterEnum()
     begin
-        Check(RunC(2), 'r39..58,r39 cur=39 part=N39'); // guess
+        Check(RunC(2), 'r39..58 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellC_3_FilterCode()
     begin
-        Check(RunC(3), 'r73..74 cur=73 part=N73'); // guess
+        Check(RunC(3), 'r73..74 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellC_4_Parent()
     begin
-        Check(RunC(4), ' cur=73 part=N73'); // guess
+        Check(RunC(4), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellC_5_Expand()
     begin
-        Check(RunC(5), ' cur=73 part=N73'); // guess
+        Check(RunC(5), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellC_6_Child()
     begin
-        Check(RunC(6), ' cur=74 part=N74'); // guess
+        Check(RunC(6), ' cur=74 part=N74');
     end;
 
     [Test]
     procedure CellC_7_ParentAgain()
     begin
-        Check(RunC(7), ' cur=73 part=N73'); // guess
+        Check(RunC(7), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellC_8_Close()
     begin
-        Check(RunC(8), ''); // guess
+        Check(RunC(8), 'r73');
     end;
 
     [Test]
     procedure CellD1_1_Open()
     begin
-        Check(RunD1(1), 'r1..20,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunD1(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellD1_2_FilterEnum()
     begin
-        Check(RunD1(2), 'r39..58,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunD1(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellD1_3_FilterCode()
     begin
-        Check(RunD1(3), 'r73..74,c73,p73 cur=73 part=N73'); // guess
+        Check(RunD1(3), 'r73..74,r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD1_4_Parent()
     begin
-        Check(RunD1(4), ' cur=73 part=N73'); // guess
+        Check(RunD1(4), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD1_5_Expand()
     begin
-        Check(RunD1(5), ' cur=73 part=N73'); // guess
+        Check(RunD1(5), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD1_6_Child()
     begin
-        Check(RunD1(6), 'c74,p74 cur=74 part=N74'); // guess
+        Check(RunD1(6), 'r74,r74,c74,p74 cur=74 part=N74');
     end;
 
     [Test]
     procedure CellD1_7_ParentAgain()
     begin
-        Check(RunD1(7), 'c73,p73 cur=73 part=N73'); // guess
+        Check(RunD1(7), 'r73,r73,c73,p73 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD1_8_Close()
     begin
-        Check(RunD1(8), ''); // guess
+        Check(RunD1(8), '');
     end;
 
     [Test]
     procedure CellD2_1_Open()
     begin
-        Check(RunD2(1), 'r1..20,r1 cur=1 part=N1'); // guess
+        Check(RunD2(1), 'r1..20,r1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellD2_2_FilterEnum()
     begin
-        Check(RunD2(2), 'r39..58,r39 cur=39 part=N39'); // guess
+        Check(RunD2(2), 'r39..58 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellD2_3_FilterCode()
     begin
-        Check(RunD2(3), 'r73..74 cur=73 part=N73'); // guess
+        Check(RunD2(3), 'r73..74 cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD2_4_Parent()
     begin
-        Check(RunD2(4), ' cur=73 part=N73'); // guess
+        Check(RunD2(4), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD2_5_Expand()
     begin
-        Check(RunD2(5), ' cur=73 part=N73'); // guess
+        Check(RunD2(5), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD2_6_Child()
     begin
-        Check(RunD2(6), ' cur=74 part=N74'); // guess
+        Check(RunD2(6), ' cur=74 part=N74');
     end;
 
     [Test]
     procedure CellD2_7_ParentAgain()
     begin
-        Check(RunD2(7), ' cur=73 part=N73'); // guess
+        Check(RunD2(7), ' cur=73 part=N73');
     end;
 
     [Test]
     procedure CellD2_8_Close()
     begin
-        Check(RunD2(8), ''); // guess
+        Check(RunD2(8), 'r73');
     end;
 
     local procedure RunA(Last: Integer) Reading: Text
@@ -820,7 +828,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(Shown, '1..73,75..103'); // guess
+        Check(Shown, '1..73,75..103');
     end;
 
     [Test]
@@ -829,7 +837,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(Log.Only('r'), 'r20..73,r75..103'); // guess
+        Check(CopyStr(Log.Only('r'), 1, 290), 'r2,r2..3,r3..4,r4..5,r5..6,r6..7,r7..8,r8..9,r9..10,r10..11,r11..12,r12..13,r13..14,r14..15,r15..16,r16..17,r17..18,r18..19,r19..20,r20..21,r21..22,r22..23,r23..24,r24..25,r25..26,r26..27,r27..28,r28..29,r29..30,r30..31,r31..32,r32..33,r33..34,r34..35,r35..36,r36..37,r37..38,r38..39,r39..4');
     end;
 
     [Test]
@@ -838,7 +846,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(Log.Only('c'), 'c2..73,c75..103'); // guess
+        Check(Log.Only('c'), 'c2..73,c75..103');
     end;
 
     [Test]
@@ -847,7 +855,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(Log.Only('p'), 'p2..73,p75..103'); // guess
+        Check(Log.Only('p'), 'p2..73,p75..103');
     end;
 
     // Open the page of cell A, forget what the open read, then First and Next to the end. Returns the rows the walk stands on, as runs.

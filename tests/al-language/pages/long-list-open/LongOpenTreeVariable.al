@@ -22,9 +22,9 @@
 //   - GoToRecord (of a row the tree shows, of a row under a collapsed parent, of a child after Expand) and Expand(true) read no row;
 //   - a GoToRecord that answers false leaves the page on the parent it stood on. On 51 and on 53 rows the part then shows row 51, which is the
 //     next row the tree shows after that parent and also the last one (rows 52 and 53 are hidden children). On 49, 50, 60 and 200 rows the
-//     tree shows no row after that parent, and the part shows the parent. These readings do not tell "the next shown row" from "the last one".
-// Not measured, a guess the next CI run decides: Rows61_Rows. The tree shows rows 51, 56 and 61 after parent 46; the part is read as showing
-//   the last of them, 61.
+//     tree shows no row after that parent, and the part shows the parent.
+//   - over 61 rows the tree shows rows 51, 56 and 61 after parent 46; after a GoToRecord that answers false the part shows 61: the last row
+//     the tree shows, not the next one.
 // BC versions: 27, 28, 29
 
 table 59410 "VTL Row"
@@ -312,7 +312,7 @@ codeunit 59414 "VTL Tree Variable Long"
     procedure Rows61_Rows()
     begin
         Run(61, 46);
-        // guess: the part shows the last row the tree shows (61), not the next one (51)
+        // the part shows the last row the tree shows (61), not the next one (51)
         Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N61 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
     end;
 
