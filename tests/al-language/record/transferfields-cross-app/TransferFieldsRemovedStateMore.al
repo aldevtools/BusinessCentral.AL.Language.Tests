@@ -77,32 +77,6 @@ codeunit 51100 "REC TRS State More Tests"
         T.Insert(false);
     end;
 
-    local procedure OtherCompany(): Text[30]
-    begin
-        exit('REC TRS OTHER');
-    end;
-
-    // ChangeCompany needs a second company: inserted and committed, and deleted with its rows at the end of the test.
-    local procedure NewCompany()
-    var
-        Company: Record Company;
-    begin
-        DropCompany();
-        Company.Init();
-        Company.Name := OtherCompany();
-        Company.Insert();
-        Commit();
-    end;
-
-    local procedure DropCompany()
-    var
-        Company: Record Company;
-    begin
-        if Company.Get(OtherCompany()) then
-            Company.Delete(true);
-        Commit();
-    end;
-
     local procedure Observe(KeyValue: Text; Name: Text; Keep: Integer; Live: Text)
     begin
         Observer.Observe('target', 'key=' + KeyValue + ' name=' + Name + ' keep=' + Format(Keep) + ' live=' + Live);
@@ -290,46 +264,6 @@ codeunit 51100 "REC TRS State More Tests"
         Check('key=C1 name=Adam keep=3 live=KEEP');
     end;
 
-    // CLAIM: TransferFields into a target moved to another company by ChangeCompany and read there raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
-    [Test]
-    procedure Target_ChangeCompany_AfterGet_LiveFieldKept()
-    var
-        S: Record "REC TRS Src";
-        T: Record "REC TRS Main Tgt";
-    begin
-        Initialize();
-        NewCompany();
-        T.ChangeCompany(OtherCompany());
-        T."No." := 'X1';
-        T."TRS Prior No." := 'KEEP';
-        T.Insert(false);
-        T.Get('X1');
-        Fill(S);
-        T.TransferFields(S);
-        Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
-        DropCompany();
-        Check('key=C1 name=Adam keep=3 live=KEEP');
-    end;
-
-    // CLAIM: TransferFields into a target moved to another company by ChangeCompany and initialized raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
-    [Test]
-    procedure Target_ChangeCompany_AfterInit_LiveFieldKept()
-    var
-        S: Record "REC TRS Src";
-        T: Record "REC TRS Main Tgt";
-    begin
-        Initialize();
-        NewCompany();
-        T.ChangeCompany(OtherCompany());
-        T.Init();
-        T."TRS Prior No." := 'KEEP';
-        Fill(S);
-        T.TransferFields(S);
-        Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
-        DropCompany();
-        Check('key=C1 name=Adam keep=3 live=KEEP');
-    end;
-
     // CLAIM: TransferFields from a source read by GetBySystemId raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
     [Test]
     procedure Source_AfterGetBySystemId_LiveFieldKept()
@@ -414,6 +348,75 @@ codeunit 51100 "REC TRS State More Tests"
         Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
         Check('key=C1 name=Adam keep=3 live=KEEP');
     end;
+}
+
+// The cells with a second company, each in a codeunit of its own: creating a company creates all of its tables, which takes minutes on the
+// Linux tier, and the test harness stops a codeunit after 10 minutes (see TestPermVerCompanyInsert.Codeunit.al). 51105 holds the shared steps.
+codeunit 51102 "REC TRS Company Tgt Get Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Lib: Codeunit "REC TRS Company Lib";
+
+    // CLAIM: TransferFields into a target moved to another company by ChangeCompany and read there raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure Target_ChangeCompany_AfterGet_LiveFieldKept()
+    var
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+    begin
+        Lib.Initialize();
+        Lib.NewCompany();
+        T.ChangeCompany(Lib.OtherCompany());
+        T."No." := 'X1';
+        T."TRS Prior No." := 'KEEP';
+        T.Insert(false);
+        T.Get('X1');
+        Lib.Fill(S);
+        T.TransferFields(S);
+        Lib.Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
+        Lib.DropCompany();
+        Lib.Check('key=C1 name=Adam keep=3 live=KEEP');
+    end;
+}
+
+codeunit 51103 "REC TRS Company Tgt Init Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Lib: Codeunit "REC TRS Company Lib";
+
+    // CLAIM: TransferFields into a target moved to another company by ChangeCompany and initialized raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
+    [Test]
+    procedure Target_ChangeCompany_AfterInit_LiveFieldKept()
+    var
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+    begin
+        Lib.Initialize();
+        Lib.NewCompany();
+        T.ChangeCompany(Lib.OtherCompany());
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        Lib.Fill(S);
+        T.TransferFields(S);
+        Lib.Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
+        Lib.DropCompany();
+        Lib.Check('key=C1 name=Adam keep=3 live=KEEP');
+    end;
+}
+
+codeunit 51104 "REC TRS Company Src Get Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Lib: Codeunit "REC TRS Company Lib";
 
     // CLAIM: TransferFields from a source read by Get in another company after ChangeCompany raises nothing, copies the key, Name and Keep, and the live target field keeps its value.
     [Test]
@@ -422,10 +425,10 @@ codeunit 51100 "REC TRS State More Tests"
         S: Record "REC TRS Src";
         T: Record "REC TRS Main Tgt";
     begin
-        Initialize();
-        NewCompany();
-        S.ChangeCompany(OtherCompany());
-        Fill(S);
+        Lib.Initialize();
+        Lib.NewCompany();
+        S.ChangeCompany(Lib.OtherCompany());
+        Lib.Fill(S);
         S.Insert(false);
         S.Get('C1');
         T.Init();
@@ -433,9 +436,69 @@ codeunit 51100 "REC TRS State More Tests"
         T.Keep := 7;
         T."TRS Prior No." := 'KEEP';
         T.TransferFields(S);
-        Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
+        Lib.Observe(T."No.", T.Name, T.Keep, T."TRS Prior No.");
+        Lib.DropCompany();
+        Lib.Check('key=C1 name=Adam keep=3 live=KEEP');
+    end;
+}
+
+codeunit 51105 "REC TRS Company Lib"
+{
+    var
+        Observer: Codeunit "Probe Observer";
+
+    procedure Initialize()
+    var
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+    begin
+        Observer.Discard();
+        S.DeleteAll(false);
+        T.DeleteAll(false);
+    end;
+
+    procedure Fill(var S: Record "REC TRS Src")
+    begin
+        S."No." := 'C1';
+        S.Name := 'Adam';
+        S.Keep := 3;
+    end;
+
+    procedure OtherCompany(): Text[30]
+    begin
+        exit('REC TRS OTHER');
+    end;
+
+    // ChangeCompany needs a second company: inserted and committed, and deleted with its rows at the end of the test.
+    procedure NewCompany()
+    var
+        Company: Record Company;
+    begin
         DropCompany();
-        Check('key=C1 name=Adam keep=3 live=KEEP');
+        Company.Init();
+        Company.Name := OtherCompany();
+        Company.Insert();
+        Commit();
+    end;
+
+    procedure DropCompany()
+    var
+        Company: Record Company;
+    begin
+        if Company.Get(OtherCompany()) then
+            Company.Delete(true);
+        Commit();
+    end;
+
+    procedure Observe(KeyValue: Text; Name: Text; Keep: Integer; Live: Text)
+    begin
+        Observer.Observe('target', 'key=' + KeyValue + ' name=' + Name + ' keep=' + Format(Keep) + ' live=' + Live);
+    end;
+
+    procedure Check(Expected: Text)
+    begin
+        Observer.Expect('target', Expected);
+        Observer.Verify();
     end;
 }
 
