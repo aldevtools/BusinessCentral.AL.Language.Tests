@@ -35,7 +35,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
         Answer: Text;
 
     [Test]
-    procedure Order_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Pdf, 'OtherType');
@@ -43,7 +44,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_OtherType_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Pdf, 'OtherType');
@@ -52,7 +54,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Word, 'OtherType');
@@ -60,7 +63,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_OtherType_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Word_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Word, 'OtherType');
@@ -69,7 +73,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Html, 'OtherType');
@@ -77,7 +82,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_OtherType_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_OtherType_Html_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed is of another type than the view of the top item, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Html, 'OtherType');
@@ -86,7 +92,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Pdf, 'NoSuchNo');
@@ -94,7 +101,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Pdf, 'NoSuchNo');
@@ -103,7 +111,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Word, 'NoSuchNo');
@@ -111,7 +120,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Word, 'NoSuchNo');
@@ -120,7 +130,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Html, 'NoSuchNo');
@@ -128,7 +139,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record filter matches no row, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Html, 'NoSuchNo');
@@ -137,7 +149,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Pdf, 'NoRecord');
@@ -145,7 +158,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Pdf, 'NoRecord');
@@ -154,7 +168,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Word, 'NoRecord');
@@ -162,7 +177,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Word_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Word, 'NoRecord');
@@ -171,7 +187,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Html, 'NoRecord');
@@ -179,7 +196,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_NoRecord_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Order_NoRecord_Html_Statement_Raises_NothingWritten()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, no record passed and no row for the view, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Order", ReportFormat::Html, 'NoRecord');
@@ -188,7 +206,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Pdf_Used_ReturnsTrue()
+    procedure Report_SaveAs_Order_Matching_Pdf_Used_ReturnsTrue()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Pdf with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Pdf, 'Matching');
@@ -196,7 +215,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Pdf_Statement_Completes()
+    procedure Report_SaveAs_Order_Matching_Pdf_Statement_Completes()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Pdf as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Order", ReportFormat::Pdf, 'Matching');
@@ -205,7 +225,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Word_Used_ReturnsTrue()
+    procedure Report_SaveAs_Order_Matching_Word_Used_ReturnsTrue()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Word with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Word, 'Matching');
@@ -213,7 +234,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Word_Statement_Completes()
+    procedure Report_SaveAs_Order_Matching_Word_Statement_Completes()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Word as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Order", ReportFormat::Word, 'Matching');
@@ -222,7 +244,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Html_Used_ReturnsTrue()
+    procedure Report_SaveAs_Order_Matching_Html_Used_ReturnsTrue()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Html with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Order", ReportFormat::Html, 'Matching');
@@ -230,7 +253,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Order_Matching_Html_Statement_Completes()
+    procedure Report_SaveAs_Order_Matching_Html_Statement_Completes()
+    // CLAIM: an order print with three Word layouts, a request page and report triggers, the record passed matches the view, saved as Html as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Order", ReportFormat::Html, 'Matching');
@@ -239,7 +263,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Pdf, 'OtherType');
@@ -247,7 +272,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Pdf, 'OtherType');
@@ -256,7 +282,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Word, 'OtherType');
@@ -264,7 +291,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Word, 'OtherType');
@@ -273,7 +301,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Html, 'OtherType');
@@ -281,7 +310,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_OtherType_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_OtherType_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record passed is of another type than the view of the top item, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Html, 'OtherType');
@@ -290,7 +320,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Pdf, 'NoSuchNo');
@@ -298,7 +329,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Pdf, 'NoSuchNo');
@@ -307,7 +339,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Word, 'NoSuchNo');
@@ -315,7 +348,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Word, 'NoSuchNo');
@@ -324,7 +358,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Html, 'NoSuchNo');
@@ -332,7 +367,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, the record filter matches no row, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Html, 'NoSuchNo');
@@ -341,7 +377,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Pdf, 'NoRecord');
@@ -349,7 +386,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Pdf, 'NoRecord');
@@ -358,7 +396,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Word, 'NoRecord');
@@ -366,7 +405,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Word, 'NoRecord');
@@ -375,7 +415,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Html, 'NoRecord');
@@ -383,7 +424,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_NoRecord_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Trig_NoRecord_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and triggers, no record passed and no row for the view, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Trig", ReportFormat::Html, 'NoRecord');
@@ -392,7 +434,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Pdf_Used_ReturnsTrue()
+    procedure Report_SaveAs_Trig_Matching_Pdf_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Pdf with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Pdf, 'Matching');
@@ -400,7 +443,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Pdf_Statement_Completes()
+    procedure Report_SaveAs_Trig_Matching_Pdf_Statement_Completes()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Pdf as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Trig", ReportFormat::Pdf, 'Matching');
@@ -409,7 +453,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Word_Used_ReturnsTrue()
+    procedure Report_SaveAs_Trig_Matching_Word_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Word with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Word, 'Matching');
@@ -417,7 +462,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Word_Statement_Completes()
+    procedure Report_SaveAs_Trig_Matching_Word_Statement_Completes()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Word as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Trig", ReportFormat::Word, 'Matching');
@@ -426,7 +472,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Html_Used_ReturnsTrue()
+    procedure Report_SaveAs_Trig_Matching_Html_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Html with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Trig", ReportFormat::Html, 'Matching');
@@ -434,7 +481,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Trig_Matching_Html_Statement_Completes()
+    procedure Report_SaveAs_Trig_Matching_Html_Statement_Completes()
+    // CLAIM: a report with one Word layout and triggers, the record passed matches the view, saved as Html as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Trig", ReportFormat::Html, 'Matching');
@@ -443,7 +491,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Pdf, 'OtherType');
@@ -451,7 +500,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Pdf, 'OtherType');
@@ -460,7 +510,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Word, 'OtherType');
@@ -468,7 +519,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Word, 'OtherType');
@@ -477,7 +529,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Html, 'OtherType');
@@ -485,7 +538,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_OtherType_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_OtherType_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record passed is of another type than the view of the top item, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Html, 'OtherType');
@@ -494,7 +548,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Pdf, 'NoSuchNo');
@@ -502,7 +557,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Pdf, 'NoSuchNo');
@@ -511,7 +567,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Word, 'NoSuchNo');
@@ -519,7 +576,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Word, 'NoSuchNo');
@@ -528,7 +586,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Html, 'NoSuchNo');
@@ -536,7 +595,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoSuchNo_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, the record filter matches no row, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Html, 'NoSuchNo');
@@ -545,7 +605,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Pdf_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Pdf with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Pdf, 'NoRecord');
@@ -553,7 +614,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Pdf_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Pdf as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Pdf, 'NoRecord');
@@ -562,7 +624,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Word_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Word with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Word, 'NoRecord');
@@ -570,7 +633,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Word_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Word_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Word as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Word, 'NoRecord');
@@ -579,7 +643,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Html_Used_ReturnsFalse_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Html with the answer used: returns false with ReportResultEmpty, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Html, 'NoRecord');
@@ -587,7 +652,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_NoRecord_Html_Statement_Raises_NothingWritten()
+    procedure Report_SaveAs_Plain_NoRecord_Html_Statement_Raises_NothingWritten()
+    // CLAIM: a report with one Word layout and no trigger, no record passed and no row for the view, saved as Html as a statement: raises ReportResultEmpty, nothing is written.
     begin
         Initialize();
         asserterror SaveStatement(Report::"SFE Plain", ReportFormat::Html, 'NoRecord');
@@ -596,7 +662,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Pdf_Used_ReturnsTrue()
+    procedure Report_SaveAs_Plain_Matching_Pdf_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Pdf with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Pdf, 'Matching');
@@ -604,7 +671,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Pdf_Statement_Completes()
+    procedure Report_SaveAs_Plain_Matching_Pdf_Statement_Completes()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Pdf as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Plain", ReportFormat::Pdf, 'Matching');
@@ -613,7 +681,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Word_Used_ReturnsTrue()
+    procedure Report_SaveAs_Plain_Matching_Word_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Word with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Word, 'Matching');
@@ -621,7 +690,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Word_Statement_Completes()
+    procedure Report_SaveAs_Plain_Matching_Word_Statement_Completes()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Word as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Plain", ReportFormat::Word, 'Matching');
@@ -630,7 +700,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Html_Used_ReturnsTrue()
+    procedure Report_SaveAs_Plain_Matching_Html_Used_ReturnsTrue()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Html with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Plain", ReportFormat::Html, 'Matching');
@@ -638,7 +709,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Plain_Matching_Html_Statement_Completes()
+    procedure Report_SaveAs_Plain_Matching_Html_Statement_Completes()
+    // CLAIM: a report with one Word layout and no trigger, the record passed matches the view, saved as Html as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Plain", ReportFormat::Html, 'Matching');
@@ -647,7 +719,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_OtherType_Pdf_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_OtherType_Pdf_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record passed is of another type than the view of the top item, saved as Pdf with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Pdf, 'OtherType');
@@ -655,7 +728,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_OtherType_Pdf_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_OtherType_Pdf_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record passed is of another type than the view of the top item, saved as Pdf as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Pdf, 'OtherType');
@@ -664,7 +738,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_OtherType_Word_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_OtherType_Word_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record passed is of another type than the view of the top item, saved as Word with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Word, 'OtherType');
@@ -672,7 +747,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_OtherType_Word_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_OtherType_Word_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record passed is of another type than the view of the top item, saved as Word as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Word, 'OtherType');
@@ -681,7 +757,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoSuchNo_Pdf_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoSuchNo_Pdf_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record filter matches no row, saved as Pdf with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Pdf, 'NoSuchNo');
@@ -689,7 +766,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoSuchNo_Pdf_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoSuchNo_Pdf_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record filter matches no row, saved as Pdf as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Pdf, 'NoSuchNo');
@@ -698,7 +776,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoSuchNo_Word_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoSuchNo_Word_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record filter matches no row, saved as Word with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Word, 'NoSuchNo');
@@ -706,7 +785,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoSuchNo_Word_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoSuchNo_Word_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, the record filter matches no row, saved as Word as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Word, 'NoSuchNo');
@@ -715,7 +795,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoRecord_Pdf_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoRecord_Pdf_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, no record passed and no row for the view, saved as Pdf with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Pdf, 'NoRecord');
@@ -723,7 +804,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoRecord_Pdf_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoRecord_Pdf_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, no record passed and no row for the view, saved as Pdf as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Pdf, 'NoRecord');
@@ -732,7 +814,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoRecord_Word_Used_ReturnsTrue_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoRecord_Word_Used_ReturnsTrue_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, no record passed and no row for the view, saved as Word with the answer used: returns true, nothing is written.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Word, 'NoRecord');
@@ -740,7 +823,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_NoRecord_Word_Statement_Completes_NothingWritten()
+    procedure Report_SaveAs_Rdlc_NoRecord_Word_Statement_Completes_NothingWritten()
+    // CLAIM: the order print with an RDLC layout, no record passed and no row for the view, saved as Word as a statement: completes, nothing is written.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Word, 'NoRecord');
@@ -749,7 +833,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_Matching_Pdf_Used_ReturnsTrue()
+    procedure Report_SaveAs_Rdlc_Matching_Pdf_Used_ReturnsTrue()
+    // CLAIM: the order print with an RDLC layout, the record passed matches the view, saved as Pdf with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Pdf, 'Matching');
@@ -757,7 +842,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_Matching_Pdf_Statement_Completes()
+    procedure Report_SaveAs_Rdlc_Matching_Pdf_Statement_Completes()
+    // CLAIM: the order print with an RDLC layout, the record passed matches the view, saved as Pdf as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Pdf, 'Matching');
@@ -766,7 +852,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_Matching_Word_Used_ReturnsTrue()
+    procedure Report_SaveAs_Rdlc_Matching_Word_Used_ReturnsTrue()
+    // CLAIM: the order print with an RDLC layout, the record passed matches the view, saved as Word with the answer used: returns true.
     begin
         Initialize();
         SaveUsed(Report::"SFE Rdlc", ReportFormat::Word, 'Matching');
@@ -774,7 +861,8 @@ codeunit 80240 "SFE SaveAs No Top Row Tests"
     end;
 
     [Test]
-    procedure Rdlc_Matching_Word_Statement_Completes()
+    procedure Report_SaveAs_Rdlc_Matching_Word_Statement_Completes()
+    // CLAIM: the order print with an RDLC layout, the record passed matches the view, saved as Word as a statement: completes.
     begin
         Initialize();
         SaveStatement(Report::"SFE Rdlc", ReportFormat::Word, 'Matching');
