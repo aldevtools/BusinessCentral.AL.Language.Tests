@@ -650,7 +650,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_SetCurrentKeyClearedFilterNoRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over no row after a second action, through OpenEdit.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over no row First and Next answer No, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -679,7 +679,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_SetCurrentKeyClearedFilterNoRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over no row after a second action, through OpenView.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over no row First and Next answer No, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -708,7 +708,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_SetCurrentKeyClearedFilterOneRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over one row after a second action, through OpenEdit.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over one row the part shows it, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -739,7 +739,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_SetCurrentKeyClearedFilterOneRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over one row after a second action, through OpenView.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over one row the part shows it, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -770,7 +770,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_SetCurrentKeyClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over two rows after a second action, through OpenEdit.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over SEAT and NUT the part shows NUT, SEAT, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -803,7 +803,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_SetCurrentKeyClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over two rows after a second action, through OpenView.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over SEAT and NUT the part shows NUT, SEAT, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -836,7 +836,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_SetCurrentKeyClearedFilterFiveRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over five rows after a second action, through OpenEdit.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over five rows the part shows them by Component No., then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -875,7 +875,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_SetCurrentKeyClearedFilterFiveRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after SetCurrentKey on a cleared filter over five rows after a second action, through OpenView.
+    // CLAIM: after a second action and SetCurrentKey on a cleared filter over five rows the part shows them by Component No., then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -914,7 +914,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_DescendingClearedFilterNoRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over no row after a second action, through OpenEdit.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over no row First and Next answer No, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -943,7 +943,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_DescendingClearedFilterNoRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over no row after a second action, through OpenView.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over no row First and Next answer No, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -972,7 +972,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_DescendingClearedFilterOneRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over one row after a second action, through OpenEdit.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over one row the part shows it, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1003,7 +1003,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_DescendingClearedFilterOneRow_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over one row after a second action, through OpenView.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over one row the part shows it, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1034,7 +1034,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_DescendingClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over two rows after a second action, through OpenEdit.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over SEAT and NUT the part shows NUT, SEAT, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1067,7 +1067,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_DescendingClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over two rows after a second action, through OpenView.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over SEAT and NUT the part shows NUT, SEAT, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1100,7 +1100,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_DescendingClearedFilterFiveRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over five rows after a second action, through OpenEdit.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over five rows the part shows them in reverse primary key order, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1139,7 +1139,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_DescendingClearedFilterFiveRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows after Ascending(false) on a cleared filter over five rows after a second action, through OpenView.
+    // CLAIM: after a second action and Ascending(false) on a cleared filter over five rows the part shows them in reverse primary key order, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1178,7 +1178,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_ValueFilterFortyRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows for a value filter that matches forty rows after a second action, through OpenEdit.
+    // CLAIM: after a second action a value filter that matches forty rows shows all forty, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1286,7 +1286,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows for a value filter that matches forty rows after a second action, through OpenView.
+    // CLAIM: after a second action a value filter that matches forty rows shows all forty, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1394,7 +1394,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure EditHost_ClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows on a cleared filter over two other rows after a second action, through OpenEdit.
+    // CLAIM: after a second action a cleared filter over SEAT and NUT shows them in primary key order, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -1426,7 +1426,7 @@ codeunit 67496 "LT NSPR Test"
 
     [Test]
     procedure ViewHost_ClearedFilterTwoRows_WalkedUntilNo()
-    // CLAIM: what a walk until No shows on a cleared filter over two other rows after a second action, through OpenView.
+    // CLAIM: after a second action a cleared filter over SEAT and NUT shows them in primary key order, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
