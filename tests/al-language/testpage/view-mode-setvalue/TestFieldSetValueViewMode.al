@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: none (own tables 69913 - 69915, pages 69713 - 69730, codeunits 69307 and 69308)
+// Fixtures used: none (own tables 69913 - 69916, pages 69713 - 69737, pageextension 69733, codeunits 69307 and 69308)
 //   (writer TVM)
 // local object: the pages' own source, part, mode and control properties are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10754: what SetValue on a TestPage opened with OpenView does, by source (temporary or stored), field
@@ -17,6 +17,9 @@
 //     'abc' raises at SetValue.
 // Not repeated here: TestPageReadOnlySetValue.al (codeunit RSV Tests) pins that a field outside the key of a stored Card is written
 //   on OpenView and on RunPageMode = View.
+// Also ignored: after CurrPage.Editable in OnInit or OnOpenPage(true), on a row reached by GoToKey, GoToRecord, Next, Last or a
+//   filter, and in a part whose host Card is over an empty table.
+// With page and table triggers (the TVM Trg cells) an ignored key write runs no modify or rename trigger.
 // Not measured: a composite key on a temporary table, a key field of a stored part row, a page extension or event subscriber on the
 //   field, RunModal and Trap other than through RunPageMode = View.
 // The first cells assert one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
@@ -719,6 +722,265 @@ page 69730 "TVM Stored Card Key Trigger"
     }
 }
 
+table 69916 "TVM Trg Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnModify()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('M');
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('R');
+    end;
+}
+
+page 69731 "TVM Trg Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Trg Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('o');
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('g');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('c');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('m');
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('q');
+        exit(true);
+    end;
+}
+
+page 69732 "TVM Trg List"
+{
+    PageType = List;
+    SourceTable = "TVM Trg Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('o');
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('g');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('c');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('m');
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('q');
+        exit(true);
+    end;
+}
+
+page 69733 "TVM Trg Extended Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Trg Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+}
+
+pageextension 69733 "TVM Trg Card Ext" extends "TVM Trg Extended Card"
+{
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('x');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Add('y');
+        exit(true);
+    end;
+}
+
+page 69734 "TVM Init Closed Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        CurrPage.Editable(false);
+    end;
+}
+
+page 69735 "TVM Init Open Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        CurrPage.Editable(true);
+    end;
+}
+
+page 69736 "TVM Open Open Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+}
+
+page 69737 "TVM Host May Be Empty"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            part(Lines; "TVM Part") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 69308 "TVM Tests"
 {
     Subtype = Test;
@@ -732,7 +994,9 @@ codeunit 69308 "TVM Tests"
         Row: Record "TVM Row";
         Pair: Record "TVM Pair";
         Keyed: Record "TVM Keyed";
+        Trg: Record "TVM Trg Row";
     begin
+        Trg.DeleteAll();
         Row.DeleteAll();
         Pair.DeleteAll();
         Keyed.DeleteAll();
@@ -3705,5 +3969,866 @@ codeunit 69308 "TVM Tests"
     local procedure TryCloseTempCardWithPart(var P: TestPage "TVM Temp Card With Part")
     begin
         P.Close();
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Trg Card";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR0(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Trg Card";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenView();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR0(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgCard_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Trg Card";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR0(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgCard_OpenEdit_Name_Other_TakesValue()
+    // CLAIM: After OpenEdit, SetValue on a field outside the key of a stored Card with page and table triggers is written, and the table and page modify triggers run.
+    var
+        P: TestPage "TVM Trg Card";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR1(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/;closed=H/K,;endlog=mMq' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgList_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List with page and table triggers raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Trg List";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR2(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR1(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TrgExtCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card whose page extension has OnOpenPage and OnModifyRecord raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Trg Extended Card";
+        Seen: Text;
+    begin
+        Initialize();
+        TrgFill();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR3(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + TrgRows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR2(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_InitClosedCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Init Closed Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR4(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_InitClosedCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Init Closed Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR4(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_InitOpenCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Init Open Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR5(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_InitOpenCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Init Open Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR5(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_OnOpenOpenCard_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing; the page and its key control then read Editable() = Yes/Yes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Open Open Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR6(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_OnOpenOpenCard_OpenView_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing; the page and its key control then read Editable() = No/No.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Open Open Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.IdCtl.Editable());
+        Seen += ';ok=' + Format(TrySetR6(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_GoToKey_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.GoToKey('R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_GoToRecord_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by GoToRecord raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        Row.Get('R2');
+        P.GoToRecord(Row);
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_Next_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by Next raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Next();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_Last_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by Last raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Last();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R3;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_Filter_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by a TestPage filter raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Filter.SetFilter("No.", 'R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenEdit_GoToKey_Key_TooLong_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.GoToKey('R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Card_OpenView_GoToKey_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenView();
+        P.GoToKey('R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR7(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_List_OpenEdit_GoToKey_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by GoToKey raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored List";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.GoToKey('R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR8(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_List_OpenEdit_Next_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by Next raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored List";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Next();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR8(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_List_OpenEdit_Last_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by Last raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored List";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Last();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR8(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R3;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_List_OpenEdit_Filter_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by a TestPage filter raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored List";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.FillThree(Row);
+        P.OpenEdit();
+        P.Filter.SetFilter("No.", 'R2');
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR8(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_List_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored List raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored List";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR8(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_TempList_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a temporary List raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR9(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR8(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=;close=Yes/;closed=;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_CardPart_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart on a stored Card raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR10(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR9(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_CardPart_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a temporary ListPart on a stored Card raises nothing and changes nothing.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVM Stored Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR10(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR9(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_EmptyHostPart_OpenView_Key_Other_KeepsValue()
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a temporary ListPart whose host Card is over an empty table raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Host May Be Empty";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR12(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR11(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_EmptyHostPart_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart whose host Card is over an empty table raises nothing and changes nothing.
+    var
+        P: TestPage "TVM Host May Be Empty";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Log.Clear();
+        ClearLastError();
+        Seen := 'ok=' + Format(TrySetR12(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseR11(P)) + '/' + GetLastErrorText();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
+            Error('%1', Seen);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR0(var P: TestPage "TVM Trg Card"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR1(var P: TestPage "TVM Trg Card"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR2(var P: TestPage "TVM Trg List"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR3(var P: TestPage "TVM Trg Extended Card"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR4(var P: TestPage "TVM Init Closed Card"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR5(var P: TestPage "TVM Init Open Card"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR6(var P: TestPage "TVM Open Open Card"; Value: Text)
+    begin
+        P.IdCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR7(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR8(var P: TestPage "TVM Stored List"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR9(var P: TestPage "TVM Temp List"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR10(var P: TestPage "TVM Stored Card With Part"; Value: Text)
+    begin
+        P.Lines.NoCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetR12(var P: TestPage "TVM Host May Be Empty"; Value: Text)
+    begin
+        P.Lines.NoCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR0(var P: TestPage "TVM Trg Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR1(var P: TestPage "TVM Trg List")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR2(var P: TestPage "TVM Trg Extended Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR3(var P: TestPage "TVM Init Closed Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR4(var P: TestPage "TVM Init Open Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR5(var P: TestPage "TVM Open Open Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR6(var P: TestPage "TVM Stored Card")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR7(var P: TestPage "TVM Stored List")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR8(var P: TestPage "TVM Temp List")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR9(var P: TestPage "TVM Stored Card With Part")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseR11(var P: TestPage "TVM Host May Be Empty")
+    begin
+        P.Close();
+    end;
+
+    local procedure TrgFill()
+    var
+        Trg: Record "TVM Trg Row";
+    begin
+        Trg.Id := 'H';
+        Trg.Name := 'name';
+        Trg.Insert();
+    end;
+
+    local procedure TrgRows(): Text
+    var
+        Trg: Record "TVM Trg Row";
+        Result: Text;
+    begin
+        if Trg.FindSet() then
+            repeat
+                Result += Trg.Id + '/' + Trg.Name + ',';
+            until Trg.Next() = 0;
+        exit(Result);
     end;
 }
