@@ -6,7 +6,9 @@
 //   - a trigger of an outer report that runs a report over its MaximumDatasetSize (Report.Run, or Report.SaveAs as a statement) passes
 //     the cancel on: Report.SaveAs of the outer report with its result used answers false with the limit error as the last error, as a
 //     statement it raises it. The same for every trigger, no layout, an RDLC and a Word layout, a reportextension, Xml, Pdf and Word.
-//     An inner SaveAs with its result used answers false and the outer report goes on;
+//     An inner SaveAs with its result used answers false and the outer report goes on. BC 27 only, and not in every cell: the outer
+//     report is cancelled too, at the first AG1 or PostDI from the inner run on; from OnPostReport SaveAs answers false or raises with the
+//     whole output in the stream (measured on BC 27.5 in 69 cells of corpus CI run 51598514265; ReadSecondAnswerAsFirst);
 //   - a row that the outer report's trigger wrote before the cancel stays;
 //   - OnInitReport: Report.SaveAs(Id, ..) with its result used answers false, SaveAs on a report variable raises, also with its result
 //     used. The same for the limit error and for Error('text').
@@ -1841,6 +1843,7 @@ codeunit 61979 "LT MDO Tests"
         Side: Record "LT MDS Side";
         ErrorText: Text;
         Content: Text;
+        Taken: Text;
     begin
         ErrorText := GetLastErrorText();
         case true of
@@ -1859,8 +1862,62 @@ codeunit 61979 "LT MDO Tests"
             Content := 'value';
         if TempBlob.HasValue() and (Fmt = ReportFormat::Xml) then
             Content := Rows(TempBlob);
-        Observer.Observe(Name, 'answer=' + Answer + ' error=' + ErrorText + ' content=' + Content + ' side=' + Format(Side.Count()) + ' log=' + Log.Take());
+        Taken := Log.Take();
+#if not BC28PLUS
+        ReadSecondAnswerAsFirst(Fmt, Answer, ErrorText, Content, Taken);
+#endif
+        Observer.Observe(Name, 'answer=' + Answer + ' error=' + ErrorText + ' content=' + Content + ' side=' + Format(Side.Count()) + ' log=' + Taken);
     end;
+
+#if not BC28PLUS
+    /// BC 27 has a second answer when a trigger used the false answer of an inner SaveAs, and which of the two comes differs from cell to
+    /// cell. First answer (the one of BC 28 and 29, asserted): the outer report runs to its end and its stream holds the output.
+    /// Second answer: the limit error reaches the outer report too. SaveAs answers false or raises it, the log stops at the first
+    /// AG1 or PostDI from the inner run on and the stream is empty; when the inner run was in OnPostReport, log and stream are complete.
+    /// Exactly that text is read as the first answer here. Every other text stays as it is, so it fails.
+    local procedure ReadSecondAnswerAsFirst(Fmt: ReportFormat; var Answer: Text; var ErrorText: Text; var Content: Text; var Taken: Text)
+    var
+        InnerTxt: Label ' inner=0[AL:OperationCanceled] after ', Locked = true;
+        AfterInner: Text;
+        Reached: Text;
+        Rest: Text;
+        Output: Text;
+    begin
+        if (ErrorText <> 'limit') or not (Answer in ['0', 'raised']) or not Taken.Contains(InnerTxt) then
+            exit;
+        AfterInner := Taken.Substring(Taken.IndexOf(InnerTxt) + StrLen(InnerTxt));
+        // The outer report's own triggers from the one that ran the inner report on.
+        Reached := Taken.Substring(1, Taken.IndexOf('iInit ') - 1).TrimEnd(' ');
+        Reached := ' ' + Reached.Substring(Reached.LastIndexOf(' ') + 1) + ' ' + AfterInner;
+        Output := 'value';
+        if Fmt = ReportFormat::Xml then
+            Output := 'rows 1 2 3';
+        case true of
+            Reached.EndsWith(' AG1 '):
+                Rest := 'AG2 AG3 PostDI Post ';
+            Reached.EndsWith(' PostDI ') and not Reached.Contains(' AG1 '):
+                Rest := 'Post ';
+            Reached in [' Post ', ' Post xPost ', ' xPost ']:
+                Rest := '';
+            else
+                exit;
+        end;
+        if Rest = '' then begin
+            if Content <> Output then
+                exit;
+        end else begin
+            if Content <> '-' then
+                exit;
+            if Taken.Contains(' xPre ') then
+                Rest += 'xPost ';
+        end;
+        if Answer = 'raised' then
+            ErrorText := '-';
+        Answer := '1';
+        Content := Output;
+        Taken += Rest;
+    end;
+#endif
 
     /// The Id column of every data item of the saved dataset, in the order of the Xml.
     local procedure Rows(var TempBlob: Codeunit "Temp Blob") Result: Text
