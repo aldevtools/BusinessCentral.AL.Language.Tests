@@ -17,7 +17,8 @@
 //   Companies are numbered C1, C2, ... in the order of their first row (no names: the company order differs between hosts).
 // Expected values: the rows of record/table-properties/Y39WindowsLanguageTable.al (248 rows, all Globally Enabled, Language ID sum 1091889; lines 4 to 10
 //   are also the source of the extra read's fields=16 and codepage 1 count=44);
-//   Primary CodePage of 1067 is '1' on every major (corpus PR 1607).
+//   Primary CodePage of 1067 is '1' on BC 29 and '65001' on BC 27 and 28 (Windows BC 28.4 and 28.5, and the Linux tier since bc-linux PR 265;
+//   the '1' that corpus PR 1607 measured there was a fault of the older Linux image).
 // No Initialize() with DeleteAll: the tests read the rows the install session wrote; deleting them would remove what is measured.
 // Measured on: BC 27.5, 28.5 and 29.0 in corpus CI (fresh install of every app; SaaS shards, OnPrem, OnPrem DotNet, TestLibraries and TryWrites runs). All three tests
 //   gave the same values on all three. The install session reads the same Windows Language rows in OnInstallAppPerDatabase, OnInstallAppPerCompany (both
@@ -44,7 +45,11 @@ codeunit 96003 "LT WLI Install Tests"
             '1033=Yes|English (United States)|437|en-US,' +
             '1031=Yes|German (Germany)|850|de-DE,' +
             '1049=Yes|Russian (Russia)|866|ru-RU,' +
+#if BC29PLUS
             '1067=Yes|Armenian (Armenia)|1|hy-AM,' +
+#else
+            '1067=Yes|Armenian (Armenia)|65001|hy-AM,' +
+#endif
             'globally enabled findset=248|1091889');
     end;
 
