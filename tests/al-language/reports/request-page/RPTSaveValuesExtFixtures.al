@@ -62,6 +62,23 @@ reportextension 87773 "RPT SVX Types Ext" extends "RPT SVX Types"
           ' datetime=' + Format(ExtDateTimeVal, 0, 9));
     end;
 
+    procedure SetTypes(NewInt: Integer; NewDec: Decimal; NewDate: Date; NewOpt: Option First,Second,Third; NewEnum: Enum "RPT SVX Color"; NewCode: Code[20]; NewGuid: Guid; NewDateTime: DateTime)
+    begin
+        ExtIntVal := NewInt;
+        ExtDecVal := NewDec;
+        ExtDateVal := NewDate;
+        ExtOptVal := NewOpt;
+        ExtEnumVal := NewEnum;
+        ExtCodeVal := NewCode;
+        ExtGuidVal := NewGuid;
+        ExtDateTimeVal := NewDateTime;
+    end;
+
+    procedure SetOnlyInt(NewInt: Integer)
+    begin
+        ExtIntVal := NewInt;
+    end;
+
     var
         Log: Codeunit "RPT SVX Types Log";
         ExtIntVal: Integer;
@@ -213,6 +230,14 @@ reportextension 87777 "RPT SVX Data Ext" extends "RPT SVX Data"
         ExtFlagVal := NewFlag;
     end;
 
+    procedure SetExtWhen(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        if NewText <> '' then
+            ExtTextVal := NewText;
+        if NewFlag then
+            ExtFlagVal := true;
+    end;
+
     var
         Log: Codeunit "RPT SVX Log";
         ExtTextVal: Text[30];
@@ -302,6 +327,14 @@ reportextension 87781 "RPT SVX Caller Ext" extends "RPT SVX Caller"
     begin
         ExtTextVal := NewText;
         ExtFlagVal := NewFlag;
+    end;
+
+    procedure SetExtWhen(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        if NewText <> '' then
+            ExtTextVal := NewText;
+        if NewFlag then
+            ExtFlagVal := true;
     end;
 
     var

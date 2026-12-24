@@ -214,6 +214,103 @@ codeunit 87779 "RPT SVX Close Tests"
         Obs.Verify();
     end;
 
+    // ---------------------------------------------------------------- a procedure whose write is in a branch that is not taken
+
+    [Test]
+    [HandlerFunctions('CallerHandler')]
+    procedure Caller_BranchNotTaken_Nothing()
+    var
+        Rep: Report "RPT SVX Caller";
+    begin
+        CallerSeed('stored', 'bstored', true);
+        Prepare(CloseBy::OK, false, '', '', false, 0, 'caller');
+        Rep.SetExtWhen('', false);
+        Rep.RunModal();
+        Obs.Observe('caller log', Log.Take());
+        Prepare(CloseBy::Cancel, false, '', '', false, 0, 'later');
+        Report.RunModal(Report::"RPT SVX Caller");
+        Obs.Expect('seed log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=stored flag=true;');
+        Obs.Expect('caller shown', 'base=bstored baseflag=Yes text=stored flag=Yes');
+        Obs.Expect('caller log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=stored flag=true;');
+        Obs.Expect('later shown', 'base=bstored baseflag=Yes text=stored flag=Yes');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CallerHandler')]
+    procedure Caller_BranchNotTaken_TextOnly()
+    var
+        Rep: Report "RPT SVX Caller";
+    begin
+        CallerSeed('stored', 'bstored', true);
+        Prepare(CloseBy::OK, false, '', '', false, 0, 'caller');
+        Rep.SetExtWhen('caller', false);
+        Rep.RunModal();
+        Obs.Observe('caller log', Log.Take());
+        Prepare(CloseBy::Cancel, false, '', '', false, 0, 'later');
+        Report.RunModal(Report::"RPT SVX Caller");
+        Obs.Expect('seed log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=stored flag=true;');
+        Obs.Expect('caller shown', 'base=bstored baseflag=Yes text=caller flag=Yes');
+        Obs.Expect('caller log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=caller flag=true;');
+        Obs.Expect('later shown', 'base=bstored baseflag=Yes text=caller flag=Yes');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CallerHandler')]
+    procedure Caller_BranchNotTaken_FlagOnly()
+    var
+        Rep: Report "RPT SVX Caller";
+    begin
+        CallerSeed('stored', 'bstored', false);
+        Prepare(CloseBy::OK, false, '', '', false, 0, 'caller');
+        Rep.SetExtWhen('', true);
+        Rep.RunModal();
+        Obs.Observe('caller log', Log.Take());
+        Prepare(CloseBy::Cancel, false, '', '', false, 0, 'later');
+        Report.RunModal(Report::"RPT SVX Caller");
+        Obs.Expect('seed log', 'base OnPreReport text=bstored flag=false;ext OnPreReport text=stored flag=false;');
+        Obs.Expect('caller shown', 'base=bstored baseflag=No text=stored flag=Yes');
+        Obs.Expect('caller log', 'base OnPreReport text=bstored flag=false;ext OnPreReport text=stored flag=true;');
+        Obs.Expect('later shown', 'base=bstored baseflag=No text=stored flag=Yes');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('DataHandler')]
+    procedure Caller_SaveAs_BranchNotTaken()
+    var
+        Rep: Report "RPT SVX Data";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+    begin
+        DataStoreBySaveAsXml('stored', 'bstored', true);
+        Prepare(CloseBy::Cancel, false, '', '', false, 0, 'caller');
+        Rep.SetExtWhen('', false);
+        TempBlob.CreateOutStream(OutStr);
+        Obs.Observe('caller SaveAs', Format(Rep.SaveAs('', ReportFormat::Xml, OutStr), 0, 9));
+        Obs.Observe('caller log', Log.Take());
+        Obs.Expect('store log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=stored flag=true;');
+        Obs.Expect('caller SaveAs', 'true');
+        Obs.Expect('caller log', 'base OnPreReport text=bstored flag=true;ext OnPreReport text=stored flag=true;');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseHandler')]
+    procedure Close_OK()
+    begin
+        CloseSeed();
+        Prepare(CloseBy::OK, true, 'new', 'bnew', false, 2, 'shape');
+        Report.RunModal(Report::"RPT SVX Close");
+        Obs.Observe('shape log', Log.Take());
+        CloseRead('next');
+        Obs.Expect('shape log', 'base OnPreReport text=bnew;ext OnPreReport text=new int=2;');
+        Obs.Expect('next shown', 'base=bnew text=new int=2');
+        Obs.Expect('next log', 'base OnPreReport text=bnew;ext OnPreReport text=new int=2;');
+        Obs.Verify();
+    end;
+
     local procedure CallerSeed(NewText: Text[30]; NewBaseText: Text[30]; NewFlag: Boolean)
     begin
         Prepare(CloseBy::OK, true, NewText, NewBaseText, NewFlag, 0, 'seed');
