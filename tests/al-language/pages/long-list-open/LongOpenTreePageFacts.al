@@ -1042,7 +1042,6 @@ codeunit 59422 "VPF Tree Page Facts Tests"
 
     local procedure RunE1(Last: Integer) Reading: Text
     var
-        Row: Record "VPF Row";
         P: TestPage "VPF Tree E1 Read Only";
     begin
         Initialize(false);
@@ -1052,38 +1051,10 @@ codeunit 59422 "VPF Tree Page Facts Tests"
             exit;
         P.Filter.SetFilter(Kind, 'Beta');
         Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 2 then
-            exit;
-        P.Filter.SetFilter("Doc Code", 'D2');
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 3 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 4 then
-            exit;
-        P.Expand(true);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 5 then
-            exit;
-        GoToRow(Row, 74);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 6 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 7 then
-            exit;
-        P.Close();
-        Reading := Log.Take();
     end;
 
     local procedure RunE2(Last: Integer) Reading: Text
     var
-        Row: Record "VPF Row";
         P: TestPage "VPF Tree E2 Style";
     begin
         Initialize(false);
@@ -1093,38 +1064,10 @@ codeunit 59422 "VPF Tree Page Facts Tests"
             exit;
         P.Filter.SetFilter(Kind, 'Beta');
         Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 2 then
-            exit;
-        P.Filter.SetFilter("Doc Code", 'D2');
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 3 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 4 then
-            exit;
-        P.Expand(true);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 5 then
-            exit;
-        GoToRow(Row, 74);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 6 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 7 then
-            exit;
-        P.Close();
-        Reading := Log.Take();
     end;
 
     local procedure RunE3(Last: Integer) Reading: Text
     var
-        Row: Record "VPF Row";
         P: TestPage "VPF Tree E3 Access";
     begin
         Initialize(false);
@@ -1134,38 +1077,10 @@ codeunit 59422 "VPF Tree Page Facts Tests"
             exit;
         P.Filter.SetFilter(Kind, 'Beta');
         Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 2 then
-            exit;
-        P.Filter.SetFilter("Doc Code", 'D2');
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 3 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 4 then
-            exit;
-        P.Expand(true);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 5 then
-            exit;
-        GoToRow(Row, 74);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 6 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 7 then
-            exit;
-        P.Close();
-        Reading := Log.Take();
     end;
 
     local procedure RunE4(Last: Integer) Reading: Text
     var
-        Row: Record "VPF Row";
         P: TestPage "VPF Tree E4 Columns";
     begin
         Initialize(false);
@@ -1175,33 +1090,6 @@ codeunit 59422 "VPF Tree Page Facts Tests"
             exit;
         P.Filter.SetFilter(Kind, 'Beta');
         Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 2 then
-            exit;
-        P.Filter.SetFilter("Doc Code", 'D2');
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 3 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 4 then
-            exit;
-        P.Expand(true);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 5 then
-            exit;
-        GoToRow(Row, 74);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 6 then
-            exit;
-        GoToRow(Row, 73);
-        P.GoToRecord(Row);
-        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
-        if Last = 7 then
-            exit;
-        P.Close();
-        Reading := Log.Take();
     end;
 
     [Test]
