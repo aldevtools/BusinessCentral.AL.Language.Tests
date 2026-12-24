@@ -1,5 +1,5 @@
 // Shapes of a page variable page that shows no row when it is closed (al-runner issues 10579, 11480).
-page 72657 "LT NR S WP"
+page 72668 "LT NR S WP"
 {
     PageType = Worksheet;
     SourceTable = "LT NR Line";
@@ -23,7 +23,7 @@ page 72657 "LT NR S WP"
     end;
 
 }
-page 72658 "LT NR S LT"
+page 72669 "LT NR S LT"
 {
     PageType = List;
     SourceTable = "LT NR Line";
@@ -48,7 +48,7 @@ page 72658 "LT NR S LT"
     end;
 
 }
-page 72659 "LT NR S CA"
+page 72727 "LT NR S CA"
 {
     PageType = Card;
     SourceTable = "LT NR Line";
@@ -72,7 +72,7 @@ page 72659 "LT NR S CA"
     end;
 
 }
-page 72660 "LT NR S CE"
+page 72728 "LT NR S CE"
 {
     PageType = Card;
     SourceTable = "LT NR Line";
@@ -96,7 +96,7 @@ page 72660 "LT NR S CE"
     end;
 
 }
-page 72661 "LT NR S DO"
+page 72731 "LT NR S DO"
 {
     PageType = Document;
     SourceTable = "LT NR Line";
@@ -120,7 +120,7 @@ page 72661 "LT NR S DO"
     end;
 
 }
-page 72662 "LT NR S PL"
+page 72732 "LT NR S PL"
 {
     PageType = ListPlus;
     SourceTable = "LT NR Line";
@@ -144,7 +144,7 @@ page 72662 "LT NR S PL"
     end;
 
 }
-page 72663 "LT NR S SD"
+page 72733 "LT NR S SD"
 {
     PageType = StandardDialog;
     SourceTable = "LT NR Line";
@@ -168,7 +168,7 @@ page 72663 "LT NR S SD"
     end;
 
 }
-page 72664 "LT NR S LPA"
+page 72737 "LT NR S LPA"
 {
     PageType = ListPart;
     SourceTable = "LT NR Line";
@@ -192,7 +192,7 @@ page 72664 "LT NR S LPA"
     end;
 
 }
-page 72665 "LT NR S NP"
+page 72738 "LT NR S NP"
 {
     PageType = NavigatePage;
     SourceTable = "LT NR Line";
@@ -216,7 +216,7 @@ page 72665 "LT NR S NP"
     end;
 
 }
-page 72666 "LT NR S WB"
+page 72739 "LT NR S WB"
 {
     PageType = Worksheet;
     SourceTable = "LT NR Line";
@@ -238,7 +238,7 @@ page 72666 "LT NR S WB"
         CurrPage.SetSelectionFilter(Line);
     end;
 }
-page 72667 "LT NR S LB"
+page 72742 "LT NR S LB"
 {
     PageType = List;
     SourceTable = "LT NR Line";
