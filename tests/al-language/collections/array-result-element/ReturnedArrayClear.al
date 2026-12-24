@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clear-joker-method
 // Scope: in-scope
-// Fixtures used: own objects "COL RAClr ..." (ids 86370-86374)
+// Fixtures used: own objects "COL RAClr ..." (ids 86370-86376)
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#10642 (follow-up of the returned-array cells of ReturnedArrayByValueParam.al).
 //   Clear of an element, and of a whole array, of codeunits that share an instance with another holder.
 //   One cell (Variant_Whole_Array) is al-runner issue 11508: Clear of a whole array of Variant.
 // BC versions: 27.5, 28.5, 29.0
 // Result: measured on BC 28.5; the pull request CI run confirms the other versions.
 //
-// HEADER ONLY (BC ends the test with an exception no AL code catches)
+// NO TEST IN THIS FILE (probe round r11 on returned arrays: BC ends the test with an exception no AL code catches)
 // - r11 element types Record, temporary Record, Codeunit, Interface, Variant: ExitL, ExitLCopy, ExitVal, NamedExitL, FwdVarL in every
 //   read form; NamedAssign, NamedCall, NamedCopy, NamedExitR, NamedFromL, NamedFromLAsg, NamedSeeded, NamedVal, NamedValAsg in the forms
 //   after one more exit (F1, F2, FN, C1). JsonObject elements never die.
@@ -647,14 +647,67 @@ codeunit 86372 "COL RAClr Global Tests"
 
     var
         Assert: Codeunit Assert;
+
+    [Test]
+    procedure ClrB_ThenSetB_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('//n/n/b/', G.ClrB_ThenSetB_G(), 'ClrB_ThenSetB_G');
+    end;
+
+    [Test]
+    procedure ClrA_ThenSetA_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('//n/n/b/', G.ClrA_ThenSetA_G(), 'ClrA_ThenSetA_G');
+    end;
+
+    [Test]
+    procedure ClrB_HolderBefore_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('///n/n/', G.ClrB_HolderBefore_G(), 'ClrB_HolderBefore_G');
+    end;
+
+    [Test]
+    procedure AssignIntoB_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('a/c/c/', G.AssignIntoB_G(), 'AssignIntoB_G');
+    end;
+
+    [Test]
+    procedure Unused_ClrB_Set_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('n/n/', G.Unused_ClrB_Set_G(), 'Unused_ClrB_Set_G');
+    end;
+
+    [Test]
+    procedure Whole_ClrB_Set_G()
+    var
+        G: Codeunit "COL RAClr Globals";
+    begin
+        Assert.AreEqual('//n/n/', G.Whole_ClrB_Set_G(), 'Whole_ClrB_Set_G');
+    end;
+}
+
+// Holds the global arrays of "COL RAClr Global Tests". Each test declares its own instance, so it starts from unused arrays.
+codeunit 86375 "COL RAClr Globals"
+{
+    var
         S: Text;
 
         A: array[3] of Codeunit "COL RAClr Box"; B: array[3] of Codeunit "COL RAClr Box"; D: array[3] of Codeunit "COL RAClr Box"; E: array[3] of Codeunit "COL RAClr Box";
         P: array[2] of Codeunit "COL RAClr Box"; M: array[2, 3] of Codeunit "COL RAClr Box"; C: Codeunit "COL RAClr Box";
         IA: array[3] of Interface "COL RAClr IBox"; IB: array[3] of Interface "COL RAClr IBox"; VA: array[3] of Variant; VB: array[3] of Variant;
 
-    [Test]
-    procedure ClrB_ThenSetB_G()
+    procedure ClrB_ThenSetB_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -668,11 +721,10 @@ codeunit 86372 "COL RAClr Global Tests"
         R(A[1]);
         R(B[1]);
         R(A[2]);
-        Assert.AreEqual('//n/n/b/', S, 'ClrB_ThenSetB_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure ClrA_ThenSetA_G()
+    procedure ClrA_ThenSetA_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -686,11 +738,10 @@ codeunit 86372 "COL RAClr Global Tests"
         R(A[1]);
         R(B[1]);
         R(B[2]);
-        Assert.AreEqual('//n/n/b/', S, 'ClrA_ThenSetA_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure ClrB_HolderBefore_G()
+    procedure ClrB_HolderBefore_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -705,11 +756,10 @@ codeunit 86372 "COL RAClr Global Tests"
         B[1].SetVal('n');
         R(A[1]);
         R(C);
-        Assert.AreEqual('///n/n/', S, 'ClrB_HolderBefore_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure AssignIntoB_G()
+    procedure AssignIntoB_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -721,11 +771,10 @@ codeunit 86372 "COL RAClr Global Tests"
         R(A[1]);
         R(B[1]);
         R(C);
-        Assert.AreEqual('c/c/c/', S, 'AssignIntoB_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure Unused_ClrB_Set_G()
+    procedure Unused_ClrB_Set_G(): Text
     begin
         S := '';
         CopyArray(B, A, 1);
@@ -733,11 +782,10 @@ codeunit 86372 "COL RAClr Global Tests"
         B[1].SetVal('n');
         R(A[1]);
         R(B[1]);
-        Assert.AreEqual('n/n/', S, 'Unused_ClrB_Set_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure Whole_ClrB_Set_G()
+    procedure Whole_ClrB_Set_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -750,7 +798,7 @@ codeunit 86372 "COL RAClr Global Tests"
         B[1].SetVal('n');
         R(A[1]);
         R(B[1]);
-        Assert.AreEqual('//n/n/', S, 'Whole_ClrB_Set_G');
+        exit(S);
     end;
 
     local procedure R(var X: Codeunit "COL RAClr Box") begin S += X.GetVal() + '/'; end;
@@ -972,14 +1020,51 @@ codeunit 86374 "COL RAClr Holder G Tests"
 
     var
         Assert: Codeunit Assert;
+
+    [Test]
+    procedure Ifc_Unused_Elem_G()
+    var
+        G: Codeunit "COL RAClr Holder Globals";
+    begin
+        Assert.AreEqual('n/n/', G.Ifc_Unused_Elem_G(), 'Ifc_Unused_Elem_G');
+    end;
+
+    [Test]
+    procedure Ifc_Used_Elem_G()
+    var
+        G: Codeunit "COL RAClr Holder Globals";
+    begin
+        Assert.AreEqual('/n/n/', G.Ifc_Used_Elem_G(), 'Ifc_Used_Elem_G');
+    end;
+
+    [Test]
+    procedure Ifc_Unused_Whole_G()
+    var
+        G: Codeunit "COL RAClr Holder Globals";
+    begin
+        Assert.AreEqual('n/n/', G.Ifc_Unused_Whole_G(), 'Ifc_Unused_Whole_G');
+    end;
+
+    [Test]
+    procedure Ifc_Used_Whole_G()
+    var
+        G: Codeunit "COL RAClr Holder Globals";
+    begin
+        Assert.AreEqual('/n/n/', G.Ifc_Used_Whole_G(), 'Ifc_Used_Whole_G');
+    end;
+}
+
+// Holds the global arrays of "COL RAClr Holder G Tests". Each test declares its own instance, so it starts from unused arrays.
+codeunit 86376 "COL RAClr Holder Globals"
+{
+    var
         S: Text;
 
         A: array[3] of Codeunit "COL RAClr Box"; B: array[3] of Codeunit "COL RAClr Box"; D: array[3] of Codeunit "COL RAClr Box"; E: array[3] of Codeunit "COL RAClr Box";
         P: array[2] of Codeunit "COL RAClr Box"; M: array[2, 3] of Codeunit "COL RAClr Box"; C: Codeunit "COL RAClr Box";
         IA: array[3] of Interface "COL RAClr IBox"; IB: array[3] of Interface "COL RAClr IBox"; VA: array[3] of Variant; VB: array[3] of Variant; I1: Interface "COL RAClr IBox"; L: List of [Interface "COL RAClr IBox"];
 
-    [Test]
-    procedure Ifc_Unused_Elem_G()
+    procedure Ifc_Unused_Elem_G(): Text
     begin
         S := '';
         I1 := A[1];
@@ -987,11 +1072,10 @@ codeunit 86374 "COL RAClr Holder G Tests"
         A[1].SetVal('n');
         S += I1.GetVal() + '/';
         R(A[1]);
-        Assert.AreEqual('n/n/', S, 'Ifc_Unused_Elem_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure Ifc_Used_Elem_G()
+    procedure Ifc_Used_Elem_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -1003,11 +1087,10 @@ codeunit 86374 "COL RAClr Holder G Tests"
         A[1].SetVal('n');
         S += I1.GetVal() + '/';
         R(A[1]);
-        Assert.AreEqual('/n/n/', S, 'Ifc_Used_Elem_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure Ifc_Unused_Whole_G()
+    procedure Ifc_Unused_Whole_G(): Text
     begin
         S := '';
         I1 := A[1];
@@ -1015,11 +1098,10 @@ codeunit 86374 "COL RAClr Holder G Tests"
         A[1].SetVal('n');
         S += I1.GetVal() + '/';
         R(A[1]);
-        Assert.AreEqual('n/n/', S, 'Ifc_Unused_Whole_G');
+        exit(S);
     end;
 
-    [Test]
-    procedure Ifc_Used_Whole_G()
+    procedure Ifc_Used_Whole_G(): Text
     begin
         S := '';
         A[1].SetVal('a');
@@ -1031,7 +1113,7 @@ codeunit 86374 "COL RAClr Holder G Tests"
         A[1].SetVal('n');
         S += I1.GetVal() + '/';
         R(A[1]);
-        Assert.AreEqual('/n/n/', S, 'Ifc_Used_Whole_G');
+        exit(S);
     end;
 
     local procedure R(var X: Codeunit "COL RAClr Box") begin S += X.GetVal() + '/'; end;
