@@ -213,6 +213,17 @@ ALLOWED_SUBSCRIBERS = {
     # OnInstallAppPerCompanx, Aaron, OnInstallAppPerDatabasf, OnInstallAppPerDatabasd, ona. Each writes only
     # `if Insert() then;` into the app's own log. (Y8XaInstallOrder.al)
     'tests/al-language-xapp-a codeunit 61376',  # "LT Y79 XA Install"
+    # Decided 2026-12-24 by the supervisor session under Stefan's rule for the three subscribers of the same day; see pull request 2655.
+    # al-runner issue 11009 (stamps of rows written by several install routines of one app). Own "LT ISO ..." tables only: plain
+    # inserts, `if Insert() then;`, Modify and DataTransfer.CopyRows, which are what the tests measure. (IsoInstallStamps.al)
+    'tests/al-language-install-session codeunit 79276',  # "LT ISO Install First"
+    'tests/al-language-install-session codeunit 79277',  # "LT ISO Install Second"
+    'tests/al-language-install-session codeunit 79278',  # "LT ISO Install Third"
+    # Per-database install code reading a named company that holds rows: inserts its own rows with the result used, and
+    # `if Insert() then;` into its own log; reads Microsoft tables 50 and 308, never writes them. (NciNamedCompany.al)
+    'tests/al-language-install-session codeunit 75438',  # "LT NCI Subs"
+    # Same probe: writes only `if Insert() then;` into the table of XApp A that the reads look at. (NciXaRows.al)
+    'tests/al-language-xapp-a codeunit 88571',  # "LT NCI XA Seed"
 }
 SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
                         r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
