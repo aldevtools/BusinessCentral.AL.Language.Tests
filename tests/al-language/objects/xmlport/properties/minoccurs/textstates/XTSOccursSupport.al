@@ -1,6 +1,6 @@
 // Support objects of the "XTSOccurs" tests (XmlPort text export). Tables: XTSTables.al.
 
-codeunit 61900 "XTSO Run"
+codeunit 61915 "XTSO Run"
 {
     trigger OnRun()
     var
@@ -20,7 +20,7 @@ codeunit 61900 "XTSO Run"
     end;
 }
 
-codeunit 61901 "XTSO State"
+codeunit 61916 "XTSO State"
 {
     SingleInstance = true;
 

@@ -1,6 +1,6 @@
 // CLAIM: a text export writes the measured values and separators for every MaxOccurs and MinOccurs of one table element, a sibling pair and a nested pair.
 // Each cell is "<port mode>.<data>=<exported text>~...": the helper "XTSO State" builds it.
-codeunit 61902 "LT XTS Occurs Tests"
+codeunit 61917 "LT XTS Occurs Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

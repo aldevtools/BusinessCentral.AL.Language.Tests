@@ -1,6 +1,6 @@
 // CLAIM: BreakUnbound in a column and a FieldSeparator equal to the RecordSeparator give the measured text.
 // Each cell is "<port mode>.<data>=<exported text>~...": the helper "XTSE State" builds it.
-codeunit 61914 "LT XTS Sep Equal Tests"
+codeunit 61932 "LT XTS Sep Equal Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
