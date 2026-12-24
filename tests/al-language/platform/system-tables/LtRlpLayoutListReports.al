@@ -492,3 +492,62 @@ reportextension 56744 "LT RLP B Order A" extends "LT RLP B Order"
     ExcelLayout = './reports/extensions/layout-list/LtRlpBOrderEarly.xlsx';
 }
 
+report 56652 "LT RLP B WordXR"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    WordLayout = './reports/extensions/layout-list/LtRlpBWordXRBase.docx';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(Number; Number) { }
+        }
+    }
+}
+
+reportextension 56745 "LT RLP B WordXR X1" extends "LT RLP B WordXR"
+{
+    RDLCLayout = './reports/extensions/layout-list/LtRlpBWordXRX1.rdlc';
+}
+
+report 56653 "LT RLP B RdlcXX"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    RDLCLayout = './reports/extensions/layout-list/LtRlpBRdlcXXBase.rdlc';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(Number; Number) { }
+        }
+    }
+}
+
+reportextension 56746 "LT RLP B RdlcXX X1" extends "LT RLP B RdlcXX"
+{
+    ExcelLayout = './reports/extensions/layout-list/LtRlpBRdlcXXX1.xlsx';
+}
+
+report 56654 "LT RLP B ExcelXW"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    ExcelLayout = './reports/extensions/layout-list/LtRlpBExcelXWBase.xlsx';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(Number; Number) { }
+        }
+    }
+}
+
+reportextension 56747 "LT RLP B ExcelXW X1" extends "LT RLP B ExcelXW"
+{
+    WordLayout = './reports/extensions/layout-list/LtRlpBExcelXWX1.docx';
+}
