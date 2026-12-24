@@ -1,0 +1,34 @@
+{
+  "id": "d28dc875-e2fa-5a68-a394-09fd1043c93a",
+  "name": "AL Language Implied T",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "ModuleInfo.Dependencies probe fixture T (al-runner issue 10062): `application` and Base Application declared, nothing else.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62845,
+      "to": 62849
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

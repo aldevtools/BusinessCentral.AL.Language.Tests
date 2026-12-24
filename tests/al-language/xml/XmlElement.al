@@ -892,4 +892,615 @@ codeunit 73401 "LT XmT Element"
         Observer.Expect('text_then_add', '<a>oldnew</a>|oldnew|2');
         Observer.Verify();
     end;
+
+    // Added (al-runner issue 7998): a value that is neither text nor an XML node as the content of XmlElement.Create(name, namespace, content)
+    // and of XmlElement.Add(content), one test per type and value; each test observes both routes (the 'create' and the 'add' observations). The content is written
+    // in the XML (invariant) form: every test pins the literal text and also compares InnerText() with Format(value, 0, 9) ('create format9' and 'add format9').
+    // An undefined Date, Time, DateTime and an empty RecordId give an element with start and end tag and no text.
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_IntegerContent_WritesTheNumber()
+    // CLAIM: an Integer as content is written as its number, 5, and equals Format(V, 0, 9), through Create and through Add
+    var
+        V: Integer;
+        E: XmlElement;
+    begin
+        V := 5;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '5' + '</a>');
+        Observer.Expect('create inner', '5');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '5' + '</a>');
+        Observer.Expect('add inner', '5');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_NegativeIntegerContent_WritesTheSign()
+    // CLAIM: a negative Integer as content is written with its minus sign, -12, and equals Format(V, 0, 9)
+    var
+        V: Integer;
+        E: XmlElement;
+    begin
+        V := -12;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '-12' + '</a>');
+        Observer.Expect('create inner', '-12');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '-12' + '</a>');
+        Observer.Expect('add inner', '-12');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_BigIntegerContent_WritesAllDigits()
+    // CLAIM: a BigInteger as content is written with all its digits, 12345678901, and equals Format(V, 0, 9)
+    var
+        V: BigInteger;
+        E: XmlElement;
+    begin
+        V := 12345678901L;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '12345678901' + '</a>');
+        Observer.Expect('create inner', '12345678901');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '12345678901' + '</a>');
+        Observer.Expect('add inner', '12345678901');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DecimalContent_WritesNoThousandsSeparator()
+    // CLAIM: a Decimal as content is written without a thousands separator, 1234.5, and equals Format(V, 0, 9)
+    var
+        V: Decimal;
+        E: XmlElement;
+    begin
+        V := 1234.5;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '1234.5' + '</a>');
+        Observer.Expect('create inner', '1234.5');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '1234.5' + '</a>');
+        Observer.Expect('add inner', '1234.5');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DecimalContent_WritesNineDecimalPlaces()
+    // CLAIM: a Decimal with nine decimal places keeps all of them, 0.123456789, and equals Format(V, 0, 9)
+    var
+        V: Decimal;
+        E: XmlElement;
+    begin
+        V := 0.123456789;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '0.123456789' + '</a>');
+        Observer.Expect('create inner', '0.123456789');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '0.123456789' + '</a>');
+        Observer.Expect('add inner', '0.123456789');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DecimalZeroContent_WritesZero()
+    // CLAIM: a Decimal zero as content is written as 0 and equals Format(V, 0, 9)
+    var
+        V: Decimal;
+        E: XmlElement;
+    begin
+        V := 0;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '0' + '</a>');
+        Observer.Expect('create inner', '0');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '0' + '</a>');
+        Observer.Expect('add inner', '0');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_BooleanTrueContent_WritesTrue()
+    // CLAIM: a Boolean true as content is written as the text true and equals Format(V, 0, 9)
+    var
+        V: Boolean;
+        E: XmlElement;
+    begin
+        V := true;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'true' + '</a>');
+        Observer.Expect('create inner', 'true');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'true' + '</a>');
+        Observer.Expect('add inner', 'true');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_BooleanFalseContent_WritesFalse()
+    // CLAIM: a Boolean false as content is written as the text false and equals Format(V, 0, 9)
+    var
+        V: Boolean;
+        E: XmlElement;
+    begin
+        V := false;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'false' + '</a>');
+        Observer.Expect('create inner', 'false');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'false' + '</a>');
+        Observer.Expect('add inner', 'false');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DateContent_WritesIsoDate()
+    // CLAIM: a Date as content is written as an ISO date, 2026-03-05, and equals Format(V, 0, 9)
+    var
+        V: Date;
+        E: XmlElement;
+    begin
+        V := DMY2Date(5, 3, 2026);
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '2026-03-05' + '</a>');
+        Observer.Expect('create inner', '2026-03-05');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '2026-03-05' + '</a>');
+        Observer.Expect('add inner', '2026-03-05');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_UndefinedDateContent_WritesEmptyElement()
+    // CLAIM: an undefined Date (0D) as content gives an element with start and end tag and no text, equal to Format(V, 0, 9)
+    var
+        V: Date;
+        E: XmlElement;
+    begin
+        V := 0D;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '' + '</a>');
+        Observer.Expect('create inner', '');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '' + '</a>');
+        Observer.Expect('add inner', '');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_TimeContent_WritesHoursMinutesSeconds()
+    // CLAIM: a Time as content is written as hours:minutes:seconds, 14:30:15, and equals Format(V, 0, 9)
+    var
+        V: Time;
+        E: XmlElement;
+    begin
+        V := 143015T;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '14:30:15' + '</a>');
+        Observer.Expect('create inner', '14:30:15');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '14:30:15' + '</a>');
+        Observer.Expect('add inner', '14:30:15');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_UndefinedTimeContent_WritesEmptyElement()
+    // CLAIM: an undefined Time (0T) as content gives an element with start and end tag and no text, equal to Format(V, 0, 9)
+    var
+        V: Time;
+        E: XmlElement;
+    begin
+        V := 0T;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '' + '</a>');
+        Observer.Expect('create inner', '');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '' + '</a>');
+        Observer.Expect('add inner', '');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_UndefinedDateTimeContent_WritesEmptyElement()
+    // CLAIM: an undefined DateTime (0DT) as content gives an element with start and end tag and no text, equal to Format(V, 0, 9)
+    var
+        V: DateTime;
+        E: XmlElement;
+    begin
+        V := 0DT;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '' + '</a>');
+        Observer.Expect('create inner', '');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '' + '</a>');
+        Observer.Expect('add inner', '');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DurationContent_WritesIsoDuration()
+    // CLAIM: a Duration as content is written as an ISO 8601 duration, P0DT0H1M30.0S, and equals Format(V, 0, 9)
+    var
+        V: Duration;
+        E: XmlElement;
+    begin
+        V := 90000;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'P0DT0H1M30.0S' + '</a>');
+        Observer.Expect('create inner', 'P0DT0H1M30.0S');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'P0DT0H1M30.0S' + '</a>');
+        Observer.Expect('add inner', 'P0DT0H1M30.0S');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_GuidContent_WritesTheGuidInBraces()
+    // CLAIM: a Guid as content is written in braces and equals Format(V, 0, 9)
+    var
+        V: Guid;
+        E: XmlElement;
+    begin
+        Evaluate(V, '{11111111-2222-3333-4444-555555555555}');
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '{11111111-2222-3333-4444-555555555555}' + '</a>');
+        Observer.Expect('create inner', '{11111111-2222-3333-4444-555555555555}');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '{11111111-2222-3333-4444-555555555555}' + '</a>');
+        Observer.Expect('add inner', '{11111111-2222-3333-4444-555555555555}');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_EmptyGuidContent_WritesZeroGuid()
+    // CLAIM: an empty Guid as content is written as the all-zero Guid in braces and equals Format(V, 0, 9)
+    var
+        V: Guid;
+        E: XmlElement;
+    begin
+        Clear(V);
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '{00000000-0000-0000-0000-000000000000}' + '</a>');
+        Observer.Expect('create inner', '{00000000-0000-0000-0000-000000000000}');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '{00000000-0000-0000-0000-000000000000}' + '</a>');
+        Observer.Expect('add inner', '{00000000-0000-0000-0000-000000000000}');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_OptionContent_WritesTheOrdinalNotTheName()
+    // CLAIM: an Option as content is written as the ordinal, not the member name, and equals Format(V, 0, 9)
+    var
+        V: Option A,B,C;
+        E: XmlElement;
+    begin
+        V := V::B;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '1' + '</a>');
+        Observer.Expect('create inner', '1');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '1' + '</a>');
+        Observer.Expect('add inner', '1');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_EnumContent_WritesTheOrdinalNotTheCaption()
+    // CLAIM: an Enum as content is written as the ordinal, not the caption, and equals Format(V, 0, 9)
+    var
+        V: Enum "Sales Document Type";
+        E: XmlElement;
+    begin
+        V := V::Order;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '1' + '</a>');
+        Observer.Expect('create inner', '1');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '1' + '</a>');
+        Observer.Expect('add inner', '1');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_CodeContent_WritesTheCodeValue()
+    // CLAIM: a Code as content is written as its value in upper case and equals Format(V, 0, 9)
+    var
+        V: Code[10];
+        E: XmlElement;
+    begin
+        V := 'ab 1';
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'AB 1' + '</a>');
+        Observer.Expect('create inner', 'AB 1');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'AB 1' + '</a>');
+        Observer.Expect('add inner', 'AB 1');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_TextContent_WritesTheText()
+    // CLAIM: a Text as content is written as it is and equals Format(V, 0, 9)
+    var
+        V: Text;
+        E: XmlElement;
+    begin
+        V := 'text 1';
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'text 1' + '</a>');
+        Observer.Expect('create inner', 'text 1');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'text 1' + '</a>');
+        Observer.Expect('add inner', 'text 1');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_CharContent_WritesTheCharacter()
+    // CLAIM: a Char as content is written as the character, not its number, and equals Format(V, 0, 9)
+    var
+        V: Char;
+        E: XmlElement;
+    begin
+        V := 65;
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + 'A' + '</a>');
+        Observer.Expect('create inner', 'A');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + 'A' + '</a>');
+        Observer.Expect('add inner', 'A');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_EmptyRecordIdContent_WritesEmptyElement()
+    // CLAIM: an empty RecordId as content gives an element with start and end tag and no text, equal to Format(V, 0, 9)
+    var
+        V: RecordId;
+        E: XmlElement;
+    begin
+        Clear(V);
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create inner', E.InnerText());
+        Observer.Expect('create out', '<a xmlns="urn:x">' + '' + '</a>');
+        Observer.Expect('create inner', '');
+        Observer.Observe('create format9', E.InnerText());
+        Observer.Expect('create format9', Format(V, 0, 9));
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add inner', E.InnerText());
+        Observer.Expect('add out', '<a>' + '' + '</a>');
+        Observer.Expect('add inner', '');
+        Observer.Observe('add format9', E.InnerText());
+        Observer.Expect('add format9', Format(V, 0, 9));
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_CreateAndAdd_DateTimeContent_WritesTheFormat9UtcText()
+    // CLAIM: a DateTime as content is written as the 20-character UTC text that Format(V, 0, 9) gives, ending in Z
+    var
+        V: DateTime;
+        E: XmlElement;
+        Written: Text;
+    begin
+        // The XML text is compared with Format(V, 0, 9), which is not enough on its own, so the form of the text is pinned as literals as well:
+        // 20 characters, the year and month, the separators T : : and the trailing Z. The rest of the value is not pinned (time zone of the session).
+        V := CreateDateTime(DMY2Date(5, 3, 2026), 143015T);
+        Written := Format(V, 0, 9);
+        E := XmlElement.Create('a', 'urn:x', V);
+        Observer.Observe('create out', Str(E));
+        Observer.Observe('create length', Format(StrLen(E.InnerText())));
+        Observer.Observe('create year and month', CopyStr(E.InnerText(), 1, 7));
+        Observer.Observe('create separators', CopyStr(E.InnerText(), 11, 1) + CopyStr(E.InnerText(), 14, 1) + CopyStr(E.InnerText(), 17, 1) + CopyStr(E.InnerText(), 20, 1));
+        Observer.Expect('create out', '<a xmlns="urn:x">' + Written + '</a>');
+        Observer.Expect('create length', '20');
+        Observer.Expect('create year and month', '2026-03');
+        Observer.Expect('create separators', 'T::Z');
+        E := XmlElement.Create('a');
+        E.Add(V);
+        Observer.Observe('add out', Str(E));
+        Observer.Observe('add length', Format(StrLen(E.InnerText())));
+        Observer.Observe('add year and month', CopyStr(E.InnerText(), 1, 7));
+        Observer.Observe('add separators', CopyStr(E.InnerText(), 11, 1) + CopyStr(E.InnerText(), 14, 1) + CopyStr(E.InnerText(), 17, 1) + CopyStr(E.InnerText(), 20, 1));
+        Observer.Expect('add out', '<a>' + Written + '</a>');
+        Observer.Expect('add length', '20');
+        Observer.Expect('add year and month', '2026-03');
+        Observer.Expect('add separators', 'T::Z');
+        Observer.Verify();
+    end;
 }

@@ -69,6 +69,9 @@
 //   - With Read granted, every read goes through.
 //   - SR_Rows reads only the tables that deny: each holds a row, so the denied reads above are measured with rows present. The
 //     tables that let a read through are not read for rows; whether they hold any depends on the database.
+//   - Record Link is different: BC checks its read only when the table holds a row. Empty, IsEmpty and FindFirst go through under
+//     the narrow set; with one row both are denied (standalone app: BC 27.5.54899.59592 and 28.5.54976.59612; IsEmpty with a row
+//     also 28.5.54976.60357). So the t068 cells of SR_Denied_* delete every row first, and SR_RecordLink_WithRow measures the row.
 //   CI on 27.5 passes every assert of this file, the same answers as 28 and 29, so the cells are asserted on every
 //   version.
 // BC versions: 27, 28, 29
@@ -213,6 +216,7 @@ codeunit 75453 "LT SR System Reads"
         Observer: Codeunit "Probe Observer";
         WasStarted: Boolean;
     begin
+        ClearRecordLinks();
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
@@ -381,6 +385,7 @@ codeunit 75453 "LT SR System Reads"
         Observer: Codeunit "Probe Observer";
         WasStarted: Boolean;
     begin
+        ClearRecordLinks();
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
@@ -877,6 +882,52 @@ codeunit 75453 "LT SR System Reads"
         Observer.Expect('t289_code_coverage_tests_run_granted_findfirst|text', 'LT SR ok');
         Observer.Expect('t289_code_coverage_tests_run_granted_findfirst|code', 'Dialog');
         Observer.Verify();
+    end;
+
+    // Record Link with one committed row: the narrow set denies both reads, the granting set lets both through.
+    [Test]
+    procedure SR_RecordLink_WithRow()
+    var
+        RecordLink: Record "Record Link";
+        Observer: Codeunit "Probe Observer";
+        WasStarted: Boolean;
+    begin
+        ClearRecordLinks();
+        RecordLink."Link ID" := 0;
+        RecordLink.Company := CopyStr(CompanyName(), 1, MaxStrLen(RecordLink.Company));
+        RecordLink.URL1 := 'https://example.com';
+        RecordLink.Insert();
+        Commit();
+        WasStarted := Mock.IsStarted();
+        if not WasStarted then
+            Mock.Start();
+        RunCase(Observer, 't068_row_denied_isempty', 10, 0, 'LT SR Own Only');
+        RunCase(Observer, 't068_row_denied_findfirst', 10, 1, 'LT SR Own Only');
+        RunCase(Observer, 't068_row_granted_isempty', 10, 0, 'LT SR Grant Read');
+        RunCase(Observer, 't068_row_granted_findfirst', 10, 1, 'LT SR Grant Read');
+        Mock.ClearAssignments();
+        if not WasStarted then
+            Mock.Stop();
+        ClearRecordLinks();
+        Observer.Expect('t068_row_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000068 Record Link Read: AL Language Coverage Tests)');
+        Observer.Expect('t068_row_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t068_row_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000068 Record Link Read: AL Language Coverage Tests)');
+        Observer.Expect('t068_row_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t068_row_granted_isempty|text', 'LT SR ok');
+        Observer.Expect('t068_row_granted_isempty|code', 'Dialog');
+        Observer.Expect('t068_row_granted_findfirst|text', 'LT SR ok');
+        Observer.Expect('t068_row_granted_findfirst|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    // Deletes every Record Link row and commits, so the delete survives the rollback of asserterror: BC checks the read of
+    // Record Link only when the table holds a row, and other tests can leave one behind.
+    local procedure ClearRecordLinks()
+    var
+        RecordLink: Record "Record Link";
+    begin
+        RecordLink.DeleteAll();
+        Commit();
     end;
 
     local procedure RowsCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
