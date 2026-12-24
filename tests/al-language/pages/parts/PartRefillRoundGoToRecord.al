@@ -15,7 +15,8 @@
 //   the second GoToRecord (the control), the filter finds SADDLE round 3.
 //   Observed in this pull request's own CI on BC 27.5, 28.5 and 29.0, then asserted.
 // Not measured (a runner must refuse these, not serve them on this file's authority): GoToRecord on a trapped route;
-//   GoToRecord on another record; a write on the part before the GoToRecord.
+//   GoToRecord on another record; a write on the Round Card's part before
+//   the GoToRecord.
 // BC versions: 27-29
 codeunit 79094 "LT PFG Round GoTo Tests"
 {

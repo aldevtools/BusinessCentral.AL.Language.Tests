@@ -16,7 +16,8 @@
 //   round 3 after it, Selected No; with Selected set true on the held row before the step, Selected Yes, and the filter
 //   on WHEEL then finds round 3, Selected No.
 // Not measured (a runner must refuse these, not serve them on this file's authority): on "LT PFT Card" any other host step
-//   in place of the action (GoToKey, a move, a filter, a SetValue on another control); GoToRecord on a trapped route; whether
+//   in place of the action (GoToKey, a move, a filter, a SetValue on another control); GoToRecord on a trapped route; a host First or Last
+//   on either card; whether
 //   GoToRecord refills the part of "LT PFU Card" at all (it shows no round); the Demand Date SetValue on another route or
 //   with another write on the part.
 // BC versions: 27-29
