@@ -16,6 +16,10 @@
 //     The same for the limit error and for Error('text').
 //   Two saves of one report without an error differ in the bytes of Xml (date and time, SystemId of a row), Word and Pdf, so the rest of
 //   the content is not asserted.
+//   - a trigger's Error('text') under a used result (not on a report variable in OnInitReport, which raises) rolls nothing back:
+//     a row that the trigger or the caller inserted and did not commit is still there and the write transaction is still open;
+//     the next error rolls both back. A SaveAs statement raises and rolls both back. A row that the trigger committed stays;
+//   - an Excel default layout saved as Xml answers as the other layouts: the stream holds every row after an OnPostReport error.
 // BC versions: 27 - 29
 
 codeunit 61979 "LT MDO Tests"
@@ -1722,6 +1726,356 @@ codeunit 61979 "LT MDO Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure MDO_None_Xml_InitIns()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, false, 'stmt', 'Error statement');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, false, 'vstmt', 'Error variable');
+        Observer.Expect('Error used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Error statement', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Expect('Error variable', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Xml_InitCom()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 2, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 2, false, 'stmt', 'Error statement');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 2, false, 'vstmt', 'Error variable');
+        Observer.Expect('Error used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Expect('Error statement', 'answer=raised error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Expect('Error variable', 'answer=raised error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Pdf_InitIns()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Pdf, 'Init', 'Err', 1, false, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Pdf, 'Init', 'Err', 2, false, 'used', 'Insert Commit used');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert Commit used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Word_InitIns()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Word, 'Init', 'Err', 1, false, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Word, 'Init', 'Err', 2, false, 'used', 'Insert Commit used');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert Commit used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Html_InitIns()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Html, 'Init', 'Err', 1, false, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Html, 'Init', 'Err', 2, false, 'used', 'Insert Commit used');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert Commit used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Excel_InitIns()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Excel, 'Init', 'Err', 1, false, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Excel, 'Init', 'Err', 2, false, 'used', 'Insert Commit used');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert Commit used', 'answer=0 error=plain content=- caller=0 trigger=1 writing=0 rolledback=0,1 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Xml_InitPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 0, true, 'stmt', 'none stmt');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 0, true, 'vstmt', 'none vstmt');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 0, true, 'try', 'none try');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, true, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, true, 'stmt', 'Insert stmt');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Init', 'Err', 1, true, 'vstmt', 'Insert vstmt');
+        Observer.Expect('none used', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('none stmt', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Expect('none vstmt', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Expect('none try', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=1 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert stmt', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert vstmt', 'answer=raised error=plain content=- caller=0 trigger=0 writing=0 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Xml_PostPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 0, true, 'var', 'none var');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 0, true, 'stmt', 'none stmt');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 0, true, 'try', 'none try');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 1, true, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 1, true, 'var', 'Insert var');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 1, true, 'stmt', 'Insert stmt');
+        Observer.Expect('none used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('none var', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('none stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('none try', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert var', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Pdf_InitPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Pdf, 'Init', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Pdf, 'Init', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=1 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Word_InitPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Word, 'Init', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Word, 'Init', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=1 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Html_InitPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Html, 'Init', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Html, 'Init', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=1 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Excel_InitPend()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Excel, 'Init', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Excel, 'Init', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=- caller=1 trigger=0 writing=1 rolledback=0,0 log=Init ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=- caller=1 trigger=1 writing=1 rolledback=0,0 log=Init ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Word_PostPend()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Word, 'Post', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Word, 'Post', 'Err', 0, true, 'stmt', 'none stmt');
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Word, 'Post', 'Err', 1, true, 'used', 'Insert used');
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Word, 'Post', 'Err', 1, true, 'stmt', 'Insert stmt');
+        Observer.Expect('none used', 'answer=0 error=plain content=value caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('none stmt', 'answer=raised error=plain content=value caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=value caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert stmt', 'answer=raised error=plain content=value caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Pdf_PostPend()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Pdf, 'Post', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Pdf, 'Post', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=value caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=value caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Html_PostPend()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Html, 'Post', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Html, 'Post', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=value caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=value caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_NoneExt_Xml_PostPend()
+    begin
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'Post', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'Post', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_NoneExt_Xml_xPostPend()
+    begin
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPost', 'Err', 0, true, 'used', 'none used');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPost', 'Err', 1, true, 'used', 'Insert used');
+        Observer.Expect('none used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=0 writing=1 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Insert used', 'answer=0 error=plain content=rows 1 2 3 caller=1 trigger=1 writing=1 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_None_Xml_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 2, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 2, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer None", ReportFormat::Xml, 'Post', 'Err', 2, false, 'stmt', 'Error stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_NoneExt_Xml_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'Post', 'Err', 2, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'Post', 'Err', 2, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'Post', 'Err', 2, false, 'stmt', 'Error stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_NoneExt_Xml_xPostCom()
+    begin
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPost', 'Err', 2, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPost', 'Err', 2, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer NoneExt", ReportFormat::Xml, 'xPost', 'Err', 2, false, 'stmt', 'Error stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Word_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Word, 'Post', 'Err', 2, false, 'used', 'Error used');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Pdf_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Pdf, 'Post', 'Err', 2, false, 'used', 'Error used');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Word_Html_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer Word", ReportFormat::Html, 'Post', 'Err', 2, false, 'used', 'Error used');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_WordExt_Word_PostCom()
+    begin
+        SaveState(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'Post', 'Err', 2, false, 'used', 'Error used');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_WordExt_Word_xPostCom()
+    begin
+        SaveState(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'xPost', 'Err', 2, false, 'used', 'Error used');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value caller=0 trigger=1 writing=0 rolledback=0,1 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Excel_Xml_Post()
+    begin
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Err', 0, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Err', 0, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Err', 0, false, 'stmt', 'Error stmt');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Err', 0, false, 'try', 'Error try');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Run', 0, false, 'used', 'Run used');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Run', 0, false, 'var', 'Run var');
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'Post', 'Run', 0, false, 'stmt', 'Run stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error try', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Run used', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run var', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run stmt', 'answer=raised error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_ExcelExt_Xml_Post()
+    begin
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Err', 0, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Err', 0, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Err', 0, false, 'stmt', 'Error stmt');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Err', 0, false, 'try', 'Error try');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Run', 0, false, 'used', 'Run used');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Run', 0, false, 'var', 'Run var');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'Post', 'Run', 0, false, 'stmt', 'Run stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error try', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Run used', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run var', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run stmt', 'answer=raised error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_ExcelExt_Xml_xPost()
+    begin
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Err', 0, false, 'used', 'Error used');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Err', 0, false, 'var', 'Error var');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Err', 0, false, 'stmt', 'Error stmt');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Err', 0, false, 'try', 'Error try');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Run', 0, false, 'used', 'Run used');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Run', 0, false, 'var', 'Run var');
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'xPost', 'Run', 0, false, 'stmt', 'Run stmt');
+        Observer.Expect('Error used', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error var', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error stmt', 'answer=raised error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error try', 'answer=0 error=plain content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Run used', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run var', 'answer=0 error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run stmt', 'answer=raised error=limit content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_Excel_Xml_None()
+    begin
+        SaveState(Report::"LT MDO Outer Excel", ReportFormat::Xml, 'none', 'Err', 0, false, 'used', 'no error used');
+        Observer.Expect('no error used', 'answer=1 error=- content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MDO_ExcelExt_Xml_None()
+    begin
+        SaveState(Report::"LT MDO Outer ExcelExt", ReportFormat::Xml, 'none', 'Err', 0, false, 'used', 'no error used');
+        Observer.Expect('no error used', 'answer=1 error=- content=rows 1 2 3 caller=0 trigger=0 writing=0 rolledback=0,0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Verify();
+    end;
+
     local procedure Prepare(At: Text; Act: Text; Write: Boolean)
     var
         Row: Record "LT MDS Row";
@@ -1815,6 +2169,8 @@ codeunit 61979 "LT MDO Tests"
         Rep5: Report "LT MDO Outer Proc";
         Rep6: Report "LT MDO Outer Zero";
         Rep7: Report "LT MDO Outer WordExt";
+        Rep8: Report "LT MDO Outer Excel";
+        Rep9: Report "LT MDO Outer ExcelExt";
     begin
         case ReportId of
             Report::"LT MDO Outer None":
@@ -1833,7 +2189,84 @@ codeunit 61979 "LT MDO Tests"
                 exit(Rep6.SaveAs('', Fmt, OutS));
             Report::"LT MDO Outer WordExt":
                 exit(Rep7.SaveAs('', Fmt, OutS));
+            Report::"LT MDO Outer Excel":
+                exit(Rep8.SaveAs('', Fmt, OutS));
+            Report::"LT MDO Outer ExcelExt":
+                exit(Rep9.SaveAs('', Fmt, OutS));
         end;
+    end;
+
+    // Write: 0 none, 1 the trigger inserts row 7, 2 it inserts and calls Commit. Pending: the caller inserts row 1 before the
+    // SaveAs and does not commit. After the answer: the rows, whether a write transaction is open, and the rows again after
+    // an error rolled the transaction back.
+    local procedure SaveState(ReportId: Integer; Fmt: ReportFormat; At: Text; Act: Text; Write: Integer; Pending: Boolean; Form: Text; Name: Text)
+    var
+        Side: Record "LT MDS Side";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Answer: Text;
+        ErrorText: Text;
+        Content: Text;
+        Kept: Text;
+        Ok: Boolean;
+    begin
+        Prepare(At, Act, Write > 0);
+        if Write = 2 then
+            Log.CommitWrite();
+        if Pending then begin
+            Side.Id := 1;
+            Side.Insert();
+        end;
+        TempBlob.CreateOutStream(OutS);
+        case Form of
+            'used':
+                begin
+                    Ok := Report.SaveAs(ReportId, '', Fmt, OutS);
+                    Answer := Format(Ok, 0, 2);
+                end;
+            'var':
+                begin
+                    Ok := SaveByVariable(ReportId, Fmt, OutS);
+                    Answer := Format(Ok, 0, 2);
+                end;
+            'try':
+                begin
+                    Ok := TrySave(ReportId, Fmt, OutS);
+                    Answer := Format(Ok, 0, 2);
+                end;
+            'stmt':
+                begin
+                    asserterror SaveThenStop(ReportId, Fmt, OutS);
+                    Answer := 'raised';
+                end;
+            'vstmt':
+                begin
+                    asserterror SaveVariableThenStop(ReportId, Fmt, OutS);
+                    Answer := 'raised';
+                end;
+        end;
+        ErrorText := GetLastErrorText();
+        case true of
+            (ErrorText = LimitTxt) and (GetLastErrorCode() = 'AL:OperationCanceled'):
+                ErrorText := 'limit';
+            ErrorText = '':
+                ErrorText := '-';
+        end;
+        Content := '-';
+        if TempBlob.HasValue() then
+            Content := 'value';
+        if TempBlob.HasValue() and (Fmt = ReportFormat::Xml) then
+            Content := Rows(TempBlob);
+        Kept := 'caller=' + Format(Side.Get(1), 0, 2) + ' trigger=' + Format(Side.Get(7), 0, 2) + ' writing=' + Format(Database.IsInWriteTransaction(), 0, 2);
+        asserterror Error('roll back');
+        Kept += ' rolledback=' + Format(Side.Get(1), 0, 2) + ',' + Format(Side.Get(7), 0, 2);
+        Observer.Observe(Name, 'answer=' + Answer + ' error=' + ErrorText + ' content=' + Content + ' ' + Kept + ' log=' + Log.Take());
+    end;
+
+    [TryFunction]
+    local procedure TrySave(ReportId: Integer; Fmt: ReportFormat; var OutS: OutStream)
+    begin
+        Report.SaveAs(ReportId, '', Fmt, OutS);
     end;
 
     local procedure Note(Name: Text; Answer: Text; Fmt: ReportFormat; var TempBlob: Codeunit "Temp Blob")

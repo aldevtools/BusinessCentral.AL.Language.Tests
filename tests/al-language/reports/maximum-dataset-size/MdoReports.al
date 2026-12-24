@@ -4,7 +4,7 @@
 // Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
 // Facts:
 //   - objects of the outer SaveAs cells (MdoTests.al): reports whose triggers run a report over its limit, or raise an error, at the
-//     planned trigger. No layout, an RDLC and a Word layout, each also with a reportextension that has triggers only; a
+//     planned trigger. No layout, an RDLC, a Word and an Excel layout, each also with a reportextension that has triggers only; a
 //     processing-only report and a report whose data item finds no row.
 // BC versions: 27 - 29
 
@@ -17,6 +17,7 @@ codeunit 61965 "LT MDO Log"
         PlannedAt: Text;
         PlannedAct: Text;
         Writes: Boolean;
+        Commits: Boolean;
 
     procedure Plan(At: Text; Act: Text; Write: Boolean)
     begin
@@ -24,6 +25,12 @@ codeunit 61965 "LT MDO Log"
         PlannedAt := At;
         PlannedAct := Act;
         Writes := Write;
+        Commits := false;
+    end;
+
+    procedure CommitWrite()
+    begin
+        Commits := true;
     end;
 
     procedure Add(Tag: Text)
@@ -50,6 +57,8 @@ codeunit 61965 "LT MDO Log"
         if Writes then begin
             Side.Id := 7;
             Side.Insert();
+            if Commits then
+                Commit();
         end;
         TempBlob.CreateOutStream(OutS);
         case PlannedAct of
@@ -607,6 +616,134 @@ report 61977 "LT MDO Outer WordExt"
 }
 
 reportextension 61978 "LT MDO Ext WordExt" extends "LT MDO Outer WordExt"
+{
+    trigger OnPreReport()
+    begin
+        Log.Here('xPre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('xPost');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+report 61980 "LT MDO Outer Excel"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = MainLayout;
+
+    dataset
+    {
+        dataitem(Row; "LT MDS Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Here('PreDI');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Here('AG' + Format(Row.Id));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Here('PostDI');
+            end;
+        }
+    }
+
+    rendering
+    {
+        layout(MainLayout)
+        {
+            Type = Excel;
+            LayoutFile = './reports/maximum-dataset-size/LtMdoOuterExcel.xlsx';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Here('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Here('Pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+report 61981 "LT MDO Outer ExcelExt"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = MainLayout;
+
+    dataset
+    {
+        dataitem(Row; "LT MDS Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Here('PreDI');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Here('AG' + Format(Row.Id));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Here('PostDI');
+            end;
+        }
+    }
+
+    rendering
+    {
+        layout(MainLayout)
+        {
+            Type = Excel;
+            LayoutFile = './reports/maximum-dataset-size/LtMdoOuterExcelExt.xlsx';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Here('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Here('Pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+reportextension 61982 "LT MDO Ext ExcelExt" extends "LT MDO Outer ExcelExt"
 {
     trigger OnPreReport()
     begin
