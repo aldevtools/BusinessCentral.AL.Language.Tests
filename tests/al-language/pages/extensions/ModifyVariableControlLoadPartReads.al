@@ -53,7 +53,7 @@
 //     LoadChart's UpdateChart inserts a row into its temporary table (Flag true); CardNormal's table holds one row.
 //   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
 //     without the procedures, OpenNew, Page.Run routes, a copy of LoadChart read alone (the
-//     copies are read only among all reads), Editable() of Capacity, of the added columns bound to a variable, of the modified
+//     copies are read only among all reads), Visible() of the modified column Available read alone, Editable() of Capacity, of the added columns bound to a variable, of the modified
 //     column and of CardNoActions and CardNormal, Editable() of the Lines part, a single read or no read with OpenView, a read alone of Lines.Visible() and, with the Flag true, of
 //     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
@@ -553,11 +553,13 @@ page 78839 "PAG ModVarLP Chart Card"
 
 page 78840 "PAG ModVarLP Card NoAddIn"
 {
+    ApplicationArea = All;
     Caption = 'PAG ModVarLP Card NoAddIn';
     Editable = false;
+    Extensible = true;
     PageType = CardPart;
     SourceTable = "PAG ModVarLP Chart Buffer";
-    UsageCategory = None;
+    UsageCategory = Tasks;
 
     layout
     {
@@ -578,10 +580,36 @@ page 78840 "PAG ModVarLP Card NoAddIn"
     {
         area(Processing)
         {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noaddin.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noaddin.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
             action(Refresh)
             {
                 ApplicationArea = All;
                 Caption = 'Refresh';
+                Image = Refresh;
 
                 trigger OnAction()
                 begin
@@ -604,16 +632,22 @@ page 78840 "PAG ModVarLP Card NoAddIn"
     procedure UpdateChart()
     begin
         Log.AddPart('noaddin.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
     end;
 }
 
 page 78841 "PAG ModVarLP Card NoActions"
 {
+    ApplicationArea = All;
     Caption = 'PAG ModVarLP Card NoActions';
     Editable = false;
+    Extensible = true;
     PageType = CardPart;
     SourceTable = "PAG ModVarLP Chart Buffer";
-    UsageCategory = None;
+    UsageCategory = Tasks;
 
     layout
     {
@@ -657,16 +691,22 @@ page 78841 "PAG ModVarLP Card NoActions"
     procedure UpdateChart()
     begin
         Log.AddPart('noactions.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
     end;
 }
 
 page 78842 "PAG ModVarLP Card Normal"
 {
+    ApplicationArea = All;
     Caption = 'PAG ModVarLP Card Normal';
     Editable = false;
+    Extensible = true;
     PageType = CardPart;
     SourceTable = "XA ModVarLP Line";
-    UsageCategory = None;
+    UsageCategory = Tasks;
 
     layout
     {
@@ -701,10 +741,36 @@ page 78842 "PAG ModVarLP Card Normal"
     {
         area(Processing)
         {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('normal.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('normal.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
             action(Refresh)
             {
                 ApplicationArea = All;
                 Caption = 'Refresh';
+                Image = Refresh;
 
                 trigger OnAction()
                 begin
@@ -727,15 +793,21 @@ page 78842 "PAG ModVarLP Card Normal"
     procedure UpdateChart()
     begin
         Log.AddPart('normal.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
     end;
 }
 
 page 78843 "PAG ModVarLP Card Editable"
 {
+    ApplicationArea = All;
     Caption = 'PAG ModVarLP Card Editable';
+    Extensible = true;
     PageType = CardPart;
     SourceTable = "PAG ModVarLP Chart Buffer";
-    UsageCategory = None;
+    UsageCategory = Tasks;
 
     layout
     {
@@ -770,10 +842,36 @@ page 78843 "PAG ModVarLP Card Editable"
     {
         area(Processing)
         {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('editable.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('editable.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
             action(Refresh)
             {
                 ApplicationArea = All;
                 Caption = 'Refresh';
+                Image = Refresh;
 
                 trigger OnAction()
                 begin
@@ -796,6 +894,10 @@ page 78843 "PAG ModVarLP Card Editable"
     procedure UpdateChart()
     begin
         Log.AddPart('editable.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
     end;
 }
 
