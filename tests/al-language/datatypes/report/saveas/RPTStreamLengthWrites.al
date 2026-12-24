@@ -14,9 +14,14 @@
 // Leans on: RPTStreamLength.Codeunit.al (a saved Blob has a length, the stream's equals it; Media.ImportStream takes the stream);
 //   streams/blob-tempblob/InStreamBeforeBlobWrite.al (a reader made before a write sees it; a new OutStream overwrites from the start and
 //   does not truncate; an OutStream made earlier appends at its position).
-// Values: every one is derived or a guess, not observed; the corpus CI run of this file is the measurement. Guesses: that the save leaves
-//   its OutStream at the end; that CalcFields after an unsaved write brings the saved content back; that Media.ImportStream leaves the stream
-//   at its end, so a following CopyStream copies nothing and a second ImportStream gives no value; every Media.ExportStream reading.
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0 (every test, and of the eleven that differed from the guess as of commit
+//   204b0fc14 the first differing reading):
+//   - through the OutStream the save used, a write (WriteText, or Media.ExportStream) leaves the length of the stream made before it at saved;
+//   - after Media.ImportStream of the stream, CopyStream of the same stream copies the whole document, and a second ImportStream gives a value.
+// Not measured, derived from the readings above:
+//   - in the five *ThroughTheSavesOutStream tests without CalcFields, 'blob' and 'head' after 'stream';
+//   - in *_ImportStream_ThenCopyStream, 'copy HasValue' (as the control *_CopyStream_WithoutImport measured it);
+//   - both *_ImportStream_ThenState tests whole: 'before' and 'after' the import (their expectations were in the wrong order).
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the tests commit, and the row needs a Blob field and a Media field
@@ -165,8 +170,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Observe('head', Head);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('stream Length > 0', 'Yes');
-        Observer.Expect('stream', 'saved+3');
-        Observer.Expect('blob', 'saved+3');
+        Observer.Expect('stream', 'saved');
+        Observer.Expect('blob', 'saved');
         Observer.Expect('head', '%PD');
         Observer.Verify();
     end;
@@ -298,8 +303,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Observe('head', Head);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('stream Length > 0', 'Yes');
-        Observer.Expect('stream', 'saved+3');
-        Observer.Expect('blob', 'saved+3');
+        Observer.Expect('stream', 'saved');
+        Observer.Expect('blob', 'saved');
         Observer.Expect('head', '%PD');
         Observer.Verify();
     end;
@@ -468,8 +473,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Observe('head', Head);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('stream Length > 0', 'Yes');
-        Observer.Expect('stream', 'saved+3');
-        Observer.Expect('blob', 'saved+3');
+        Observer.Expect('stream', 'saved');
+        Observer.Expect('blob', 'saved');
         Observer.Expect('head', '%PD');
         Observer.Verify();
     end;
@@ -529,10 +534,10 @@ codeunit 51517 "REP StreamWrite Tests"
         Row.Doc.ImportStream(InS, '');
         Observer.Observe('first HasValue', Format(Row.Doc.HasValue()));
         Observer.Observe('after', 'position=' + PositionOf(InS) + ' eos=' + Format(InS.EOS()) + ' length=' + Relation(InS.Length(), SavedLength));
-        Observer.Expect('before', 'position=start eos=No length=saved');
         Observer.Expect('saved', 'Yes');
+        Observer.Expect('before', 'position=start eos=No length=saved');
         Observer.Expect('first HasValue', 'Yes');
-        Observer.Expect('after', 'position=end eos=Yes length=saved');
+        Observer.Expect('after', 'position=start eos=No length=saved');
         Observer.Verify();
     end;
 
@@ -564,8 +569,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('saved', 'Yes');
         Observer.Expect('first HasValue', 'Yes');
         Observer.Expect('copied', 'Yes');
-        Observer.Expect('copy', 'zero');
-        Observer.Expect('copy HasValue', 'No');
+        Observer.Expect('copy', 'saved');
+        Observer.Expect('copy HasValue', 'Yes');
         Observer.Verify();
     end;
 
@@ -624,7 +629,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Observe('second HasValue', Format(Second.Doc.HasValue()));
         Observer.Expect('saved', 'Yes');
         Observer.Expect('first HasValue', 'Yes');
-        Observer.Expect('second HasValue', 'No');
+        Observer.Expect('second HasValue', 'Yes');
         Observer.Verify();
     end;
 
@@ -650,10 +655,10 @@ codeunit 51517 "REP StreamWrite Tests"
         Row.Doc.ImportStream(InS, '');
         Observer.Observe('first HasValue', Format(Row.Doc.HasValue()));
         Observer.Observe('after', 'position=' + PositionOf(InS) + ' eos=' + Format(InS.EOS()) + ' length=' + Relation(InS.Length(), SavedLength));
-        Observer.Expect('before', 'position=start eos=No length=saved');
         Observer.Expect('saved', 'Yes');
+        Observer.Expect('before', 'position=start eos=No length=saved');
         Observer.Expect('first HasValue', 'Yes');
-        Observer.Expect('after', 'position=end eos=Yes length=saved');
+        Observer.Expect('after', 'position=start eos=No length=saved');
         Observer.Verify();
     end;
 
@@ -686,8 +691,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('saved', 'Yes');
         Observer.Expect('first HasValue', 'Yes');
         Observer.Expect('copied', 'Yes');
-        Observer.Expect('copy', 'zero');
-        Observer.Expect('copy HasValue', 'No');
+        Observer.Expect('copy', 'saved');
+        Observer.Expect('copy HasValue', 'Yes');
         Observer.Verify();
     end;
 
@@ -748,7 +753,7 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Observe('second HasValue', Format(Second.Doc.HasValue()));
         Observer.Expect('saved', 'Yes');
         Observer.Expect('first HasValue', 'Yes');
-        Observer.Expect('second HasValue', 'No');
+        Observer.Expect('second HasValue', 'Yes');
         Observer.Verify();
     end;
 
@@ -824,8 +829,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('saved', 'Yes');
         Observer.Expect('media HasValue', 'Yes');
         Observer.Expect('stream Length > 0', 'Yes');
-        Observer.Expect('stream', 'saved*2');
-        Observer.Expect('blob', 'saved*2');
+        Observer.Expect('stream', 'saved');
+        Observer.Expect('blob', 'saved');
         Observer.Expect('head', '%PD');
         Observer.Verify();
     end;
@@ -912,8 +917,8 @@ codeunit 51517 "REP StreamWrite Tests"
         Observer.Expect('saved', 'Yes');
         Observer.Expect('media HasValue', 'Yes');
         Observer.Expect('stream Length > 0', 'Yes');
-        Observer.Expect('stream', 'saved+3');
-        Observer.Expect('blob', 'saved+3');
+        Observer.Expect('stream', 'saved');
+        Observer.Expect('blob', 'saved');
         Observer.Expect('head', '%PD');
         Observer.Verify();
     end;
