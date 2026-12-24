@@ -40,7 +40,7 @@ table 64413 "LT SQG Cfg"
     }
 }
 
-codeunit 64412 "LT SQG Log"
+codeunit 64304 "LT SQG Log"
 {
     SingleInstance = true;
 
