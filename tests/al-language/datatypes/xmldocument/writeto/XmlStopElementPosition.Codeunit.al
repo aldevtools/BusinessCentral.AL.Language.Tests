@@ -8,6 +8,7 @@
 //   - U+0001 in the namespace, in the only text, in the only attribute, or in the namespace of an element that also has an attribute or a text;
 //   - eleven ways to call WriteTo: without options and with PreserveWhitespace(true) and (false) into a new OutStream; with the result used; through an XmlNode; into a Text; and with
 //     PreserveWhitespace(true) into an OutStream made with TextEncoding::UTF8 and into one that already holds 'abc'.
+//   The tests *_NewOutStream hold the calls as a statement into a new OutStream: without options, with PreserveWhitespace(true), and through an XmlNode; *_OtherCalls the other eight.
 //   Each cell holds the result or error of WriteTo, then for a stream the bytes of the Blob, and its bytes after WriteText('t') on the same OutStream.
 //   Not measured: other characters (codeunit 96923 has them for the root's text), an element with a prefix.
 // Facts: where the element sits changes nothing: every position gives the values of the root element. WriteTo raises Argument in every place, on every receiver and with every option, and leaves a Text as it was; with the result used
@@ -25,26 +26,33 @@ codeunit 96939 "Xml Stop Element Position"
         Helper: Codeunit "Xml Invalid Chars Helper";
 
     [Test]
-    procedure XmlElement_WriteTo_Root_Namespace_u0001()
+    procedure XmlElement_WriteTo_Root_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(1, 1, 1));
         Observer.Observe('Opt', Cell(1, 1, 2));
+        Observer.Observe('PlainNode', Cell(1, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Root_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(1, 1, 3));
         Observer.Observe('OptUsed', Cell(1, 1, 4));
         Observer.Observe('OptNode', Cell(1, 1, 5));
-        Observer.Observe('PlainNode', Cell(1, 1, 6));
         Observer.Observe('OptText', Cell(1, 1, 7));
         Observer.Observe('PlainText', Cell(1, 1, 8));
         Observer.Observe('PlainUsed', Cell(1, 1, 9));
         Observer.Observe('OptUtf8', Cell(1, 1, 10));
         Observer.Observe('OptAfterText', Cell(1, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -54,26 +62,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Root_Text_u0001()
+    procedure XmlElement_WriteTo_Root_Text_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(1, 2, 1));
         Observer.Observe('Opt', Cell(1, 2, 2));
+        Observer.Observe('PlainNode', Cell(1, 2, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Root_Text_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(1, 2, 3));
         Observer.Observe('OptUsed', Cell(1, 2, 4));
         Observer.Observe('OptNode', Cell(1, 2, 5));
-        Observer.Observe('PlainNode', Cell(1, 2, 6));
         Observer.Observe('OptText', Cell(1, 2, 7));
         Observer.Observe('PlainText', Cell(1, 2, 8));
         Observer.Observe('PlainUsed', Cell(1, 2, 9));
         Observer.Observe('OptUtf8', Cell(1, 2, 10));
         Observer.Observe('OptAfterText', Cell(1, 2, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
@@ -83,26 +98,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Root_NamespaceWithAttribute_u0001()
+    procedure XmlElement_WriteTo_Root_NamespaceWithAttribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(1, 3, 1));
         Observer.Observe('Opt', Cell(1, 3, 2));
+        Observer.Observe('PlainNode', Cell(1, 3, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Root_NamespaceWithAttribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(1, 3, 3));
         Observer.Observe('OptUsed', Cell(1, 3, 4));
         Observer.Observe('OptNode', Cell(1, 3, 5));
-        Observer.Observe('PlainNode', Cell(1, 3, 6));
         Observer.Observe('OptText', Cell(1, 3, 7));
         Observer.Observe('PlainText', Cell(1, 3, 8));
         Observer.Observe('PlainUsed', Cell(1, 3, 9));
         Observer.Observe('OptUtf8', Cell(1, 3, 10));
         Observer.Observe('OptAfterText', Cell(1, 3, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
@@ -112,26 +134,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Root_NamespaceWithText_u0001()
+    procedure XmlElement_WriteTo_Root_NamespaceWithText_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(1, 4, 1));
         Observer.Observe('Opt', Cell(1, 4, 2));
+        Observer.Observe('PlainNode', Cell(1, 4, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Root_NamespaceWithText_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(1, 4, 3));
         Observer.Observe('OptUsed', Cell(1, 4, 4));
         Observer.Observe('OptNode', Cell(1, 4, 5));
-        Observer.Observe('PlainNode', Cell(1, 4, 6));
         Observer.Observe('OptText', Cell(1, 4, 7));
         Observer.Observe('PlainText', Cell(1, 4, 8));
         Observer.Observe('PlainUsed', Cell(1, 4, 9));
         Observer.Observe('OptUtf8', Cell(1, 4, 10));
         Observer.Observe('OptAfterText', Cell(1, 4, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -141,26 +170,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Root_Attribute_u0001()
+    procedure XmlElement_WriteTo_Root_Attribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(1, 5, 1));
         Observer.Observe('Opt', Cell(1, 5, 2));
+        Observer.Observe('PlainNode', Cell(1, 5, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Root_Attribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(1, 5, 3));
         Observer.Observe('OptUsed', Cell(1, 5, 4));
         Observer.Observe('OptNode', Cell(1, 5, 5));
-        Observer.Observe('PlainNode', Cell(1, 5, 6));
         Observer.Observe('OptText', Cell(1, 5, 7));
         Observer.Observe('PlainText', Cell(1, 5, 8));
         Observer.Observe('PlainUsed', Cell(1, 5, 9));
         Observer.Observe('OptUtf8', Cell(1, 5, 10));
         Observer.Observe('OptAfterText', Cell(1, 5, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
@@ -170,26 +206,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Detached_Namespace_u0001()
+    procedure XmlElement_WriteTo_Detached_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(2, 1, 1));
         Observer.Observe('Opt', Cell(2, 1, 2));
+        Observer.Observe('PlainNode', Cell(2, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Detached_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(2, 1, 3));
         Observer.Observe('OptUsed', Cell(2, 1, 4));
         Observer.Observe('OptNode', Cell(2, 1, 5));
-        Observer.Observe('PlainNode', Cell(2, 1, 6));
         Observer.Observe('OptText', Cell(2, 1, 7));
         Observer.Observe('PlainText', Cell(2, 1, 8));
         Observer.Observe('PlainUsed', Cell(2, 1, 9));
         Observer.Observe('OptUtf8', Cell(2, 1, 10));
         Observer.Observe('OptAfterText', Cell(2, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -199,26 +242,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Detached_Text_u0001()
+    procedure XmlElement_WriteTo_Detached_Text_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(2, 2, 1));
         Observer.Observe('Opt', Cell(2, 2, 2));
+        Observer.Observe('PlainNode', Cell(2, 2, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Detached_Text_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(2, 2, 3));
         Observer.Observe('OptUsed', Cell(2, 2, 4));
         Observer.Observe('OptNode', Cell(2, 2, 5));
-        Observer.Observe('PlainNode', Cell(2, 2, 6));
         Observer.Observe('OptText', Cell(2, 2, 7));
         Observer.Observe('PlainText', Cell(2, 2, 8));
         Observer.Observe('PlainUsed', Cell(2, 2, 9));
         Observer.Observe('OptUtf8', Cell(2, 2, 10));
         Observer.Observe('OptAfterText', Cell(2, 2, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
@@ -228,26 +278,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Detached_NamespaceWithAttribute_u0001()
+    procedure XmlElement_WriteTo_Detached_NamespaceWithAttribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(2, 3, 1));
         Observer.Observe('Opt', Cell(2, 3, 2));
+        Observer.Observe('PlainNode', Cell(2, 3, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Detached_NamespaceWithAttribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(2, 3, 3));
         Observer.Observe('OptUsed', Cell(2, 3, 4));
         Observer.Observe('OptNode', Cell(2, 3, 5));
-        Observer.Observe('PlainNode', Cell(2, 3, 6));
         Observer.Observe('OptText', Cell(2, 3, 7));
         Observer.Observe('PlainText', Cell(2, 3, 8));
         Observer.Observe('PlainUsed', Cell(2, 3, 9));
         Observer.Observe('OptUtf8', Cell(2, 3, 10));
         Observer.Observe('OptAfterText', Cell(2, 3, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
@@ -257,26 +314,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Detached_NamespaceWithText_u0001()
+    procedure XmlElement_WriteTo_Detached_NamespaceWithText_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(2, 4, 1));
         Observer.Observe('Opt', Cell(2, 4, 2));
+        Observer.Observe('PlainNode', Cell(2, 4, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Detached_NamespaceWithText_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(2, 4, 3));
         Observer.Observe('OptUsed', Cell(2, 4, 4));
         Observer.Observe('OptNode', Cell(2, 4, 5));
-        Observer.Observe('PlainNode', Cell(2, 4, 6));
         Observer.Observe('OptText', Cell(2, 4, 7));
         Observer.Observe('PlainText', Cell(2, 4, 8));
         Observer.Observe('PlainUsed', Cell(2, 4, 9));
         Observer.Observe('OptUtf8', Cell(2, 4, 10));
         Observer.Observe('OptAfterText', Cell(2, 4, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -286,26 +350,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_Detached_Attribute_u0001()
+    procedure XmlElement_WriteTo_Detached_Attribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(2, 5, 1));
         Observer.Observe('Opt', Cell(2, 5, 2));
+        Observer.Observe('PlainNode', Cell(2, 5, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_Detached_Attribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(2, 5, 3));
         Observer.Observe('OptUsed', Cell(2, 5, 4));
         Observer.Observe('OptNode', Cell(2, 5, 5));
-        Observer.Observe('PlainNode', Cell(2, 5, 6));
         Observer.Observe('OptText', Cell(2, 5, 7));
         Observer.Observe('PlainText', Cell(2, 5, 8));
         Observer.Observe('PlainUsed', Cell(2, 5, 9));
         Observer.Observe('OptUtf8', Cell(2, 5, 10));
         Observer.Observe('OptAfterText', Cell(2, 5, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
@@ -315,26 +386,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfRoot_Namespace_u0001()
+    procedure XmlElement_WriteTo_ChildOfRoot_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(3, 1, 1));
         Observer.Observe('Opt', Cell(3, 1, 2));
+        Observer.Observe('PlainNode', Cell(3, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfRoot_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(3, 1, 3));
         Observer.Observe('OptUsed', Cell(3, 1, 4));
         Observer.Observe('OptNode', Cell(3, 1, 5));
-        Observer.Observe('PlainNode', Cell(3, 1, 6));
         Observer.Observe('OptText', Cell(3, 1, 7));
         Observer.Observe('PlainText', Cell(3, 1, 8));
         Observer.Observe('PlainUsed', Cell(3, 1, 9));
         Observer.Observe('OptUtf8', Cell(3, 1, 10));
         Observer.Observe('OptAfterText', Cell(3, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -344,26 +422,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfRoot_Text_u0001()
+    procedure XmlElement_WriteTo_ChildOfRoot_Text_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(3, 2, 1));
         Observer.Observe('Opt', Cell(3, 2, 2));
+        Observer.Observe('PlainNode', Cell(3, 2, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfRoot_Text_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(3, 2, 3));
         Observer.Observe('OptUsed', Cell(3, 2, 4));
         Observer.Observe('OptNode', Cell(3, 2, 5));
-        Observer.Observe('PlainNode', Cell(3, 2, 6));
         Observer.Observe('OptText', Cell(3, 2, 7));
         Observer.Observe('PlainText', Cell(3, 2, 8));
         Observer.Observe('PlainUsed', Cell(3, 2, 9));
         Observer.Observe('OptUtf8', Cell(3, 2, 10));
         Observer.Observe('OptAfterText', Cell(3, 2, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
@@ -373,26 +458,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithAttribute_u0001()
+    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithAttribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(3, 3, 1));
         Observer.Observe('Opt', Cell(3, 3, 2));
+        Observer.Observe('PlainNode', Cell(3, 3, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithAttribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(3, 3, 3));
         Observer.Observe('OptUsed', Cell(3, 3, 4));
         Observer.Observe('OptNode', Cell(3, 3, 5));
-        Observer.Observe('PlainNode', Cell(3, 3, 6));
         Observer.Observe('OptText', Cell(3, 3, 7));
         Observer.Observe('PlainText', Cell(3, 3, 8));
         Observer.Observe('PlainUsed', Cell(3, 3, 9));
         Observer.Observe('OptUtf8', Cell(3, 3, 10));
         Observer.Observe('OptAfterText', Cell(3, 3, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
@@ -402,26 +494,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithText_u0001()
+    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithText_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(3, 4, 1));
         Observer.Observe('Opt', Cell(3, 4, 2));
+        Observer.Observe('PlainNode', Cell(3, 4, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfRoot_NamespaceWithText_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(3, 4, 3));
         Observer.Observe('OptUsed', Cell(3, 4, 4));
         Observer.Observe('OptNode', Cell(3, 4, 5));
-        Observer.Observe('PlainNode', Cell(3, 4, 6));
         Observer.Observe('OptText', Cell(3, 4, 7));
         Observer.Observe('PlainText', Cell(3, 4, 8));
         Observer.Observe('PlainUsed', Cell(3, 4, 9));
         Observer.Observe('OptUtf8', Cell(3, 4, 10));
         Observer.Observe('OptAfterText', Cell(3, 4, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -431,26 +530,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfRoot_Attribute_u0001()
+    procedure XmlElement_WriteTo_ChildOfRoot_Attribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(3, 5, 1));
         Observer.Observe('Opt', Cell(3, 5, 2));
+        Observer.Observe('PlainNode', Cell(3, 5, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfRoot_Attribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(3, 5, 3));
         Observer.Observe('OptUsed', Cell(3, 5, 4));
         Observer.Observe('OptNode', Cell(3, 5, 5));
-        Observer.Observe('PlainNode', Cell(3, 5, 6));
         Observer.Observe('OptText', Cell(3, 5, 7));
         Observer.Observe('PlainText', Cell(3, 5, 8));
         Observer.Observe('PlainUsed', Cell(3, 5, 9));
         Observer.Observe('OptUtf8', Cell(3, 5, 10));
         Observer.Observe('OptAfterText', Cell(3, 5, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
@@ -460,26 +566,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfDetached_Namespace_u0001()
+    procedure XmlElement_WriteTo_ChildOfDetached_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(4, 1, 1));
         Observer.Observe('Opt', Cell(4, 1, 2));
+        Observer.Observe('PlainNode', Cell(4, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfDetached_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(4, 1, 3));
         Observer.Observe('OptUsed', Cell(4, 1, 4));
         Observer.Observe('OptNode', Cell(4, 1, 5));
-        Observer.Observe('PlainNode', Cell(4, 1, 6));
         Observer.Observe('OptText', Cell(4, 1, 7));
         Observer.Observe('PlainText', Cell(4, 1, 8));
         Observer.Observe('PlainUsed', Cell(4, 1, 9));
         Observer.Observe('OptUtf8', Cell(4, 1, 10));
         Observer.Observe('OptAfterText', Cell(4, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -489,26 +602,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfDetached_Text_u0001()
+    procedure XmlElement_WriteTo_ChildOfDetached_Text_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(4, 2, 1));
         Observer.Observe('Opt', Cell(4, 2, 2));
+        Observer.Observe('PlainNode', Cell(4, 2, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfDetached_Text_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(4, 2, 3));
         Observer.Observe('OptUsed', Cell(4, 2, 4));
         Observer.Observe('OptNode', Cell(4, 2, 5));
-        Observer.Observe('PlainNode', Cell(4, 2, 6));
         Observer.Observe('OptText', Cell(4, 2, 7));
         Observer.Observe('PlainText', Cell(4, 2, 8));
         Observer.Observe('PlainUsed', Cell(4, 2, 9));
         Observer.Observe('OptUtf8', Cell(4, 2, 10));
         Observer.Observe('OptAfterText', Cell(4, 2, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a>; then t\xBB\xBF<a>');
@@ -518,26 +638,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithAttribute_u0001()
+    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithAttribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(4, 3, 1));
         Observer.Observe('Opt', Cell(4, 3, 2));
+        Observer.Observe('PlainNode', Cell(4, 3, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithAttribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(4, 3, 3));
         Observer.Observe('OptUsed', Cell(4, 3, 4));
         Observer.Observe('OptNode', Cell(4, 3, 5));
-        Observer.Observe('PlainNode', Cell(4, 3, 6));
         Observer.Observe('OptText', Cell(4, 3, 7));
         Observer.Observe('PlainText', Cell(4, 3, 8));
         Observer.Observe('PlainUsed', Cell(4, 3, 9));
         Observer.Observe('OptUtf8', Cell(4, 3, 10));
         Observer.Observe('OptAfterText', Cell(4, 3, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="1" xmlns="; then t\xBB\xBF<a b="1" xmlns="');
@@ -547,26 +674,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithText_u0001()
+    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithText_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(4, 4, 1));
         Observer.Observe('Opt', Cell(4, 4, 2));
+        Observer.Observe('PlainNode', Cell(4, 4, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfDetached_NamespaceWithText_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(4, 4, 3));
         Observer.Observe('OptUsed', Cell(4, 4, 4));
         Observer.Observe('OptNode', Cell(4, 4, 5));
-        Observer.Observe('PlainNode', Cell(4, 4, 6));
         Observer.Observe('OptText', Cell(4, 4, 7));
         Observer.Observe('PlainText', Cell(4, 4, 8));
         Observer.Observe('PlainUsed', Cell(4, 4, 9));
         Observer.Observe('OptUtf8', Cell(4, 4, 10));
         Observer.Observe('OptAfterText', Cell(4, 4, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -576,26 +710,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfDetached_Attribute_u0001()
+    procedure XmlElement_WriteTo_ChildOfDetached_Attribute_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(4, 5, 1));
         Observer.Observe('Opt', Cell(4, 5, 2));
+        Observer.Observe('PlainNode', Cell(4, 5, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfDetached_Attribute_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(4, 5, 3));
         Observer.Observe('OptUsed', Cell(4, 5, 4));
         Observer.Observe('OptNode', Cell(4, 5, 5));
-        Observer.Observe('PlainNode', Cell(4, 5, 6));
         Observer.Observe('OptText', Cell(4, 5, 7));
         Observer.Observe('PlainText', Cell(4, 5, 8));
         Observer.Observe('PlainUsed', Cell(4, 5, 9));
         Observer.Observe('OptUtf8', Cell(4, 5, 10));
         Observer.Observe('OptAfterText', Cell(4, 5, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a b="; then t\xBB\xBF<a b="');
@@ -605,26 +746,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfSameNamespace_Namespace_u0001()
+    procedure XmlElement_WriteTo_ChildOfSameNamespace_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(5, 1, 1));
         Observer.Observe('Opt', Cell(5, 1, 2));
+        Observer.Observe('PlainNode', Cell(5, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfSameNamespace_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(5, 1, 3));
         Observer.Observe('OptUsed', Cell(5, 1, 4));
         Observer.Observe('OptNode', Cell(5, 1, 5));
-        Observer.Observe('PlainNode', Cell(5, 1, 6));
         Observer.Observe('OptText', Cell(5, 1, 7));
         Observer.Observe('PlainText', Cell(5, 1, 8));
         Observer.Observe('PlainUsed', Cell(5, 1, 9));
         Observer.Observe('OptUtf8', Cell(5, 1, 10));
         Observer.Observe('OptAfterText', Cell(5, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
@@ -634,26 +782,33 @@ codeunit 96939 "Xml Stop Element Position"
     end;
 
     [Test]
-    procedure XmlElement_WriteTo_ChildOfOtherNamespace_Namespace_u0001()
+    procedure XmlElement_WriteTo_ChildOfOtherNamespace_Namespace_u0001_NewOutStream()
     begin
         Initialize();
         Observer.Observe('Plain', Cell(6, 1, 1));
         Observer.Observe('Opt', Cell(6, 1, 2));
+        Observer.Observe('PlainNode', Cell(6, 1, 6));
+        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_WriteTo_ChildOfOtherNamespace_Namespace_u0001_OtherCalls()
+    begin
+        Initialize();
         Observer.Observe('OptFalse', Cell(6, 1, 3));
         Observer.Observe('OptUsed', Cell(6, 1, 4));
         Observer.Observe('OptNode', Cell(6, 1, 5));
-        Observer.Observe('PlainNode', Cell(6, 1, 6));
         Observer.Observe('OptText', Cell(6, 1, 7));
         Observer.Observe('PlainText', Cell(6, 1, 8));
         Observer.Observe('PlainUsed', Cell(6, 1, 9));
         Observer.Observe('OptUtf8', Cell(6, 1, 10));
         Observer.Observe('OptAfterText', Cell(6, 1, 11));
-        Observer.Expect('Plain', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('Opt', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptFalse', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
-        Observer.Expect('PlainNode', 'Argument; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
         Observer.Expect('OptText', 'Argument; text before');
         Observer.Expect('PlainText', 'Argument; text before');
         Observer.Expect('PlainUsed', 'ok used false; blob \xEF\xBB\xBF<a xmlns="; then t\xBB\xBF<a xmlns="');
