@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-table 83164 "OVM Cell Row"
+table 89100 "OVM Cell Row"
 {
     fields
     {

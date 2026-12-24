@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-codeunit 83171 "OVM Cell Manual A"
+codeunit 89107 "OVM Cell Manual A"
 {
     EventSubscriberInstance = Manual;
 

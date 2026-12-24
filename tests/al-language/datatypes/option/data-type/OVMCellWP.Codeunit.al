@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-codeunit 83167 "OVM Cell WP"
+codeunit 89103 "OVM Cell WP"
 {
     [IntegrationEvent(false, false)]
     procedure E1(var Value: Option First,Second,Third; Mode: Integer; var Seen: Text)

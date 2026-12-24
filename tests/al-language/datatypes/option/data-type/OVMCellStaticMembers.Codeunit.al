@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-codeunit 83173 "OVM Cell Static Members"
+codeunit 89109 "OVM Cell Static Members"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"OVM Cell WP", 'SMM', '', false, false)]
     local procedure OnPXWPSMM(var Value: Option First,Second,Third; Mode: Integer; var Seen: Text)

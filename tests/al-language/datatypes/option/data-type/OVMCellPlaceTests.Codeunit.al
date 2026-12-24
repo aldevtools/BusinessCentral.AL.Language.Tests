@@ -6,7 +6,7 @@
 // through `var` and by-value parameters, array elements, named-return and temporary record fields, memberless variables
 // holding a number outside the list, an error after the subscriber wrote, and a table procedure as the caller.
 // MP publishes `var Value: Option`, WP publishes `var Value: Option First,Second,Third`.
-codeunit 83177 "OVM Cell Place Tests"
+codeunit 89113 "OVM Cell Place Tests"
 {
     Subtype = Test;
 

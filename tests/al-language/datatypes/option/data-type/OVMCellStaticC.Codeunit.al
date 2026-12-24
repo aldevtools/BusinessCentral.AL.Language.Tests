@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-codeunit 83170 "OVM Cell Static C"
+codeunit 89106 "OVM Cell Static C"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"OVM Cell MP", 'E3', '', false, false)]
     local procedure OnPXMPE3(var Value: Option; Mode: Integer; var Seen: Text)

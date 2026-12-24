@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
 // Fixtures used: own objects only
-page 83175 "OVM Cell Page"
+page 89111 "OVM Cell Page"
 {
     [IntegrationEvent(false, false)]
     local procedure OnMem(var Value: Option; var Seen: Text)

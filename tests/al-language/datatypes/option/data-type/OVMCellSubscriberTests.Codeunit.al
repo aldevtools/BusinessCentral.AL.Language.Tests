@@ -4,7 +4,7 @@
 // Probe (al-runner issues 11408 and 11444): which subscribers without members run and what each reads. A Manual subscriber
 // that is not bound, alone or beside a static one; a page publisher; two and three static subscribers that each add one.
 // MP publishes `var Value: Option`, WP publishes `var Value: Option First,Second,Third`.
-codeunit 83178 "OVM Cell Subscriber Tests"
+codeunit 89114 "OVM Cell Subscriber Tests"
 {
     Subtype = Test;
 
