@@ -15,20 +15,20 @@
 // Clustered and Unique on a key that a table extension adds, in the forms 1491 does not hold (al-runner issue 11264): the value false,
 // another letter case, both on one key, a disabled and a Removed key, a key on a field of the base table and on a system field, the
 // property twice on one key, and a key added to a temporary table.
-table 55413 "MNC TXK Base"
+table 58382 "MNC TXK Base"
 {
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 55414 "MNC TXK Temp"
+table 58383 "MNC TXK Temp"
 {
     TableType = Temporary;
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-tableextension 55413 "MNC TXK Ext" extends "MNC TXK Base"
+tableextension 58382 "MNC TXK Ext" extends "MNC TXK Base"
 {
     fields
     {
@@ -56,7 +56,7 @@ tableextension 55413 "MNC TXK Ext" extends "MNC TXK Base"
     }
 }
 
-tableextension 55414 "MNC TXK Temp Ext" extends "MNC TXK Temp"
+tableextension 58383 "MNC TXK Temp Ext" extends "MNC TXK Temp"
 {
     fields { field(55413; E1; Integer) { } }
     keys { key(K1; E1) { Unique = true; } }

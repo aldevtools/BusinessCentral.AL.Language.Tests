@@ -12,20 +12,20 @@
 // AutoIncrement and SqlTimestamp on a field that a table extension adds, in the forms 1415 and 1498 do not hold (al-runner issue 11264):
 // the value false, another letter case, a Text field, a FlowFilter, a Removed field, SqlTimestamp on an Integer field, and a field added
 // to a temporary table.
-table 55415 "MNC TXF Base"
+table 58384 "MNC TXF Base"
 {
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 55416 "MNC TXF Temp"
+table 58385 "MNC TXF Temp"
 {
     TableType = Temporary;
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-tableextension 55415 "MNC TXF Ext" extends "MNC TXF Base"
+tableextension 58384 "MNC TXF Ext" extends "MNC TXF Base"
 {
     fields
     {
@@ -40,7 +40,7 @@ tableextension 55415 "MNC TXF Ext" extends "MNC TXF Base"
     }
 }
 
-tableextension 55416 "MNC TXF Temp Ext" extends "MNC TXF Temp"
+tableextension 58385 "MNC TXF Temp Ext" extends "MNC TXF Temp"
 {
     fields { field(55413; E1; Integer) { AutoIncrement = true; } }
 }

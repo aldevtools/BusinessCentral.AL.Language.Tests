@@ -2871,3 +2871,14 @@ stem	area
 5415-tableext-of-dependency-table-key-and-field-properties	table-objects
 5416-tableext-key-unique-then-property-after-keys	table-objects
 5417-tableext-key-unique-not-a-boolean	table-objects
+5418-tableext-key-and-field-quoted-property-name	table-objects
+5419-tableext-modify-quoted-property-name	table-objects
+5420-tableext-quoted-and-plain-property-names	table-objects
+5421-tableext-modify-autoincrement-sqltimestamp	table-objects
+5422-tableext-modify-autoincrement-of-dependency-table	table-objects
+5423-tableext-modify-autoincrement-wrong-field-type	table-objects
+5424-tableext-key-unique-and-modify-autoincrement	table-objects
+5425-tableext-modify-autoincrement-then-property-after-fields	table-objects
+5426-tableext-modify-autoincrement-not-a-boolean	table-objects
+5427-tableext-modify-autoincrement-field-not-modifiable	table-objects
+5428-tableext-properties-unknown-base-table	table-objects
