@@ -422,7 +422,7 @@ codeunit 81905 "LT HGB Base"
     end;
 }
 
-codeunit 81906 "LT HGB Records"
+codeunit 81904 "LT HGB Records"
 {
     Subtype = Test;
     TestPermissions = Disabled;
