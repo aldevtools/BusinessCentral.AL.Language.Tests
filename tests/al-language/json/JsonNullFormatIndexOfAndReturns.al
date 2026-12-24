@@ -1,4 +1,4 @@
-// BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/json/jsontoken-data-type
+// BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/jsontoken/
 // Json variables (runner issue 11229), three rules:
 //  - Format(X, 0, 9) of a JsonToken never used or holding a null raises; formats 0, 1 and 2 give 'null'.
 //  - JsonArray.IndexOf of a JsonValue that Add put in the array answers the place of that element, not of an equal one.
