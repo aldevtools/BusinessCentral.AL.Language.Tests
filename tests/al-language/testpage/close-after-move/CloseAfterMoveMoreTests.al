@@ -4,8 +4,10 @@
 // BC versions: 27.5+ (observed by the corpus CI)
 // Area: CurrPage.Close() in a list action (al-runner 11249), the shapes "TPG CAM Tests" keeps fixed: what the action does
 // after the call, an error in OnQueryClosePage, a SourceTableView, a FlowField, a sort key set by the test and Page.Run.
-// Not measured: a Code[10] single-field key and three rows in every cell; no OnFindRecord or OnNextRecord, page part, page
-// extension, subscriber, tree or page type other than List. The dimensions are not fully crossed.
+// Not measured (kept fixed in every cell): a Code[10] single-field key and three rows; a List with Editable = false, no
+// temporary source; no OpenEdit, OpenNew, RunModal or lookup; no OnFindRecord or OnNextRecord, page part, page extension,
+// subscriber, tree, SetAscending or user filter. A move to another row under a descending order is measured by Walk only.
+// The dimensions are not fully crossed. A second codeunit beside "TPG CAM Tests", which has 92 tests of its own.
 
 codeunit 65271 "TPG CAM More Tests"
 {
@@ -65,7 +67,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterLast()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls FindLast after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -99,7 +101,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_MovedAfterLast()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then calls FindLast keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -133,7 +135,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterNext()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls Next after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -167,7 +169,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterGet()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that gets another row after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -201,7 +203,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterModify()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then modifies Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -235,7 +237,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterDelete()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -269,7 +271,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterFilter()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then filters Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -303,7 +305,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_AfterError()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that moves, closes and then raises an error ends with the error raised and the page closed
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -340,7 +342,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterLast()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -374,7 +376,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_MovedAfterLast()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then calls FindLast keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -408,7 +410,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterNext()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that calls Next after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -442,7 +444,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterGet()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that gets another row after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -476,7 +478,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterModify()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then modifies Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -510,7 +512,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterDelete()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -544,7 +546,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterFilter()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then filters Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -578,7 +580,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_AfterError()
-    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, opened with OpenView, an action that moves, closes and then raises an error ends with the error raised and the page closed
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -615,7 +617,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterLast()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls FindLast after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -649,7 +651,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_MovedAfterLast()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then calls FindLast leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then calls FindLast keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -683,7 +685,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterNext()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls Next after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that calls Next after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -717,7 +719,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterGet()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that gets another row after CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that gets another row after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -751,7 +753,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterModify()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then modifies Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then modifies Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -785,7 +787,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterDelete()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then deletes Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -819,7 +821,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterFilter()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then filters Rec leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then filters Rec keeps what it did to Rec after the call, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -853,7 +855,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_AfterError()
-    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then raises an error leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, opened with OpenView, an action that moves, closes and then raises an error ends with the error raised and the page closed
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -891,7 +893,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErr_Walk()
-    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -929,7 +931,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErr_SameChanged()
-    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -967,7 +969,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErr_CloseOnly()
-    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1005,7 +1007,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErrNoRead_Walk()
-    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1043,7 +1045,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErrNoRead_SameChanged()
-    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1081,7 +1083,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_MoreErrNoRead_CloseOnly()
-    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List without read triggers whose OnQueryClosePage raises an error, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1118,7 +1120,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_Walk_Sorted()
-    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1154,7 +1156,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_Get_Sorted()
-    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that gets row C, the row the descending order already shows, and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1190,7 +1192,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_CloseOnly_Sorted()
-    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, whose sort key the test set descending, an action that only calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1226,7 +1228,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_Walk_Trap()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1262,7 +1264,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreAgrWalkHandler')]
     procedure Page_CloseInAction_MoreAgr_Walk_Handler()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1278,7 +1280,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreAgr_SameChanged_Trap()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1314,7 +1316,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreAgrSameChangedHandler')]
     procedure Page_CloseInAction_MoreAgr_SameChanged_Handler()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1330,7 +1332,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_Walk_Sorted()
-    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1366,7 +1368,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_Get_Sorted()
-    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that gets row C, the row the descending order already shows, and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1402,7 +1404,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_CloseOnly_Sorted()
-    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, whose sort key the test set descending, an action that only calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1438,7 +1440,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_Walk_Trap()
-    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1474,7 +1476,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreNoReadWalkHandler')]
     procedure Page_CloseInAction_MoreNoRead_Walk_Handler()
-    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1490,7 +1492,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreNoRead_SameChanged_Trap()
-    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1526,7 +1528,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreNoReadSameChangedHandler')]
     procedure Page_CloseInAction_MoreNoRead_SameChanged_Handler()
-    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List without triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1542,7 +1544,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_Walk_Trap()
-    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1578,7 +1580,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreBothClWalkHandler')]
     procedure Page_CloseInAction_MoreBothCl_Walk_Handler()
-    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1594,7 +1596,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreBothCl_SameChanged_Trap()
-    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run and trapped, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1630,7 +1632,7 @@ codeunit 65271 "TPG CAM More Tests"
     [Test]
     [HandlerFunctions('CamMoreBothClSameChangedHandler')]
     procedure Page_CloseInAction_MoreBothCl_SameChanged_Handler()
-    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a read-only List with both read triggers and close triggers, run with Page.Run into a PageHandler, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row in Rec
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1646,7 +1648,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_Walk()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1680,7 +1682,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_Get()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that gets row C, the row the descending order already shows, and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1714,7 +1716,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_SameChanged()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that changes the shown row unsaved and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1748,7 +1750,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_CloseOnly()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that only calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that only calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1782,7 +1784,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_Filter()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that filters Rec, finds another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that filters Rec to a row that is the shown one and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1816,7 +1818,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_Reset()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that resets Rec, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that resets Rec, gets the shown row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1850,7 +1852,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreView_Key()
-    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that sets another sort key, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List with a descending SourceTableView, opened with OpenView, an action that sets another sort key, gets the shown row and calls CurrPage.Close() sees the shown row, sort and filters in Rec, and the page closes
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1884,7 +1886,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreFlow_Insert()
-    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line to the shown row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line to the shown row and calls CurrPage.Close() sees the FlowField value the list showed, and the row read after it has the new count
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1918,7 +1920,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreFlow_InsertGet()
-    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, gets another row and calls CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, gets another row and calls CurrPage.Close() sees the FlowField value the list showed, and the row read after it has the new count
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -1952,7 +1954,7 @@ codeunit 65271 "TPG CAM More Tests"
 
     [Test]
     procedure Page_CloseInAction_MoreFlow_InsertCalc()
-    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, calls CalcFields and CurrPage.Close() leaves the rows, triggers and values these assertions name
+    // CLAIM: on a List showing a FlowField, opened with OpenView, an action that adds a line, calls CalcFields and CurrPage.Close() sees the FlowField value the list showed, and the row read after it has the new count
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
