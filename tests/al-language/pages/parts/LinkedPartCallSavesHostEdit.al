@@ -20,35 +20,33 @@
 //     before the linked value (the *_OtherRows_* document, OTHER, sorts after it).
 //   Each cell records the log of the host table's triggers and the host rows after the SetValue, after the call and after Close;
 //   a cell with rows in the part table also records that table's rows after Close.
-// Result: asserted; the values of two observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
-//   Empty part table (run 49207483073, head 3e861f50b); rows in the part table (observe round of corpus PR 2508, head 07f33f4ee).
+// Result: asserted; the values of three observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
+//   Empty part table (run 49207483073, head 3e861f50b); rows in the part table (observe rounds of corpus PR 2508, head 07f33f4ee,
+//   and of corpus PR 2723, head 962a2f9d5).
 //   - A part linked by SubPageLink in the content area: its first call saves the host's edit at the call: `read_log` =
 //     `[H.OnModify:/N1;]` after OpenNew and after OpenNew + New(), `[H.OnModify:H1/N1;]` after OpenEdit on the stored host, and
 //     Close saves nothing more (`close_log` = `[]`). The same on ListPlus, Card and Document hosts.
-//     Empty table: Visible(), Editable(), First(), Last(), New() of the part, Value() of a part field, on all three routes.
-//     OtherRows: the same six calls on the same three routes. MatchRow: Visible(), First(), New(), Value() after OpenNew and
-//     OpenEdit. OtherAndMatchRow: Value() after OpenEdit.
-//   - The same part in the FactBoxes, empty table or OtherRows (OtherRows: after OpenNew and OpenEdit): its first Visible() saves nothing (`read_log` = `[]`), and
-//     Close saves the edit.
+//     Empty table, OtherRows, MatchRow, Match2 and MatchMany: Visible(), Editable(), First(), Last(), New() of the part and
+//     Value() of a part field, on all three routes. OtherAndMatchRow: Value() after OpenEdit.
+//   - The same part in the FactBoxes, empty table or OtherRows (OtherRows: after OpenNew and OpenEdit): its first Visible() saves
+//     nothing (`read_log` = `[]`), and Close saves the edit.
 //   - Empty table with no call on the part: Close saves the edit (`close_log` = `[H.OnModify:/N1;]`, `[H.OnModify:H1/N1;]` after
 //     OpenEdit).
 //   - The SetValue of Name inserts the new row with Name blank after OpenNew and after OpenNew + New() (`typed_log` =
 //     `[H.OnInsert:/;]`); after OpenEdit on the stored host it runs nothing (`[]`).
 //   - The answers: Visible() and Editable() true. Empty table and OtherRows: First() and Last() false and the field Value() `0`
-//     (no row shown). MatchRow: First() true and Value() `30000`. OtherAndMatchRow: Value() `30000`.
+//     (no row shown). MatchRow: First() and Last() true on the row `30000`, Value() `30000`. Match2: First() on `30000`, Last()
+//     on `40000`, Value() `30000`. MatchMany: First() on `10000`, Last() on `600000` (the linked rows only), Value() `10000`.
+//     OtherAndMatchRow: Value() `30000`. After New() with a matching row the part stands on a row with "Line No." `0`, and
+//     reading it logs nothing (`shown_log` = `[]`).
 //   - With rows in the part table, it holds the same rows after Close; New() of the part with no SetValue in it adds none.
-// Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; more than one row that matches
-//   the link; other row counts or keys (with no matching row, non-matching rows that sort before the linked value); with rows in the part table, Close with no part call; with a matching row, Editable(),
-//   Last() and the OpenNew + New() route; with other rows and a matching row, anything but Value() after OpenEdit; in the
-//   FactBoxes, calls other than Visible(), and with rows in the table a matching row and the OpenNew + New() route; host or part
-//   page triggers; a host opened in another way (OpenView, Page.Run under Trap, RunModal); host page types other than ListPlus,
-//   Card and Document; a second call on the part; a failing save at the call; page extensions and subscribers.
-// Third round (observe only, values not asserted yet; Result and Not measured above do not cover it): more states of a part that
-//   has a matching row, content area, routes OpenNew, OpenNew + New() and OpenEdit_HostRow. *_MatchRow_*: the calls the cells
-//   above leave out. *_Match2_*: two matching rows (30000, 40000). *_MatchMany_*: 60 matching rows (10000, 20000, ... 600000)
-//   and two rows of document OTHER (9000001, 9000002), which sorts after the linked value; on OpenEdit_HostRow also two rows of
-//   document A (1, 2), which sorts before it (no Code sorts before the blank value of OpenNew). After First(), Last() and New()
-//   the cell reads which row the part shows (`shown`) and the log after that read (`shown_log`).
+// Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; other row counts or keys (of
+//   matching rows, other than 1, 2 and 60; 60 matching rows only together with non-matching ones; with no matching row,
+//   non-matching rows that sort before the linked value); with rows in the part table, Close with no part call; with other rows
+//   and one matching row, anything but Value() after OpenEdit; in the FactBoxes, calls other than Visible(), and with rows in the
+//   table a matching row and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
+//   Page.Run under Trap, RunModal); host page types other than ListPlus, Card and Document; a second call on the part; a failing
+//   save at the call; page extensions and subscribers.
 // BC versions: 27-29
 
 table 62940 "LPS Host"
