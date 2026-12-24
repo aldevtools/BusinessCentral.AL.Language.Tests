@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/media/media-importstream-method
 // Scope: in-scope
-// Fixtures used: self-contained table 61280, codeunit 61352
+// Fixtures used: self-contained table 61280, codeunit 61231
 // Probe: aldevtools/BusinessCentral.AL.Runner#10777. The File InStream cells of MediaImportStreamPosition.al (File needs OnPrem).
 // Facts (BC 27.5, 28.5): Media and MediaSet import a File InStream without moving it, for an import that succeeds and one that fails.
 // BC 29: the failed imports are not asserted there, as in MediaImportStreamPosition.al.
@@ -23,7 +23,7 @@ table 61280 "LT MSPF Row"
     }
 }
 
-codeunit 61352 "LT MSPF Position"
+codeunit 61231 "LT MSPF Position"
 {
     Subtype = Test;
     TestPermissions = Disabled;
