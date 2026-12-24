@@ -1,7 +1,7 @@
 // Fixtures of the Field.RelationFieldNo probe of FlowField formulas (al-runner 10396): related tables keyed by Integer, Code,
 // Decimal and Boolean, the line table the formulas read, and a source table with one FlowField per formula, Editable value and
 // related table's app. FieldRelationFieldNoCellsTests.al reads only the Field rows.
-table 50320 "R296 IntKey"
+table 50606 "R296 IntKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -12,7 +12,7 @@ table 50320 "R296 IntKey"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 50321 "R296 Code20Key"
+table 50607 "R296 Code20Key"
 {
     DataClassification = SystemMetadata;
     fields
@@ -25,7 +25,7 @@ table 50321 "R296 Code20Key"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 50322 "R296 DecKey"
+table 50608 "R296 DecKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -36,7 +36,7 @@ table 50322 "R296 DecKey"
     keys { key(PK; Amount) { Clustered = true; } }
 }
 
-table 50323 "R296 BoolKey"
+table 50609 "R296 BoolKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -47,7 +47,7 @@ table 50323 "R296 BoolKey"
     keys { key(PK; Flag) { Clustered = true; } }
 }
 
-table 50324 "R296 Line"
+table 50614 "R296 Line"
 {
     DataClassification = SystemMetadata;
     fields
@@ -61,7 +61,7 @@ table 50324 "R296 Line"
 }
 
 // Field number = formula * 10 + variant: 0 this app/Editable true, 1 this app/false, 2 base app/true, 3 base app/false.
-table 50325 "R296 Flow Source"
+table 50615 "R296 Flow Source"
 {
     DataClassification = SystemMetadata;
     fields
