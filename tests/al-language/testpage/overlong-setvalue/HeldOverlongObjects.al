@@ -70,6 +70,8 @@ table 90903 "LT OVH Text Key"
     }
 }
 
+// singleinstance-shared-on-purpose: the log of every test codeunit of this folder. A test end rolls tables back, not this log. Each
+// test clears the log in Seed() before its first step, so no entry of one test or codeunit is read by another.
 codeunit 90900 "LT OVH Log"
 {
     SingleInstance = true;
