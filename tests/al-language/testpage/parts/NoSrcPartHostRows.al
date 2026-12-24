@@ -5,7 +5,7 @@
 // Cells beside NoSrcPartHostMove.al: List and Worksheet hosts, Last, Previous, a host filter, two GoToKeys on a Document.
 // "log" lists the part triggers since the test started; each expected string was observed on a BC 28.5 container.
 
-codeunit 59418 "LT SLH Tests"
+codeunit 59413 "LT SLH Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

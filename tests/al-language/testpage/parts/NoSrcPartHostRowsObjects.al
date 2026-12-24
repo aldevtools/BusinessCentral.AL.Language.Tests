@@ -1,6 +1,6 @@
 // Fixtures of NoSrcPartHostRows.al: hosts of four page types, each with two parts that have no SourceTable.
 
-codeunit 59410 "LT SLH Trace"
+codeunit 59412 "LT SLH Trace"
 {
     SingleInstance = true;
     var T: Text;
@@ -9,14 +9,14 @@ codeunit 59410 "LT SLH Trace"
     procedure Get(): Text begin exit(T); end;
 }
 
-table 59411 "LT SLH Head"
+table 59412 "LT SLH Head"
 {
     DataClassification = SystemMetadata;
     fields { field(1; "No."; Integer) { } field(2; Descr; Text[30]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-page 59412 "LT SLH ListPart"
+page 59410 "LT SLH ListPart"
 {
     PageType = ListPart;
     layout { area(Content) { field(V; Global) { ApplicationArea = All; } } }
@@ -33,7 +33,7 @@ page 59412 "LT SLH ListPart"
     procedure Refresh() begin CurrPage.Update(false); Trace.Add('lp.refresh'); end;
 }
 
-page 59413 "LT SLH CardPart"
+page 59411 "LT SLH CardPart"
 {
     PageType = CardPart;
     layout { area(Content) { field(V; Global) { ApplicationArea = All; } } }
@@ -50,7 +50,7 @@ page 59413 "LT SLH CardPart"
     procedure Refresh() begin CurrPage.Update(false); Trace.Add('cp.refresh'); end;
 }
 
-page 59414 "LT SLH Card"
+page 59421 "LT SLH Card"
 {
     PageType = Card;
     SourceTable = "LT SLH Head";
@@ -63,7 +63,7 @@ page 59414 "LT SLH Card"
     var HostGlobal: Text;
 }
 
-page 59415 "LT SLH Document"
+page 59422 "LT SLH Document"
 {
     PageType = Document;
     SourceTable = "LT SLH Head";
@@ -76,7 +76,7 @@ page 59415 "LT SLH Document"
     var HostGlobal: Text;
 }
 
-page 59416 "LT SLH List"
+page 59423 "LT SLH List"
 {
     PageType = List;
     SourceTable = "LT SLH Head";
@@ -89,7 +89,7 @@ page 59416 "LT SLH List"
     var HostGlobal: Text;
 }
 
-page 59417 "LT SLH Worksheet"
+page 59424 "LT SLH Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "LT SLH Head";
