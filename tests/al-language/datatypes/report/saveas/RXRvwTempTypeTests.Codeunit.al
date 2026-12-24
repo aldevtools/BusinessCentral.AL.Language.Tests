@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: reports 80336 - 80342 of RxRvwTempTypeFixtures.al; tables, enums and codeunit RX Rvw Lib (96895) of RxRvwFixtures.al; Probe Observer
+// Fixtures used: reports 80336 - 80343 of RxRvwTempTypeFixtures.al; tables, enums and codeunit RX Rvw Lib (96895) of RxRvwFixtures.al; Probe Observer
 // Probe (al-runner issue 6924): the e-mail body of a Word layout report with a data item on a table with TableType = Temporary, as the sales
 //   prints of the Base Application have on Table 290 "VAT Amount Line". The item states:
 //   - a view and UseTemporary, with and without a row; a view only;
-//   - a DataItemLink and UseTemporary; a DataItemLink only; no property;
+//   - a DataItemLink and UseTemporary; a DataItemLink only; UseTemporary only; no property;
 //   - one report with such an item among the seven items of a sales order (SalesOrder).
 //   Three tests per report, over 2 rows in each table:
 //   - Used: Ok := Report.SaveAs(.., Html, ..), then Email Message.Create and GetBody;
@@ -18,7 +18,7 @@
 // Not measured: a top item on such a table; DefaultRenderingLayout with these properties; a report extension; Pdf and Word output.
 // BC versions: 27 - 29
 
-codeunit 80343 "RX Rvw Temp Type Tests"
+codeunit 80344 "RX Rvw Temp Type Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -154,6 +154,32 @@ codeunit 80343 "RX Rvw Temp Type Tests"
     begin
         Initialize();
         CheckRows(Report::"RX Rvw T LinkOnly", 'Head,Typ,Note', 'Head 2|Typ 2|Note 2');
+    end;
+
+    [Test]
+    procedure TempOnly_Used_BodyReplaced()
+    // CLAIM: an item on a table with TableType = Temporary states only UseTemporary, and its OnPreDataItem inserts one row: saved as Html with the answer used, the e-mail body holds the layout text once, with both opaque rgba colors replaced.
+    begin
+        Initialize();
+        CheckBody(Report::"RX Rvw T TempOnly", "RX Rvw Form"::UsedPlain, "RX Rvw Temp"::None,
+          'rgb(1, 2, 3)|rgba(4,5,6,0.5)|rgb(7, 8, 9)|rgb(1, 2, 3)');
+    end;
+
+    [Test]
+    procedure TempOnly_SelectionsForm_BodyReplaced()
+    // CLAIM: an item on a table with TableType = Temporary states only UseTemporary, and its OnPreDataItem inserts one row: saved as Html as a statement with a filtered RecordRef after an empty temporary layout selection, the e-mail body holds the layout text once, with both opaque rgba colors replaced.
+    begin
+        Initialize();
+        CheckBody(Report::"RX Rvw T TempOnly", "RX Rvw Form"::StatementRecord, "RX Rvw Temp"::EmptySelection,
+          'rgb(1, 2, 3)|rgba(4,5,6,0.5)|rgb(7, 8, 9)|rgb(1, 2, 3)');
+    end;
+
+    [Test]
+    procedure TempOnly_Rows_Head2Typ2Note2()
+    // CLAIM: an item on a table with TableType = Temporary states only UseTemporary, and its OnPreDataItem inserts one row: saved as Xml, the dataset holds these rows per data item: Head 2, Typ 2, Note 2; the 2 rows of RX Rvw Kid in the database stay as they were.
+    begin
+        Initialize();
+        CheckRows(Report::"RX Rvw T TempOnly", 'Head,Typ,Note', 'Head 2|Typ 2|Note 2');
     end;
 
     [Test]

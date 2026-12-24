@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: used by test codeunit 80343 (RXRvwTempTypeTests.Codeunit.al); tables RX Rvw Row and RX Rvw Kid of RxRvwFixtures.al; layouts
-//   RxRvwTmp01 - RxRvwTmp07
+// Fixtures used: used by test codeunit 80344 (RXRvwTempTypeTests.Codeunit.al); tables RX Rvw Row and RX Rvw Kid of RxRvwFixtures.al; layouts
+//   RxRvwTmp01 - RxRvwTmp08
 // Facts: the data item tree of RX Rvw Fan KidLink (a top item on RX Rvw Row, below it a linked item and an item
-//   on Integer with Number 1) with the linked item on a table with TableType = Temporary; six reports state its properties one way each and one
+//   on Integer with Number 1) with the linked item on a table with TableType = Temporary; seven reports state its properties one way each and one
 //   has the seven items of a sales order (al-runner issue 6924). Every Word layout is a copy of RxRvwStatic03.docx: only static text with
 //   rgba(1,2,3,1), rgba(4,5,6,0.5), rgba(7, 8, 9, 1.0) and rgb(1, 2, 3).
 // BC versions: 27 - 29
@@ -195,13 +195,48 @@ report 80340 "RX Rvw T LinkOnly"
     }
 }
 
-// local object: an item on a table with TableType = Temporary states no property, and its OnPreDataItem inserts one row; the declaration of the report is what the tests check.
-report 80341 "RX Rvw T Bare"
+// local object: an item on a table with TableType = Temporary states only UseTemporary, and its OnPreDataItem inserts one row; the declaration of the report is what the tests check.
+report 80341 "RX Rvw T TempOnly"
 {
     UsageCategory = None;
     UseRequestPage = false;
     DefaultLayout = Word;
     WordLayout = './reports/html-email-body/RxRvwTmp06.docx';
+
+    dataset
+    {
+        dataitem(Head; "RX Rvw Row")
+        {
+            column(HeadCol; Id) { }
+            dataitem(Typ; "RX Rvw Tmp")
+            {
+                UseTemporary = true;
+                column(TypCol; Id) { }
+                trigger OnPreDataItem()
+                begin
+                    Typ.DeleteAll();
+                    Typ.Init();
+                    Typ.Id := Head.Id;
+                    Typ.Ref := 0;
+                    Typ.Insert();
+                end;
+            }
+            dataitem(Note; Integer)
+            {
+                DataItemTableView = sorting(Number) where(Number = const(1));
+                column(NoteCol; Number) { }
+            }
+        }
+    }
+}
+
+// local object: an item on a table with TableType = Temporary states no property, and its OnPreDataItem inserts one row; the declaration of the report is what the tests check.
+report 80342 "RX Rvw T Bare"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = Word;
+    WordLayout = './reports/html-email-body/RxRvwTmp07.docx';
 
     dataset
     {
@@ -230,11 +265,11 @@ report 80341 "RX Rvw T Bare"
 }
 
 // local object: seven items with the properties of a sales order together, one of them on the TableType = Temporary table with a view, UseTemporary and no row; the declaration of the report is what the tests check.
-report 80342 "RX Rvw T SalesOrder"
+report 80343 "RX Rvw T SalesOrder"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RxRvwTmp07.docx';
+    WordLayout = './reports/html-email-body/RxRvwTmp08.docx';
     Caption = 'RX Rvw sales order';
     EnableHyperlinks = true;
     PreviewMode = PrintLayout;
