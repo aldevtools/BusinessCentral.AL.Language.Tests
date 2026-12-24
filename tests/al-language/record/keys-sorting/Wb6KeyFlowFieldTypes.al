@@ -29,6 +29,7 @@ table 70016 "WB6 Setup"
         field(12; FInt; Integer) { }
         field(13; FDec; Decimal) { }
         field(14; FText; Text[20]) { }
+        field(30; FBool; Boolean) { }
     }
     keys { key(PK; "Code") { Clustered = true; } }
 }
@@ -89,6 +90,9 @@ table 70020 "WB6 Row"
         field(41; Cnt; Integer) { FieldClass = FlowField; CalcFormula = count("WB6 Amt" where("Row Id" = field(Id))); }
         field(42; Has; Boolean) { FieldClass = FlowField; CalcFormula = exist("WB6 Amt" where("Row Id" = field(Id))); }
         field(43; MinText; Text[10]) { FieldClass = FlowField; CalcFormula = min("WB6 Amt".AText where("Row Id" = field(Id))); }
+        field(45; NegLook; Decimal) { FieldClass = FlowField; CalcFormula = - lookup("WB6 Setup".FDec where("Code" = field("Setup Code"))); }
+        field(46; LBool; Boolean) { FieldClass = FlowField; CalcFormula = lookup("WB6 Setup".FBool where("Code" = field("Setup Code"))); }
+        field(44; NegSum; Decimal) { FieldClass = FlowField; CalcFormula = - sum("WB6 Amt".ADec where("Row Id" = field(Id))); }
         field(50; SCode; Code[10]) { }
         field(51; SOption; Option) { OptionMembers = Zed,Mid,Alpha; }
         field(52; SGuid; Guid) { }
@@ -933,6 +937,292 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Observer.Expect('grp int', 'false Id asc=12345');
         Observer.Expect('datetime', 'false Id asc=12345');
         Observer.Expect('minint', 'false Id asc=12345');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_AvgInt_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(AvgInt);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(AvgInt);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the AvgInt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_MaxInt_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(MaxInt);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(MaxInt);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the MaxInt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_NegatedSum_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(NegSum);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(NegSum);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the NegSum field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_SumDecThenGrp_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(SumDec, Grp);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(SumDec, Grp);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the SumDec field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_GrpThenSumDec_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(Grp, SumDec);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(Grp, SumDec);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the SumDec field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_SumDecThenCnt_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(SumDec, Cnt);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(SumDec, Cnt);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the SumDec,Cnt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_Count_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(Cnt);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(Cnt);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the Cnt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_Exist_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(Has);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(Has);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the Has field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_MinInt_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(MinInt);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(MinInt);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the MinInt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_CodeLookup_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LCode);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LCode);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the LCode field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_NegatedDecimalLookup_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(NegLook);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(NegLook);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the NegLook field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_BooleanLookup_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LBool);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LBool);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the LBool field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_TextLookup_UsedAndStatement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+        T: Text;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LText);
+        T := Format(Ok, 0, 9) + ' ' + Tmp.CurrentKey() + ' ' + Order(Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LText);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        Observer.Observe('all', T);
+        Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the LText field(s) in the WB6 Row table. | DB:Ok');
         Observer.Verify();
     end;
 }

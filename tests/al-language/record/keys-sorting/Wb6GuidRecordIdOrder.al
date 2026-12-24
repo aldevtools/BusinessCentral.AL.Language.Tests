@@ -201,6 +201,19 @@ table 70109 "WB6 Tgt Dec"
     }
 }
 
+query 70146 "WB6 Ord Query"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(Ord; "WB6 Ord")
+        {
+            column(L; L) { }
+            column(G; G) { }
+        }
+    }
+}
+
 codeunit 70104 "WB6 Guid RecordId Order Tests"
 {
     Subtype = Test;
@@ -1482,6 +1495,397 @@ codeunit 70104 "WB6 Guid RecordId Order Tests"
         P.SetCurrentKey(R);
         Observer.Observe('order', Order(P));
         Observer.Expect('order', '1,2,127,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Guid_Operators()
+    var
+        G: array[16] of Guid;
+        I: Integer;
+        J: Integer;
+        N: Integer;
+        T: Text;
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Evaluate(G[1], '01000000-0000-0000-0000-000000000000');
+        Evaluate(G[2], '00010000-0000-0000-0000-000000000000');
+        Evaluate(G[3], '00000100-0000-0000-0000-000000000000');
+        Evaluate(G[4], '00000001-0000-0000-0000-000000000000');
+        Evaluate(G[5], '00000000-0100-0000-0000-000000000000');
+        Evaluate(G[6], '00000000-0001-0000-0000-000000000000');
+        Evaluate(G[7], '00000000-0000-0100-0000-000000000000');
+        Evaluate(G[8], '00000000-0000-0001-0000-000000000000');
+        Evaluate(G[9], '00000000-0000-0000-0100-000000000000');
+        Evaluate(G[10], '00000000-0000-0000-0001-000000000000');
+        Evaluate(G[11], '00000000-0000-0000-0000-010000000000');
+        Evaluate(G[12], '00000000-0000-0000-0000-000100000000');
+        Evaluate(G[13], '00000000-0000-0000-0000-000001000000');
+        Evaluate(G[14], '00000000-0000-0000-0000-000000010000');
+        Evaluate(G[15], '00000000-0000-0000-0000-000000000100');
+        Evaluate(G[16], '00000000-0000-0000-0000-000000000001');
+        T := '';
+        for I := 1 to 16 do begin
+            N := 0;
+            for J := 1 to 16 do
+                if G[J] < G[I] then
+                    N += 1;
+            T += Format(N) + ',';
+        end;
+        S += 'less=' + T + ' ; ';
+        T := '';
+        for I := 1 to 16 do begin
+            N := 0;
+            for J := 1 to 16 do
+                if G[J] >= G[I] then
+                    N += 1;
+            T += Format(N) + ',';
+        end;
+        S += 'greater or equal=' + T + ' ; ';
+        Observer.Observe('all', S);
+        Observer.Expect('all', 'less=15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0, ; greater or equal=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16, ; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Guid_Query()
+    var
+        P: Record "WB6 Ord";
+        Q: Query "WB6 Ord Query";
+        G4: Guid;
+        T: Text;
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        P.DeleteAll();
+        AddG(P, 1, 'b00', '01000000-0000-0000-0000-000000000000');
+        AddG(P, 2, 'b01', '00010000-0000-0000-0000-000000000000');
+        AddG(P, 3, 'b02', '00000100-0000-0000-0000-000000000000');
+        AddG(P, 4, 'b03', '00000001-0000-0000-0000-000000000000');
+        AddG(P, 5, 'b04', '00000000-0100-0000-0000-000000000000');
+        AddG(P, 6, 'b05', '00000000-0001-0000-0000-000000000000');
+        AddG(P, 7, 'b06', '00000000-0000-0100-0000-000000000000');
+        AddG(P, 8, 'b07', '00000000-0000-0001-0000-000000000000');
+        AddG(P, 9, 'b08', '00000000-0000-0000-0100-000000000000');
+        AddG(P, 10, 'b09', '00000000-0000-0000-0001-000000000000');
+        AddG(P, 11, 'b10', '00000000-0000-0000-0000-010000000000');
+        AddG(P, 12, 'b11', '00000000-0000-0000-0000-000100000000');
+        AddG(P, 13, 'b12', '00000000-0000-0000-0000-000001000000');
+        AddG(P, 14, 'b13', '00000000-0000-0000-0000-000000010000');
+        AddG(P, 15, 'b14', '00000000-0000-0000-0000-000000000100');
+        AddG(P, 16, 'b15', '00000000-0000-0000-0000-000000000001');
+        Evaluate(G4, '00000000-0100-0000-0000-000000000000');
+        T := '';
+        Q.Open();
+        while Q.Read() do
+            T += Q.L + ',';
+        S += 'query order=' + T + ' ; ';
+        T := '';
+        Q.SetFilter(G, '>%1', G4);
+        Q.Open();
+        while Q.Read() do
+            T += Q.L + ',';
+        S += 'query filter=' + T + ' ; ';
+        Observer.Observe('all', S);
+        Observer.Expect('all', 'query order=b00,b01,b02,b03,b04,b05,b06,b07,b09,b08,b15,b14,b13,b12,b11,b10, ; query filter=b05,b06,b07,b09,b08,b15,b14,b13,b12,b11,b10, ; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_Date_ByteWrap()
+    var
+        P: Record "WB6 Ord";
+        I: Integer;
+        T: Text;
+        Big: BigInteger;
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Big := 1;
+        P.DeleteAll();
+        for I := 0 to 127 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDate(20260101D + I * 1));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte0=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 255 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDate(20260101D + I * 128));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte1=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 79 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDate(20260101D + I * 32768));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte2=' + T + ' ; ';
+        Observer.Observe('all', S);
+        Observer.Expect('all', 'byte0=114 113 112 ; byte1=107 106 105 ; byte2=0 79 78 ; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_DateTime_ByteWrap()
+    var
+        P: Record "WB6 Ord";
+        I: Integer;
+        T: Text;
+        Big: BigInteger;
+        S: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Big := 1;
+        P.DeleteAll();
+        for I := 0 to 255 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 1));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte0=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 255 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 256));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte1=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 255 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 65536));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte2=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 255 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 16777216));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte3=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 39 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 4294967296L));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte4=' + T + ' ; ';
+        P.DeleteAll();
+        for I := 0 to 3 do
+            AddR(P, I + 1, Format(I, 0, 9), RidDT(CreateDateTime(20260101D, 0T) + Big * I * 1099511627776L));
+        P.SetCurrentKey(R);
+        P.FindFirst();
+        T := P.L;
+        P.FindLast();
+        T += ' ' + P.L;
+        P.Next(-1);
+        T += ' ' + P.L;
+        S += 'byte5=' + T + ' ; ';
+        Observer.Observe('all', S);
+        Observer.Expect('all', 'byte0=255 254 253 ; byte1=248 247 246 ; byte2=33 32 31 ; byte3=27 26 25 ; byte4=0 39 38 ; byte5=0 3 2 ; ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_Date_Closing()
+    var
+        P: Record "WB6 Ord";
+        Observer: Codeunit "Probe Observer";
+    begin
+        P.DeleteAll();
+        AddR(P, 1, '0D', RidDate(0D));
+        AddR(P, 2, 'C20260102D', RidDate(ClosingDate(20260102D)));
+        AddR(P, 3, 'C20260101D', RidDate(ClosingDate(20260101D)));
+        AddR(P, 4, '20260103D', RidDate(20260103D));
+        AddR(P, 5, '17530101D', RidDate(17530101D));
+        AddR(P, 6, '20260101D', RidDate(20260101D));
+        AddR(P, 7, '17530102D', RidDate(17530102D));
+        AddR(P, 8, 'C20251231D', RidDate(ClosingDate(20251231D)));
+        AddR(P, 9, '20260102D', RidDate(20260102D));
+        AddR(P, 10, '20251231D', RidDate(20251231D));
+        P.SetCurrentKey(R);
+        Observer.Observe('order', Order(P));
+        Observer.Expect('order', '0D,20251231D,C20251231D,20260101D,C20260101D,17530101D,20260102D,C20260102D,17530102D,20260103D,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_Decimal_More_Stored()
+    var
+        P: Record "WB6 Ord";
+        Observer: Codeunit "Probe Observer";
+    begin
+        P.DeleteAll();
+        AddR(P, 1, '-0.01', RidDec(-0.01));
+        AddR(P, 2, '123456.789', RidDec(123456.789));
+        AddR(P, 3, '15', RidDec(15));
+        AddR(P, 4, '65535', RidDec(65535));
+        AddR(P, 5, '3', RidDec(3));
+        AddR(P, 6, '999999999999.99', RidDec(999999999999.99));
+        AddR(P, 7, '0.1', RidDec(0.1));
+        AddR(P, 8, '-16', RidDec(-16));
+        AddR(P, 9, '-17', RidDec(-17));
+        AddR(P, 10, '4096', RidDec(4096));
+        AddR(P, 11, '-4294967296.0', RidDec(-4294967296.0));
+        AddR(P, 12, '12', RidDec(12));
+        AddR(P, 13, '8', RidDec(8));
+        AddR(P, 14, '128', RidDec(128));
+        AddR(P, 15, '4294967295.0', RidDec(4294967295.0));
+        AddR(P, 16, '-3', RidDec(-3));
+        AddR(P, 17, '1024', RidDec(1024));
+        AddR(P, 18, '-999999999999.99', RidDec(-999999999999.99));
+        AddR(P, 19, '9', RidDec(9));
+        AddR(P, 20, '-99.99', RidDec(-99.99));
+        AddR(P, 21, '129', RidDec(129));
+        AddR(P, 22, '65536', RidDec(65536));
+        AddR(P, 23, '0', RidDec(0));
+        AddR(P, 24, '-7', RidDec(-7));
+        AddR(P, 25, '16', RidDec(16));
+        AddR(P, 26, '-128', RidDec(-128));
+        AddR(P, 27, '99999999999.0', RidDec(99999999999.0));
+        AddR(P, 28, '0.01', RidDec(0.01));
+        AddR(P, 29, '1000', RidDec(1000));
+        AddR(P, 30, '-0.1', RidDec(-0.1));
+        AddR(P, 31, '4095.5', RidDec(4095.5));
+        AddR(P, 32, '99.99', RidDec(99.99));
+        AddR(P, 33, '7', RidDec(7));
+        AddR(P, 34, '0.99', RidDec(0.99));
+        AddR(P, 35, '-65536', RidDec(-65536));
+        AddR(P, 36, '-123456.789', RidDec(-123456.789));
+        AddR(P, 37, '127', RidDec(127));
+        AddR(P, 38, '1', RidDec(1));
+        AddR(P, 39, '4294967296.0', RidDec(4294967296.0));
+        AddR(P, 40, '4294967297.0', RidDec(4294967297.0));
+        AddR(P, 41, '1.000001', RidDec(1.000001));
+        AddR(P, 42, '0.11', RidDec(0.11));
+        AddR(P, 43, '17', RidDec(17));
+        AddR(P, 44, '-0.99', RidDec(-0.99));
+        P.SetCurrentKey(R);
+        Observer.Observe('order', Order(P));
+        Observer.Expect('order', '0,0.01,0.1,0.11,0.99,1,3,7,8,9,1.000001,12,15,16,17,99.99,127,128,129,1000,1024,4096,4095.5,65535,65536,123456.789,4294967295.0,4294967296.0,4294967297.0,99999999999.0,999999999999.99,-0.01,-0.1,-0.99,-3,-7,-16,-17,-99.99,-128,-65536,-123456.789,-4294967296.0,-999999999999.99,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_Text_More_Temp()
+    var
+        P: Record "WB6 Ord" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        P.DeleteAll();
+        AddR(P, 1, 'a_b', RidText('a_b'));
+        AddR(P, 2, 'co-op', RidText('co-op'));
+        AddR(P, 3, 'a-b', RidText('a-b'));
+        AddR(P, 4, 'ß', RidText('ß'));
+        AddR(P, 5, 'É', RidText('É'));
+        AddR(P, 6, 'ac', RidText('ac'));
+        AddR(P, 7, 'Ab', RidText('Ab'));
+        AddR(P, 8, 'é', RidText('é'));
+        AddR(P, 9, 'ab', RidText('ab'));
+        AddR(P, 10, '-a', RidText('-a'));
+        AddR(P, 11, '(a)', RidText('(a)'));
+        AddR(P, 12, 'aB', RidText('aB'));
+        AddR(P, 13, 'e', RidText('e'));
+        AddR(P, 14, '$a', RidText('$a'));
+        AddR(P, 15, 'co op', RidText('co op'));
+        AddR(P, 16, 'a10', RidText('a10'));
+        AddR(P, 17, 'a b', RidText('a b'));
+        AddR(P, 18, 'a1', RidText('a1'));
+        AddR(P, 19, 'a', RidText('a'));
+        AddR(P, 20, 'coop', RidText('coop'));
+        AddR(P, 21, 'A', RidText('A'));
+        AddR(P, 22, 'a.b', RidText('a.b'));
+        AddR(P, 23, 'f', RidText('f'));
+        AddR(P, 24, '01', RidText('01'));
+        AddR(P, 25, 'æ', RidText('æ'));
+        AddR(P, 26, 'b', RidText('b'));
+        AddR(P, 27, 'E', RidText('E'));
+        AddR(P, 28, 'ae', RidText('ae'));
+        AddR(P, 29, '1', RidText('1'));
+        AddR(P, 30, 'a2', RidText('a2'));
+        AddR(P, 31, 'ss', RidText('ss'));
+        P.SetCurrentKey(R);
+        Observer.Observe('order', Order(P));
+        Observer.Expect('order', '$a,(a),01,1,a,-a,A,a b,a.b,a_b,a1,a10,a2,ab,a-b,aB,Ab,ac,ae,æ,b,co op,coop,co-op,e,E,é,É,f,ss,ß,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecId_Code_More_Temp()
+    var
+        P: Record "WB6 Ord" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        P.DeleteAll();
+        AddR(P, 1, 'CO OP', RidCode('CO OP'));
+        AddR(P, 2, 'AE', RidCode('AE'));
+        AddR(P, 3, 'B', RidCode('B'));
+        AddR(P, 4, 'CO-OP', RidCode('CO-OP'));
+        AddR(P, 5, 'AC', RidCode('AC'));
+        AddR(P, 6, 'A', RidCode('A'));
+        AddR(P, 7, 'E', RidCode('E'));
+        AddR(P, 8, 'G-L', RidCode('G-L'));
+        AddR(P, 9, 'F', RidCode('F'));
+        AddR(P, 10, 'A-B', RidCode('A-B'));
+        AddR(P, 11, 'GL', RidCode('GL'));
+        AddR(P, 12, 'A&B', RidCode('A&B'));
+        AddR(P, 13, '$A', RidCode('$A'));
+        AddR(P, 14, 'COOP', RidCode('COOP'));
+        AddR(P, 15, '-A', RidCode('-A'));
+        AddR(P, 16, '11', RidCode('11'));
+        AddR(P, 17, '%1', RidCode('%1'));
+        AddR(P, 18, '01', RidCode('01'));
+        AddR(P, 19, '1-1', RidCode('1-1'));
+        AddR(P, 20, 'A_B', RidCode('A_B'));
+        AddR(P, 21, 'G/L', RidCode('G/L'));
+        AddR(P, 22, 'A.B', RidCode('A.B'));
+        AddR(P, 23, '(A)', RidCode('(A)'));
+        AddR(P, 24, '1 1', RidCode('1 1'));
+        AddR(P, 25, '#1', RidCode('#1'));
+        AddR(P, 26, 'A B', RidCode('A B'));
+        AddR(P, 27, 'A/B', RidCode('A/B'));
+        AddR(P, 28, 'AB', RidCode('AB'));
+        AddR(P, 29, '1', RidCode('1'));
+        P.SetCurrentKey(R);
+        Observer.Observe('order', Order(P));
+        Observer.Expect('order', '#1,$A,%1,(A),01,1,1 1,11,1-1,A,-A,A B,A&B,A.B,A/B,A_B,AB,A-B,AC,AE,B,CO OP,COOP,CO-OP,E,F,G/L,GL,G-L,');
         Observer.Verify();
     end;
 
