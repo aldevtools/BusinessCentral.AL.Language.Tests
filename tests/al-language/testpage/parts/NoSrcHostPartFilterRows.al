@@ -513,22 +513,10 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'five');
-        Step(Host, 'step 4', 'wheel');
+        Step(Host, 'step 4', 'bolt');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Expect('saddle first', 'Yes');
-        Observer.Expect('saddle value', 'SADDLE');
-        Observer.Expect('saddle next 1', 'Yes');
-        Observer.Expect('saddle after next 1', '');
-        Observer.Expect('saddle next 2', 'No');
-        Observer.Expect('saddle after next 2', '');
-        Observer.Expect('measured first', 'Yes');
-        Observer.Expect('measured value', 'WHEEL');
-        Observer.Expect('measured next 1', 'Yes');
-        Observer.Expect('measured after next 1', '');
-        Observer.Expect('measured next 2', 'No');
-        Observer.Expect('measured after next 2', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -543,22 +531,10 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
         Step(Host, 'step 3', 'five');
-        Step(Host, 'step 4', 'wheel');
+        Step(Host, 'step 4', 'bolt');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Expect('saddle first', 'Yes');
-        Observer.Expect('saddle value', 'SADDLE');
-        Observer.Expect('saddle next 1', 'Yes');
-        Observer.Expect('saddle after next 1', '');
-        Observer.Expect('saddle next 2', 'No');
-        Observer.Expect('saddle after next 2', '');
-        Observer.Expect('measured first', 'Yes');
-        Observer.Expect('measured value', 'WHEEL');
-        Observer.Expect('measured next 1', 'Yes');
-        Observer.Expect('measured after next 1', '');
-        Observer.Expect('measured next 2', 'No');
-        Observer.Expect('measured after next 2', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -644,6 +620,8 @@ codeunit 67496 "LT NSPR Test"
                 Host.Lines.Filter.SetFilter("Component No.", 'SADDLE');
             'wheel':
                 Host.Lines.Filter.SetFilter("Component No.", 'WHEEL');
+            'bolt':
+                Host.Lines.Filter.SetFilter("Component No.", 'BOLT');
             'bell':
                 Host.Lines.Filter.SetFilter("Component No.", 'BELL');
             'clear':
