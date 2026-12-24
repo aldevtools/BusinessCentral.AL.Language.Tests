@@ -43,6 +43,13 @@
 //   - V holding a RecordRef never opened or after Open(0): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to
 //     Microsoft.Dynamics.Nav.Runtime.INavRecordHandle.' (Conversion); open on another table: 'The table IDs do not match.'
 //     (TableIdMismatch). The page does not open.
+//   How the RecordRef gets into the Variant (codeunit 73482, Card_NotOpen_<Step>, AL Runner issue 10647): Page.Run(<card>, V) for the five states
+//   above and ClosedOther (opened on table 73481, which is not the page's table, then Close()), one test for each step: V := R
+//   (Assigned), R passed directly to a by-value Variant parameter (PassedByValue, and on to a second one, PassedByValueTwice), the same
+//   after V := R (PassedAfterAssign), V := a function returning the RecordRef or a Variant (ReturnedRecordRef, ReturnedVariant), V := an
+//   array element (ArrayOfRecordRef, ArrayOfVariant), V2 := V (VariantCopied). Every cell: the Conversion error above, no page opens.
+//   Not a cell: R passed directly to a var Variant parameter does not compile (AL0133, must-not-compile case 6216).
+//   Measured on a local BC 28.5.54976.60484 (Linux, W1) with an invented app holding this file; the CI of the pull request measures 27.5 and 29.0.
 //   KeyIndex after Close() (codeunit 73484, AL Runner issue 8254): a RecordRef opened on the row table and closed again, then KeyIndex(1),
 //   under asserterror and as a plain statement. The plain statement runs in the OnRun of codeunit 73483 called with
 //   "if Codeunit.Run", the corpus form of an error that ends the test (CI cannot hold a failing test); codeunit 73484 writes
@@ -749,6 +756,358 @@ codeunit 73482 "LT RUO Page Run Tests"
         Observer.Expect('state', 'No');
         Observer.Expect('run', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
         Observer.Expect('seen', '');
+        Observer.Verify();
+    end;
+
+    // How the RecordRef gets into the Variant (AL Runner issue 10647): V := R (control), or another step, for each state that is
+    // not open. ClosedOther: opened on table 73481, which is not the page's table, then Close().
+    [TryFunction]
+    local procedure TryRunByValue(V: Variant)
+    begin
+        Page.Run(Page::"LT RUO Card", V);
+    end;
+
+    [TryFunction]
+    local procedure TryPassOn(V: Variant)
+    begin
+        PassOn(V);
+    end;
+
+    local procedure PassOn(V: Variant)
+    begin
+        Page.Run(Page::"LT RUO Card", V);
+    end;
+
+    local procedure RefOf(var R: RecordRef): RecordRef
+    begin
+        exit(R);
+    end;
+
+    local procedure VariantOf(var R: RecordRef): Variant
+    begin
+        exit(R);
+    end;
+
+    // V := R.
+    local procedure RunAssigned(var R: RecordRef): Boolean
+    var
+        V: Variant;
+    begin
+        V := R;
+        exit(TryRun(Page::"LT RUO Card", V));
+    end;
+
+    // R passed directly to a by-value Variant parameter, which runs Page.Run.
+    local procedure RunPassedByValue(var R: RecordRef): Boolean
+    begin
+        exit(TryRunByValue(R));
+    end;
+
+    // R passed directly to a by-value Variant parameter, and that parameter on to another.
+    local procedure RunPassedByValueTwice(var R: RecordRef): Boolean
+    begin
+        exit(TryPassOn(R));
+    end;
+
+    // V := R first, then R itself (not V) passed directly to a by-value Variant parameter.
+    local procedure RunPassedAfterAssign(var R: RecordRef): Boolean
+    var
+        V: Variant;
+    begin
+        V := R;
+        exit(TryRunByValue(R));
+    end;
+
+    // V := a function that returns the RecordRef.
+    local procedure RunReturnedRecordRef(var R: RecordRef): Boolean
+    var
+        V: Variant;
+    begin
+        V := RefOf(R);
+        exit(TryRun(Page::"LT RUO Card", V));
+    end;
+
+    // V := a function that returns a Variant and ends with exit(R).
+    local procedure RunReturnedVariant(var R: RecordRef): Boolean
+    var
+        V: Variant;
+    begin
+        V := VariantOf(R);
+        exit(TryRun(Page::"LT RUO Card", V));
+    end;
+
+    // V := element 1 of an array of RecordRef.
+    local procedure RunArrayOfRecordRef(var R: RecordRef): Boolean
+    var
+        V: Variant;
+        Refs: array[2] of RecordRef;
+    begin
+        Refs[1] := R;
+        V := Refs[1];
+        exit(TryRun(Page::"LT RUO Card", V));
+    end;
+
+    // element 1 of an array of Variant := R, then V := that element.
+    local procedure RunArrayOfVariant(var R: RecordRef): Boolean
+    var
+        V: Variant;
+        Variants: array[2] of Variant;
+    begin
+        Variants[1] := R;
+        V := Variants[1];
+        exit(TryRun(Page::"LT RUO Card", V));
+    end;
+
+    // V := R, then V2 := V.
+    local procedure RunVariantCopied(var R: RecordRef): Boolean
+    var
+        V: Variant;
+        V2: Variant;
+    begin
+        V := R;
+        V2 := V;
+        exit(TryRun(Page::"LT RUO Card", V2));
+    end;
+
+    local procedure RunStep(Step: Text; var R: RecordRef): Boolean
+    begin
+        case Step of
+            'Assigned':
+                exit(RunAssigned(R));
+            'PassedByValue':
+                exit(RunPassedByValue(R));
+            'PassedByValueTwice':
+                exit(RunPassedByValueTwice(R));
+            'PassedAfterAssign':
+                exit(RunPassedAfterAssign(R));
+            'ReturnedRecordRef':
+                exit(RunReturnedRecordRef(R));
+            'ReturnedVariant':
+                exit(RunReturnedVariant(R));
+            'ArrayOfRecordRef':
+                exit(RunArrayOfRecordRef(R));
+            'ArrayOfVariant':
+                exit(RunArrayOfVariant(R));
+            'VariantCopied':
+                exit(RunVariantCopied(R));
+        end;
+    end;
+
+    local procedure StepCell(var Observer: Codeunit "Probe Observer"; Step: Text; State: Text)
+    var
+        Probe: Codeunit "LT RUO Probe";
+        R: RecordRef;
+    begin
+        if State = 'ClosedOther' then begin
+            R.Open(Database::"LT RUO Other");
+            R.Close();
+        end else
+            Probe.MakeState(R, State);
+        Seen := '';
+        ClearLastError();
+        Observer.Observe(State, Probe.Outcome(RunStep(Step, R), ''));
+        Observer.Observe(State + '|seen', Seen);
+    end;
+
+    local procedure StepRow(var Observer: Codeunit "Probe Observer"; Step: Text)
+    var
+        Probe: Codeunit "LT RUO Probe";
+    begin
+        Probe.Seed();
+        StepCell(Observer, Step, 'Fresh');
+        StepCell(Observer, Step, 'OpenZero');
+        StepCell(Observer, Step, 'Closed');
+        StepCell(Observer, Step, 'GetEmpty');
+        StepCell(Observer, Step, 'GetMissing');
+        StepCell(Observer, Step, 'ClosedOther');
+    end;
+
+    [Test]
+    procedure Card_NotOpen_Assigned()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'Assigned');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_PassedByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'PassedByValue');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_PassedByValueTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'PassedByValueTwice');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_PassedAfterAssign()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'PassedAfterAssign');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_ReturnedRecordRef()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'ReturnedRecordRef');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_ReturnedVariant()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'ReturnedVariant');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_ArrayOfRecordRef()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'ArrayOfRecordRef');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_ArrayOfVariant()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'ArrayOfVariant');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_NotOpen_VariantCopied()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        StepRow(Observer, 'VariantCopied');
+        Observer.Expect('Fresh', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Fresh|seen', '');
+        Observer.Expect('OpenZero', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('OpenZero|seen', '');
+        Observer.Expect('Closed', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('Closed|seen', '');
+        Observer.Expect('GetEmpty', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetEmpty|seen', '');
+        Observer.Expect('GetMissing', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('GetMissing|seen', '');
+        Observer.Expect('ClosedOther', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavRecordRef to Microsoft.Dynamics.Nav.Runtime.INavRecordHandle. | Conversion');
+        Observer.Expect('ClosedOther|seen', '');
         Observer.Verify();
     end;
 }
