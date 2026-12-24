@@ -9,15 +9,15 @@
 // Each test asserts: the SetValue outcomes ('key set', 'set <field>'), 'typed' (stored host rows after the typing), 'lookup' (error code of Lookup(),
 //   how often the handler ran during it, the value the field shows, the stored host rows, and for (4) 'inside': what the called code logged) and
 //   'close' (error code of List.Close(), stored host rows after it). A row reads as its key followed by " field=value" for each field that is not empty.
-// Derived from LookupCloseOnlyTests.al (same flow, cells State and K2): Lookup() comes back without an error and changes no field and no stored row; a new
-//   untouched row is not stored; a row with a typed key is stored only at List.Close(); SetValue of a non-key field on a new untouched row stores a
-//   row with a blank key at once.
-// Not derived, the CI run decides:
-//   - what the row stored by that SetValue holds before List.Close(), with one and with several typed fields, and after it (Typed_*);
-//   - whether Lookup() calls the lookup page at all, and raises nothing, when the table field has Editable = false or Enabled = false (Prop_NotEditable_*,
-//     Prop_NotEnabled_*), and whether NotBlank, ValidateTableRelation, TestTableRelation, Numeric or InitValue on it change anything (the other Prop_*);
-//   - that the three kinds of relation target behave as a relation onto the primary key (Relation_*);
-//   - what the called procedure sees and leaves behind (Callee_*), in particular a SetValue on the host TestPage from the event subscriber.
+// Measured by corpus CI on the cells as of commit f361d2ef7, the same on BC 27.5, 28.5 and 29.0: every reading of the other tests, and of the
+//   nine below the first reading that differed from the guess:
+//   - Prop_NotEnabled_*: Lookup() on the control of an Enabled = false field calls no handler;
+//   - Callee_RunsPageOnItsTrap_*: in the side page's OnOpenPage, Rec."No." is still blank; the control shows the row afterwards;
+//   - Callee_EventSetsTestPage_NewTypedKey: the row N1 is in the table when Lookup() returns, not only after List.Close();
+//   - Typed_Note_HostRows2 and Typed_FourFields_HostRows2 (two rows, List.New()): after one typed field no new row is stored; after four,
+//     a row that holds only Note.
+// Not measured yet, the CI run decides: the observations of those nine tests after the one named (a test stops at its first difference), and all
+//   of Prop_NotBlankRef_NewTypedKey, which failed only on an observation left over by the test before it.
 // local object: none of its own besides the fixtures of LookupCloseOnlyShapeObjects.al (they are what the cells vary)
 // BC versions: 27, 28, 29 by CI
 
@@ -98,8 +98,8 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Result := 'close=' + Outcome(TryClose_Host(List));
         Observer.Observe('close', Result + ';host=' + Rows_Host());
         Observer.Expect('set Note', 'none');
-        Observer.Expect('typed', 'host=,X1,X2,');
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=,X1,X2,');
+        Observer.Expect('typed', 'host=X1,X2,');
+        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=X1,X2,');
         Observer.Expect('close', 'close=none;host= Note=n,X1,X2,');
         Observer.Verify();
     end;
@@ -210,8 +210,8 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Observer.Expect('set Note2', 'none');
         Observer.Expect('set Amount', 'none');
         Observer.Expect('set Flag', 'none');
-        Observer.Expect('typed', 'host=,X1,X2,');
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=,X1,X2,');
+        Observer.Expect('typed', 'host= Note=n,X1,X2,');
+        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host= Note=n,X1,X2,');
         Observer.Expect('close', 'close=none;host= Note=n Note2=m Amount=5 Flag=Yes,X1,X2,');
         Observer.Verify();
     end;
@@ -335,8 +335,8 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Observer.Verify();
     end;
 
+    // Measured: Lookup() on the control of an Enabled = false field calls no handler, so none is registered.
     [Test]
-    [HandlerFunctions('H_Look')]
     procedure Prop_NotEnabled_NewUntouched()
     var
         List: TestPage "LKS HostP List";
@@ -349,21 +349,18 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Log.Clear();
         Result := 'lookup=' + Outcome(TryLookup_HostP_NotEnabled(List));
         Result += ';handler=' + Format(Log.HandlerCount());
-        // A registered handler that Lookup() did not call would fail the test: use it up here, after its count is read.
-        if Log.HandlerCount() = 0 then
-            Page.RunModal(Page::"LKS Look");
         Result += ';field=' + Shown(TryVal_HostP_NotEnabled(List, Value), Value);
         Result += ';host=' + Rows_HostP();
         Observer.Observe('lookup', Result);
         Result := 'close=' + Outcome(TryClose_HostP(List));
         Observer.Observe('close', Result + ';host=' + Rows_HostP());
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=none');
+        Observer.Expect('lookup', 'lookup=none;handler=0;field=;host=none');
         Observer.Expect('close', 'close=none;host=none');
         Observer.Verify();
     end;
 
+    // Measured: Lookup() on the control of an Enabled = false field calls no handler, so none is registered.
     [Test]
-    [HandlerFunctions('H_Look')]
     procedure Prop_NotEnabled_NewTypedKey()
     var
         List: TestPage "LKS HostP List";
@@ -377,22 +374,19 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Log.Clear();
         Result := 'lookup=' + Outcome(TryLookup_HostP_NotEnabled(List));
         Result += ';handler=' + Format(Log.HandlerCount());
-        // A registered handler that Lookup() did not call would fail the test: use it up here, after its count is read.
-        if Log.HandlerCount() = 0 then
-            Page.RunModal(Page::"LKS Look");
         Result += ';field=' + Shown(TryVal_HostP_NotEnabled(List, Value), Value);
         Result += ';host=' + Rows_HostP();
         Observer.Observe('lookup', Result);
         Result := 'close=' + Outcome(TryClose_HostP(List));
         Observer.Observe('close', Result + ';host=' + Rows_HostP());
         Observer.Expect('key set', 'none');
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=none');
+        Observer.Expect('lookup', 'lookup=none;handler=0;field=;host=none');
         Observer.Expect('close', 'close=none;host=N1,');
         Observer.Verify();
     end;
 
+    // Measured: Lookup() on the control of an Enabled = false field calls no handler, so none is registered.
     [Test]
-    [HandlerFunctions('H_Look')]
     procedure Prop_NotEnabled_Stored()
     var
         List: TestPage "LKS HostP List";
@@ -408,15 +402,12 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Log.Clear();
         Result := 'lookup=' + Outcome(TryLookup_HostP_NotEnabled(List));
         Result += ';handler=' + Format(Log.HandlerCount());
-        // A registered handler that Lookup() did not call would fail the test: use it up here, after its count is read.
-        if Log.HandlerCount() = 0 then
-            Page.RunModal(Page::"LKS Look");
         Result += ';field=' + Shown(TryVal_HostP_NotEnabled(List, Value), Value);
         Result += ';host=' + Rows_HostP();
         Observer.Observe('lookup', Result);
         Result := 'close=' + Outcome(TryClose_HostP(List));
         Observer.Observe('close', Result + ';host=' + Rows_HostP());
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=H1,');
+        Observer.Expect('lookup', 'lookup=none;handler=0;field=;host=H1,');
         Observer.Expect('close', 'close=none;host=H1,');
         Observer.Verify();
     end;
@@ -1086,7 +1077,7 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Result := 'close=' + Outcome(TryClose_Host(List));
         Observer.Observe('close', Result + ';host=' + Rows_Host());
         Observer.Expect('key set', 'none');
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=none;inside=side open C1;side shows C1;side close;');
+        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=none;inside=side open ;side shows C1;side close;');
         Observer.Expect('close', 'close=none;host=N1,');
         Observer.Verify();
     end;
@@ -1212,7 +1203,7 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Observer.Observe('lookup', Result);
         Result := 'close=' + Outcome(TryClose_Host(List));
         Observer.Observe('close', Result + ';host=' + Rows_Host());
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=H1,;inside=side open C1;side shows C1;side close;');
+        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=H1,;inside=side open ;side shows C1;side close;');
         Observer.Expect('close', 'close=none;host=H1,');
         Observer.Verify();
     end;
@@ -1310,7 +1301,7 @@ codeunit 51456 "LKS Lookup Shape Tests"
         Result := 'close=' + Outcome(TryClose_Host(GList));
         Observer.Observe('close', Result + ';host=' + Rows_Host());
         Observer.Expect('key set', 'none');
-        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=none;inside=set t;');
+        Observer.Expect('lookup', 'lookup=none;handler=1;field=;host=N1,;inside=set t;');
         Observer.Expect('close', 'close=none;host=N1 Note=t,');
         Observer.Verify();
     end;
@@ -1454,6 +1445,8 @@ codeunit 51456 "LKS Lookup Shape Tests"
         HostI: Record "LKS HostI";
         HostR: Record "LKS HostR";
     begin
+        // A test that fails before Verify() leaves its observations behind.
+        Clear(Observer);
         Rel.DeleteAll();
         Host.DeleteAll();
         HostP.DeleteAll();
