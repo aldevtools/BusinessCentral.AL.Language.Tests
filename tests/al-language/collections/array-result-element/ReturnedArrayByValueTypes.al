@@ -5,7 +5,8 @@
 //   by-value array parameter, or fills with CopyArray(Result, A, 1), and an element of it read after the return, per element type.
 //   (2) Json elements that CopyArray copied into a returned array. (3) What CopyArray leaves of the destination record.
 // BC versions: 27.5, 28.5, 29.0
-// Result: measured on BC 28.5; the pull request CI run confirms the other versions.
+// Result: measured on BC 28.5, except the three record tests that start with DeleteAll: the CI run of the pull request
+//   observes them first. That run also confirms the other versions.
 
 table 86050 "COL RABVT Rec"
 {
