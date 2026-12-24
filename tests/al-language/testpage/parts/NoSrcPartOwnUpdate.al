@@ -112,7 +112,8 @@
 //               UpdTrue, Variant (record in a Variant, Update(false)), Quiet (no Update: the control). Routes: GoTo =
 //               OpenEdit, GoToRecord(row 2), action; View = OpenView, Next, action; Trap = Trap + Page.Run with row 1,
 //               GoToRecord(row 2), action. Each cell logs the triggers of every step and reads the part, the other parts and
-//               the host row.
+//               the host row. TP NSU Sib Agr Doc and TP NSU Sib Sub Doc have a second sourceless part (BasePart), which
+//               the Box, All, Card and Const hosts do not.
 //   Result of the Sib_* cells: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
 //               The part's Update adds no trigger log entry: each UpdFalse cell logs what its Quiet control logs, plus the
 //               part's own PartUpdated. With the call from OnAfterGetCurrRecord the part shows the host's current row after
