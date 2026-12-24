@@ -36,6 +36,98 @@ page 69200 "TP NSU Sib Box"
         Log: Codeunit "TP NSU Log";
 }
 
+// local object: a linked ListPart of the Sib_P130_* host with the page properties of the one on Posted Sales Shipment.
+page 69204 "TP NSU Sib P130 Box"
+{
+    PageType = ListPart;
+    SourceTable = "ALT Universal";
+    DelayedInsert = true;
+    DeleteAllowed = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(BoxNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(BoxMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Base)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('BoxAGCR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: a linked ListPart of the Sib_P130_* host with the page properties of the one on Posted Sales Shipment.
+page 69205 "TP NSU Sib P130 Lines"
+{
+    PageType = ListPart;
+    SourceTable = "ALT Universal";
+    AutoSplitKey = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LinkedNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(LinkedMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Base)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('LinkedAGR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
 // local object: document host with logged OnOpenPage and OnAfterGetRecord.
 page 69190 "TP NSU Sib Agr Doc"
 {
@@ -626,7 +718,7 @@ page 69202 "TP NSU Sib P130 Doc"
             {
                 field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
             }
-            part(Lines; "TP NSU Linked Part")
+            part(Lines; "TP NSU Sib P130 Lines")
             {
                 ApplicationArea = All;
                 SubPageLink = "Boolean Field" = field("Boolean Field");
@@ -635,7 +727,7 @@ page 69202 "TP NSU Sib P130 Doc"
         area(FactBoxes)
         {
             systempart(Notes; Notes) { ApplicationArea = All; }
-            part(Box; "TP NSU Sib Box")
+            part(Box; "TP NSU Sib P130 Box")
             {
                 ApplicationArea = All;
                 UpdatePropagation = Both;

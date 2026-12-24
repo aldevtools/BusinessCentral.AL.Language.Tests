@@ -4,7 +4,7 @@
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
 //   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file); issue 10372: pages 62497..62499,
 //   62502, 62503, 62505, 62506 and codeunit 62504
-// al-runner issue 10372, cells Sib_*: pages and page extensions 69190..69200, 69202 and 69203 (NoSrcPartOwnUpdateSiblingsPages.al)
+// al-runner issue 10372, cells Sib_*: pages and page extensions 69190..69200 and 69202..69205 (NoSrcPartOwnUpdateSiblingsPages.al)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -108,12 +108,13 @@
 //               OnOpenPage and OnAfterGetRecord; Sub = a linked subform with a logged OnAfterGetRecord; Box = a linked list
 //               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card; P130 = All in the shape
 //               of Posted Sales Shipment: InsertAllowed = false, a subform with several rows (linked on "Boolean Field"), a
-//               factbox with no row (field() and const(true), UpdatePropagation = Both) and a Notes system part. Sites: AGCR = the
+//               factbox with no row (field() and const(true), UpdatePropagation = Both, DelayedInsert), an AutoSplitKey subform and
+//               a Notes system part. Sites: AGCR = the
 //               extension's OnAfterGetCurrRecord calls the part; Action = the extension's action calls it. Calls: UpdFalse,
 //               UpdTrue, Variant (record in a Variant, Update(false)), Quiet (no Update: the control). Routes: GoTo =
 //               OpenEdit, GoToRecord(row 2), action; View = OpenView, Next, action; Trap = Trap + Page.Run with row 1,
 //               GoToRecord(row 2), action; ViewGoTo = OpenView, then as P130's steps. A P130 cell runs: open, action,
-//               GoToRecord(row 2), action, action, GoToRecord(row 1). Each cell logs the triggers of every step and reads the part, the other parts and
+//               GoToRecord(row 2), action, the host's own action (empty), GoToRecord(row 1). Each cell logs the triggers of every step and reads the part, the other parts and
 //               the host row. TP NSU Sib Agr Doc and TP NSU Sib Sub Doc have a second sourceless part (BasePart), which
 //               the Box, All, Card and P130 hosts do not.
 //   Result of the Sib_* cells except Sib_P130_* (observe, not measured yet): measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
@@ -4175,6 +4176,12 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryBaseSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.Base.Invoke();
+    end;
+
+    [TryFunction]
     local procedure TryReadPartSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
     begin
         Value := '';
@@ -5800,7 +5807,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Verify();
     end;
 
-    // Sib_P130_AGCR_UpdFalse_GoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_AGCR_UpdFalse_GoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_AGCR_UpdFalse_GoTo()
@@ -5849,14 +5856,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -5897,7 +5904,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_AGCR_UpdFalse_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_AGCR_UpdFalse_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_AGCR_UpdFalse_ViewGoTo()
@@ -5946,14 +5953,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -5994,7 +6001,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_AGCR_Quiet_GoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_AGCR_Quiet_GoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_AGCR_Quiet_GoTo()
@@ -6043,14 +6050,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -6091,7 +6098,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_AGCR_Quiet_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_AGCR_Quiet_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_AGCR_Quiet_ViewGoTo()
@@ -6140,14 +6147,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -6188,7 +6195,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_Action_UpdFalse_GoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_Action_UpdFalse_GoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_Action_UpdFalse_GoTo()
@@ -6237,14 +6244,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -6285,7 +6292,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_Action_UpdFalse_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_Action_UpdFalse_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_Action_UpdFalse_ViewGoTo()
@@ -6334,14 +6341,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -6382,7 +6389,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_Action_Quiet_GoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_Action_Quiet_GoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_Action_Quiet_GoTo()
@@ -6431,14 +6438,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
@@ -6479,7 +6486,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibObserver.More();
     end;
 
-    // Sib_P130_Action_Quiet_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), two actions, GoToRecord(row 1).
+    // Sib_P130_Action_Quiet_ViewGoTo: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
     // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_P130_Action_Quiet_ViewGoTo()
@@ -6528,14 +6535,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         SibSee(SibObserver, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
         SibSee(SibObserver, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
-        Ok := TryInvokeSibP130(Host);
-        SibSee(SibObserver, 'third action', Ok, Log.Take());
+        Ok := TryBaseSibP130(Host);
+        SibSee(SibObserver, 'base action', Ok, Log.Take());
         Ok := TryReadPartSibP130(Host, PartText);
-        SibSee(SibObserver, 'part third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadLinesSibP130(Host, PartText);
-        SibSee(SibObserver, 'lines third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
         Ok := TryReadBoxSibP130(Host, PartText);
-        SibSee(SibObserver, 'box third action', Ok, PartText + ' [' + Log.Take() + ']');
+        SibSee(SibObserver, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(1);
         Ok := TryGoToSibP130(Host, Row, Found);
         SibSee(SibObserver, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
