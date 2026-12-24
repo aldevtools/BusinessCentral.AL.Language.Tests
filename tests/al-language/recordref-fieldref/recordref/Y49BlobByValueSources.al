@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Probe: a record passed by value after it got its Blob keeps it when the callee writes 'zz', also where the record was
 // filled by a page, is a local of a page action, a named return value or the Rec of an OnRun trigger.
 

@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Probe: a second record variable takes a Blob over (Page.GetRecord, ':=', the Rec of a page that a Page-typed PageHandler
 // answers, RecordRef.Duplicate, SetTable(Rec, false)): what an operation on one of the two does to the content and to the
 // "saved" state of both (Y49BlobCompareSaves.al measures the state, Y49BlobSecondRecord.al and Y49BlobTypedHandler.al the

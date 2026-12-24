@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Probe: the hand-overs of Y49BlobStateHandOvers.al through a by-value parameter, a Variant, a return value and an array.
 
 codeunit 97627 "LT Y49 Blob Variants"
@@ -426,19 +429,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_vl_l_50821_00()
+    procedure Va_vl_l_97600_00()
     begin
         Cellvl('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vl_s_50821_00()
+    procedure Va_vl_s_97600_00()
     begin
         Cellvl('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vl_w_50821_00()
+    procedure Va_vl_w_97600_00()
     begin
         Cellvl('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -516,19 +519,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_vg_l_50821_00()
+    procedure Va_vg_l_97600_00()
     begin
         Cellvg('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vg_s_50821_00()
+    procedure Va_vg_s_97600_00()
     begin
         Cellvg('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vg_w_50821_00()
+    procedure Va_vg_w_97600_00()
     begin
         Cellvg('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -606,19 +609,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_va_l_50821_00()
+    procedure Va_va_l_97600_00()
     begin
         Cellva('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_va_s_50821_00()
+    procedure Va_va_s_97600_00()
     begin
         Cellva('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_va_w_50821_00()
+    procedure Va_va_w_97600_00()
     begin
         Cellva('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -696,19 +699,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_vp_l_50821_00()
+    procedure Va_vp_l_97600_00()
     begin
         Cellvp('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vp_s_50821_00()
+    procedure Va_vp_s_97600_00()
     begin
         Cellvp('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Qbc|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_vp_w_50821_00()
+    procedure Va_vp_w_97600_00()
     begin
         Cellvp('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -786,19 +789,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_rl_l_50821_00()
+    procedure Va_rl_l_97600_00()
     begin
         Cellrl('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rl_s_50821_00()
+    procedure Va_rl_s_97600_00()
     begin
         Cellrl('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rl_w_50821_00()
+    procedure Va_rl_w_97600_00()
     begin
         Cellrl('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -876,19 +879,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_rg_l_50821_00()
+    procedure Va_rg_l_97600_00()
     begin
         Cellrg('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rg_s_50821_00()
+    procedure Va_rg_s_97600_00()
     begin
         Cellrg('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rg_w_50821_00()
+    procedure Va_rg_w_97600_00()
     begin
         Cellrg('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -966,19 +969,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_ra_l_50821_00()
+    procedure Va_ra_l_97600_00()
     begin
         Cellra('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_ra_s_50821_00()
+    procedure Va_ra_s_97600_00()
     begin
         Cellra('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_ra_w_50821_00()
+    procedure Va_ra_w_97600_00()
     begin
         Cellra('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;
@@ -1056,19 +1059,19 @@ codeunit 97627 "LT Y49 Blob Variants"
     end;
 
     [Test]
-    procedure Va_rp_l_50821_00()
+    procedure Va_rp_l_97600_00()
     begin
         Cellrp('l', 97600, false, ',sx,sw,tw', '=FFTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=FFTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rp_s_50821_00()
+    procedure Va_rp_s_97600_00()
     begin
         Cellrp('s', 97600, false, ',sx,sw,tw', '=TTTF/FFTF:abc|abc sx=FFFF/FFTF:xyz|abc sw=FFFF/FFTF:Q|abc tw=TTTF/FFTF:abc|abc ');
     end;
 
     [Test]
-    procedure Va_rp_w_50821_00()
+    procedure Va_rp_w_97600_00()
     begin
         Cellrp('w', 97600, false, ',sx,sw,tw', '=FFFF/FFFF:W|W sx=FFFF/FFFF:xyz|W sw=FFFF/FFFF:Q|W tw=FFFF/FFFF:W|W ');
     end;

@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Probe: the two variables after one hands its Blob to the other, per state of the Blob and per temporary or stored holder.
 // Every way a record or a Blob field value goes from one holder (S, the giver) to another (T, the receiver), per state of
 // the giver's Blob, per temporary or stored holder and per Blob kind. S holds row 1. States: l loaded by CalcFields,
@@ -390,13 +393,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_none_l_50821_00()
+    procedure St_none_l_97600_00()
     begin
         Matrix('none', 'l', 97600, false, false, 'ta,tasx,tatx,tatw', 'ta=FFTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=FFTF/FFFF:abc|xyz tatw=FFTF/FFFF:abc|Qbc ');
     end;
 
     [Test]
-    procedure St_none_s_50821_00()
+    procedure St_none_s_97600_00()
     begin
         Matrix('none', 's', 97600, false, false, 'ta,tasx,tatx,tatw', 'ta=TTTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=TTTF/FFFF:abc|xyz tatw=TTTF/FFFF:abc|Qbc ');
     end;
@@ -486,13 +489,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_assign_l_50821_00()
+    procedure St_assign_l_97600_00()
     begin
         Matrix('assign', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_assign_s_50821_00()
+    procedure St_assign_s_97600_00()
     begin
         Matrix('assign', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -582,13 +585,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_copy_l_50821_00()
+    procedure St_copy_l_97600_00()
     begin
         Matrix('copy', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_copy_s_50821_00()
+    procedure St_copy_s_97600_00()
     begin
         Matrix('copy', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -678,13 +681,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_transfer_l_50821_00()
+    procedure St_transfer_l_97600_00()
     begin
         Matrix('transfer', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_transfer_s_50821_00()
+    procedure St_transfer_s_97600_00()
     begin
         Matrix('transfer', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/FFTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -774,13 +777,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_variant_l_50821_00()
+    procedure St_variant_l_97600_00()
     begin
         Matrix('variant', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_variant_s_50821_00()
+    procedure St_variant_s_97600_00()
     begin
         Matrix('variant', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -870,13 +873,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_result_l_50821_00()
+    procedure St_result_l_97600_00()
     begin
         Matrix('result', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_result_s_50821_00()
+    procedure St_result_s_97600_00()
     begin
         Matrix('result', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -966,13 +969,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_getrecord_l_50821_00()
+    procedure St_getrecord_l_97600_00()
     begin
         Matrix('getrecord', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_getrecord_s_50821_00()
+    procedure St_getrecord_s_97600_00()
     begin
         Matrix('getrecord', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1062,13 +1065,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_param_l_50821_00()
+    procedure St_param_l_97600_00()
     begin
         Matrix('param', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_param_s_50821_00()
+    procedure St_param_s_97600_00()
     begin
         Matrix('param', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1134,13 +1137,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_array_l_50821_00()
+    procedure St_array_l_97600_00()
     begin
         Matrix('array', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_array_s_50821_00()
+    procedure St_array_s_97600_00()
     begin
         Matrix('array', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1194,13 +1197,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_setrecord_l_50821_00()
+    procedure St_setrecord_l_97600_00()
     begin
         Matrix('setrecord', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_setrecord_s_50821_00()
+    procedure St_setrecord_s_97600_00()
     begin
         Matrix('setrecord', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1299,14 +1302,14 @@ codeunit 97626 "LT Y49 Blob States"
 
     [Test]
     [HandlerFunctions('StateCard')]
-    procedure St_typed_l_50821_00()
+    procedure St_typed_l_97600_00()
     begin
         Matrix('typed', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
     [HandlerFunctions('StateCard')]
-    procedure St_typed_s_50821_00()
+    procedure St_typed_s_97600_00()
     begin
         Matrix('typed', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1402,13 +1405,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_gettable_l_50821_00()
+    procedure St_gettable_l_97600_00()
     begin
         Matrix('gettable', 'l', 97600, false, false, ',tx,sx,tm,sw,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tm=FFTF/TTTF:abc|abc sw=FFFF/FFTF:Qbc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_gettable_s_50821_00()
+    procedure St_gettable_s_97600_00()
     begin
         Matrix('gettable', 's', 97600, false, false, ',tx,sx,tm,sw,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tm=TTTF/TTTF:abc|abc sw=FFFF/TTTF:Qbc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1474,13 +1477,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_gettablevar_l_50821_00()
+    procedure St_gettablevar_l_97600_00()
     begin
         Matrix('gettablevar', 'l', 97600, false, false, ',tx,sx,tm,sw,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tm=FFTF/TTTF:abc|abc sw=FFFF/FFTF:Qbc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_gettablevar_s_50821_00()
+    procedure St_gettablevar_s_97600_00()
     begin
         Matrix('gettablevar', 's', 97600, false, false, ',tx,sx,tm,sw,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tm=TTTF/TTTF:abc|abc sw=FFFF/TTTF:Qbc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1546,13 +1549,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_refnone_l_50821_00()
+    procedure St_refnone_l_97600_00()
     begin
         Matrix('refnone', 'l', 97600, false, false, 'ta,tasx,tatx', 'ta=FFTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_refnone_s_50821_00()
+    procedure St_refnone_s_97600_00()
     begin
         Matrix('refnone', 's', 97600, false, false, 'ta,tasx,tatx', 'ta=TTTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1606,13 +1609,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_settable_l_50821_00()
+    procedure St_settable_l_97600_00()
     begin
         Matrix('settable', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_settable_s_50821_00()
+    procedure St_settable_s_97600_00()
     begin
         Matrix('settable', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1702,13 +1705,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_settablefalse_l_50821_00()
+    procedure St_settablefalse_l_97600_00()
     begin
         Matrix('settablefalse', 'l', 97600, false, false, ',tx,sx,tw,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tw=FFTF/FFFF:abc|Qbc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_settablefalse_s_50821_00()
+    procedure St_settablefalse_s_97600_00()
     begin
         Matrix('settablefalse', 's', 97600, false, false, ',tx,sx,tw,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tw=TTTF/FFFF:abc|Qbc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1798,13 +1801,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_refrefnone_l_50821_00()
+    procedure St_refrefnone_l_97600_00()
     begin
         Matrix('refrefnone', 'l', 97600, false, false, 'ta,tasx,tatx', 'ta=FFTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_refrefnone_s_50821_00()
+    procedure St_refrefnone_s_97600_00()
     begin
         Matrix('refrefnone', 's', 97600, false, false, 'ta,tasx,tatx', 'ta=TTTF/FFTF:abc|abc tasx=FFFF/FFTF:xyz|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1858,13 +1861,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_duplicate_l_50821_00()
+    procedure St_duplicate_l_97600_00()
     begin
         Matrix('duplicate', 'l', 97600, false, false, ',tx,sx,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_duplicate_s_50821_00()
+    procedure St_duplicate_s_97600_00()
     begin
         Matrix('duplicate', 's', 97600, false, false, ',tx,sx,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;
@@ -1930,13 +1933,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_refassign_l_50821_00()
+    procedure St_refassign_l_97600_00()
     begin
         Matrix('refassign', 'l', 97600, false, false, ',tx,sx,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFFF/FFFF:xyz|xyz sx=FFFF/FFFF:xyz|xyz tm=TTTF/TTTF:abc|abc tatx=FFFF/FFFF:xyz|xyz ');
     end;
 
     [Test]
-    procedure St_refassign_s_50821_00()
+    procedure St_refassign_s_97600_00()
     begin
         Matrix('refassign', 's', 97600, false, false, ',tx,sx,tm,tatx', '=TTTF/TTTF:abc|abc tx=FFFF/FFFF:xyz|xyz sx=FFFF/FFFF:xyz|xyz tm=TTTF/TTTF:abc|abc tatx=FFFF/FFFF:xyz|xyz ');
     end;
@@ -2002,13 +2005,13 @@ codeunit 97626 "LT Y49 Blob States"
     end;
 
     [Test]
-    procedure St_gettablevarref_l_50821_00()
+    procedure St_gettablevarref_l_97600_00()
     begin
         Matrix('gettablevarref', 'l', 97600, false, false, ',tx,sx,tm,tatx', '=FFTF/FFTF:abc|abc tx=FFTF/FFFF:abc|xyz sx=FFFF/FFTF:xyz|abc tm=FFTF/TTTF:abc|abc tatx=FFTF/FFFF:abc|xyz ');
     end;
 
     [Test]
-    procedure St_gettablevarref_s_50821_00()
+    procedure St_gettablevarref_s_97600_00()
     begin
         Matrix('gettablevarref', 's', 97600, false, false, ',tx,sx,tm,tatx', '=TTTF/TTTF:abc|abc tx=TTTF/FFFF:abc|xyz sx=FFFF/TTTF:xyz|abc tm=TTTF/TTTF:abc|abc tatx=TTTF/FFFF:abc|xyz ');
     end;

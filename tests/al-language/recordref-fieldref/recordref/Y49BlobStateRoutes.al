@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Probe: what each route of a record variable keeps: Id, the Text field and the Blob content of the variables involved.
 
 table 97601 "LT Y49 Blob Route Row"

@@ -1,4 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/blob/blob-data-type
+// Scope: in-scope
+// BC versions: 27, 28, 29 (values read on 28.5; 27.5 and 29.0 by corpus CI)
+// local object: the cells need their own Blob fields, pages and procedures; no shared fixture has them.
 // Fixtures of Y49BlobStateHandOvers.al, Y49BlobStateVariants.al and Y49BlobStateMoves.al: a table with a compressed, an
 // uncompressed and a table-extension Blob field, the cards and parts a record passes through, and the library that runs
 // a sequence on two variables and reads both.
