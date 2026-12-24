@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-dataitemtableview-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (69160); own objects 95858..95867 (names "RPT ItemView ...")
+// Fixtures used: Probe Observer (69160); own objects 95858..95868 (names "RPT ItemView ...")
 // local object: the data items, their DataItemTableView and the reports' procedures are what is under test; the tests commit, because
 //   RunRequestPage refuses to start in a write transaction.
 // Area: which filters a data item with a DataItemTableView holds when its run starts, and in which filter group.
@@ -9,7 +9,7 @@
 //   - Filters it meets: none; a SetTableView filter in group 2 on another field, on a field of the view (identical, different), on
 //     both; the same field in groups 0, 3, 4 and 5; a view that another report's item holds; a filter that a procedure of the report
 //     or OnInitReport writes, alone and after SetTableView.
-//   - Route: Run, Run and RunModal with a record argument, RunModal with a request page, Execute, RunRequestPage; two calls on one
+//   - Route: Run, Run and RunModal with a record argument, RunModal with a request page, Execute, SaveAs to Xml, RunRequestPage; two calls on one
 //     variable, with nothing, a SetTableView or a procedure write in between.
 //   Each reading: the filters of groups 0 to 6, the current group, Count, and the rows of the run.
 // Facts (observed on a local BC 28.5.54976 W1; 27.5 and 29.0 by the corpus CI):
@@ -17,11 +17,11 @@
 //   - a SetTableView filter in group 2 stays when the view does not filter its field, and gives way to the view's filter when it does,
 //     whatever the two hold. Fields without a clash are not affected. A filter of another group applies beside the view;
 //   - what a procedure of the report or OnInitReport wrote before the run (groups 0, 2 and 5) is gone when the run starts, and a
-//     SetTableView filter it replaced is back;
+//     SetTableView filter it replaced or cleared is back;
 //   - the parameters RunRequestPage returns name no group 2 filter; the request page shows them;
 //   - after RunRequestPage, a second RunRequestPage or a Run on the same variable raises "The object has been run"; a second Run after
 //     a Run without a request page puts the view in force again.
-// Left out: a view that only sorts, an item without a DataItemTableView, SaveAs, and a cancelled request page.
+// Left out: a view that only sorts, an item without a DataItemTableView, and a cancelled request page.
 // BC versions: 27.5, 28.5, 29.0
 table 95858 "RPT ItemView Row"
 {
@@ -128,6 +128,18 @@ report 95860 "RPT ItemView Base"
     procedure Put(Group: Integer; StateFilter: Text; AmtFilter: Text; KindFilter: Text)
     begin
         Log.Put(Row, Group, StateFilter, AmtFilter, KindFilter);
+    end;
+
+    procedure ClearKind()
+    begin
+        Row.FilterGroup(2);
+        Row.SetRange(Kind);
+        Row.FilterGroup(0);
+    end;
+
+    procedure ResetItem()
+    begin
+        Row.Reset();
     end;
 
     procedure Describe(): Text
@@ -313,6 +325,39 @@ report 95867 "RPT ItemView Init"
 
     var
         Log: Codeunit "RPT ItemView Log";
+}
+
+report 95868 "RPT ItemView Columns"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "RPT ItemView Row")
+        {
+            DataItemTableView = sorting(Id) where(State = const(1), Amt = filter(< 50));
+
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('pre ' + Log.Describe(Row));
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row ' + Format(Row.Id));
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "RPT ItemView Log";
+
+    procedure Put(Group: Integer; StateFilter: Text; AmtFilter: Text; KindFilter: Text)
+    begin
+        Log.Put(Row, Group, StateFilter, AmtFilter, KindFilter);
+    end;
 }
 
 codeunit 95866 "RPT ItemView Group Tests"
@@ -783,6 +828,65 @@ codeunit 95866 "RPT ItemView Group Tests"
         Observer.Expect('record argument of RunModal', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
         Observer.Expect('request page confirmed', 'page state=1 amt=<50 kind=<>A; pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
         Observer.Expect('Execute', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_ItemView_SaveAsXml_SameFilters()
+    var
+        View: Record "RPT ItemView Row";
+        TempBlob: Codeunit "Temp Blob";
+        Plain: Report "RPT ItemView Columns";
+        OtherField: Report "RPT ItemView Columns";
+        SameField: Report "RPT ItemView Columns";
+        Written: Report "RPT ItemView Columns";
+        Ref: RecordRef;
+        Destination: OutStream;
+    begin
+        Initialize();
+        TempBlob.CreateOutStream(Destination);
+        Plain.SaveAs('', ReportFormat::Xml, Destination);
+        Observer.Observe('no filter', Log.Take());
+        Log.Put(View, 2, '', '', '<>A');
+        OtherField.SetTableView(View);
+        OtherField.SaveAs('', ReportFormat::Xml, Destination);
+        Observer.Observe('other field', Log.Take());
+        View.Reset();
+        Log.Put(View, 2, '', '>20', '<>A');
+        SameField.SetTableView(View);
+        SameField.SaveAs('', ReportFormat::Xml, Destination);
+        Observer.Observe('same and other field', Log.Take());
+        Ref.GetTable(View);
+        Report.SaveAs(Report::"RPT ItemView Columns", '', ReportFormat::Xml, Destination, Ref);
+        Observer.Observe('record argument, same and other field', Log.Take());
+        Written.Put(2, '', '>20', '<>A');
+        Written.SaveAs('', ReportFormat::Xml, Destination);
+        Observer.Observe('procedure', Log.Take());
+        Observer.Expect('no filter', 'pre g2={State: 1, Amt: <50} grp=0 n=2; row 1; row 3');
+        Observer.Expect('other field', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
+        Observer.Expect('same and other field', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
+        Observer.Expect('record argument, same and other field', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
+        Observer.Expect('procedure', 'pre g2={State: 1, Amt: <50} grp=0 n=2; row 1; row 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_ItemView_ProcedureClearsTheCallersFilter_TheCallersFilterCounts()
+    var
+        View: Record "RPT ItemView Row";
+        Cleared: Report "RPT ItemView Base";
+        ResetFirst: Report "RPT ItemView Base";
+    begin
+        Initialize();
+        Log.Put(View, 2, '', '', '<>A');
+        Cleared.SetTableView(View);
+        Cleared.ClearKind();
+        ObserveRun('SetRange', Cleared);
+        ResetFirst.SetTableView(View);
+        ResetFirst.ResetItem();
+        ObserveRun('Reset', ResetFirst);
+        Observer.Expect('SetRange', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
+        Observer.Expect('Reset', 'pre g2={Kind: <>A, State: 1, Amt: <50} grp=0 n=1; row 3');
         Observer.Verify();
     end;
 }
