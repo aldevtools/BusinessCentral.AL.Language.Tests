@@ -1,4 +1,4 @@
-table 65320 "LT NR Line"
+table 65600 "LT NR Line"
 {
     fields
     {
@@ -8,7 +8,7 @@ table 65320 "LT NR Line"
     keys { key(PK; "No") { } }
 }
 
-page 65321 "LT NR WsTemp"
+page 65601 "LT NR WsTemp"
 {
     PageType = Worksheet;
     SourceTable = "LT NR Line";
@@ -66,7 +66,7 @@ page 65321 "LT NR WsTemp"
     end;
 }
 
-page 65322 "LT NR WsDb"
+page 65602 "LT NR WsDb"
 {
     PageType = Worksheet;
     SourceTable = "LT NR Line";
@@ -115,7 +115,7 @@ page 65322 "LT NR WsDb"
     end;
 }
 
-page 65323 "LT NR List"
+page 65603 "LT NR List"
 {
     PageType = List;
     SourceTable = "LT NR Line";
@@ -163,7 +163,7 @@ page 65323 "LT NR List"
     end;
 }
 
-codeunit 65320 "LT NR Tests"
+codeunit 65600 "LT NR Tests"
 {
     Subtype = Test;
 
