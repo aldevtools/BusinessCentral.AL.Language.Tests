@@ -1073,16 +1073,20 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Built := XmlDocument.Create();
         Built.Add(XmlElement.Create('a'));
         Observer.Observe('created_a', Has(Doc.NameTable(), 'a'));
+        Observer.Observe('created_empty', Has(Doc.NameTable(), ''));
         Observer.Observe('created_xml', Has(Doc.NameTable(), 'xml'));
+        Observer.Observe('created_xmlns', Has(Doc.NameTable(), 'xmlns'));
+        Observer.Observe('created_xml_uri', Has(Doc.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('created_xmlns_uri', Has(Doc.NameTable(), 'http://www.w3.org/2000/xmlns/'));
         Observer.Observe('created_foreign', Has(Doc.NameTable(), 'zzz'));
         Observer.Observe('built_a', Has(Built.NameTable(), 'a'));
+        Observer.Observe('built_empty', Has(Built.NameTable(), ''));
         Observer.Observe('built_xml', Has(Built.NameTable(), 'xml'));
+        Observer.Observe('built_xmlns', Has(Built.NameTable(), 'xmlns'));
+        Observer.Observe('built_xml_uri', Has(Built.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('built_xmlns_uri', Has(Built.NameTable(), 'http://www.w3.org/2000/xmlns/'));
         Observer.Observe('built_foreign', Has(Built.NameTable(), 'zzz'));
-        asserterror begin
-            Observer.Observe('unused', Has(Unused.NameTable(), 'zzz'));
-            Error('no error');
-        end;
-        Observer.ObserveError('unused_error');
+        Observer.Observe('unused', Has(Unused.NameTable(), 'zzz'));
         Observer.Finish();
     end;
 
@@ -1116,12 +1120,97 @@ codeunit 73404 "LT XmT XPath Namespaces"
         NT.Add('abc');
         NT.Get('abc', Txt);
         Observer.Observe('found', Txt);
-        asserterror begin
-            NT.Get('zzz', Txt);
-            Error('no error');
-        end;
+        asserterror NT.Get('zzz', Txt);
         Observer.ObserveError('missing');
         Observer.Observe('missing_value', Txt);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NameTable_Get_Statement_OtherTables()
+    // CLAIM: Get as a statement on the table of a document, before and after a manager took it
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+        Txt: Text;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        NT.Get('a', Txt);
+        Observer.Observe('document_found', Txt);
+        asserterror NT.Get('zzz', Txt);
+        Observer.ObserveError('document_missing');
+        Mgr.NameTable(NT);
+        NT.Get('xml', Txt);
+        Observer.Observe('managed_found', Txt);
+        asserterror NT.Get('zzz', Txt);
+        Observer.ObserveError('managed_missing');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NameTable_Add_ManagedTable()
+    // CLAIM: Add on a table a manager took: the table has the name, the manager no new declaration
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        Mgr.NameTable(NT);
+        Observer.Observe('add', NT.Add('p'));
+        Observer.Observe('held', Has(NT, 'p'));
+        Observer.Observe('through_manager', Has(Mgr.NameTable(), 'p'));
+        Observer.Observe('manager', ManagerState(Mgr));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NameTable_VariableTable_Managed_Names()
+    // CLAIM: the table of a variable after a manager took it
+    var
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        NT.Add('abc');
+        Mgr.NameTable(NT);
+        Observer.Observe('added', Has(NT, 'abc'));
+        Observer.Observe('empty', Has(NT, ''));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('declared', Has(NT, 'p') + ' ' + Has(NT, 'urn:p'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NameTable_ManagersOwnTable_Names()
+    // CLAIM: the table of a manager that was given none: what it holds, and that the variable shares it
+    var
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Mgr.AddNamespace('r', 'urn:r');
+        Mgr.RemoveNamespace('r', 'urn:r');
+        NT := Mgr.NameTable();
+        Observer.Observe('removed', Has(NT, 'r'));
+        Observer.Observe('empty', Has(NT, ''));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('added_later', Has(NT, 'p') + ' ' + Has(NT, 'urn:p'));
+        NT.Add('x');
+        Observer.Observe('added_to_variable', Has(Mgr.NameTable(), 'x'));
+        Clear(NT);
+        Observer.Observe('after_clear', Has(NT, 'p') + ' ' + Has(Mgr.NameTable(), 'p'));
         Observer.Finish();
     end;
 
@@ -1152,6 +1241,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Load('<a/>', Doc);
         NT := Doc.NameTable();
         Mgr.NameTable(NT);
+        Observer.Observe('taken_empty', Has(NT, ''));
         Observer.Observe('taken_xml', Has(NT, 'xml'));
         Observer.Observe('taken_xmlns', Has(NT, 'xmlns'));
         Observer.Observe('taken_xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
@@ -1174,9 +1264,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: a manager with one declaration takes the table of a document: every member that reads the declarations
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
         L: XmlNodeList;
         N: XmlNode;
     begin
@@ -1195,11 +1283,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: a manager with two prefixes and a default namespace takes the table of a document
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         AddPQD(Mgr);
@@ -1216,11 +1300,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: the scopes of a manager that took the table of a document
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         AddPQD(Mgr);
@@ -1240,11 +1320,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: RemoveNamespace of a declaration made before the manager took the table of a document
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         AddPQD(Mgr);
@@ -1259,11 +1335,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: a manager with a scope open takes the table of a document
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         Mgr.AddNamespace('p', 'urn:p');
@@ -1282,11 +1354,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: a manager whose scope was closed again takes the table of a document
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         Mgr.AddNamespace('p', 'urn:p');
@@ -1302,11 +1370,8 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: a manager that has a table takes the same one again, then another one
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
         NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         NT := Doc.NameTable();
@@ -1330,8 +1395,6 @@ codeunit 73404 "LT XmT XPath Namespaces"
         MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
         NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         AddPQD(Mgr);
@@ -1353,9 +1416,6 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Doc: XmlDocument;
         MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         MgrB.NameTable(Doc.NameTable());
@@ -1372,11 +1432,7 @@ codeunit 73404 "LT XmT XPath Namespaces"
     // CLAIM: NameTable() of a manager that was given no table, read before it takes one
     var
         Doc: XmlDocument;
-        MgrB: XmlNamespaceManager;
         Mgr: XmlNamespaceManager;
-        NT: XmlNameTable;
-        L: XmlNodeList;
-        N: XmlNode;
     begin
         Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
         AddPQD(Mgr);

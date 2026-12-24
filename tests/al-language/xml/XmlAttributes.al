@@ -664,7 +664,7 @@ codeunit 73402 "LT XmT Attributes"
 
     [Test]
     procedure Attribute_XmlNamespace_Attached()
-    // CLAIM: Name and NamespacePrefix of an attribute of the XML namespace: detached, on an element without declarations, and with another prefix declared
+    // CLAIM: Name and NamespacePrefix of an attribute of the XML namespace: detached, on an element without declarations, with another prefix declared, on a prefixed element in a document, set by SetAttribute, and removed again
     var
         A: XmlAttribute;
         E: XmlElement;
@@ -679,43 +679,67 @@ codeunit 73402 "LT XmT Attributes"
         Observer.Observe('plain_xml', Str(E));
         E := XmlElement.Create('e');
         E.Add(XmlAttribute.CreateNamespaceDeclaration('n', 'urn:x'));
-        A := XmlAttribute.Create('space', 'http://www.w3.org/XML/1998/namespace', 'v');
+        A := XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'v');
         E.Add(A);
         Observer.Observe('other_declared', NameParts(A));
         Observer.Observe('other_declared_xml', Str(E));
-        if E.Attributes().Get('space', 'http://www.w3.org/XML/1998/namespace', Got) then
+        if E.Attributes().Get('lang', 'http://www.w3.org/XML/1998/namespace', Got) then
             Observer.Observe('got', NameParts(Got));
+        A.Remove();
+        Observer.Observe('removed', NameParts(A));
+        Load('<p:r xmlns:p="urn:p"/>', E);
+        A := XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'en');
+        E.Add(A);
+        Observer.Observe('in_document', NameParts(A));
+        Observer.Observe('in_document_xml', Str(E));
+        E := XmlElement.Create('e');
+        E.SetAttribute('lang', 'http://www.w3.org/XML/1998/namespace', 'en');
+        E.Attributes().Get('lang', 'http://www.w3.org/XML/1998/namespace', Got);
+        Observer.Observe('set_attribute', NameParts(Got));
+        Observer.Observe('set_attribute_xml', Str(E));
         Observer.Finish();
     end;
 
     [Test]
     procedure Attribute_XmlNamespace_Declared()
-    // CLAIM: the XML namespace declared on the element under its own prefix, and under another one
+    // CLAIM: the XML namespace declared on the element under its own prefix
     var
         A: XmlAttribute;
         E: XmlElement;
-        Got: XmlAttribute;
     begin
-        asserterror begin
-            E := XmlElement.Create('e');
-            E.Add(XmlAttribute.CreateNamespaceDeclaration('xml', 'http://www.w3.org/XML/1998/namespace'));
-            A := XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'v');
-            E.Add(A);
-            Observer.Observe('xml_declared', NameParts(A));
-            Observer.Observe('xml_declared_xml', Str(E));
-            Error('no error');
-        end;
-        Observer.ObserveError('xml_declared_end');
-        asserterror begin
-            E := XmlElement.Create('e');
-            E.Add(XmlAttribute.CreateNamespaceDeclaration('n', 'http://www.w3.org/XML/1998/namespace'));
-            A := XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'v');
-            E.Add(A);
-            Observer.Observe('n_declared', NameParts(A));
-            Observer.Observe('n_declared_xml', Str(E));
-            Error('no error');
-        end;
-        Observer.ObserveError('n_declared_end');
+        E := XmlElement.Create('e');
+        E.Add(XmlAttribute.CreateNamespaceDeclaration('xml', 'http://www.w3.org/XML/1998/namespace'));
+        A := XmlAttribute.Create('lang', 'http://www.w3.org/XML/1998/namespace', 'v');
+        E.Add(A);
+        Observer.Observe('xml_declared', NameParts(A));
+        Observer.Observe('xml_declared_xml', Str(E));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Attribute_XmlNamespace_DeclaredWithAnotherPrefix()
+    // CLAIM: CreateNamespaceDeclaration of the XML namespace under another prefix
+    var
+        A: XmlAttribute;
+    begin
+        asserterror A := XmlAttribute.CreateNamespaceDeclaration('n', 'http://www.w3.org/XML/1998/namespace');
+        Observer.ObserveError('create');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Attribute_XmlSpace_Value()
+    // CLAIM: writing xml:space with a value XML allows and with one it does not
+    var
+        E: XmlElement;
+    begin
+        E := XmlElement.Create('e');
+        E.Add(XmlAttribute.Create('space', 'http://www.w3.org/XML/1998/namespace', 'preserve'));
+        Observer.Observe('preserve', Str(E));
+        E := XmlElement.Create('e');
+        E.Add(XmlAttribute.Create('space', 'http://www.w3.org/XML/1998/namespace', 'v'));
+        asserterror Observer.Observe('other_value', Str(E));
+        Observer.ObserveError('other');
         Observer.Finish();
     end;
 
@@ -725,19 +749,14 @@ codeunit 73402 "LT XmT Attributes"
     var
         A: XmlAttribute;
         E: XmlElement;
-        Got: XmlAttribute;
     begin
-        asserterror begin
-            A := XmlAttribute.Create('n', 'http://www.w3.org/2000/xmlns/', 'urn:x');
-            Observer.Observe('detached', NameParts(A));
-            E := XmlElement.Create('e');
-            A := XmlAttribute.Create('n', 'http://www.w3.org/2000/xmlns/', 'v');
-            E.Add(A);
-            Observer.Observe('attached', NameParts(A));
-            Observer.Observe('attached_xml', Str(E));
-            Error('no error');
-        end;
-        Observer.ObserveError('end');
+        A := XmlAttribute.Create('n', 'http://www.w3.org/2000/xmlns/', 'urn:x');
+        Observer.Observe('detached', NameParts(A));
+        E := XmlElement.Create('e');
+        A := XmlAttribute.Create('n', 'http://www.w3.org/2000/xmlns/', 'v');
+        E.Add(A);
+        Observer.Observe('attached', NameParts(A));
+        Observer.Observe('attached_xml', Str(E));
         Observer.Finish();
     end;
 
@@ -747,7 +766,6 @@ codeunit 73402 "LT XmT Attributes"
     var
         A: XmlAttribute;
         E: XmlElement;
-        Got: XmlAttribute;
     begin
         E := XmlElement.Create('e');
         A := XmlAttribute.Create('k', 'urn:x', 'v');
