@@ -570,12 +570,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@fa879b3b5ca9b219c69ff1f5ae9af501daf29c03
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "fa879b3b5ca9b219c69ff1f5ae9af501daf29c03"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"

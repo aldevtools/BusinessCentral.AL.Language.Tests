@@ -75,9 +75,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@fa879b3b5ca9b219c69ff1f5ae9af501daf29c03
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "fa879b3b5ca9b219c69ff1f5ae9af501daf29c03"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -99,6 +99,9 @@ jobs:
       server_settings:        ${{ inputs.server_settings }}
       session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # SQL Server's data and log files live in a tmpfs of bc-linux, 4g by default. Company copies filled it: "The transaction log for
+      # database 'CRONUS' is full" (BC 29.0 company shard, run 51598514265). It uses memory and swap (add-swap.sh).
+      sql_data_size:          8g
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
@@ -209,10 +212,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    # Workflow and scripts pinned to one bc-linux master commit; the runner image (ci.yml) keeps the tag of 64466f88, since no image source changed after it: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@fa879b3b5ca9b219c69ff1f5ae9af501daf29c03
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "fa879b3b5ca9b219c69ff1f5ae9af501daf29c03"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -234,6 +237,9 @@ jobs:
       server_settings:        ${{ inputs.server_settings }}
       session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # SQL Server's data and log files live in a tmpfs of bc-linux, 4g by default. Company copies filled it: "The transaction log for
+      # database 'CRONUS' is full" (BC 29.0 company shard, run 51598514265). It uses memory and swap (add-swap.sh).
+      sql_data_size:          8g
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
