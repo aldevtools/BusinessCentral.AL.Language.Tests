@@ -8,7 +8,7 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 - `access-control/`: access control (5 AL files).
 - `bulk-writes/`: the Permissions Mock calls of the bulk-write probe (ModifyAll, DeleteAll and Modify under a lowered session, by matched rows and the place of the write). The probe itself is in `tests/al-language-testlibraries/permissions/bulk-writes/`: its result needs the database trigger flags that Tests-TestLibraries sets.
 - `error-app-name/`: the app name in the permission error text, by the app of the table and the app whose code does the operation (1 AL file; its tables and operation codeunits are in the XApp A, B and C fixtures).
-- `permission-sets/`: permission sets and entitlements (40 AL files).
+- `permission-sets/`: permission sets and entitlements (41 AL files).
 - `testpermissions/`: TestPermissions and the runner permission sets (16 AL files).
 - `wildcard-scope/`: wildcard object scope in permission sets (3 AL files).
 
@@ -16,7 +16,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 57 files
+- codeunit 69160 "Probe Observer": 58 files
 - table 60000 "ALT Universal": 6 files
 - table 60006 "ALT Keyed": 3 files
 - table 60001 "ALT Composite": 1 file
