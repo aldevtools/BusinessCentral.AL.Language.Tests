@@ -10,7 +10,15 @@
 //   The call is a part field's Value(), the part's Visible(), or none (control).
 //   Observed: the host's OnModifyRecord log and the stored rows after open (or the move), after the SetValue, after the call
 //   and after Close, the typed field before and after, and the answer of the call.
-// Result: not yet observed.
+// Result: on BC 27.5, 28.5 and 29.0 (CI), the same values on all three: no measured count makes the first call save the typed
+//   edit. In every cell OnModifyRecord does not run at open, at GoToRecord, at SetValue or at the call, and every stored row keeps
+//   its value. Value() reads the part's text and Visible() answers Yes, with no error. Close() runs OnModifyRecord once and stores
+//   the typed text in the typed field of the row the host is on; every other row and field keeps its value. The controls
+//   without a call give the same log and rows.
+// Not measured: counts other than 2 and 7, two counts above one at once, FactBox placement for the field counts and for 7 parts,
+//   Visible() on a part in FactBoxes with 2 parts or more rows, parts split between the content area and FactBoxes, different
+//   page objects as parts, field types other than Text as the typed field, moves other than GoToRecord, OpenNew, other first
+//   calls (Editable(), First(), New()) and a failing save.
 codeunit 78211 "LT NSC Count Tests"
 {
     Subtype = Test;
@@ -79,7 +87,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -106,7 +126,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -133,7 +165,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -160,7 +204,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -187,7 +243,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +282,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -241,7 +321,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -268,7 +360,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -295,7 +399,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,7 +438,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -349,7 +477,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -376,7 +516,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +555,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -430,7 +594,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -457,7 +633,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -487,7 +675,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -517,7 +717,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -547,7 +759,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -577,7 +801,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored5');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;stored2;stored3;stored4;typed;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -607,7 +843,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -637,7 +885,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -667,7 +927,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +969,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -727,7 +1011,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored5');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;stored2;stored3;stored4;typed;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -757,7 +1053,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -787,7 +1095,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -817,7 +1137,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -847,7 +1179,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored2');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -877,7 +1221,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored5');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;stored2;stored3;stored4;typed;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -907,7 +1263,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -937,7 +1305,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored5');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;stored2;stored3;stored4;typed;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -967,7 +1347,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -997,7 +1389,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored5');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;stored2;stored3;stored4;stored5;stored6;stored7;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'stored1;stored2;stored3;stored4;typed;stored6;stored7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1024,7 +1428,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,7 +1467,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1078,7 +1506,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1105,7 +1545,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1132,7 +1584,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1159,7 +1623,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1186,7 +1662,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1213,7 +1701,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1240,7 +1740,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,7 +1779,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1294,7 +1818,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1321,7 +1857,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1348,7 +1896,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1375,7 +1935,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1402,7 +1974,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1429,7 +2013,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1456,7 +2052,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1483,7 +2091,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1510,7 +2130,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1537,7 +2169,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1564,7 +2208,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1591,7 +2247,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed|other1;');
+        Observer.Expect('row close', 'typed|other1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1618,7 +2286,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1645,7 +2325,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredBoth());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'other1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1|other1;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1|other1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:stored1|typed;');
+        Observer.Expect('row close', 'stored1|typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1672,7 +2364,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1699,7 +2403,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1726,7 +2442,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1753,7 +2481,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1780,7 +2520,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1807,7 +2559,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1834,7 +2598,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1861,7 +2637,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1888,7 +2676,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1915,7 +2715,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1942,7 +2754,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1969,7 +2793,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1996,7 +2832,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2023,7 +2871,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2050,7 +2910,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2077,7 +2949,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2104,7 +2988,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2131,7 +3027,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2158,7 +3066,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2185,7 +3105,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2212,7 +3144,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2239,7 +3183,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2266,7 +3222,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2293,7 +3261,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2320,7 +3300,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'note');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2347,7 +3339,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2374,7 +3378,19 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2401,6 +3417,18 @@ codeunit 78211 "LT NSC Count Tests"
         Host.Close();
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('before', 'stored1');
+        Observer.Expect('log set', '');
+        Observer.Expect('row set', 'stored1;');
+        Observer.Expect('call', 'none');
+        Observer.Expect('call|text', '');
+        Observer.Expect('call|code', '');
+        Observer.Expect('log call', '');
+        Observer.Expect('row call', 'stored1;');
+        Observer.Expect('typed field', 'typed');
+        Observer.Expect('log close', 'OnModify:typed;');
+        Observer.Expect('row close', 'typed;');
+        Observer.Verify();
     end;
 }
