@@ -7,6 +7,7 @@
 // Every test: the Build action fills the part with WHEEL and SADDLE, a filter on 'SADDLE' is set and looked at, a second
 // action refills the part (ending in CurrPage.Update(false)), then a filter is set on "Component No." and looked at. A look
 // is First and the value shown, then Next and the value shown until Next answers No.
+// Rule: one blank row after the last matching row, none when no row matches.
 // Result: the same values through OpenEdit and OpenView, on BC 27.5, 28.5 and 29.0 (CI), no version guard. The part shows
 //   one row for each matching row, in primary key order, then one more Next answers Yes and shows an empty value, and the
 //   Next after it answers No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two or five rows (WHEEL shown two
@@ -157,8 +158,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ValueFilterNoRow_PartRows()
-    // CLAIM: a value filter that matches no row of the refilled part, after a second action, through OpenEdit.
+    procedure EditHost_ValueFilterNoRow_FirstAnswersNo()
+    // CLAIM: after a second action a value filter that matches no row leaves First and Next answering No, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -185,8 +186,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure ViewHost_ValueFilterNoRow_PartRows()
-    // CLAIM: a value filter that matches no row of the refilled part, after a second action, through OpenView.
+    procedure ViewHost_ValueFilterNoRow_FirstAnswersNo()
+    // CLAIM: after a second action a value filter that matches no row leaves First and Next answering No, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -213,8 +214,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ValueFilterTwoRows_PartRows()
-    // CLAIM: a value filter that matches two rows of the refilled part, after a second action, through OpenEdit.
+    procedure EditHost_ValueFilterTwoRows_BlankRowAfterTheTwo()
+    // CLAIM: after a second action a value filter that matches two rows shows both, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -245,8 +246,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure ViewHost_ValueFilterTwoRows_PartRows()
-    // CLAIM: a value filter that matches two rows of the refilled part, after a second action, through OpenView.
+    procedure ViewHost_ValueFilterTwoRows_BlankRowAfterTheTwo()
+    // CLAIM: after a second action a value filter that matches two rows shows both, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -277,8 +278,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ValueFilterFiveRows_PartRows()
-    // CLAIM: a value filter that matches five rows of the refilled part, after a second action, through OpenEdit.
+    procedure EditHost_ValueFilterFiveRows_BlankRowAfterTheFive()
+    // CLAIM: after a second action a value filter that matches five rows shows all five, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -315,8 +316,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure ViewHost_ValueFilterFiveRows_PartRows()
-    // CLAIM: a value filter that matches five rows of the refilled part, after a second action, through OpenView.
+    procedure ViewHost_ValueFilterFiveRows_BlankRowAfterTheFive()
+    // CLAIM: after a second action a value filter that matches five rows shows all five, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -353,8 +354,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ClearedFilterOneRow_PartRows()
-    // CLAIM: a cleared filter over a part refilled with one row, after a second action, through OpenEdit.
+    procedure EditHost_ClearedFilterOneRow_BlankRowAfterTheOne()
+    // CLAIM: after a second action a cleared filter over one row shows it, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -383,8 +384,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure ViewHost_ClearedFilterOneRow_PartRows()
-    // CLAIM: a cleared filter over a part refilled with one row, after a second action, through OpenView.
+    procedure ViewHost_ClearedFilterOneRow_BlankRowAfterTheOne()
+    // CLAIM: after a second action a cleared filter over one row shows it, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -413,8 +414,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ClearedFilterFiveRows_PartRows()
-    // CLAIM: a cleared filter over a part refilled with five rows, after a second action, through OpenEdit.
+    procedure EditHost_ClearedFilterFiveRows_BlankRowAfterTheFive()
+    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, then one blank row, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -451,8 +452,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure ViewHost_ClearedFilterFiveRows_PartRows()
-    // CLAIM: a cleared filter over a part refilled with five rows, after a second action, through OpenView.
+    procedure ViewHost_ClearedFilterFiveRows_BlankRowAfterTheFive()
+    // CLAIM: after a second action a cleared filter over five rows shows all five in primary key order, then one blank row, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
