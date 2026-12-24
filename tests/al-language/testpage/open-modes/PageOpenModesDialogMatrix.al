@@ -5,6 +5,8 @@
 // Probe (al-runner issue 10776), second half of PageOpenModesDialogStates.al: a StandardDialog or NavigatePage over a source
 // table by opening route (TestPage, Page.Run, RunModal, actions), by the kind of error OnNewRecord raises, with page variables,
 // filters, OnFindRecord and repeater captions. A cell name is <group>_<route>_<page>. Measured equal on BC 27.5, 28.5 and 29.0.
+// A test whose page fails in OnNewRecord declares its handlers, else BC answers "Unhandled UI" before the trigger runs; it
+// then opens the page on a stored row, which runs the handlers. Measured values are from runs with the handlers declared.
 // Not asserted: cells where BC ends the test with a FormAbortException, which no test can catch after the fact.
 
 codeunit 76671 "PAG OMm Count"
@@ -853,12 +855,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('h=HM;last=boom;n0=1;pe=Yes;cap=Cap DlgErrS;no=;name=;note=;nameE=Yes;set=ok;rows=1;n=1;', Saw, 'Try_AC_DlgErrS');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfP')]
     procedure Try_MH_DlgTfP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgTfP";
     begin
         Clean(); if not TryModal_DlgTfP(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_DlgTfP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfP");
     end;
     [Test]
     procedure Try_AC_DlgTfP()
@@ -869,12 +873,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_AC_DlgTfP');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfE')]
     procedure Try_MH_DlgTfE()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgTfE";
     begin
         Clean(); if not TryModal_DlgTfE(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_DlgTfE');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfE");
     end;
     [Test]
     procedure Try_AC_DlgTfE()
@@ -885,12 +891,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_AC_DlgTfE');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfS')]
     procedure Try_MH_DlgTfS()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgTfS";
     begin
         Clean(); if not TryModal_DlgTfS(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_DlgTfS');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfS");
     end;
     [Test]
     procedure Try_AC_DlgTfS()
@@ -1159,12 +1167,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('h=HM;last=The PAG OMs Row does not exist. Identification fields and values: No.=''NOPE'';n0=2;pe=Yes;cap=Cap DlgGetS;no=;name=;note=;nameE=Yes;set=ok;rows=1;n=2;', Saw, 'Try_AC_DlgGetS');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivP')]
     procedure Try_MH_DlgDivP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgDivP";
     begin
         Clean(); if not TryModal_DlgDivP(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_DlgDivP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivP");
     end;
     [Test]
     procedure Try_AC_DlgDivP()
@@ -1175,12 +1185,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_AC_DlgDivP');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivE')]
     procedure Try_MH_DlgDivE()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgDivE";
     begin
         Clean(); if not TryModal_DlgDivE(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_DlgDivE');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivE");
     end;
     [Test]
     procedure Try_AC_DlgDivE()
@@ -1191,12 +1203,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_AC_DlgDivE');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivS')]
     procedure Try_MH_DlgDivS()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgDivS";
     begin
         Clean(); if not TryModal_DlgDivS(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_DlgDivS');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivS");
     end;
     [Test]
     procedure Try_AC_DlgDivS()
@@ -1297,12 +1311,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('h=HM;last=boom;n0=1;pe=Yes;cap=Cap NavErrP;no=;name=;note=;nameE=Yes;set=ok;rows=1;n=1;', Saw, 'Try_AC_NavErrP');
     end;
     [Test]
+    [HandlerFunctions('HM_NavTfP')]
     procedure Try_MH_NavTfP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavTfP";
     begin
         Clean(); if not TryModal_NavTfP(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_NavTfP');
+        Init(); Page.RunModal(Page::"PAG OMm NavTfP");
     end;
     [Test]
     procedure Try_AC_NavTfP()
@@ -1313,20 +1329,24 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_AC_NavTfP');
     end;
     [Test]
+    [HandlerFunctions('HM_NavTfE')]
     procedure Try_MH_NavTfE()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavTfE";
     begin
         Clean(); if not TryModal_NavTfE(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_NavTfE');
+        Init(); Page.RunModal(Page::"PAG OMm NavTfE");
     end;
     [Test]
+    [HandlerFunctions('HM_NavTfS')]
     procedure Try_MH_NavTfS()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavTfS";
     begin
         Clean(); if not TryModal_NavTfS(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_NavTfS');
+        Init(); Page.RunModal(Page::"PAG OMm NavTfS");
     end;
     [Test]
     procedure Try_ON_NavGetP()
@@ -1433,12 +1453,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('h=HM;last=The PAG OMs Row does not exist. Identification fields and values: No.=''NOPE'';n0=1;pe=Yes;cap=Cap NavGetS;no=;name=;note=;nameE=No;set=ERR[The row does not exist on the TestPage.];rows=0;n=1;', Saw, 'Try_MH_NavGetS');
     end;
     [Test]
+    [HandlerFunctions('HM_NavDivP')]
     procedure Try_MH_NavDivP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavDivP";
     begin
         Clean(); if not TryModal_NavDivP(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_NavDivP');
+        Init(); Page.RunModal(Page::"PAG OMm NavDivP");
     end;
     [Test]
     procedure Try_AC_NavDivP()
@@ -1449,20 +1471,24 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_AC_NavDivP');
     end;
     [Test]
+    [HandlerFunctions('HM_NavDivE')]
     procedure Try_MH_NavDivE()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavDivE";
     begin
         Clean(); if not TryModal_NavDivE(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_NavDivE');
+        Init(); Page.RunModal(Page::"PAG OMm NavDivE");
     end;
     [Test]
+    [HandlerFunctions('HM_NavDivS')]
     procedure Try_MH_NavDivS()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NavDivS";
     begin
         Clean(); if not TryModal_NavDivS(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Attempted to divide by zero.];n=1;', Saw, 'Try_MH_NavDivS');
+        Init(); Page.RunModal(Page::"PAG OMm NavDivS");
     end;
     [Test]
     procedure Try_ON_NoCapNone()
@@ -1508,12 +1534,14 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('h=HM;last=;n0=1;pe=Yes;cap=PAG OMm NoCapNone;no=;name=;note=NEW;nameE=No;set=ERR[The row does not exist on the TestPage.];rows=0;n=1;', Saw, 'Try_AN_NoCapNone');
     end;
     [Test]
+    [HandlerFunctions('HM_NoCapTfP')]
     procedure Try_MH_NoCapTfP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm NoCapTfP";
     begin
         Clean(); if not TryModal_NoCapTfP(Pg) then E('open') else begin S('rows', Row.Count()); end;
         S('n', Cnt.Get());
         Assert.AreEqual('open=ERR[Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.];n=1;', Saw, 'Try_MH_NoCapTfP');
+        Init(); Page.RunModal(Page::"PAG OMm NoCapTfP");
     end;
     [Test]
     procedure Ae_ON_DlgTfP()
@@ -1548,44 +1576,54 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.;n=1;', Saw, 'Ae_TR_DlgTfP');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfP')]
     procedure Ae_MH_DlgTfP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgTfP";
     begin
         Clean(); asserterror Pg.RunModal(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.;n=1;', Saw, 'Ae_MH_DlgTfP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfP");
     end;
     [Test]
+    [HandlerFunctions('HP_DlgTfP')]
     procedure Ae_PH_DlgTfP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgTfP";
     begin
         Clean(); asserterror Pg.Run(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.;n=1;', Saw, 'Ae_PH_DlgTfP');
+        Init(); Page.Run(Page::"PAG OMm DlgTfP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfP,HP_DlgTfP')]
     procedure Ae_AN_DlgTfP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AN_DlgTfP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.;n=1;', Saw, 'Ae_AN_DlgTfP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfP"); Page.Run(Page::"PAG OMm DlgTfP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfP,HP_DlgTfP')]
     procedure Ae_AL_DlgTfP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AL_DlgTfP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=ZZZ. It cannot be zero or empty.;n=1;', Saw, 'Ae_AL_DlgTfP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfP"); Page.Run(Page::"PAG OMm DlgTfP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgTfP,HP_DlgTfP')]
     procedure Ae_AV_DlgTfP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AV_DlgTfP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Name must have a value in PAG OMs Row: No.=. It cannot be zero or empty.;n=1;', Saw, 'Ae_AV_DlgTfP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgTfP"); Page.Run(Page::"PAG OMm DlgTfP");
     end;
     [Test]
     procedure Ae_AC_DlgTfP()
@@ -2712,44 +2750,54 @@ codeunit 76670 "PAG OMm Matrix"
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_TR_DlgDivP');
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivP')]
     procedure Ae_MH_DlgDivP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgDivP";
     begin
         Clean(); asserterror Pg.RunModal(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_MH_DlgDivP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivP");
     end;
     [Test]
+    [HandlerFunctions('HP_DlgDivP')]
     procedure Ae_PH_DlgDivP()
     var Row: Record "PAG OMs Row"; Pg: Page "PAG OMm DlgDivP";
     begin
         Clean(); asserterror Pg.Run(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_PH_DlgDivP');
+        Init(); Page.Run(Page::"PAG OMm DlgDivP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivP,HP_DlgDivP')]
     procedure Ae_AN_DlgDivP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AN_DlgDivP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_AN_DlgDivP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivP"); Page.Run(Page::"PAG OMm DlgDivP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivP,HP_DlgDivP')]
     procedure Ae_AL_DlgDivP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AL_DlgDivP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_AL_DlgDivP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivP"); Page.Run(Page::"PAG OMm DlgDivP");
     end;
     [Test]
+    [HandlerFunctions('HM_DlgDivP,HP_DlgDivP')]
     procedure Ae_AV_DlgDivP()
     var Row: Record "PAG OMs Row"; L: TestPage "PAG OMm Launch";
     begin
         Clean(); L.OpenEdit(); asserterror L.AV_DlgDivP.Invoke(); S('ae', GetLastErrorText());
         S('n', Cnt.Get());
         Assert.AreEqual('ae=Attempted to divide by zero.;n=1;', Saw, 'Ae_AV_DlgDivP');
+        Init(); Page.RunModal(Page::"PAG OMm DlgDivP"); Page.Run(Page::"PAG OMm DlgDivP");
     end;
     [Test]
     procedure Ae_AC_DlgDivP()
