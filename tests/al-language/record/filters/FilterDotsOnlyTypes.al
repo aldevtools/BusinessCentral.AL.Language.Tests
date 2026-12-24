@@ -7,7 +7,7 @@
 // Facts: SetFilter with '..' alone (and in or / and combinations, with spaces) on a Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid field raises the error 'Both sides of the range cannot be empty' with the code Filter:CSide; 'A..' and '..A' on a Code field are accepted.
 //   LoneRangeTexts: 28 texts whose first term is '..' without a value on either side raise that error, with the text as written, on every field type of the two
 //   tables (also Enum, Duration, DateFormula and Text fields, FlowFields and FlowFilters), through Record.SetFilter and FieldRef.SetFilter: what follows is not read.
-//   The error names the field and the table by their captions. It is the same on a temporary record, in the filter groups -1 to 12 without 6, on a virtual table and
+//   The error names the field and the table by their captions (also from CaptionML, CaptionClass, a table extension's modify and the system fields; SystemRowVersion is 'timestamp'). It is the same on a temporary record, in the filter groups -1 to 12 without 6, on a virtual table and
 //   on a field of a table extension; the filters and the row the record had stay. In filter group 6 SetFilter raises no error and sets no filter, for '..' and for 'B'. That no MakeXxxFilter event is raised is in events/table-events/BdFilterEvents.al (BdFilter_Dots*).
 // BC versions: 27, 28, 29
 
@@ -527,6 +527,101 @@ codeunit 77812 "Filter Dots Only Types"
         Observer.Expect('captionClass|code', 'Filter:CSide');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure SetFilter_DotsOnly_SystemFields()
+    var
+        Named: Record "FC Dots Named Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        asserterror Named.SetFilter(SystemId, '..');
+        Observer.ObserveError('systemId');
+        asserterror Named.SetFilter(SystemCreatedAt, '..');
+        Observer.ObserveError('systemCreatedAt');
+        asserterror Named.SetFilter(SystemCreatedBy, '..');
+        Observer.ObserveError('systemCreatedBy');
+        asserterror Named.SetFilter(SystemModifiedAt, '..');
+        Observer.ObserveError('systemModifiedAt');
+        asserterror Named.SetFilter(SystemModifiedBy, '..');
+        Observer.ObserveError('systemModifiedBy');
+        asserterror Named.SetFilter(SystemRowVersion, '..');
+        Observer.ObserveError('systemRowVersion');
+        Observer.Expect('systemId|text', 'The filter ".." is not valid for the System ID field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemId|code', 'Filter:CSide');
+        Observer.Expect('systemCreatedAt|text', 'The filter ".." is not valid for the Created At field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemCreatedAt|code', 'Filter:CSide');
+        Observer.Expect('systemCreatedBy|text', 'The filter ".." is not valid for the Created By field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemCreatedBy|code', 'Filter:CSide');
+        Observer.Expect('systemModifiedAt|text', 'The filter ".." is not valid for the Modified At field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemModifiedAt|code', 'Filter:CSide');
+        Observer.Expect('systemModifiedBy|text', 'The filter ".." is not valid for the Modified By field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemModifiedBy|code', 'Filter:CSide');
+        Observer.Expect('systemRowVersion|text', 'The filter ".." is not valid for the timestamp field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemRowVersion|code', 'Filter:CSide');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldRefSetFilter_DotsOnly_SystemFields()
+    var
+        Named: Record "FC Dots Named Row";
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        RecRef.Open(Database::"FC Dots Named Row");
+        FldRef := RecRef.Field(Named.FieldNo(SystemId));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemId');
+        FldRef := RecRef.Field(Named.FieldNo(SystemCreatedAt));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemCreatedAt');
+        FldRef := RecRef.Field(Named.FieldNo(SystemCreatedBy));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemCreatedBy');
+        FldRef := RecRef.Field(Named.FieldNo(SystemModifiedAt));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemModifiedAt');
+        FldRef := RecRef.Field(Named.FieldNo(SystemModifiedBy));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemModifiedBy');
+        FldRef := RecRef.Field(Named.FieldNo(SystemRowVersion));
+        asserterror FldRef.SetFilter('..');
+        Observer.ObserveError('systemRowVersion');
+        Observer.Expect('systemId|text', 'The filter ".." is not valid for the System ID field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemId|code', 'Filter:CSide');
+        Observer.Expect('systemCreatedAt|text', 'The filter ".." is not valid for the Created At field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemCreatedAt|code', 'Filter:CSide');
+        Observer.Expect('systemCreatedBy|text', 'The filter ".." is not valid for the Created By field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemCreatedBy|code', 'Filter:CSide');
+        Observer.Expect('systemModifiedAt|text', 'The filter ".." is not valid for the Modified At field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemModifiedAt|code', 'Filter:CSide');
+        Observer.Expect('systemModifiedBy|text', 'The filter ".." is not valid for the Modified By field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemModifiedBy|code', 'Filter:CSide');
+        Observer.Expect('systemRowVersion|text', 'The filter ".." is not valid for the timestamp field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('systemRowVersion|code', 'Filter:CSide');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetFilter_DotsOnly_CaptionSources()
+    var
+        Named: Record "FC Dots Named Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        asserterror Named.SetFilter("Multi Language Code", '..');
+        Observer.ObserveError('captionML');
+        asserterror Named.SetFilter("Modified Code", '..');
+        Observer.ObserveError('modifiedCaption');
+        Observer.Expect('captionML|text', 'The filter ".." is not valid for the Shown Multi Language field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('captionML|code', 'Filter:CSide');
+        Observer.Expect('modifiedCaption|text', 'The filter ".." is not valid for the Shown Modified field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
+        Observer.Expect('modifiedCaption|code', 'Filter:CSide');
+        Observer.Verify();
+    end;
 }
 
 table 77813 "FC Dots Named Row"
@@ -550,6 +645,8 @@ table 77813 "FC Dots Named Row"
         field(11; "Description 2"; Text[50]) { Caption = 'Shown Description 2'; }
         field(12; "Posting Date"; Date) { Caption = 'Shown Posting Date'; }
         field(13; "Classed Code"; Code[20]) { CaptionClass = '3,Shown Class'; }
+        field(14; "Multi Language Code"; Code[20]) { CaptionML = ENU = 'Shown Multi Language', DEU = 'Mehrsprachig'; }
+        field(15; "Modified Code"; Code[20]) { Caption = 'Shown Before'; }
     }
 
     keys
@@ -563,5 +660,6 @@ tableextension 77813 "FC Dots Named Row Ext" extends "FC Dots Named Row"
     fields
     {
         field(77813; "Extension Code"; Code[20]) { Caption = 'Shown Extension Code'; }
+        modify("Modified Code") { Caption = 'Shown Modified'; }
     }
 }
