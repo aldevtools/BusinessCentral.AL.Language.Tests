@@ -6,13 +6,15 @@
 // Probe: one matrix for the START of a Codeunit.Run while the caller holds a Consistent(false) mark (al-runner pull request 10334),
 //   beside ConsistentGuardedRunRecArg.al (codeunit "GRA Tests"), which measures the runs by id at top level.
 // Reading a cell name: S_ how the run starts (id, idrec, var, varrec; g = result used, u = not used); N_ inside another guarded
-//   run; T_ inside a TryFunction; I_ what the inner codeunit is and does; M_ the marks of the caller; A_ the record argument;
+//   run; W_ an outer guarded run that sets the mark itself; T_ inside a TryFunction; I_ what the inner codeunit is and does; M_ the marks of the caller; A_ the record argument;
 //   F_ the filters on the argument. The marks of each cell are the Consistent calls in its procedure.
 // Reading a value: log = what ran ('in' = OnRun started, 'out' = it ended), what the run returned and whether a Commit after it
 //   still finds a mark ('mark=', CLEAN = none). end = the error that left the cell (END = the cell ran to its end). after =
 //   the same Commit check after that error.
 // BC versions: in the *_tryused cells (a guarded run inside a TryFunction whose result is used) BC 27 and 28 leave no mark
 //   behind the error; BC 29 raises the same error before OnRun and a later Commit still finds the mark.
+// *stmt cells: the run starts inside a TryFunction called as a statement. tryusedstmt = that call is itself inside a
+//   TryFunction whose result is used; their BC 29 value (the mark stays) is what the CI of this pull request has to confirm.
 
 table 99600 "GCM X"
 {
@@ -163,7 +165,7 @@ codeunit 99771 "GCM Outer"
         T0: Codeunit "GCM Tests";
     begin
         case Log.Outer() of
-            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 81, 138, 141, 144, 147, 150:
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 81, 138, 141, 144, 147, 150, 211, 212:
                 T0.RunOuter(Log.Outer());
         end;
     end;
@@ -6679,6 +6681,200 @@ codeunit 99772 "GCM Tests"
         Error('END');
     end;
 
+    [Test]
+    procedure W_trystmt_id()
+    begin
+        Initialize('ok');
+        asserterror DoW_trystmt_id();
+        Assert.AreEqual('log=outer=No;ocode=DB:TableInConsistent otext=INC(X);omark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'W_trystmt_id');
+    end;
+
+    local procedure DoW_trystmt_id()
+    var
+        Log: Codeunit "GCM Log";
+        Outer: Codeunit "GCM Outer";
+        Ok: Boolean;
+    begin
+        Log.SetOuter(211);
+        Ok := Outer.Run();
+        Log.Add('outer=' + Format(Ok));
+        if not Ok then
+            Log.Add('ocode=' + GetLastErrorCode() + ' otext=' + GetLastErrorText());
+        Log.Add('omark=' + MarkState());
+        Error('END');
+    end;
+
+    [Test]
+    procedure W_tryusedstmt_id()
+    begin
+        Initialize('ok');
+        asserterror DoW_tryusedstmt_id();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X);outer=Yes;omark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'W_tryusedstmt_id');
+#else
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN;outer=Yes;omark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'W_tryusedstmt_id');
+#endif
+    end;
+
+    local procedure DoW_tryusedstmt_id()
+    var
+        Log: Codeunit "GCM Log";
+        Outer: Codeunit "GCM Outer";
+        Ok: Boolean;
+    begin
+        Log.SetOuter(212);
+        Ok := Outer.Run();
+        Log.Add('outer=' + Format(Ok));
+        if not Ok then
+            Log.Add('ocode=' + GetLastErrorCode() + ' otext=' + GetLastErrorText());
+        Log.Add('omark=' + MarkState());
+        Error('END');
+    end;
+
+    [Test]
+    procedure T_tryusedstmt_id()
+    begin
+        Initialize('ok');
+        asserterror DoT_tryusedstmt_id();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryusedstmt_id');
+#else
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryusedstmt_id');
+#endif
+    end;
+
+    [TryFunction]
+    local procedure TryT_tryusedstmt_id()
+    var
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure UsedT_tryusedstmt_id()
+    begin
+        TryT_tryusedstmt_id();
+    end;
+
+    local procedure DoT_tryusedstmt_id()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        TryOk: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        TryOk := UsedT_tryusedstmt_id();
+        Log.Add('try=' + Format(TryOk));
+        if not TryOk then
+            Log.Add('tcode=' + GetLastErrorCode() + ' ttext=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+        Error('END');
+    end;
+
+    [Test]
+    procedure M_ffrelb_y()
+    begin
+        Initialize('ok');
+        asserterror DoM_ffrelb_y();
+        Assert.AreEqual('log= end=DB:TableInConsistent/INC(X) after=CLEAN', Seen(), 'M_ffrelb_y');
+    end;
+
+    local procedure DoM_ffrelb_y()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        XB.Consistent(false);
+        XB.Consistent(true);
+        YA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+        Error('END');
+    end;
+
+    [Test]
+    procedure M_ffrelb_y_err()
+    begin
+        Initialize('err');
+        asserterror DoM_ffrelb_y_err();
+        Assert.AreEqual('log= end=DB:TableInConsistent/INC(X) after=CLEAN', Seen(), 'M_ffrelb_y_err');
+    end;
+
+    local procedure DoM_ffrelb_y_err()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        XB.Consistent(false);
+        XB.Consistent(true);
+        YA.Consistent(false);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+        Error('END');
+    end;
+
+    [Test]
+    procedure M_ffrelb_y_u()
+    begin
+        Initialize('ok');
+        asserterror DoM_ffrelb_y_u();
+        Assert.AreEqual('log=in;out;ran;mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_ffrelb_y_u');
+    end;
+
+    local procedure DoM_ffrelb_y_u()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        XB.Consistent(false);
+        XB.Consistent(true);
+        YA.Consistent(false);
+        Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('ran');
+        Log.Add('mark=' + MarkState());
+        Error('END');
+    end;
+
     procedure RunOuter(CellNo: Integer)
     begin
         case CellNo of
@@ -6726,6 +6922,10 @@ codeunit 99772 "GCM Tests"
                 CellM_rel_other_nest();
             150:
                 CellM_tmp_rel_db_nest();
+            211:
+                CellW_trystmt_id();
+            212:
+                CellW_tryusedstmt_id();
         end;
     end;
 
@@ -7169,4 +7369,71 @@ codeunit 99772 "GCM Tests"
         Log.Add('mark=' + MarkState());
     end;
 
+    [TryFunction]
+    local procedure TryW_trystmt_id()
+    var
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+    end;
+
+    local procedure CellW_trystmt_id()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        TryW_trystmt_id();
+        Log.Add('after-try');
+        Log.Add('mark=' + MarkState());
+    end;
+
+    [TryFunction]
+    local procedure TryW_tryusedstmt_id()
+    var
+        Ok: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"GCM Inner N");
+        Log.Add('run=' + Format(Ok));
+        if not Ok then
+            Log.Add('code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure UsedW_tryusedstmt_id()
+    begin
+        TryW_tryusedstmt_id();
+    end;
+
+    local procedure CellW_tryusedstmt_id()
+    var
+        XA: Record "GCM X";
+        XB: Record "GCM X";
+        XC: Record "GCM X";
+        YA: Record "GCM Y";
+        TX: Record "GCM X" temporary;
+        TX2: Record "GCM X" temporary;
+        TryOk: Boolean;
+        Log: Codeunit "GCM Log";
+    begin
+        XA.Consistent(false);
+        ClearLastError();
+        TryOk := UsedW_tryusedstmt_id();
+        Log.Add('try=' + Format(TryOk));
+        if not TryOk then
+            Log.Add('tcode=' + GetLastErrorCode() + ' ttext=' + GetLastErrorText());
+        Log.Add('mark=' + MarkState());
+    end;
 }
