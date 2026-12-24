@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000)
 //
-// The pages of NoSrcPartOwnUpdateSiblings.al (codeunit 62470, al-runner issue 10372): a Document or Card host that has row
-// triggers of its own and other parts with row triggers, and a page extension that adds the sourceless part TP NSU Trig Part
+// The pages of the Sib_* cells of NoSrcPartOwnUpdate.al (codeunit 62470, al-runner issue 10372): Document and Card hosts with
+// row triggers of their own, other parts with row triggers, or both, and a page extension that adds the sourceless part TP NSU Trig Part
 // (NoSrcPartOwnUpdatePages.al) and hands the row to it from OnAfterGetCurrRecord or from an action of the extension.
 
 // local object: a linked ListPart with a logged OnAfterGetCurrRecord, the shape of a list factbox beside the sourceless part.

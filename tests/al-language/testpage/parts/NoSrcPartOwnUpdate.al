@@ -103,8 +103,8 @@
 // BC versions: 27, 28, 29 by CI (every cell green on each); observed on 29.0 (cells 1-27), 28.5 (24b, 28-31, 33) and 27.5
 //   (cell 32)
 //   cells Sib_<host>_<site>_<call>_<route> (al-runner issue 10372, pages in NoSrcPartOwnUpdateSiblingsPages.al): the part
-//               asks Update(false) through a procedure, on a host that has row triggers of its own and other parts with row
-//               triggers, the sourceless part added by a page extension. Hosts (Document unless named): HostAGR = logged
+//               asks Update(false) through a procedure, on hosts with row triggers of their own, other parts with row triggers,
+//               or both, the sourceless part added by a page extension. Hosts (Document unless named): HostAGR = logged
 //               OnOpenPage and OnAfterGetRecord; Sub = a linked subform with a logged OnAfterGetRecord; Box = a linked list
 //               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card. Sites: AGCR = the
 //               extension's OnAfterGetCurrRecord calls the part; Action = the extension's action calls it. Calls: UpdFalse,
@@ -117,10 +117,10 @@
 //               part's own PartUpdated. With the call from OnAfterGetCurrRecord the part shows the host's current row after
 //               the open and the move with Update(false) (Update(true) and the Variant procedure too, on All), and keeps the
 //               first row's text after the move without Update, until the action. With the call from the action the part is
-//               empty until the action and then shows the current row, with or without Update. The other parts show the
-//               current row after every step.
+//               empty until the action and then shows the current row, with or without Update. The linked parts (Lines, Box)
+//               show the current row after every step.
 //   Not measured by the Sib_* cells: other parts with no row or several rows, or without SubPageLink; Update(); Update(true)
-//               and the Variant procedure outside All, AGCR, GoTo; View and Trap on hosts other than All; OpenNew; RunModal;
+//               and the Variant procedure outside All, AGCR, GoTo; View and Trap on hosts other than All; the call from the action via Trap; OpenNew; RunModal;
 //               a sourceless part or a row trigger of the host declared by another app.
 
 codeunit 62470 "TP NSU Own Update Tests"
