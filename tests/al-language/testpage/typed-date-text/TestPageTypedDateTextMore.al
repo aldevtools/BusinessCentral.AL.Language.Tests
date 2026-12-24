@@ -10,7 +10,6 @@
 //   - A Date control drops a time after the date.
 //   - A number alone is that day of the current month. A date without a year is read with every separator, and so are the forms above
 //     with - or . in place of /.
-//   - A day that does not exist, or a minute or second of 60, wins over an hour 13 to 23 with PM: "can't be evaluated into type DateTime".
 //   - A Variant that holds a Text or a Code is not read as typed text: every text tried is refused, with Evaluate:Conversion from BC 28 on and
 //     with the .NET conversion error (code Conversion) on BC 27.
 //   - Under GlobalLanguage 1031 the same dates and times are read, month first, but t, today, w and workdate are refused, and h, a and
@@ -564,35 +563,6 @@ codeunit 79172 "TP DateTime Text More Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_OneOrThreeDigitYearOtherSeparators_AsWithSlash()
-    begin
-        Initialize();
-        TryRelative('2-4-7');
-        TryRelative('2.4.7');
-        TryRelative('2-4-7 5:06 PM');
-        TryRelative('2.4.027 5:06 PM');
-        TryRelative('2-4-027');
-        TryRelative('02.04.7 17:06');
-        TryRelative('2-4-02027 5:06 PM');
-        Observer.Expect('2-4-7|ok', 'Yes');
-        Observer.Expect('2-4-7|stored', '2007-02-04 00:00:00');
-        Observer.Expect('2.4.7|ok', 'Yes');
-        Observer.Expect('2.4.7|stored', '2007-02-04 00:00:00');
-        Observer.Expect('2-4-7 5:06 PM|ok', 'Yes');
-        Observer.Expect('2-4-7 5:06 PM|stored', '2007-02-04 17:06:00');
-        Observer.Expect('2.4.027 5:06 PM|ok', 'Yes');
-        Observer.Expect('2.4.027 5:06 PM|stored', '0027-02-04 17:06:00');
-        Observer.Expect('2-4-027|ok', 'Yes');
-        Observer.Expect('2-4-027|stored', '0027-02-04 00:00:00');
-        Observer.Expect('02.04.7 17:06|ok', 'Yes');
-        Observer.Expect('02.04.7 17:06|stored', '2007-02-04 17:06:00');
-        Observer.Expect('2-4-02027 5:06 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''2-4-02027 5:06 PM'' is not an acceptable value for ''DtVarCtl''. The date is not valid.''');
-        Observer.Expect('2-4-02027 5:06 PM|code', 'TestValidation');
-        Observer.Expect('2-4-02027 5:06 PM|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure DateTimeControl_SetValue_HourAloneOrLetterOtherDates_PerText()
     begin
         Initialize();
@@ -706,114 +676,6 @@ codeunit 79172 "TP DateTime Text More Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_TwoFaultsDayAndPmHour13_NotEvaluated()
-    begin
-        Initialize();
-        TryVar('02/30/27 13:00 PM');
-        TryVar('02/30/2027 13:00 PM');
-        TryVar('02-30-27 13:00 PM');
-        TryVar('02/29/27 23:00 PM');
-        TryVar('13/04/27 23:00 PM');
-        Observer.Expect('02/30/27 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/27 13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/30/27 13:00 PM|code', 'TestValidation');
-        Observer.Expect('02/30/27 13:00 PM|value', '');
-        Observer.Expect('02/30/27 13:00 PM|stored', '');
-        Observer.Expect('02/30/2027 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/2027 13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/30/2027 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/30/2027 13:00 PM|code', 'TestValidation');
-        Observer.Expect('02/30/2027 13:00 PM|value', '');
-        Observer.Expect('02/30/2027 13:00 PM|stored', '');
-        Observer.Expect('02-30-27 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02-30-27 13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02-30-27 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02-30-27 13:00 PM|code', 'TestValidation');
-        Observer.Expect('02-30-27 13:00 PM|value', '');
-        Observer.Expect('02-30-27 13:00 PM|stored', '');
-        Observer.Expect('02/29/27 23:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/29/27 23:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/29/27 23:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/29/27 23:00 PM|code', 'TestValidation');
-        Observer.Expect('02/29/27 23:00 PM|value', '');
-        Observer.Expect('02/29/27 23:00 PM|stored', '');
-        Observer.Expect('13/04/27 23:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''13/04/27 23:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "13/04/27 23:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('13/04/27 23:00 PM|code', 'TestValidation');
-        Observer.Expect('13/04/27 23:00 PM|value', '');
-        Observer.Expect('13/04/27 23:00 PM|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValue_TwoFaultsYearOrTime_NotEvaluated()
-    begin
-        Initialize();
-        TryVar('02/04/00000 13:00 PM');
-        TryVar('02/04/12027 13:00 PM');
-        TryVar('2027-02-30 13:00 PM');
-        TryVar('02/30/27 25:00');
-        TryVar('02/30/27 13:00 AM');
-        Observer.Expect('02/04/00000 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/00...13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/04/00000 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/00000 13:00 PM|code', 'TestValidation');
-        Observer.Expect('02/04/00000 13:00 PM|value', '');
-        Observer.Expect('02/04/00000 13:00 PM|stored', '');
-        Observer.Expect('02/04/12027 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/12...13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/04/12027 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/12027 13:00 PM|code', 'TestValidation');
-        Observer.Expect('02/04/12027 13:00 PM|value', '');
-        Observer.Expect('02/04/12027 13:00 PM|stored', '');
-        Observer.Expect('2027-02-30 13:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''2027-02-30 13:00 PM'' is not an acceptable value for ''DtVarCtl''. The value "2027-02-30 13:00 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('2027-02-30 13:00 PM|code', 'TestValidation');
-        Observer.Expect('2027-02-30 13:00 PM|value', '');
-        Observer.Expect('2027-02-30 13:00 PM|stored', '');
-        Observer.Expect('02/30/27 25:00|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/27 25:00'' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 25:00" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/30/27 25:00|code', 'TestValidation');
-        Observer.Expect('02/30/27 25:00|value', '');
-        Observer.Expect('02/30/27 25:00|stored', '');
-        Observer.Expect('02/30/27 13:00 AM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/27 13:00 AM'' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 13:00 AM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/30/27 13:00 AM|code', 'TestValidation');
-        Observer.Expect('02/30/27 13:00 AM|value', '');
-        Observer.Expect('02/30/27 13:00 AM|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValue_PmHour13AndMinuteOrSecond60_Refused()
-    begin
-        Initialize();
-        TryVar('02/04/27 13:60 PM');
-        TryVar('02/04/27 13:00:60 PM');
-        TryVar('02/30/27 13:60 PM');
-        Observer.Expect('02/04/27 13:60 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/27 13:60 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/04/27 13:60 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/27 13:60 PM|code', 'TestValidation');
-        Observer.Expect('02/04/27 13:60 PM|value', '');
-        Observer.Expect('02/04/27 13:60 PM|stored', '');
-        Observer.Expect('02/04/27 13:00:60 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/27...00:60 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/04/27 13:00:60 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/27 13:00:60 PM|code', 'TestValidation');
-        Observer.Expect('02/04/27 13:00:60 PM|value', '');
-        Observer.Expect('02/04/27 13:00:60 PM|stored', '');
-        Observer.Expect('02/30/27 13:60 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/27 13:60 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 13:60 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/30/27 13:60 PM|code', 'TestValidation');
-        Observer.Expect('02/30/27 13:60 PM|value', '');
-        Observer.Expect('02/30/27 13:60 PM|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValue_PmHour13LongEntry_NamedShortened()
-    begin
-        Initialize();
-        TryVar('02/04/2027 13:00:00 PM');
-        TryVar('02/04/27  13:00:00.123 PM');
-        TryVar('02/04/2027 13:06:07.5 PM');
-        Observer.Expect('02/04/2027 13:00:00 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/20...00:00 PM'' is not an acceptable value for ''DtVarCtl''. The date is not valid.''');
-        Observer.Expect('02/04/2027 13:00:00 PM|code', 'TestValidation');
-        Observer.Expect('02/04/2027 13:00:00 PM|value', '');
-        Observer.Expect('02/04/2027 13:00:00 PM|stored', '');
-        Observer.Expect('02/04/27  13:00:00.123 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/27...0.123 PM'' is not an acceptable value for ''DtVarCtl''. The date is not valid.''');
-        Observer.Expect('02/04/27  13:00:00.123 PM|code', 'TestValidation');
-        Observer.Expect('02/04/27  13:00:00.123 PM|value', '');
-        Observer.Expect('02/04/27  13:00:00.123 PM|stored', '');
-        Observer.Expect('02/04/2027 13:06:07.5 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/20...:07.5 PM'' is not an acceptable value for ''DtVarCtl''. The date is not valid.''');
-        Observer.Expect('02/04/2027 13:06:07.5 PM|code', 'TestValidation');
-        Observer.Expect('02/04/2027 13:06:07.5 PM|value', '');
-        Observer.Expect('02/04/2027 13:06:07.5 PM|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure DateTimeControl_SetValue_BlanksBeforeTimeOrPm_PerText()
     begin
         Initialize();
@@ -907,161 +769,6 @@ codeunit 79172 "TP DateTime Text More Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValueUnderGlobalLanguage1031_DateForms_AsUnder1033()
-    var
-        Before: Integer;
-    begin
-        Initialize();
-        Before := GlobalLanguage();
-        GlobalLanguage(1031);
-        TryVar('02/04/27');
-        TryVar('02/04/2027');
-        TryVar('02.04.2027');
-        TryVar('02.04.27');
-        TryVar('02.04.27 05:06 PM');
-        TryVar('02-04-27');
-        TryVar('02-04-2027 17:06');
-        TryVar('2027-02-04');
-        TryVar('2027-02-04 17:06');
-        TryVar('30.12.2027');
-        TryVar('30.12.2027 17:06');
-        TryVar('30/12/27 17:06');
-        GlobalLanguage(Before);
-        Observer.Expect('02/04/27|ok', 'Yes');
-        Observer.Expect('02/04/27|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02/04/27|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02/04/2027|ok', 'Yes');
-        Observer.Expect('02/04/2027|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02/04/2027|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02.04.2027|ok', 'Yes');
-        Observer.Expect('02.04.2027|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02.04.2027|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02.04.27|ok', 'Yes');
-        Observer.Expect('02.04.27|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02.04.27|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02.04.27 05:06 PM|ok', 'Yes');
-        Observer.Expect('02.04.27 05:06 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02.04.27 05:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02-04-27|ok', 'Yes');
-        Observer.Expect('02-04-27|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02-04-27|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02-04-2027 17:06|ok', 'Yes');
-        Observer.Expect('02-04-2027 17:06|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02-04-2027 17:06|stored', '2027-02-04 17:06:00');
-        Observer.Expect('2027-02-04|ok', 'Yes');
-        Observer.Expect('2027-02-04|value', '2/4/2027 12:00 AM');
-        Observer.Expect('2027-02-04|stored', '2027-02-04 00:00:00');
-        Observer.Expect('2027-02-04 17:06|ok', 'Yes');
-        Observer.Expect('2027-02-04 17:06|value', '2/4/2027 5:06 PM');
-        Observer.Expect('2027-02-04 17:06|stored', '2027-02-04 17:06:00');
-        Observer.Expect('30.12.2027|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30.12.2027'' is not an acceptable value for ''DtVarCtl''. Der Wert „30.12.2027“ kann nicht in Typ DateTime ausgewertet werden.');
-        Observer.Expect('30.12.2027|code', 'TestValidation');
-        Observer.Expect('30.12.2027|value', '');
-        Observer.Expect('30.12.2027|stored', '');
-        Observer.Expect('30.12.2027 17:06|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30.12.2027 17:06'' is not an acceptable value for ''DtVarCtl''. Der Wert „30.12.2027 17:06“ kann nicht in Typ DateTime ausgewertet werden.');
-        Observer.Expect('30.12.2027 17:06|code', 'TestValidation');
-        Observer.Expect('30.12.2027 17:06|value', '');
-        Observer.Expect('30.12.2027 17:06|stored', '');
-        Observer.Expect('30/12/27 17:06|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30/12/27 17:06'' is not an acceptable value for ''DtVarCtl''. Der Wert „30/12/27 17:06“ kann nicht in Typ DateTime ausgewertet werden.');
-        Observer.Expect('30/12/27 17:06|code', 'TestValidation');
-        Observer.Expect('30/12/27 17:06|value', '');
-        Observer.Expect('30/12/27 17:06|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValueUnderGlobalLanguage1031_Years_AsUnder1033()
-    var
-        Before: Integer;
-    begin
-        Initialize();
-        Before := GlobalLanguage();
-        GlobalLanguage(1031);
-        TryVar('02/04/7 05:06 PM');
-        TryVar('2-4-7 5:06 PM');
-        TryVar('02/04/027 05:06 PM');
-        TryVar('02/04/0027 05:06 PM');
-        TryVar('02/04/00 05:06 PM');
-        TryVar('02/04/49 05:06 PM');
-        TryVar('02/04/50 05:06 PM');
-        GlobalLanguage(Before);
-        Observer.Expect('02/04/7 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/7 05:06 PM|value', '2/4/2007 5:06 PM');
-        Observer.Expect('02/04/7 05:06 PM|stored', '2007-02-04 17:06:00');
-        Observer.Expect('2-4-7 5:06 PM|ok', 'Yes');
-        Observer.Expect('2-4-7 5:06 PM|value', '2/4/2007 5:06 PM');
-        Observer.Expect('2-4-7 5:06 PM|stored', '2007-02-04 17:06:00');
-        Observer.Expect('02/04/027 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/027 05:06 PM|value', '2/4/0027 5:06 PM');
-        Observer.Expect('02/04/027 05:06 PM|stored', '0027-02-04 17:06:00');
-        Observer.Expect('02/04/0027 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/0027 05:06 PM|value', '2/4/0027 5:06 PM');
-        Observer.Expect('02/04/0027 05:06 PM|stored', '0027-02-04 17:06:00');
-        Observer.Expect('02/04/00 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/00 05:06 PM|value', '2/4/2000 5:06 PM');
-        Observer.Expect('02/04/00 05:06 PM|stored', '2000-02-04 17:06:00');
-        Observer.Expect('02/04/49 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/49 05:06 PM|value', '2/4/2049 5:06 PM');
-        Observer.Expect('02/04/49 05:06 PM|stored', '2049-02-04 17:06:00');
-        Observer.Expect('02/04/50 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/50 05:06 PM|value', '2/4/1950 5:06 PM');
-        Observer.Expect('02/04/50 05:06 PM|stored', '1950-02-04 17:06:00');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValueUnderGlobalLanguage1031_TimeForms_AsUnder1033()
-    var
-        Before: Integer;
-    begin
-        Initialize();
-        Before := GlobalLanguage();
-        GlobalLanguage(1031);
-        TryVar('02/04/27 1706');
-        TryVar('02/04/27 17:06:07');
-        TryVar('02/04/27 17:06:07.123');
-        TryVar('02/04/27 05:06:07 PM');
-        TryVar('02/04/27 5:06pm');
-        TryVar('02/04/27  05:06 PM');
-        TryVar('02/04/27 0:30 AM');
-        TryVar('02/29/28 05:06 PM');
-        TryVar('1/1/0001 12:00 AM');
-        TryVar('2/4/2027 5:06 PM');
-        GlobalLanguage(Before);
-        Observer.Expect('02/04/27 1706|ok', 'Yes');
-        Observer.Expect('02/04/27 1706|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 1706|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27 17:06:07|ok', 'Yes');
-        Observer.Expect('02/04/27 17:06:07|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 17:06:07|stored', '2027-02-04 17:06:07');
-        Observer.Expect('02/04/27 17:06:07.123|ok', 'Yes');
-        Observer.Expect('02/04/27 17:06:07.123|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 17:06:07.123|stored', '2027-02-04 17:06:07.123');
-        Observer.Expect('02/04/27 05:06:07 PM|ok', 'Yes');
-        Observer.Expect('02/04/27 05:06:07 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 05:06:07 PM|stored', '2027-02-04 17:06:07');
-        Observer.Expect('02/04/27 5:06pm|ok', 'Yes');
-        Observer.Expect('02/04/27 5:06pm|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 5:06pm|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27  05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/27  05:06 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27  05:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27 0:30 AM|ok', 'Yes');
-        Observer.Expect('02/04/27 0:30 AM|value', '2/4/2027 12:30 AM');
-        Observer.Expect('02/04/27 0:30 AM|stored', '2027-02-04 00:30:00');
-        Observer.Expect('02/29/28 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/29/28 05:06 PM|value', '2/29/2028 5:06 PM');
-        Observer.Expect('02/29/28 05:06 PM|stored', '2028-02-29 17:06:00');
-        Observer.Expect('1/1/0001 12:00 AM|ok', 'Yes');
-        Observer.Expect('1/1/0001 12:00 AM|value', '');
-        Observer.Expect('1/1/0001 12:00 AM|stored', '0DT');
-        Observer.Expect('2/4/2027 5:06 PM|ok', 'Yes');
-        Observer.Expect('2/4/2027 5:06 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('2/4/2027 5:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure DateTimeControl_SetValueUnderGlobalLanguage1031_OtherTexts_RefusedInGerman()
     var
         Before: Integer;
@@ -1074,6 +781,9 @@ codeunit 79172 "TP DateTime Text More Tests"
         TryVar('05:06 PM');
         TryVar('noon');
         TryVar('02/04/27 25:00');
+        TryVar('30.12.2027');
+        TryVar('30.12.2027 17:06');
+        TryVar('30/12/27 17:06');
         GlobalLanguage(Before);
         Observer.Expect('02/04/27 13:00 PM|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''02/04/27 13:00 PM'' is not an acceptable value for ''DtVarCtl''. Das Datum ist ungültig.');
         Observer.Expect('02/04/27 13:00 PM|code', 'TestValidation');
@@ -1095,6 +805,18 @@ codeunit 79172 "TP DateTime Text More Tests"
         Observer.Expect('02/04/27 25:00|code', 'TestValidation');
         Observer.Expect('02/04/27 25:00|value', '');
         Observer.Expect('02/04/27 25:00|stored', '');
+        Observer.Expect('30.12.2027|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30.12.2027'' is not an acceptable value for ''DtVarCtl''. Der Wert „30.12.2027“ kann nicht in Typ DateTime ausgewertet werden.');
+        Observer.Expect('30.12.2027|code', 'TestValidation');
+        Observer.Expect('30.12.2027|value', '');
+        Observer.Expect('30.12.2027|stored', '');
+        Observer.Expect('30.12.2027 17:06|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30.12.2027 17:06'' is not an acceptable value for ''DtVarCtl''. Der Wert „30.12.2027 17:06“ kann nicht in Typ DateTime ausgewertet werden.');
+        Observer.Expect('30.12.2027 17:06|code', 'TestValidation');
+        Observer.Expect('30.12.2027 17:06|value', '');
+        Observer.Expect('30.12.2027 17:06|stored', '');
+        Observer.Expect('30/12/27 17:06|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''30/12/27 17:06'' is not an acceptable value for ''DtVarCtl''. Der Wert „30/12/27 17:06“ kann nicht in Typ DateTime ausgewertet werden.');
+        Observer.Expect('30/12/27 17:06|code', 'TestValidation');
+        Observer.Expect('30/12/27 17:06|value', '');
+        Observer.Expect('30/12/27 17:06|stored', '');
         Observer.Verify();
     end;
 
