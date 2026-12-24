@@ -4,8 +4,8 @@
 // Probe: follow-up of "LT Http Prompt Scope" (runner issue 10323): an [HttpClientHandler] that returns true under each
 //   TestHttpRequestPolicy, a stored "NAV App Setting" row under each policy, and the prompt next to the test's own StrMenu calls.
 // HELD (LT_HELD_BCLINUX_HTTP_PROMPT): see HttpSendFailurePrompt.al. PR CI neither compiles nor runs these codeunits. Measured as a
-//   standalone app on the BC on Linux image with patch 43 off (BC_DISABLE_PATCHES=43), CI artifacts of 27.5, 28.5 and 29.0: the same
-//   on all three. No Windows run yet.
+//   standalone app on the BC on Linux image with patch 43 off (BC_DISABLE_PATCHES=43). The single request and prompt cells were the
+//   same on the CI artifacts of 27.5, 28.5 and 29.0; these codeunits as written ran on 28.5. No Windows run yet.
 #if LT_HELD_BCLINUX_HTTP_PROMPT
 codeunit 85666 "LT Http Prompt FromHandler"
 {
@@ -245,11 +245,12 @@ codeunit 85666 "LT Http Prompt FromHandler"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // BC asks again for I: the asserterror for L rolls back the row its answer stored.
         Choose := 3;
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
         Observer.Expect('L', 'prompted=1 code=HttpRequest text=The request was blocked by the runtime to prevent accidental use of production services.');
-        Observer.Expect('I', 'prompted=0 code=HttpRequest text=The request was blocked by the runtime to prevent accidental use of production services.');
+        Observer.Expect('I', 'prompted=1 code=HttpRequest text=The request was blocked by the runtime to prevent accidental use of production services.');
         Observer.Verify();
     end;
 
@@ -836,11 +837,12 @@ codeunit 85668 "LT Http Prompt AllowAll Row"
         Observer: Codeunit "Probe Observer";
     begin
         Reset();
+        // The asserterror for L rolls back the inserted row: I is prompted, and no handler takes the menu.
         PutRow(false);
         SendStatement(Observer, 'L', 'https://127.0.0.1:1');
         SendStatement(Observer, 'I', 'https://lt-sq.invalid');
         Observer.Expect('L', 'prompted=0 code=HttpRequest text=The request was blocked by the runtime to prevent accidental use of production services.');
-        Observer.Expect('I', 'prompted=0 code=HttpRequest text=The request was blocked by the runtime to prevent accidental use of production services.');
+        Observer.Expect('I', 'prompted=0 code=MissingUIHandler text=Unhandled UI: StrMenu Allow Always,Allow Once,Block Always,Block Once');
         Observer.Verify();
     end;
 
