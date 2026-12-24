@@ -30,6 +30,137 @@ table 70201 "LT PRX Line"
     keys { key(PK; "Header Code", "Line No.") { Clustered = true; } }
 }
 
+// Its triggers write the log: OnNewRecord, OnAfterGetRecord, OnAfterGetCurrRecord.
+page 70200 "LT PRX Part A"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRX Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+                field(HC; Rec."Header Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('N', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
+        Log.Plain('n');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('g', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('c', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
+    end;
+
+    var
+        Log: Codeunit "LT PRX Log A";
+}
+
+// Its triggers write the log: OnNewRecord and OnAfterGetRecord, no OnAfterGetCurrRecord.
+page 70201 "LT PRX Part C"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRX Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+                field(HC; Rec."Header Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('N', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
+        Log.Plain('n');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('g', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
+    end;
+
+    var
+        Log: Codeunit "LT PRX Log C";
+}
+
+// It has triggers that leave no trace.
+page 70202 "LT PRX Part Q"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRX Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+                field(HC; Rec."Header Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        N: Integer;
+    begin
+        N := Rec."Line No.";
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        N: Integer;
+    begin
+        N := Rec."Line No.";
+    end;
+}
+
+// It has no trigger.
+page 70203 "LT PRX Part N"
+{
+    PageType = ListPart;
+    SourceTable = "LT PRX Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+                field(HC; Rec."Header Code") { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
 codeunit 70207 "LT PRX Rows"
 {
     // Hosts is a list like 'H1:2,H2:1': header code and number of lines.
@@ -238,136 +369,4 @@ codeunit 70206 "LT PRX Log N"
         Steps := '';
         Buffer := '';
     end;
-}
-
-
-// Its triggers write the log: OnNewRecord, OnAfterGetRecord, OnAfterGetCurrRecord.
-page 70200 "LT PRX Part A"
-{
-    PageType = ListPart;
-    SourceTable = "LT PRX Line";
-    AutoSplitKey = true;
-    ApplicationArea = All;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-                field(HC; Rec."Header Code") { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnNewRecord(BelowxRec: Boolean)
-    begin
-        Log.Add('N', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
-        Log.Plain('n');
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        Log.Add('g', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
-    end;
-
-    trigger OnAfterGetCurrRecord()
-    begin
-        Log.Add('c', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
-    end;
-
-    var
-        Log: Codeunit "LT PRX Log A";
-}
-
-// Its triggers write the log: OnNewRecord and OnAfterGetRecord, no OnAfterGetCurrRecord.
-page 70201 "LT PRX Part C"
-{
-    PageType = ListPart;
-    SourceTable = "LT PRX Line";
-    AutoSplitKey = true;
-    ApplicationArea = All;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-                field(HC; Rec."Header Code") { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnNewRecord(BelowxRec: Boolean)
-    begin
-        Log.Add('N', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
-        Log.Plain('n');
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        Log.Add('g', Rec."Header Code", Rec."Line No." div 10000, xRec."Header Code", xRec."Line No." div 10000);
-    end;
-
-    var
-        Log: Codeunit "LT PRX Log C";
-}
-
-// It has triggers that leave no trace.
-page 70202 "LT PRX Part Q"
-{
-    PageType = ListPart;
-    SourceTable = "LT PRX Line";
-    AutoSplitKey = true;
-    ApplicationArea = All;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-                field(HC; Rec."Header Code") { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    var
-        N: Integer;
-    begin
-        N := Rec."Line No.";
-    end;
-
-    trigger OnAfterGetCurrRecord()
-    var
-        N: Integer;
-    begin
-        N := Rec."Line No.";
-    end;
-}
-
-// It has no trigger.
-page 70203 "LT PRX Part N"
-{
-    PageType = ListPart;
-    SourceTable = "LT PRX Line";
-    AutoSplitKey = true;
-    ApplicationArea = All;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-                field(HC; Rec."Header Code") { ApplicationArea = All; }
-            }
-        }
-    }
 }
