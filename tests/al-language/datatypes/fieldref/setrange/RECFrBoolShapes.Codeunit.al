@@ -12,7 +12,7 @@
 //   Routes: r FR.SetRange(X), f FR.SetFilter('%1', X), v FR.Value := X, d FR.Validate(X), each with X = false (0) and true (1).
 //   - "REC FrBool Fields Tests": Options with 1, 2, 3 and 12 members, a blank first, second or later member, only a blank member,
 //     captions, and members named Yes and No; the other field types (Time, DateTime, Duration, Enum); fields of the primary key and of
-//     secondary keys; the FieldRef of KeyRef.FieldIndex; a temporary RecordRef; filter group 2.
+//     secondary keys (Integer, Date, Guid, Option); the FieldRef of KeyRef.FieldIndex; a temporary RecordRef; filter group 2.
 //   - "REC FrBool Frames Tests": the error into a Date and a Guid field in five frames (a lone asserterror, an asserterror over a
 //     block or over a call, Codeunit.Run whose result is used, a TryFunction whose result is not used), and what the field, the
 //     filters of the record and the OnValidate trigger show after the error, with and without an earlier filter or value.
@@ -26,6 +26,10 @@
 //     millisecond. Date, Time, DateTime and Guid raise an error: from BC 28 the one of the text No or Yes, on BC 27.5 a
 //     conversion error that names NavBoolean (#if BC28PLUS in the helper). After the error the earlier filter or value is still there,
 //     and OnValidate has not run.
+//   What the readings rest on: before a write of false the field holds 1 (5 in FieldRef_Boolean_IntegerWithOnValidate), so 0 is the write.
+//     The tests of the state after the error (FieldRef_Boolean_AfterTheError_*) use X = false only. That OnValidate has not run rests on
+//     the Guid field with the trigger (*_GuidWithOnValidate_*): the plain Date and Guid fields have no trigger, so their marker is
+//     always 0.
 // BC versions: 27, 28, 29 by CI. Measured on a local BC 28.5.54976.60484 and 27.5.54899.60456 (Linux, W1, en-US session).
 enum 63340 "REC FrBool Kind"
 {
@@ -71,6 +75,7 @@ table 63341 "REC FrBool Row"
         }
         field(16; DateKey; Date) { }
         field(17; GuidKey; Guid) { }
+        field(18; OptKey; Option) { OptionMembers = A,B,C; }
         field(20; OptOne; Option) { OptionMembers = A; }
         field(21; OptTwo; Option) { OptionMembers = A,B; }
         field(22; OptThree; Option) { OptionMembers = A,B,C; }
@@ -90,6 +95,52 @@ table 63341 "REC FrBool Row"
         key(Second; SecondKey) { }
         key(Third; DateKey) { }
         key(Fourth; GuidKey) { }
+        key(Fifth; OptKey) { }
+    }
+}
+
+table 63343 "REC FrBool Date Key Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Date) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 63345 "REC FrBool Guid Key Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Guid) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 63347 "REC FrBool Option Key Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Option) { OptionMembers = A,B,C; }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
     }
 }
 
@@ -209,31 +260,63 @@ codeunit 63340 "REC FrBool Probe"
     // The four routes with false and with true, each on a fresh RecordRef in a TryFunction whose result is used. Shape: '' (the plain
     // table), 'temp' (a temporary RecordRef), 'group2' (filter group 2) or 'keyref' (the FieldRef of KeyIndex(FieldNo).FieldIndex(1)).
     procedure Cells(FieldNo: Integer; Shape: Text)
+    begin
+        CellsOf(Database::"REC FrBool Row", FieldNo, Shape);
+    end;
+
+    // The same on field 1, the primary key, of another table.
+    procedure PrimaryKeyCells(TableNo: Integer)
+    begin
+        CellsOf(TableNo, 1, '');
+    end;
+
+    local procedure CellsOf(TableNo: Integer; FieldNo: Integer; Shape: Text)
     var
         X: Boolean;
         Method: Text;
     begin
         foreach X in Both() do
             foreach Method in Methods() do
-                Cell(FieldNo, Shape, Method, X);
+                Cell(TableNo, FieldNo, Shape, Method, X);
     end;
 
-    local procedure Cell(FieldNo: Integer; Shape: Text; Method: Text; X: Boolean)
+    local procedure Cell(TableNo: Integer; FieldNo: Integer; Shape: Text; Method: Text; X: Boolean)
     var
         RR: RecordRef;
         FR: FieldRef;
         Ok: Boolean;
     begin
-        RR.Open(Database::"REC FrBool Row", Shape = 'temp');
+        RR.Open(TableNo, Shape = 'temp');
         if Shape = 'group2' then
             RR.FilterGroup(2);
         if Shape = 'keyref' then
             FR := RR.KeyIndex(FieldNo).FieldIndex(1)
         else
             FR := RR.Field(FieldNo);
+        StartFromOne(FR, Method, X);
         Ok := Try(FR, Method, X);
         Outcome(FR, Method, Method + Digit(X), Ok);
         RR.Close();
+    end;
+
+    // Before a write of false (v, d) a number, Duration, Option or Enum field gets 1, so that the 0 read afterwards is the write.
+    // A field that is new holds 0 already. The other types refuse false.
+    procedure StartFromOne(var FR: FieldRef; Method: Text; X: Boolean)
+    begin
+        if X or (Method in ['r', 'f']) then
+            exit;
+        if not (FR.Type in [FieldType::Integer, FieldType::BigInteger, FieldType::Decimal, FieldType::Duration, FieldType::Option]) then
+            exit;
+        FR.Value := 1;
+        if Reading(FR, Method) <> StartReading(FR) then
+            Error('The field holds %1 before the write, not 1.', Reading(FR, Method));
+    end;
+
+    local procedure StartReading(var FR: FieldRef): Text
+    begin
+        if FR.Type = FieldType::Duration then
+            exit('P0DT0H0M0.001S');
+        exit('1');
     end;
 
     procedure Both() Values: List of [Boolean]
@@ -310,16 +393,23 @@ codeunit 63340 "REC FrBool Probe"
     begin
         G := '{11111111-2222-3333-4444-555555555555}';
         D := 20260117D;
-        if FR.Type = FieldType::Guid then
-            if Method in ['r', 'f'] then
-                FR.SetRange(G)
+        case FR.Type of
+            FieldType::Guid:
+                if Method in ['r', 'f'] then
+                    FR.SetRange(G)
+                else
+                    FR.Value := G;
+            FieldType::Integer:
+                if Method in ['r', 'f'] then
+                    FR.SetRange(5)
+                else
+                    FR.Value := 5;
             else
-                FR.Value := G
-        else
-            if Method in ['r', 'f'] then
-                FR.SetRange(D)
-            else
-                FR.Value := D;
+                if Method in ['r', 'f'] then
+                    FR.SetRange(D)
+                else
+                    FR.Value := D;
+        end;
     end;
 }
 
@@ -1035,6 +1125,82 @@ codeunit 63342 "REC FrBool Fields Tests"
     begin
         Initialize();
         Probe.Cells(22, 'group2');
+        Probe.Expect('r0', 'ok: A');
+        Probe.Expect('f0', 'ok: A');
+        Probe.Expect('v0', 'ok: 0');
+        Probe.Expect('d0', 'ok: 0');
+        Probe.Expect('r1', 'ok: B');
+        Probe.Expect('f1', 'ok: B');
+        Probe.Expect('v1', 'ok: 1');
+        Probe.Expect('d1', 'ok: 1');
+        Probe.Verify();
+    end;
+
+    // false and true into field 18, an Option that is a key field.
+    [Test]
+    procedure FieldRef_Boolean_IntoSecondaryKeyOption()
+    var
+        Probe: Codeunit "REC FrBool Probe";
+    begin
+        Initialize();
+        Probe.Cells(18, '');
+        Probe.Expect('r0', 'ok: A');
+        Probe.Expect('f0', 'ok: A');
+        Probe.Expect('v0', 'ok: 0');
+        Probe.Expect('d0', 'ok: 0');
+        Probe.Expect('r1', 'ok: B');
+        Probe.Expect('f1', 'ok: B');
+        Probe.Expect('v1', 'ok: 1');
+        Probe.Expect('d1', 'ok: 1');
+        Probe.Verify();
+    end;
+
+    // false and true into a primary key field of type Date.
+    [Test]
+    procedure FieldRef_Boolean_IntoPrimaryKeyDate()
+    var
+        Probe: Codeunit "REC FrBool Probe";
+    begin
+        Initialize();
+        Probe.PrimaryKeyCells(Database::"REC FrBool Date Key Row");
+        Probe.Expect('r0', Probe.DateError('No'));
+        Probe.Expect('f0', Probe.DateError('No'));
+        Probe.Expect('v0', Probe.DateError('No'));
+        Probe.Expect('d0', Probe.DateError('No'));
+        Probe.Expect('r1', Probe.DateError('Yes'));
+        Probe.Expect('f1', Probe.DateError('Yes'));
+        Probe.Expect('v1', Probe.DateError('Yes'));
+        Probe.Expect('d1', Probe.DateError('Yes'));
+        Probe.Verify();
+    end;
+
+    // false and true into a primary key field of type Guid.
+    [Test]
+    procedure FieldRef_Boolean_IntoPrimaryKeyGuid()
+    var
+        Probe: Codeunit "REC FrBool Probe";
+    begin
+        Initialize();
+        Probe.PrimaryKeyCells(Database::"REC FrBool Guid Key Row");
+        Probe.Expect('r0', Probe.GuidError('No'));
+        Probe.Expect('f0', Probe.GuidError('No'));
+        Probe.Expect('v0', Probe.GuidError('No'));
+        Probe.Expect('d0', Probe.GuidError('No'));
+        Probe.Expect('r1', Probe.GuidError('Yes'));
+        Probe.Expect('f1', Probe.GuidError('Yes'));
+        Probe.Expect('v1', Probe.GuidError('Yes'));
+        Probe.Expect('d1', Probe.GuidError('Yes'));
+        Probe.Verify();
+    end;
+
+    // false and true into a primary key field of type Option.
+    [Test]
+    procedure FieldRef_Boolean_IntoPrimaryKeyOption()
+    var
+        Probe: Codeunit "REC FrBool Probe";
+    begin
+        Initialize();
+        Probe.PrimaryKeyCells(Database::"REC FrBool Option Key Row");
         Probe.Expect('r0', 'ok: A');
         Probe.Expect('f0', 'ok: A');
         Probe.Expect('v0', 'ok: 0');
@@ -2147,15 +2313,15 @@ codeunit 63343 "REC FrBool Frames Tests"
         Probe.Verify();
     end;
 
-    // false into an Integer field with OnValidate: which calls run the trigger.
+    // false into an Integer field with OnValidate that held the filter or value 5: which calls run the trigger.
     [Test]
     procedure FieldRef_Boolean_IntegerWithOnValidate()
     var
         Probe: Codeunit "REC FrBool Probe";
     begin
         Initialize();
-        Probe.State(15, 'run', false);
-        Probe.State(15, 'try', false);
+        Probe.State(15, 'run', true);
+        Probe.State(15, 'try', true);
         Probe.Expect('run r ok', 'Yes');
         Probe.Expect('run r field', '0');
         Probe.Expect('run r filters', 'Id: 7, IntLog: 0');
@@ -2226,6 +2392,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryLiteral(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2258,6 +2425,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryLiteral(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2290,6 +2458,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryLiteral(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2322,6 +2491,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryLiteral(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2354,6 +2524,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryParentheses(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2386,6 +2557,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryParentheses(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2418,6 +2590,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryParentheses(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2450,6 +2623,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryParentheses(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2482,6 +2656,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryExpression(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2514,6 +2689,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryExpression(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2546,6 +2722,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryExpression(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2578,6 +2755,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryExpression(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2610,6 +2788,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobal(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2642,6 +2821,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobal(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2674,6 +2854,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobal(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2706,6 +2887,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobal(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2738,6 +2920,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryRecordField(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2770,6 +2953,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryRecordField(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2802,6 +2986,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryRecordField(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2834,6 +3019,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryRecordField(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2866,6 +3052,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFunctionResult(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2898,6 +3085,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFunctionResult(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2930,6 +3118,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFunctionResult(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2962,6 +3151,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFunctionResult(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -2994,6 +3184,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryArrayElement(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3026,6 +3217,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryArrayElement(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3058,6 +3250,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryArrayElement(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3090,6 +3283,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryArrayElement(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3122,6 +3316,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryVarParameter(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3154,6 +3349,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryVarParameter(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3186,6 +3382,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryVarParameter(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3218,6 +3415,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryVarParameter(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3250,6 +3448,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFieldCall(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3282,6 +3481,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFieldCall(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3314,6 +3514,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFieldCall(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3346,6 +3547,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryFieldCall(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3378,6 +3580,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryByValueFieldRef(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3410,6 +3613,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryByValueFieldRef(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3442,6 +3646,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryByValueFieldRef(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3474,6 +3679,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryByValueFieldRef(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3506,6 +3712,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobalFieldRef(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3538,6 +3745,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobalFieldRef(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3570,6 +3778,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobalFieldRef(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3602,6 +3811,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryGlobalFieldRef(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3634,6 +3844,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 if Method in ['v', 'd'] then begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(3);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryOtherSpelling(RR, FR, 3, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3662,6 +3873,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 if Method in ['v', 'd'] then begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(22);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryOtherSpelling(RR, FR, 22, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3690,6 +3902,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 if Method in ['v', 'd'] then begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(5);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryOtherSpelling(RR, FR, 5, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
@@ -3718,6 +3931,7 @@ codeunit 63344 "REC FrBool Forms Tests"
                 if Method in ['v', 'd'] then begin
                     RR.Open(Database::"REC FrBool Row");
                     FR := RR.Field(6);
+                    Probe.StartFromOne(FR, Method, X);
                     Ok := TryOtherSpelling(RR, FR, 6, Method, X);
                     Probe.Outcome(FR, Method, Method + Probe.Digit(X), Ok);
                     RR.Close();
