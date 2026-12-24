@@ -5,7 +5,7 @@
 // BC versions: 27, 28, 29
 // Measured (BC 28.5 standalone, 528 cells; this file holds 74 of them, the CI run of its pull request measures 27.5 and 29.0).
 
-table 63333 "LT SQI Row"
+table 63373 "LT SQI Row"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +26,7 @@ table 63333 "LT SQI Row"
     }
 }
 
-table 63334 "LT SQI Cfg"
+table 63374 "LT SQI Cfg"
 {
     DataClassification = SystemMetadata;
 
@@ -42,7 +42,7 @@ table 63334 "LT SQI Cfg"
     }
 }
 
-codeunit 63333 "LT SQI Log"
+codeunit 63373 "LT SQI Log"
 {
     SingleInstance = true;
 
@@ -102,7 +102,7 @@ codeunit 63333 "LT SQI Log"
     end;
 }
 
-page 63333 "LT SQI List"
+page 63373 "LT SQI List"
 {
     PageType = List;
     SourceTable = "LT SQI Row";
@@ -195,7 +195,7 @@ page 63333 "LT SQI List"
     end;
 }
 
-page 63334 "LT SQI Card"
+page 63374 "LT SQI Card"
 {
     PageType = Card;
     SourceTable = "LT SQI Row";
@@ -288,7 +288,7 @@ page 63334 "LT SQI Card"
     end;
 }
 
-codeunit 63301 "LT SQI Init openedit nothing"
+codeunit 63341 "LT SQI Init openedit nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -397,7 +397,7 @@ codeunit 63301 "LT SQI Init openedit nothing"
     end;
 }
 
-codeunit 63302 "LT SQI Init run nothing"
+codeunit 63342 "LT SQI Init run nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -511,7 +511,7 @@ codeunit 63302 "LT SQI Init run nothing"
     end;
 }
 
-codeunit 63303 "LT SQI Init modal nothing"
+codeunit 63343 "LT SQI Init modal nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -601,7 +601,7 @@ codeunit 63303 "LT SQI Init modal nothing"
     end;
 }
 
-codeunit 63304 "LT SQI Init used nothing"
+codeunit 63344 "LT SQI Init used nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -695,7 +695,7 @@ codeunit 63304 "LT SQI Init used nothing"
     end;
 }
 
-codeunit 63305 "LT SQI Init runrec nothing"
+codeunit 63345 "LT SQI Init runrec nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -773,7 +773,7 @@ codeunit 63305 "LT SQI Init runrec nothing"
     end;
 }
 
-codeunit 63306 "LT SQI Init runrec filter"
+codeunit 63346 "LT SQI Init runrec filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -911,7 +911,7 @@ codeunit 63306 "LT SQI Init runrec filter"
     end;
 }
 
-codeunit 63307 "LT SQI Init runrec key"
+codeunit 63347 "LT SQI Init runrec key"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -992,7 +992,7 @@ codeunit 63307 "LT SQI Init runrec key"
     end;
 }
 
-codeunit 63308 "LT SQI Init handlerrec nothing"
+codeunit 63348 "LT SQI Init handlerrec nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1067,7 +1067,7 @@ codeunit 63308 "LT SQI Init handlerrec nothing"
     end;
 }
 
-codeunit 63309 "LT SQI Init handlerrec filter"
+codeunit 63349 "LT SQI Init handlerrec filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1193,7 +1193,7 @@ codeunit 63309 "LT SQI Init handlerrec filter"
     end;
 }
 
-codeunit 63310 "LT SQI Init handlerrec key"
+codeunit 63350 "LT SQI Init handlerrec key"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1271,7 +1271,7 @@ codeunit 63310 "LT SQI Init handlerrec key"
     end;
 }
 
-codeunit 63311 "LT SQI Init modalrec nothing"
+codeunit 63351 "LT SQI Init modalrec nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1346,7 +1346,7 @@ codeunit 63311 "LT SQI Init modalrec nothing"
     end;
 }
 
-codeunit 63312 "LT SQI Init modalrec filter"
+codeunit 63352 "LT SQI Init modalrec filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1472,7 +1472,7 @@ codeunit 63312 "LT SQI Init modalrec filter"
     end;
 }
 
-codeunit 63313 "LT SQI Init modalrec key"
+codeunit 63353 "LT SQI Init modalrec key"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1550,7 +1550,7 @@ codeunit 63313 "LT SQI Init modalrec key"
     end;
 }
 
-codeunit 63314 "LT SQI Init modalrec desc"
+codeunit 63354 "LT SQI Init modalrec desc"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1628,7 +1628,7 @@ codeunit 63314 "LT SQI Init modalrec desc"
     end;
 }
 
-codeunit 63315 "LT SQI Init usedrec nothing"
+codeunit 63355 "LT SQI Init usedrec nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1706,7 +1706,7 @@ codeunit 63315 "LT SQI Init usedrec nothing"
     end;
 }
 
-codeunit 63316 "LT SQI Init usedrec filter"
+codeunit 63356 "LT SQI Init usedrec filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1838,7 +1838,7 @@ codeunit 63316 "LT SQI Init usedrec filter"
     end;
 }
 
-codeunit 63317 "LT SQI Init usedrec key"
+codeunit 63357 "LT SQI Init usedrec key"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1919,7 +1919,7 @@ codeunit 63317 "LT SQI Init usedrec key"
     end;
 }
 
-codeunit 63318 "LT SQI Init usedrec desc"
+codeunit 63358 "LT SQI Init usedrec desc"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2000,7 +2000,7 @@ codeunit 63318 "LT SQI Init usedrec desc"
     end;
 }
 
-codeunit 63319 "LT SQI Init card runrec filter"
+codeunit 63359 "LT SQI Init card runrec filter"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2043,7 +2043,7 @@ codeunit 63319 "LT SQI Init card runrec filter"
     end;
 }
 
-codeunit 63320 "LT SQI Init card openedit nothing"
+codeunit 63360 "LT SQI Init card openedit nothing"
 {
     Subtype = Test;
     TestPermissions = Disabled;
