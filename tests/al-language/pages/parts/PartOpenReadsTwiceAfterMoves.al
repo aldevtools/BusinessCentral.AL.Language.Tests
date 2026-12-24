@@ -1,13 +1,343 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the pages, walker and once-flag of pages/parts/PartOpenReadsTwiceOpenPage.al and its
-//   tables; own pages 67771 to 67781, test codeunit 67772
+// Fixtures used: Probe Observer (69160); the tables of pages/parts/PartOpenReadsTwiceOpenPage.al (LT SF Day Row and Day Host); own walker and pages,
+//   copies of that file's; own walker codeunit 67773, own pages 67771 to 67786, test codeunit 67772
 // local object: where the part's OnOpenPage leaves Rec and what the calls after the open read are what the tests measure.
 // Probe (al-runner issue 10741, review of runner PR 11654): the parts of PartOpenReadsTwiceOpenPage.al whose OnOpenPage ends
 //   with FindFirst or Get, after their second read: one part or host call each, then Close. Then shapes that change one fact:
 //   OnOpenPage ending with FindLast, Get on the first row, Insert only, no rows; a procedure that keeps the rows with another
 //   ask (with one Update(false) as the control); other routes; two and three host rows.
 // BC versions: 27-29
+
+codeunit 67773 "PAG AM Walker"
+{
+    // SingleInstance: the parts and the test share the log and the settings a test makes. The position stays in the part's
+    // own variable.
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Updates: Integer;
+        Saves: Boolean;
+        KeepRows: Boolean;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    // The part's procedure calls CurrPage.Update(NewSaves) NewUpdates times and empties its rows unless NewKeepRows.
+    procedure SetAsk(NewUpdates: Integer; NewSaves: Boolean; NewKeepRows: Boolean)
+    begin
+        Updates := NewUpdates;
+        Saves := NewSaves;
+        KeepRows := NewKeepRows;
+    end;
+
+    procedure AskedUpdates(): Integer
+    begin
+        exit(Updates);
+    end;
+
+    procedure AskedSaves(): Boolean
+    begin
+        exit(Saves);
+    end;
+
+    procedure KeepsRows(): Boolean
+    begin
+        exit(KeepRows);
+    end;
+
+    procedure DayNo(Day: Date): Integer
+    begin
+        exit(Day - DMY2Date(1, 1, 2030) + 1);
+    end;
+
+    procedure DayOf(No: Integer): Date
+    begin
+        exit(DMY2Date(1, 1, 2030) + No - 1);
+    end;
+
+    procedure Find(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Which: Text): Boolean
+    var
+        i: Integer;
+        No: Integer;
+        Found: Boolean;
+    begin
+        if Pos = 0D then
+            Pos := DayOf(30);
+        No := DayNo(Pos);
+        for i := 1 to StrLen(Which) do
+            if not Found then
+                case Which[i] of
+                    '=':
+                        Found := (No >= 1) and (No <= 60);
+                    '>':
+                        if No < 60 then begin
+                            No += 1;
+                            Found := true;
+                        end;
+                    '<':
+                        if No > 1 then begin
+                            No -= 1;
+                            Found := true;
+                        end;
+                    '-':
+                        begin
+                            No := 1;
+                            Found := true;
+                        end;
+                    '+':
+                        begin
+                            No := 60;
+                            Found := true;
+                        end;
+                end;
+        if Found then begin
+            Pos := DayOf(No);
+            Fill(Row, Pos);
+        end;
+        Add('F(' + Which + ')=' + YesNo(Found) + ':' + Format(DayNo(Pos)));
+        exit(Found);
+    end;
+
+    procedure Next(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Steps: Integer): Integer
+    var
+        No: Integer;
+        Target: Integer;
+    begin
+        Pos := Row.Day;
+        No := DayNo(Pos);
+        Target := No + Steps;
+        if Target < 1 then
+            Target := 1;
+        if Target > 60 then
+            Target := 60;
+        if Target <> No then begin
+            Pos := DayOf(Target);
+            Fill(Row, Pos);
+        end;
+        Add('N(' + Format(Steps) + ')=' + Format(Target - No) + ':' + Format(DayNo(Pos)));
+        exit(Target - No);
+    end;
+
+    local procedure Fill(var Row: Record "LT SF Day Row" temporary; Day: Date)
+    begin
+        if not Row.Get(Day) then begin
+            Row.Init();
+            Row.Day := Day;
+            Row."Day No." := DayNo(Day);
+            Row.Insert();
+        end;
+    end;
+
+    local procedure YesNo(Value: Boolean): Text
+    begin
+        if Value then
+            exit('Y');
+        exit('N');
+    end;
+}
+
+page 67782 "PAG AM First Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.FindFirst();
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 67783 "PAG AM Get Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 28 to 32 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.Get(Walker.DayOf(29));
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG AM Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+page 67784 "PAG AM First Card Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AM First Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 67785 "PAG AM Get Card Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AM Get Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+page 67786 "PAG AM First Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "PAG AM First Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
 
 page 67771 "PAG AM Last Part"
 {
@@ -60,7 +390,7 @@ page 67771 "PAG AM Last Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -122,7 +452,7 @@ page 67772 "PAG AM Get First Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -183,7 +513,7 @@ page 67773 "PAG AM Insert Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -236,7 +566,7 @@ page 67774 "PAG AM No Rows Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -298,7 +628,7 @@ page 67775 "PAG AM Ask Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -441,7 +771,7 @@ page 67781 "PAG AM Get Plus Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG OP Get Part") { ApplicationArea = All; }
+            part(Lines; "PAG AM Get Part") { ApplicationArea = All; }
         }
     }
 
@@ -461,25 +791,21 @@ codeunit 67772 "PAG AM After Moves Tests"
     local procedure Initialize()
     var
         HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OP Walker";
-        Once: Codeunit "PAG OP Once";
+        Walker: Codeunit "PAG AM Walker";
     begin
         HostRow.DeleteAll();
         HostRow.Code := 'A';
         HostRow.Insert();
         Walker.SetAsk(1, false, false);
         Walker.Take();
-        Once.Reset();
         Observer.Discard();
     end;
 
     local procedure Warm()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Once: Codeunit "PAG OP Once";
+        Walker: Codeunit "PAG AM Walker";
     begin
         Walker.Take();
-        Once.Reset();
     end;
 
     local procedure Cleanup()
@@ -521,8 +847,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -543,8 +869,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartPrevious_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -565,8 +891,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartFirst_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -587,8 +913,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -609,8 +935,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNextTwice_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -633,8 +959,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_HostNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -655,8 +981,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_HostLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -677,8 +1003,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_HostOK()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -697,8 +1023,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNext18_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -721,8 +1047,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNext19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -745,8 +1071,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNext20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -769,8 +1095,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartNext21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -793,8 +1119,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartPrevious19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -817,8 +1143,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartPrevious20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -841,8 +1167,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartPrevious21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -865,8 +1191,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardFindFirst_PartPrevious22_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -889,8 +1215,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -911,8 +1237,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartPrevious_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -933,8 +1259,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartFirst_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -955,8 +1281,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -977,8 +1303,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNextTwice_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1001,8 +1327,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_HostNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1023,8 +1349,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_HostLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1045,8 +1371,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_HostOK()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1065,8 +1391,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNext18_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1089,8 +1415,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNext19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1113,8 +1439,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNext20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1137,8 +1463,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartNext21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1161,8 +1487,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartPrevious19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1185,8 +1511,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartPrevious20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1209,8 +1535,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartPrevious21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1233,8 +1559,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_CardGetDay29_PartPrevious22_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Get Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM Get Card Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1257,8 +1583,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1279,8 +1605,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartPrevious_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1301,8 +1627,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartFirst_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1323,8 +1649,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1345,8 +1671,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNextTwice_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1369,8 +1695,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_HostNext_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1391,8 +1717,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_HostLast_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1413,8 +1739,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_HostOK()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1433,8 +1759,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNext18_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1457,8 +1783,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNext19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1481,8 +1807,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNext20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1505,8 +1831,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartNext21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1529,8 +1855,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartPrevious19_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1553,8 +1879,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartPrevious20_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1577,8 +1903,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartPrevious21_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1601,8 +1927,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_PlusFindFirst_PartPrevious22_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
         i: Integer;
     begin
@@ -1625,7 +1951,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_LastPart_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Last Host";
         Moved: Boolean;
     begin
@@ -1645,7 +1971,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_GetFirstRowPart_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Get First Host";
         Moved: Boolean;
     begin
@@ -1665,7 +1991,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_InsertOnlyPart_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Insert Host";
         Moved: Boolean;
     begin
@@ -1685,7 +2011,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_NoRowsPart_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM No Rows Host";
         Moved: Boolean;
     begin
@@ -1705,7 +2031,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirstKeepRows_OneUpdate_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Ask Host";
         Moved: Boolean;
     begin
@@ -1726,7 +2052,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirstKeepRows_UpdateTrue_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Ask Host";
         Moved: Boolean;
     begin
@@ -1747,7 +2073,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirstKeepRows_TwoUpdates_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Ask Host";
         Moved: Boolean;
     begin
@@ -1768,7 +2094,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirstKeepRows_NoUpdate_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Ask Host";
         Moved: Boolean;
     begin
@@ -1789,8 +2115,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_Card_FindFirst_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1809,8 +2135,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Plus_FindFirst_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1829,7 +2155,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Plus_GetDay29_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Get Plus Host";
         Moved: Boolean;
     begin
@@ -1849,7 +2175,7 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenEdit_Plus_GetDay29_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "PAG AM Walker";
         Host: TestPage "PAG AM Get Plus Host";
         Moved: Boolean;
     begin
@@ -1869,8 +2195,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirst_TwoHostRows_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
@@ -1890,8 +2216,8 @@ codeunit 67772 "PAG AM After Moves Tests"
     [Test]
     procedure OpenView_Card_FindFirst_ThreeHostRows_Close()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP First Card Host";
+        Walker: Codeunit "PAG AM Walker";
+        Host: TestPage "PAG AM First Card Host";
         Moved: Boolean;
     begin
         Initialize();
