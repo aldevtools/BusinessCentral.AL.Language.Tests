@@ -7,8 +7,8 @@
 // Facts: SetFilter with '..' alone (and in or / and combinations, with spaces) on a Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid field raises the error 'Both sides of the range cannot be empty' with the code Filter:CSide; 'A..' and '..A' on a Code field are accepted.
 //   LoneRangeTexts: 28 texts whose first term is '..' without a value on either side raise that error, with the text as written, on every field type of the two
 //   tables (also Enum, Duration, DateFormula and Text fields, FlowFields and FlowFilters), through Record.SetFilter and FieldRef.SetFilter: what follows is not read.
-//   The error names the field and the table by their captions. It is the same on a temporary record, in filter group 2, on a virtual table and on a field of a table
-//   extension; the filters and the row the record had stay. That no MakeXxxFilter event is raised is in events/table-events/BdFilterEvents.al (BdFilter_Dots*).
+//   The error names the field and the table by their captions. It is the same on a temporary record, in the filter groups -1 to 12 without 6, on a virtual table and
+//   on a field of a table extension; the filters and the row the record had stay. In filter group 6 SetFilter raises no error and sets no filter, for '..' and for 'B'. That no MakeXxxFilter event is raised is in events/table-events/BdFilterEvents.al (BdFilter_Dots*).
 // BC versions: 27, 28, 29
 
 table 77811 "FC Dots Row"
@@ -261,6 +261,8 @@ codeunit 77812 "Filter Dots Only Types"
         Row: Record "FC Dots Row";
         TempRow: Record "FC Dots Row" temporary;
         RecRef: RecordRef;
+        Group: Integer;
+        Rejected: Text;
         Observer: Codeunit "Probe Observer";
     begin
         Seed();
@@ -272,6 +274,13 @@ codeunit 77812 "Filter Dots Only Types"
         Row.FilterGroup(2);
         if not TryRecordSetFilter(Row, 1, '..') then
             Observer.Observe('group2', GetLastErrorText() + ' | ' + GetLastErrorCode() + ' |' + Row.GetFilters());
+        for Group := -1 to 12 do begin
+            Row.FilterGroup(Group);
+            if Group <> 6 then
+                if not TryRecordSetFilter(Row, 1, '..') then
+                    Rejected += Format(Group) + ' ';
+        end;
+        Observer.Observe('rejectedInGroups', Rejected);
         Row.FilterGroup(0);
         Observer.Observe('filtered', ByFilteredRecord('..'));
         Observer.Observe('filteredDotsOrB', ByFilteredRecord('..|B'));
@@ -288,11 +297,29 @@ codeunit 77812 "Filter Dots Only Types"
         Observer.Expect('temporary', 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide |');
         Observer.Expect('temporaryRef', 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide |');
         Observer.Expect('group2', 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide |');
+        Observer.Expect('rejectedInGroups', '-1 0 1 2 3 4 5 7 8 9 10 11 12 ');
         Observer.Expect('filtered', 'error: The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide | kept 1 |Code: A, Num: 1');
         Observer.Expect('filteredDotsOrB', 'error: The filter "..|B" is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide | kept 1 |Code: A, Num: 1');
         Observer.Expect('afterGet', 'The filter ".." is not valid for the Num field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide | row B |');
         Observer.Expect('afterFindSet', 'The filter ".." is not valid for the Num field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty. | Filter:CSide | row A | next 1 B');
         Observer.Expect('thenAnother', '1 |Num: 2..');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetFilter_FilterGroupSix_NoFilterNoError()
+    var
+        Row: Record "FC Dots Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        Row.FilterGroup(6);
+        Observer.Observe('dots', Format(TryRecordSetFilter(Row, 1, '..')) + ' ' + Format(Row.Count()) + ' |' + Row.GetFilters());
+        Observer.Observe('value', Format(TryRecordSetFilter(Row, 1, 'B')) + ' ' + Format(Row.Count()) + ' |' + Row.GetFilters());
+        Observer.Observe('group', Format(Row.FilterGroup()));
+        Observer.Expect('dots', 'Yes 2 |');
+        Observer.Expect('value', 'Yes 2 |');
+        Observer.Expect('group', '6');
         Observer.Verify();
     end;
 
