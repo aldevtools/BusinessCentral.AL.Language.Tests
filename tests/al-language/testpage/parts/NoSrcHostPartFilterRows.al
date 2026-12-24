@@ -153,6 +153,15 @@ page 67495 "LT NSPR Host"
                     CurrPage.Lines.Page.Refill('');
                 end;
             }
+            action(BuildSeatNut)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.Refill('SEAT,NUT');
+                end;
+            }
             action(BuildFortyWheels)
             {
                 ApplicationArea = All;
@@ -721,7 +730,7 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 1', 'build');
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
-        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 3', 'seatnut');
         Step(Host, 'step 4', 'clear');
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
@@ -740,7 +749,7 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 1', 'build');
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
-        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 3', 'seatnut');
         Step(Host, 'step 4', 'clear');
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
@@ -873,7 +882,7 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 1', 'build');
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
-        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 3', 'seatnut');
         Step(Host, 'step 4', 'clear');
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
@@ -892,7 +901,7 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 1', 'build');
         Step(Host, 'step 2', 'saddle');
         Look(Host, 'saddle');
-        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 3', 'seatnut');
         Step(Host, 'step 4', 'clear');
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
@@ -998,6 +1007,42 @@ codeunit 67496 "LT NSPR Test"
         Observer.More();
     end;
 
+    [Test]
+    procedure EditHost_ClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows on a cleared filter over two other rows after a second action, through OpenEdit.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'seatnut');
+        Step(Host, 'step 4', 'clear');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_ClearedFilterTwoRows_WalkedUntilNo()
+    // CLAIM: what a walk until No shows on a cleared filter over two other rows after a second action, through OpenView.
+    var
+        Host: TestPage "LT NSPR Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'seatnut');
+        Step(Host, 'step 4', 'clear');
+        Look(Host, 'measured');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
     local procedure Step(var Host: TestPage "LT NSPR Host"; Name: Text; What: Text)
     begin
         ClearLastError();
@@ -1021,6 +1066,8 @@ codeunit 67496 "LT NSPR Test"
                 Host.BuildFive.Invoke();
             'none':
                 Host.BuildNone.Invoke();
+            'seatnut':
+                Host.BuildSeatNut.Invoke();
             'forty':
                 Host.BuildFortyWheels.Invoke();
             'saddle':
