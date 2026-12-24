@@ -27,7 +27,7 @@
 // Not in a cell: Run without parameters (AL0440) and events or subscribers named Run (AL0155), which do not compile.
 // Fixtures used: Probe Observer (69160); table 73026 and codeunit 73027 (EnTErrorInfoProps.al, EnTErrorInfoRaise.al); codeunit
 // 61100 (AL Language XApp A); System Application codeunit Math (710); self-contained codeunits 75840, 75841, 75842, 75844,
-// 88750 to 88775; codeunits 84838, 67281, 69599 and 77173 for their Subtype; ALTFixtureCleanup (60019).
+// 88750 to 88777; codeunits 84838, 67281, 69599 and 77173 for their Subtype; ALTFixtureCleanup (60019).
 // Id 75843 must stay unused: RunCell_MissingCodeunitInAppRange needs an id inside the app range that no object has.
 // BC versions: 27.5+
 
@@ -579,10 +579,12 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ObserveAddAction(Observer, 'var errorinfo', Codeunit::"ERR AddAct Run Lower Var", 'Run', '');
         ObserveAddAction(Observer, 'variant', Codeunit::"ERR AddAct Run Variant", 'Run', '');
         ObserveAddAction(Observer, 'internal', Codeunit::"ERR AddAct Run Internal", 'Run', '');
+        ObserveAddAction(Observer, 'scope onprem', Codeunit::"ERR AddAct Run OnPrem", 'Run', '');
         Observer.Expect('errorinfo', 'taken: cell message/Dialog');
         Observer.Expect('var errorinfo', 'taken: cell message/Dialog');
         Observer.Expect('variant', 'taken: cell message/Dialog');
         Observer.Expect('internal', 'taken: cell message/Dialog');
+        Observer.Expect('scope onprem', 'taken: cell message/Dialog');
         Observer.Verify();
     end;
 
@@ -624,10 +626,12 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ObserveAddAction(Observer, 'local', Codeunit::"ERR AddAct Run Local", 'Run', '');
         ObserveAddAction(Observer, 'two parameters', Codeunit::"ERR AddAct Run Two", 'Run', '');
         ObserveAddAction(Observer, 'other types', Codeunit::"ERR AddAct Run Others", 'Run', '');
+        ObserveAddAction(Observer, 'more other types', Codeunit::"ERR AddAct Run More Others", 'Run', '');
         ObserveAddAction(Observer, 'local errorinfo and text', Codeunit::"ERR AddAct Run Local Info", 'Run', '');
         Observer.Expect('local', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
         Observer.Expect('two parameters', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
         Observer.Expect('other types', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
+        Observer.Expect('more other types', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
         Observer.Expect('local errorinfo and text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
         Observer.Verify();
     end;
@@ -866,6 +870,27 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     end;
 
     [Test]
+    procedure ErrorInfo_AddAction_MemberNamesOnDependencyCodeunit_Refuse()
+    // CLAIM: the platform member names are refused for a codeunit of another app too.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        ObserveAddAction(Observer, 'ToString', Codeunit::Math, 'ToString', '');
+        ObserveAddAction(Observer, 'RunAsync', Codeunit::Math, 'RunAsync', '');
+        ObserveAddAction(Observer, 'CreateHandle', Codeunit::Math, 'CreateHandle', '');
+        ObserveAddAction(Observer, 'CompareTo', Codeunit::Math, 'CompareTo', '');
+        ObserveAddAction(Observer, 'StoreToBytes', Codeunit::Math, 'StoreToBytes', '');
+        Observer.Expect('ToString', 'The type Microsoft.Dynamics.Nav.Runtime.NavSession is unknown./NotSupportedType');
+        Observer.Expect('RunAsync', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown./NotSupportedType');
+        Observer.Expect('CreateHandle', 'The type Microsoft.Dynamics.Nav.Runtime.ITreeObject is unknown./NotSupportedType');
+        Observer.Expect('CompareTo', 'The type Microsoft.Dynamics.Nav.Runtime.NavValue is unknown./NotSupportedType');
+        Observer.Expect('StoreToBytes', 'The type System.IO.BinaryWriter is unknown./NotSupportedType');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ErrorInfo_AddAction_OwnMemberNameWithErrorInfo_TakesTheAction()
     // CLAIM: an own procedure with the name of a platform member and one ErrorInfo or Variant parameter takes the action.
     var
@@ -953,6 +978,8 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ObserveAddAction(Observer, '1Loo by 1Loo', Codeunit::"ERR AddAct Names", '1Loo', '');
         ObserveAddAction(Observer, 'OnRun_Bar by OnRun', Codeunit::"ERR AddAct Names", 'OnRun', '');
         ObserveAddAction(Observer, 'ToString_Bar by ToString', Codeunit::"ERR AddAct Names", 'ToString', '');
+        ObserveAddAction(Observer, 'Oel umlaut by lower case', Codeunit::"ERR AddAct Names", 'öl', '');
+        ObserveAddAction(Observer, 'Loo2_Bar by loo2', Codeunit::"ERR AddAct Names", 'loo2', '');
         Observer.Expect('Foo Bar by Foo', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
         Observer.Expect('Foo Bar by Foo_Bar', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
         Observer.Expect('Foo Bar by foo_bar', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
@@ -972,6 +999,8 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer.Expect('1Loo by 1Loo', 'taken: cell message/Dialog');
         Observer.Expect('OnRun_Bar by OnRun', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
         Observer.Expect('ToString_Bar by ToString', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
+        Observer.Expect('Oel umlaut by lower case', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
+        Observer.Expect('Loo2_Bar by loo2', 'The type Microsoft.Dynamics.Nav.Runtime.NavArray`1[System.Int32] is unknown./NotSupportedType');
         Observer.Verify();
     end;
 
@@ -1851,6 +1880,14 @@ codeunit 88772 "ERR AddAct Names"
     procedure ToString_Bar(V: array[2] of Integer)
     begin
     end;
+
+    procedure "Öl Bar"(V: array[2] of Integer)
+    begin
+    end;
+
+    procedure Loo2_Bar(V: array[2] of Integer)
+    begin
+    end;
 }
 
 // local object: pairs of names that begin alike; the first name in ordinal order decides, which no shared fixture has.
@@ -2042,6 +2079,35 @@ codeunit 88775 "ERR AddAct Param Types"
     end;
 
     procedure OfArrayOfErrorInfo(V: array[2] of ErrorInfo)
+    begin
+    end;
+}
+
+// local object: more overloads of Run whose parameter is no ErrorInfo, which no shared fixture has.
+codeunit 88776 "ERR AddAct Run More Others"
+{
+    procedure Run(V: Code[20])
+    begin
+    end;
+
+    procedure Run(V: Text[30])
+    begin
+    end;
+
+    procedure Run(V: Record "LT EnT Info Rec" temporary)
+    begin
+    end;
+
+    procedure Run(var V: Dialog)
+    begin
+    end;
+}
+
+// local object: a Run with Scope OnPrem, which no shared fixture has.
+codeunit 88777 "ERR AddAct Run OnPrem"
+{
+    [Scope('OnPrem')]
+    procedure Run(Info: ErrorInfo)
     begin
     end;
 }
