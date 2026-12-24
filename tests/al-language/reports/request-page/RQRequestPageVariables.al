@@ -7,7 +7,7 @@
 //   table with no row and with one row, and controls of every type, over a report variable and on a source table that is not temporary.
 // BC versions: 27, 28, 29
 
-table 94620 "LT RQ Row"
+table 94620 "LT RQV Row"
 {
     fields
     {
@@ -151,7 +151,7 @@ report 94624 "LT RQ Field"
 
     requestpage
     {
-        SourceTable = "LT RQ Row";
+        SourceTable = "LT RQV Row";
 
         layout
         {
@@ -182,7 +182,7 @@ report 94625 "LT RQ No Row"
 
     requestpage
     {
-        SourceTable = "LT RQ Row";
+        SourceTable = "LT RQV Row";
         SourceTableTemporary = true;
 
         layout
@@ -226,7 +226,7 @@ report 94626 "LT RQ One Row"
 
     requestpage
     {
-        SourceTable = "LT RQ Row";
+        SourceTable = "LT RQV Row";
         SourceTableTemporary = true;
 
         layout
@@ -283,7 +283,7 @@ report 94627 "LT RQ Types"
 
     requestpage
     {
-        SourceTable = "LT RQ Row";
+        SourceTable = "LT RQV Row";
         SourceTableTemporary = true;
 
         layout
@@ -365,7 +365,7 @@ report 94627 "LT RQ Types"
             TxV: Text;
             BoV: Boolean;
             Arr: array[2] of Integer;
-            Rw: Record "LT RQ Row";
+            Rw: Record "LT RQV Row";
 
         trigger OnOpenPage()
         begin
@@ -467,7 +467,7 @@ codeunit 94620 "LT RQ ReqPage Tests"
     [HandlerFunctions('FieldHandler')]
     procedure SourceTableFieldWinsOverAVariableOfTheSameName()
     var
-        Row: Record "LT RQ Row";
+        Row: Record "LT RQV Row";
     begin
         Trace.Reset();
         Row.DeleteAll();
