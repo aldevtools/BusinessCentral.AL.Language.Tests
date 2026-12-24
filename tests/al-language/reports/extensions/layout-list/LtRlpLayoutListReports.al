@@ -1135,7 +1135,7 @@ reportextension 56809 "LT RLP Miss BothRdlc X1" extends "LT RLP Miss BothRdlc"
 
 // Own log and run routes of the layout list cells: "LT RLP Log" is SingleInstance and belongs to the render tests
 // (.github/scripts/check-singleinstance-fixture-owners.py).
-codeunit 95905 "LT RLP List Log"
+codeunit 95907 "LT RLP List Log"
 {
     SingleInstance = true;
 
@@ -1159,7 +1159,7 @@ codeunit 95905 "LT RLP List Log"
     end;
 }
 
-codeunit 95906 "LT RLP List Routes"
+codeunit 95908 "LT RLP List Routes"
 {
     var
         Log: Codeunit "LT RLP List Log";
