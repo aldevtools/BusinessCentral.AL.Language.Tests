@@ -836,4 +836,139 @@ codeunit 98087 "LT US App Logo Matrix Import"
         Observer.Ignore('differing bytes');
         Observer.Verify();
     end;
+
+    // The call Guided Experience makes with an app's logo: the description is the app id, a Guid. Read: the row of the new
+    // media and the answer of Media.ExportStream. The exported bytes are not asserted (host dependent).
+    local procedure ObserveIcon(var Observer: Codeunit "Probe Observer"; AppIdText: Text)
+    var
+        App: Record "Published Application";
+        Target: Record "LT US Logo Import";
+        TenantMedia: Record "Tenant Media";
+        Source: Codeunit "Temp Blob";
+        Exported: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+        Id: Guid;
+    begin
+        Evaluate(Id, AppIdText);
+        App.SetRange(ID, Id);
+        App.SetRange("Tenant Visible", true);
+        App.FindFirst();
+        Source.CreateOutStream(OutS);
+        App.Logo.ExportStream(OutS);
+        Source.CreateInStream(InS);
+        Target.DeleteAll();
+        Target.Id := 1;
+        Target.Pic.ImportStream(InS, Id);
+        Target.Insert();
+        Observer.Observe('pic has value', Format(Target.Pic.HasValue()));
+        TenantMedia.SetRange(ID, Target.Pic.MediaId());
+        Observer.Observe('tenant media found', Format(TenantMedia.FindFirst()));
+        Observer.Observe('mime type', TenantMedia."Mime Type");
+        Observer.Observe('height', Format(TenantMedia.Height));
+        Observer.Observe('width', Format(TenantMedia.Width));
+        Observer.Observe('description is the app id', Format(TenantMedia.Description = Format(Id)));
+        Exported.CreateOutStream(OutS);
+        Observer.Observe('export result', Format(Target.Pic.ExportStream(OutS)));
+    end;
+
+    [Test]
+    procedure UsLogoIcon_R05_Jfif8x8()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveIcon(Observer, AppR05Id);
+        Observer.Expect('pic has value', 'Yes');
+        Observer.Expect('tenant media found', 'Yes');
+#if BC29PLUS
+        Observer.Expect('mime type', 'image/jpeg');
+#else
+        Observer.Ignore('mime type');
+#endif
+        Observer.Expect('height', '8');
+        Observer.Expect('width', '8');
+        Observer.Expect('description is the app id', 'Yes');
+        Observer.Expect('export result', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UsLogoIcon_H1_NoApp16x8()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveIcon(Observer, AppH1Id);
+        Observer.Expect('pic has value', 'Yes');
+        Observer.Expect('tenant media found', 'Yes');
+#if BC29PLUS
+        Observer.Expect('mime type', 'image/jpeg');
+#else
+        Observer.Ignore('mime type');
+#endif
+        Observer.Expect('height', '8');
+        Observer.Expect('width', '16');
+        Observer.Expect('description is the app id', 'Yes');
+        Observer.Expect('export result', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UsLogoIcon_E1_Progressive16x8()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveIcon(Observer, AppE1Id);
+        Observer.Expect('pic has value', 'Yes');
+        Observer.Expect('tenant media found', 'Yes');
+#if BC29PLUS
+        Observer.Expect('mime type', 'image/jpeg');
+#else
+        Observer.Ignore('mime type');
+#endif
+        Observer.Expect('height', '8');
+        Observer.Expect('width', '16');
+        Observer.Expect('description is the app id', 'Yes');
+        Observer.Expect('export result', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UsLogoIcon_F1_Gif16x8()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveIcon(Observer, AppF1Id);
+        Observer.Expect('pic has value', 'Yes');
+        Observer.Expect('tenant media found', 'Yes');
+#if BC29PLUS
+        Observer.Expect('mime type', 'image/gif');
+#else
+        Observer.Ignore('mime type');
+#endif
+        Observer.Expect('height', '8');
+        Observer.Expect('width', '16');
+        Observer.Expect('description is the app id', 'Yes');
+        Observer.Expect('export result', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UsLogoIcon_F2_Bmp16x8()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveIcon(Observer, AppF2Id);
+        Observer.Expect('pic has value', 'Yes');
+        Observer.Expect('tenant media found', 'Yes');
+#if BC29PLUS
+        Observer.Expect('mime type', 'image/bmp');
+#else
+        Observer.Ignore('mime type');
+#endif
+        Observer.Expect('height', '8');
+        Observer.Expect('width', '16');
+        Observer.Expect('description is the app id', 'Yes');
+        Observer.Expect('export result', 'Yes');
+        Observer.Verify();
+    end;
 }
