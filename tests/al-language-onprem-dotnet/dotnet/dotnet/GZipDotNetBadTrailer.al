@@ -1,8 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/application/system-application/codeunit-system-data-compression-data-compression
 // Scope: in-scope (OnPrem DotNet app: System.IO.Compression.GZipStream CopyTo and Read next to Data Compression)
-// Fixtures used: Probe Observer (69160); GZip Wrap Helper (75308, tests/al-language); ALT Blob; own dotnet aliases LtGzb*; own codeunit 95301
+// Fixtures used: Probe Observer (69160); GZip Wrap Helper (75308) and GZip Shape Helper (75335, both tests/al-language); ALT Blob, ALT Media, ALT Universal
+//   with its query and XMLport; RSS Fixture Report; own dotnet aliases LtGzb*; own codeunit 95301
 // Probe: measured first in a standalone extension (same helper and tests, own app) on local BC on Linux service tiers with the corpus CI
-//   setup of each leg: 27.5, 28.5 and 29.0. Every literal asserted below is what BC produced; the three versions gave the same values.
+//   setup of each leg: 27.5, 28.5 and 29.0. Every literal asserted below is what BC produced; the three versions gave the same values,
+//   but for the cells of the GZipDotNet_CopyToOutStream_AfterToBase64* tests.
 //   The corpus CI matrix confirms it.
 // Split: this probe is the helper GZipWrapHelper.al (75308), five test codeunits in this folder (75296 GZipWrapSmall.al, 75297 GZipWrapMid.al,
 //   75298 GZipWrapLarge.al, 75299 GZipWrapZlib.al, 75309 GZipWrapStored.al) and the DotNet codeunit 95301 (tests/al-language-onprem-dotnet,
@@ -25,7 +27,7 @@
 //   CopyTo(OutStream, 4096) leaves more (77824 for 81920 bytes, 258048 for 262144, 1046752 for 1 MB). Read with an 81920 or 4096 byte buffer:
 //   the Read that reaches the trailer raises "A call to System.IO.Compression.GZipStream.Read failed ..." and the Reads before it return full buffers
 //   (stored blocks: at most 8192 per Read).
-// Facts of the tests GZipDotNet_Read_*, GZipDotNet_InStream*, GZipDotNet_SecondGZipStream* and GZipDotNet_CopyToMemory_* (measured first on a local BC 28.5 on Linux):
+// Facts of the tests GZipDotNet_Read_*, GZipDotNet_InStream*, GZipDotNet_SecondGZipStream* and GZipDotNet_CopyToMemory_* (measured on a local BC 27.5, 28.5 and 29.0 on Linux):
 //   - Read writes the decoded bytes into the caller's array at Offset and nothing else in it; a second variable on the same array sees them.
 //     The Reads joined are the plain data. Count 0 gives 0 and takes nothing. Read at the end gives 0 each time and leaves the array.
 //   - Offset -1, Count -1 and Offset + Count past the array raise ArgumentOutOfRange and take nothing from the stream.
@@ -41,7 +43,7 @@
 //   - The InStream the GZipStream was made on stays where it was for AL: Position, EOS, Length and the next Read are those before the call. A
 //     stream made on an InStream that was read from decodes from that position on.
 //     A second GZipStream made on the same InStream after a Read by the first one decodes from AL's position too, so from the start.
-// Facts of the tests from GZipDotNet_AnotherGZipStreamAfterCopyToOutStream on (measured first on a local BC 28.5 on Linux):
+// Facts of the tests from GZipDotNet_AnotherGZipStreamAfterCopyToOutStream on (measured on a local BC 27.5, 28.5 and 29.0 on Linux):
 //   - The InStream has one position for .NET next to AL's own. Read and CopyTo move only the .NET one. Making a GZipStream on the InStream and any use
 //     of it by AL (also EOS, Length and Position) set the .NET one back to AL's. So after CopyTo or Dispose AL still stands at the start, a new
 //     GZipStream or GZipDecompress decodes everything again, and a second CopyTo of the same GZipStream gives nothing unless AL used the InStream
@@ -58,7 +60,19 @@
 //   - After a raise of Read or CopyTo every later Read and CopyTo raises too and writes nothing. Read with Count 0 gives 0 on every open decompressing
 //     stream, also one that is no gzip and one that raised; after Dispose it raises ObjectDisposed, on a compressing stream InvalidOperation.
 //   - The Read that raises leaves the bytes of its call in the array for a wrong CRC32, ISIZE or both and for corrupt data, in a first and in a second
-//     member; a header error leaves nothing.
+//     member; a header error leaves nothing. That holds for every header fault and short stream of GZip Shape Helper (75335), in every member.
+//     In an array with room for 258 bytes or more after the data the .NET decoder also writes a few bytes past the data of the call. How many
+//     depends on the processor and not on the BC version: none with AVX-512, 14 (`262144 crc0`), 9 or 27 (GZipDotNet_Read_RaiseArray_Data)
+//     with AVX2 only, on one BC 27.5. So these cells look at the bytes of the data alone.
+//   - The next write to an OutStream after CopyTo goes over the copied bytes by every route: Write, WriteText, BigText, CopyStream, FromBase64,
+//     Media.ExportStream, JSON and XML WriteTo, an XMLport, a query and a report. Write, WriteText, BigText, CopyStream and an XMLport move AL's
+//     position (the XMLport to the end of the Blob), the others leave it. CopyStream without a count ends the Blob after its last byte;
+//     every other route leaves the bytes behind what it writes.
+//   - What a use of an InStream of the Blob leaves for .NET: Media and MediaSet ImportStream, GenerateHash, HttpContent.WriteFrom, JSON and XML
+//     ReadFrom put it at the end; BigText.Read behind the first zero byte; an XMLport import not at the end. ToBase64 puts it at the end on BC 27, and
+//     where the stream stood before the call from BC 28 on. .NET code that gets the InStream starts where AL stands, and what it reads counts.
+//   - A write of nothing (WriteText(''), an empty BigText) puts .NET at the position of the OutStream, and CopyStream of nothing empties the Blob
+//     from there. So does giving the OutStream to a .NET Stream variable; .NET writes then move it on. Blob.Import leaves it.
 // Not covered: AL using the InStream between two Reads; writing the Blob between two Reads; ReadByte; an array other than Byte[].
 // BC versions: 27.5, 28.5, 29.0
 
@@ -68,8 +82,13 @@ dotnet
     {
         type("System.IO.MemoryStream"; LtGzbMemoryStream) { }
         type("System.IO.Stream"; LtGzbStream) { }
+        type("System.IO.StreamReader"; LtGzbStreamReader) { }
         type("System.Text.Encoding"; LtGzbEncoding) { }
         type("System.Byte[]"; LtGzbBytes) { }
+    }
+    assembly("System.Xml")
+    {
+        type("System.Xml.XmlDocument"; LtGzbXmlDocument) { }
     }
     assembly("System")
     {
@@ -1867,6 +1886,13 @@ codeunit 95301 "GZip DotNet Bad Trailer"
 
     // The Reads until one gives nothing or raises, and what the last one left in the array.
     local procedure LastRead(Wrapped: Codeunit "Temp Blob"; Length: Integer): Text
+    begin
+        exit(LastRead(Wrapped, Length, Length));
+    end;
+
+    // The same for the first Given bytes of the array. In an array with room for more, the .NET decoder writes a few bytes past the data of
+    // the call, and how many depends on the processor of the machine.
+    local procedure LastRead(Wrapped: Codeunit "Temp Blob"; Length: Integer; Given: Integer): Text
     var
         Unzip: DotNet LtGzbGZipStream;
         Mode: DotNet LtGzbCompressionMode;
@@ -1874,6 +1900,7 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         InS: InStream;
         Result: Text;
         Left: Text;
+        Written: Integer;
         N: Integer;
         Ok: Boolean;
     begin
@@ -1887,10 +1914,11 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         until (N <= 0) or not Ok;
         if StrLen(Result) > 100 then
             Result := CopyStr(Result, 1, 40) + '..' + CopyStr(Result, StrLen(Result) - 19) + ' reads=' + Format(Result.Split(',').Count() - 1);
-        Left := Show(Buffer).TrimEnd('-');
+        Left := CopyStr(Show(Buffer), 1, Given).TrimEnd('-');
+        Written := StrLen(Left);
         if StrLen(Left) > 40 then
             Left := CopyStr(Left, 1, 20) + '..' + CopyStr(Left, StrLen(Left) - 19);
-        exit(ShortError(Ok) + ' ' + Result + ' left=' + Format(StrLen(Show(Buffer).TrimEnd('-'))) + ' [' + Left + ']');
+        exit(ShortError(Ok) + ' ' + Result + ' left=' + Format(Written) + ' [' + Left + ']');
     end;
 
     [Test]
@@ -1920,7 +1948,7 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         end;
         Clear(Bad);
         Member(262144, 'gz', 'crc0', Plain, Bad);
-        Observer.Observe('262144 crc0', LastRead(Bad, 81920));
+        Observer.Observe('262144 crc0', LastRead(Bad, 81920, 16384));
         Clear(Bad);
         Member(20000, 'stored16384', 'crc0', Plain, Bad);
         Observer.Observe('stored 20000 crc0', LastRead(Bad, 4096));
@@ -2000,20 +2028,24 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         OutS: OutStream;
         Cell: Text;
         Head: Text;
+        Given: Integer;
     begin
         Initialize();
         Member(12, 'gz', 'valid', Plain, Good);
         foreach Cell in 'data 1F8B0800000000000000|crc 1F8B0800000000000000|name 1F8B080800000000000041424300'.Split('|') do begin
             Head := Cell.Split(' ').Get(2);
             HexMember(Head, Cell.StartsWith('data'), Bad);
+            Given := 700;
+            if Cell.StartsWith('data') then
+                Given := 245;
             Cell := Cell.Split(' ').Get(1);
             Clear(Joined);
             Joined.CreateOutStream(OutS);
             Append(Good, 0, OutS);
             Append(Bad, 0, OutS);
-            Observer.Observe(Cell + ' first member', LastRead(Bad, 4096));
+            Observer.Observe(Cell + ' first member', LastRead(Bad, 4096, Given));
             Observer.Observe(Cell + ' first member array 100', LastRead(Bad, 100));
-            Observer.Observe(Cell + ' second member', LastRead(Joined, 4096));
+            Observer.Observe(Cell + ' second member', LastRead(Joined, 4096, Given));
             Observer.Observe(Cell + ' second member array 100', LastRead(Joined, 100));
         end;
         Observer.Expect('data first member', 'InvalidData -1, left=245 [query19 stream83 rea..mber7 member26 arrr ]');
@@ -2925,4 +2957,1489 @@ codeunit 95301 "GZip DotNet Bad Trailer"
             end;
     end;
 
+    local procedure Whole(Blob: Codeunit "Temp Blob"): Text
+    var
+        Memory: DotNet LtGzbMemoryStream;
+        Encoding: DotNet LtGzbEncoding;
+        InS: InStream;
+    begin
+        if not Blob.HasValue() then
+            exit('');
+        Blob.CreateInStream(InS);
+        Memory := Memory.MemoryStream();
+        CopyStream(Memory, InS);
+        exit(Encoding.ASCII.GetString(Memory.ToArray()));
+    end;
+
+    // Length, start and end of what is in the Blob (a report without its length, which has the time and the user of the run in it).
+    local procedure Ends(Blob: Codeunit "Temp Blob"; WithLength: Boolean): Text
+    var
+        Value: Text;
+        Result: Text;
+    begin
+        Value := Whole(Blob);
+        if WithLength then
+            Result := Format(StrLen(Value), 0, 9) + ' ';
+        if StrLen(Value) <= 40 then
+            exit(Result + '[' + Value + ']');
+        exit(Result + '[' + CopyStr(Value, 1, 20) + '..' + CopyStr(Value, StrLen(Value) - 14) + ']');
+    end;
+
+    local procedure FixtureRows(var Media: Record "ALT Media")
+    var
+        Universal: Record "ALT Universal";
+        Sample: Record "RSS Sample";
+        Source: Codeunit "Temp Blob";
+        InS: InStream;
+        OutS: OutStream;
+    begin
+        Universal."Entry No." := 1;
+        Universal."Integer Field" := 7;
+        Universal."Text Field" := 'text';
+        Universal.Insert(false);
+        // ALTFixtureCleanup does not empty this table.
+        if not Sample.Get(1) then begin
+            Sample."Entry No." := 1;
+            Sample.Description := 'text';
+            Sample.Insert(false);
+        end;
+        Source.CreateOutStream(OutS);
+        OutS.WriteText('media content');
+        Source.CreateInStream(InS);
+        Media.Code := 'A';
+        Media.Picture.ImportStream(InS, 'media', 'text/plain');
+        Media.Insert(false);
+    end;
+
+    // One way to write to an OutStream.
+    local procedure Write(What: Text; var OutS: OutStream; var Media: Record "ALT Media")
+    var
+        Source: Codeunit "Temp Blob";
+        Base64: Codeunit "Base64 Convert";
+        Universal: Query "ALT Universal Query";
+        Port: XmlPort "ALT Universal XmlPort";
+        Memory: DotNet LtGzbMemoryStream;
+        Encoding: DotNet LtGzbEncoding;
+        Big: BigText;
+        JObject: JsonObject;
+        JArray: JsonArray;
+        JValue: JsonValue;
+        Doc: XmlDocument;
+        Options: XmlWriteOptions;
+        InS: InStream;
+        SourceOut: OutStream;
+        B: Byte;
+        N: Integer;
+    begin
+        Source.CreateOutStream(SourceOut);
+        SourceOut.WriteText('0123456789');
+        Source.CreateInStream(InS);
+        JObject.Add('a', 1);
+        JArray.Add(1);
+        JValue.SetValue(12);
+        XmlDocument.ReadFrom('<a><b>c</b></a>', Doc);
+        case What of
+            'json object':
+                JObject.WriteTo(OutS);
+            'json array':
+                JArray.WriteTo(OutS);
+            'json value':
+                JValue.WriteTo(OutS);
+            'json token':
+                JObject.AsToken().WriteTo(OutS);
+            'xml':
+                Doc.WriteTo(OutS);
+            'xml options':
+                begin
+                    Options.PreserveWhitespace := true;
+                    Doc.WriteTo(Options, OutS);
+                end;
+            'xmlport':
+                XmlPort.Export(XmlPort::"ALT Universal XmlPort", OutS);
+            'xmlport variable':
+                begin
+                    Port.SetDestination(OutS);
+                    Port.Export();
+                end;
+            'query xml':
+                Query.SaveAsXml(Query::"ALT Universal Query", OutS);
+            'query csv':
+                Query.SaveAsCsv(Query::"ALT Universal Query", OutS);
+            'query variable xml':
+                Universal.SaveAsXml(OutS);
+            'query variable csv':
+                Universal.SaveAsCsv(OutS);
+            'media':
+                Media.Picture.ExportStream(OutS);
+            'report':
+                Report.SaveAs(Report::"RSS Fixture Report", '', ReportFormat::Xml, OutS);
+            'copystream':
+                CopyStream(OutS, InS);
+            'copystream 4':
+                CopyStream(OutS, InS, 4);
+            'copystream memory':
+                begin
+                    Memory := Memory.MemoryStream(Encoding.ASCII.GetBytes('XYZ'));
+                    CopyStream(OutS, Memory);
+                end;
+            'bigtext':
+                begin
+                    Big.AddText('big');
+                    Big.Write(OutS);
+                end;
+            'write text':
+                OutS.Write('ab');
+            'write nothing':
+                OutS.WriteText('');
+            'write line':
+                OutS.WriteText();
+            'write byte':
+                begin
+                    B := 65;
+                    OutS.Write(B);
+                end;
+            'write integer':
+                begin
+                    N := 1094861636;
+                    OutS.Write(N);
+                end;
+            'write text 2':
+                OutS.WriteText('abcd', 2);
+            'base64':
+                Base64.FromBase64('QUJD', OutS);
+        end;
+    end;
+
+    // The write after a CopyTo(OutStream) of 12 characters into an empty Blob, after a write of two, of 20000 characters (200000 for a report), and of 12 characters
+    // into a Blob of as many other ones; then one more character.
+    local procedure WritesAfterACopy(var Observer: Codeunit "Probe Observer"; Whats: Text; Targets: Text)
+    var
+        Media: Record "ALT Media";
+        Wrapped: Codeunit "Temp Blob";
+        Back: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        OutS: OutStream;
+        Target: Text;
+        What: Text;
+        Long: Integer;
+    begin
+        FixtureRows(Media);
+        foreach What in Whats.Split(',') do begin
+            Long := 20000;
+            if What = 'report' then
+                Long := 200000;
+            foreach Target in Targets.Split(',') do begin
+                Clear(Back);
+                Back.CreateOutStream(OutS);
+                if Target = 'after a write' then
+                    OutS.WriteText('<<');
+                if Target = 'long target' then begin
+                    OutS.WriteText(PadStr('', Long, '='));
+                    Back.CreateOutStream(OutS);
+                end;
+                if Target = 'long copy' then
+                    Opened(Long, 'valid', Wrapped, InS, Unzip)
+                else
+                    Opened(12, 'valid', Wrapped, InS, Unzip);
+                Unzip.CopyTo(OutS);
+                Write(What, OutS, Media);
+                Observer.Observe(What + ', ' + Target, Ends(Back, What <> 'report'));
+                OutS.WriteText('!');
+                Observer.Observe(What + ', ' + Target + ', then a write', Ends(Back, What <> 'report'));
+            end;
+        end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenJson()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'json object,json array', 'new,long copy,long target');
+        Observer.Expect('json object, new', '12 [{"a":1}hijkl]');
+        Observer.Expect('json object, new, then a write', '12 [!"a":1}hijkl]');
+        Observer.Expect('json object, long copy', '20000 [{"a":1}hijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json object, long copy, then a write', '20000 [!"a":1}hijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json object, long target', '20000 [{"a":1}hijkl========..===============]');
+        Observer.Expect('json object, long target, then a write', '20000 [!"a":1}hijkl========..===============]');
+        Observer.Expect('json array, new', '12 [[1]defghijkl]');
+        Observer.Expect('json array, new, then a write', '12 [!1]defghijkl]');
+        Observer.Expect('json array, long copy', '20000 [[1]defghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json array, long copy, then a write', '20000 [!1]defghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json array, long target', '20000 [[1]defghijkl========..===============]');
+        Observer.Expect('json array, long target, then a write', '20000 [!1]defghijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenXml()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'xml,xml options', 'new,long copy,long target');
+        Observer.Expect('xml, new', '64 [???<?xml version="1... <b>c</b>\r\n</a>]');
+        Observer.Expect('xml, new, then a write', '64 [!??<?xml version="1... <b>c</b>\r\n</a>]');
+        Observer.Expect('xml, long copy', '20000 [???<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('xml, long copy, then a write', '20000 [!??<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('xml, long target', '20000 [???<?xml version="1...===============]');
+        Observer.Expect('xml, long target, then a write', '20000 [!??<?xml version="1...===============]');
+        Observer.Expect('xml options, new', '56 [???<?xml version="1...<a><b>c</b></a>]');
+        Observer.Expect('xml options, new, then a write', '56 [!??<?xml version="1...<a><b>c</b></a>]');
+        Observer.Expect('xml options, long copy', '20000 [???<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('xml options, long copy, then a write', '20000 [!??<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('xml options, long target', '20000 [???<?xml version="1...===============]');
+        Observer.Expect('xml options, long target, then a write', '20000 [!??<?xml version="1...===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenJson_Variants()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'json value,json token', 'new,long copy,long target');
+        Observer.Expect('json value, new', '12 [12cdefghijkl]');
+        Observer.Expect('json value, new, then a write', '12 [!2cdefghijkl]');
+        Observer.Expect('json value, long copy', '20000 [12cdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json value, long copy, then a write', '20000 [!2cdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json value, long target', '20000 [12cdefghijkl========..===============]');
+        Observer.Expect('json value, long target, then a write', '20000 [!2cdefghijkl========..===============]');
+        Observer.Expect('json token, new', '12 [{"a":1}hijkl]');
+        Observer.Expect('json token, new, then a write', '12 [!"a":1}hijkl]');
+        Observer.Expect('json token, long copy', '20000 [{"a":1}hijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json token, long copy, then a write', '20000 [!"a":1}hijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('json token, long target', '20000 [{"a":1}hijkl========..===============]');
+        Observer.Expect('json token, long target, then a write', '20000 [!"a":1}hijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenXmlPort()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'xmlport', 'new,long copy,long target');
+        Observer.Expect('xmlport, new', '422 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..\u0000e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000]');
+        Observer.Expect('xmlport, new, then a write', '423 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000!]');
+        Observer.Expect('xmlport, long copy', '20000 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..nopqrstuvwxyzab]');
+        Observer.Expect('xmlport, long copy, then a write', '20001 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..opqrstuvwxyzab!]');
+        Observer.Expect('xmlport, long target', '20000 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..===============]');
+        Observer.Expect('xmlport, long target, then a write', '20001 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..==============!]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenQuery()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'query xml,query csv', 'new,long copy,long target');
+        Observer.Expect('query xml, new', '1025 [???<?xml version="1...lt>\r\n</DataSet>]');
+        Observer.Expect('query xml, new, then a write', '1025 [!??<?xml version="1...lt>\r\n</DataSet>]');
+        Observer.Expect('query xml, long copy', '20000 [???<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('query xml, long copy, then a write', '20000 [!??<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('query xml, long target', '20000 [???<?xml version="1...===============]');
+        Observer.Expect('query xml, long target, then a write', '20000 [!??<?xml version="1...===============]');
+        Observer.Expect('query csv, new', '42 [EntryNo,IntegerValue..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query csv, new, then a write', '42 [!ntryNo,IntegerValue..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query csv, long copy', '20000 [EntryNo,IntegerValue..nopqrstuvwxyzab]');
+        Observer.Expect('query csv, long copy, then a write', '20000 [!ntryNo,IntegerValue..nopqrstuvwxyzab]');
+        Observer.Expect('query csv, long target', '20000 [EntryNo,IntegerValue..===============]');
+        Observer.Expect('query csv, long target, then a write', '20000 [!ntryNo,IntegerValue..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenXmlPort_Variable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'xmlport variable', 'new,long copy,long target');
+        Observer.Expect('xmlport variable, new', '422 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..\u0000e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000]');
+        Observer.Expect('xmlport variable, new, then a write', '423 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000!]');
+        Observer.Expect('xmlport variable, long copy', '20000 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..nopqrstuvwxyzab]');
+        Observer.Expect('xmlport variable, long copy, then a write', '20001 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..opqrstuvwxyzab!]');
+        Observer.Expect('xmlport variable, long target', '20000 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..===============]');
+        Observer.Expect('xmlport variable, long target, then a write', '20001 [??<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..==============!]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenQuery_Variables()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'query variable xml,query variable csv', 'new,long copy,long target');
+        Observer.Expect('query variable xml, new', '1025 [???<?xml version="1...lt>\r\n</DataSet>]');
+        Observer.Expect('query variable xml, new, then a write', '1025 [!??<?xml version="1...lt>\r\n</DataSet>]');
+        Observer.Expect('query variable xml, long copy', '20000 [???<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('query variable xml, long copy, then a write', '20000 [!??<?xml version="1...nopqrstuvwxyzab]');
+        Observer.Expect('query variable xml, long target', '20000 [???<?xml version="1...===============]');
+        Observer.Expect('query variable xml, long target, then a write', '20000 [!??<?xml version="1...===============]');
+        Observer.Expect('query variable csv, new', '42 [EntryNo,IntegerValue..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query variable csv, new, then a write', '42 [!ntryNo,IntegerValue..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query variable csv, long copy', '20000 [EntryNo,IntegerValue..nopqrstuvwxyzab]');
+        Observer.Expect('query variable csv, long copy, then a write', '20000 [!ntryNo,IntegerValue..nopqrstuvwxyzab]');
+        Observer.Expect('query variable csv, long target', '20000 [EntryNo,IntegerValue..===============]');
+        Observer.Expect('query variable csv, long target, then a write', '20000 [!ntryNo,IntegerValue..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenMedia()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'media', 'new,long copy,long target');
+        Observer.Expect('media, new', '13 [media content]');
+        Observer.Expect('media, new, then a write', '13 [!edia content]');
+        Observer.Expect('media, long copy', '20000 [media contentnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('media, long copy, then a write', '20000 [!edia contentnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('media, long target', '20000 [media content=======..===============]');
+        Observer.Expect('media, long target, then a write', '20000 [!edia content=======..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenReport()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'report', 'new,long copy,long target');
+        Observer.Expect('report, new', '[???<?xml version="1.../ReportDataSet>]');
+        Observer.Expect('report, new, then a write', '[!??<?xml version="1.../ReportDataSet>]');
+        Observer.Expect('report, long copy', '[???<?xml version="1...xyzabcdefghijkl]');
+        Observer.Expect('report, long copy, then a write', '[!??<?xml version="1...xyzabcdefghijkl]');
+        Observer.Expect('report, long target', '[???<?xml version="1...===============]');
+        Observer.Expect('report, long target, then a write', '[!??<?xml version="1...===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenCopyStreamAndBase64()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'copystream,copystream 4,copystream memory,base64', 'new,long copy,long target');
+        Observer.Expect('copystream, new', '10 [0123456789]');
+        Observer.Expect('copystream, new, then a write', '11 [0123456789!]');
+        Observer.Expect('copystream, long copy', '10 [0123456789]');
+        Observer.Expect('copystream, long copy, then a write', '11 [0123456789!]');
+        Observer.Expect('copystream, long target', '10 [0123456789]');
+        Observer.Expect('copystream, long target, then a write', '11 [0123456789!]');
+        Observer.Expect('copystream 4, new', '12 [0123efghijkl]');
+        Observer.Expect('copystream 4, new, then a write', '12 [0123!fghijkl]');
+        Observer.Expect('copystream 4, long copy', '20000 [0123efghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('copystream 4, long copy, then a write', '20000 [0123!fghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('copystream 4, long target', '20000 [0123efghijkl========..===============]');
+        Observer.Expect('copystream 4, long target, then a write', '20000 [0123!fghijkl========..===============]');
+        Observer.Expect('copystream memory, new', '3 [XYZ]');
+        Observer.Expect('copystream memory, new, then a write', '4 [XYZ!]');
+        Observer.Expect('copystream memory, long copy', '3 [XYZ]');
+        Observer.Expect('copystream memory, long copy, then a write', '4 [XYZ!]');
+        Observer.Expect('copystream memory, long target', '3 [XYZ]');
+        Observer.Expect('copystream memory, long target, then a write', '4 [XYZ!]');
+        Observer.Expect('base64, new', '12 [ABCdefghijkl]');
+        Observer.Expect('base64, new, then a write', '12 [!BCdefghijkl]');
+        Observer.Expect('base64, long copy', '20000 [ABCdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('base64, long copy, then a write', '20000 [!BCdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('base64, long target', '20000 [ABCdefghijkl========..===============]');
+        Observer.Expect('base64, long target, then a write', '20000 [!BCdefghijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenOutStreamWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'bigtext,write text', 'new,long copy,long target');
+        Observer.Expect('bigtext, new', '12 [bigdefghijkl]');
+        Observer.Expect('bigtext, new, then a write', '12 [big!efghijkl]');
+        Observer.Expect('bigtext, long copy', '20000 [bigdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('bigtext, long copy, then a write', '20000 [big!efghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('bigtext, long target', '20000 [bigdefghijkl========..===============]');
+        Observer.Expect('bigtext, long target, then a write', '20000 [big!efghijkl========..===============]');
+        Observer.Expect('write text, new', '12 [ab\u0000defghijkl]');
+        Observer.Expect('write text, new, then a write', '12 [ab\u0000!efghijkl]');
+        Observer.Expect('write text, long copy', '20000 [ab\u0000defghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write text, long copy, then a write', '20000 [ab\u0000!efghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write text, long target', '20000 [ab\u0000defghijkl========..===============]');
+        Observer.Expect('write text, long target, then a write', '20000 [ab\u0000!efghijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenOutStreamWrite_Lines()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'write nothing,write line', 'new,long copy,long target');
+        Observer.Expect('write nothing, new', '12 [abcdefghijkl]');
+        Observer.Expect('write nothing, new, then a write', '12 [!bcdefghijkl]');
+        Observer.Expect('write nothing, long copy', '20000 [abcdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write nothing, long copy, then a write', '20000 [!bcdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write nothing, long target', '20000 [abcdefghijkl========..===============]');
+        Observer.Expect('write nothing, long target, then a write', '20000 [!bcdefghijkl========..===============]');
+        Observer.Expect('write line, new', '12 [\r\ncdefghijkl]');
+        Observer.Expect('write line, new, then a write', '12 [\r\n!defghijkl]');
+        Observer.Expect('write line, long copy', '20000 [\r\ncdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write line, long copy, then a write', '20000 [\r\n!defghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write line, long target', '20000 [\r\ncdefghijkl========..===============]');
+        Observer.Expect('write line, long target, then a write', '20000 [\r\n!defghijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_ThenOutStreamWrite_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'write byte,write integer,write text 2', 'new,long copy,long target');
+        Observer.Expect('write byte, new', '12 [Abcdefghijkl]');
+        Observer.Expect('write byte, new, then a write', '12 [A!cdefghijkl]');
+        Observer.Expect('write byte, long copy', '20000 [Abcdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write byte, long copy, then a write', '20000 [A!cdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write byte, long target', '20000 [Abcdefghijkl========..===============]');
+        Observer.Expect('write byte, long target, then a write', '20000 [A!cdefghijkl========..===============]');
+        Observer.Expect('write integer, new', '12 [DCBAefghijkl]');
+        Observer.Expect('write integer, new, then a write', '12 [DCBA!fghijkl]');
+        Observer.Expect('write integer, long copy', '20000 [DCBAefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write integer, long copy, then a write', '20000 [DCBA!fghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write integer, long target', '20000 [DCBAefghijkl========..===============]');
+        Observer.Expect('write integer, long target, then a write', '20000 [DCBA!fghijkl========..===============]');
+        Observer.Expect('write text 2, new', '12 [abcdefghijkl]');
+        Observer.Expect('write text 2, new, then a write', '12 [ab!defghijkl]');
+        Observer.Expect('write text 2, long copy', '20000 [abcdefghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write text 2, long copy, then a write', '20000 [ab!defghijklmnopqrst..nopqrstuvwxyzab]');
+        Observer.Expect('write text 2, long target', '20000 [abcdefghijkl========..===============]');
+        Observer.Expect('write text 2, long target, then a write', '20000 [ab!defghijkl========..===============]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAWrite_ThenAnAlWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'copystream,copystream 4,copystream memory,base64,bigtext,write text,write nothing,write line,write byte,write integer,write text 2', 'after a write');
+        Observer.Expect('copystream, after a write', '12 [<<0123456789]');
+        Observer.Expect('copystream, after a write, then a write', '13 [<<0123456789!]');
+        Observer.Expect('copystream 4, after a write', '14 [<<0123efghijkl]');
+        Observer.Expect('copystream 4, after a write, then a write', '14 [<<0123!fghijkl]');
+        Observer.Expect('copystream memory, after a write', '5 [<<XYZ]');
+        Observer.Expect('copystream memory, after a write, then a write', '6 [<<XYZ!]');
+        Observer.Expect('base64, after a write', '14 [<<ABCdefghijkl]');
+        Observer.Expect('base64, after a write, then a write', '14 [<<!BCdefghijkl]');
+        Observer.Expect('bigtext, after a write', '14 [<<bigdefghijkl]');
+        Observer.Expect('bigtext, after a write, then a write', '14 [<<big!efghijkl]');
+        Observer.Expect('write text, after a write', '14 [<<ab\u0000defghijkl]');
+        Observer.Expect('write text, after a write, then a write', '14 [<<ab\u0000!efghijkl]');
+        Observer.Expect('write nothing, after a write', '14 [<<abcdefghijkl]');
+        Observer.Expect('write nothing, after a write, then a write', '14 [<<!bcdefghijkl]');
+        Observer.Expect('write line, after a write', '14 [<<\r\ncdefghijkl]');
+        Observer.Expect('write line, after a write, then a write', '14 [<<\r\n!defghijkl]');
+        Observer.Expect('write byte, after a write', '14 [<<Abcdefghijkl]');
+        Observer.Expect('write byte, after a write, then a write', '14 [<<A!cdefghijkl]');
+        Observer.Expect('write integer, after a write', '14 [<<DCBAefghijkl]');
+        Observer.Expect('write integer, after a write, then a write', '14 [<<DCBA!fghijkl]');
+        Observer.Expect('write text 2, after a write', '14 [<<abcdefghijkl]');
+        Observer.Expect('write text 2, after a write, then a write', '14 [<<ab!defghijkl]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAWrite_ThenAnExport()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'xmlport,xmlport variable,query xml,query csv,query variable xml,query variable csv,media,report', 'after a write');
+        Observer.Expect('xmlport, after a write', '422 [<<<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..\u0000e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000]');
+        Observer.Expect('xmlport, after a write, then a write', '423 [<<<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000!]');
+        Observer.Expect('xmlport variable, after a write', '422 [<<<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..\u0000e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000]');
+        Observer.Expect('xmlport variable, after a write, then a write', '423 [<<<\u0000?\u0000x\u0000m\u0000l\u0000 \u0000v\u0000e\u0000r\u0000..e\u0000r\u0000s\u0000a\u0000l\u0000s\u0000>\u0000!]');
+        Observer.Expect('query xml, after a write', '1024 [<<<?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query xml, after a write, then a write', '1024 [<<!?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query csv, after a write', '44 [<<EntryNo,IntegerVal..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query csv, after a write, then a write', '44 [<<!ntryNo,IntegerVal..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query variable xml, after a write', '1024 [<<<?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query variable xml, after a write, then a write', '1024 [<<!?xml version="1.0..lt>\r\n</DataSet>]');
+        Observer.Expect('query variable csv, after a write', '44 [<<EntryNo,IntegerVal..lue\r\n1,7,text\r\n]');
+        Observer.Expect('query variable csv, after a write, then a write', '44 [<<!ntryNo,IntegerVal..lue\r\n1,7,text\r\n]');
+        Observer.Expect('media, after a write', '15 [<<media content]');
+        Observer.Expect('media, after a write, then a write', '15 [<<!edia content]');
+        Observer.Expect('report, after a write', '[<<???<?xml version="../ReportDataSet>]');
+        Observer.Expect('report, after a write, then a write', '[<<!??<?xml version="../ReportDataSet>]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAWrite_ThenJsonAndXml()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        WritesAfterACopy(Observer, 'json object,json array,json value,json token,xml,xml options', 'after a write');
+        Observer.Expect('json object, after a write', '14 [<<{"a":1}hijkl]');
+        Observer.Expect('json object, after a write, then a write', '14 [<<!"a":1}hijkl]');
+        Observer.Expect('json array, after a write', '14 [<<[1]defghijkl]');
+        Observer.Expect('json array, after a write, then a write', '14 [<<!1]defghijkl]');
+        Observer.Expect('json value, after a write', '14 [<<12cdefghijkl]');
+        Observer.Expect('json value, after a write, then a write', '14 [<<!2cdefghijkl]');
+        Observer.Expect('json token, after a write', '14 [<<{"a":1}hijkl]');
+        Observer.Expect('json token, after a write, then a write', '14 [<<!"a":1}hijkl]');
+        Observer.Expect('xml, after a write', '63 [<<<?xml version="1.0.. <b>c</b>\r\n</a>]');
+        Observer.Expect('xml, after a write, then a write', '63 [<<!?xml version="1.0.. <b>c</b>\r\n</a>]');
+        Observer.Expect('xml options, after a write', '55 [<<<?xml version="1.0..<a><b>c</b></a>]');
+        Observer.Expect('xml options, after a write, then a write', '55 [<<!?xml version="1.0..<a><b>c</b></a>]');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryImport(var InS: InStream)
+    begin
+        XmlPort.Import(XmlPort::"ALT Universal XmlPort", InS);
+    end;
+
+    // One use of an InStream as a whole; the content of the Blob decides which one succeeds.
+    local procedure Consume(var InS: InStream; What: Text)
+    var
+        Media: Record "ALT Media";
+        Base64: Codeunit "Base64 Convert";
+        Crypto: Codeunit "Cryptography Management";
+        Memory: DotNet LtGzbMemoryStream;
+        Reader: DotNet LtGzbStreamReader;
+        XmlDoc: DotNet LtGzbXmlDocument;
+        Stream: DotNet LtGzbStream;
+        Big: BigText;
+        Content: HttpContent;
+        JObject: JsonObject;
+        JArray: JsonArray;
+        JToken: JsonToken;
+        JValue: JsonValue;
+        Doc: XmlDocument;
+        Options: XmlReadOptions;
+        Ok: Boolean;
+        Port: XmlPort "ALT Universal XmlPort";
+        Target: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Value: Text;
+        B: Byte;
+        N: Integer;
+    begin
+        // The XMLport inserts its row.
+        if What.StartsWith('xmlport') then
+            Initialize();
+        case What of
+            'xmlport':
+                XmlPort.Import(XmlPort::"ALT Universal XmlPort", InS);
+            'xmlport variable':
+                begin
+                    Port.SetSource(InS);
+                    Port.Import();
+                end;
+            'media':
+                Media.Picture.ImportStream(InS, 'media', 'text/plain');
+            'media set':
+                Media.Images.ImportStream(InS, 'media', 'text/plain');
+            'base64':
+                Value := Base64.ToBase64(InS);
+            'base64 lines':
+                Value := Base64.ToBase64(InS, true);
+            'byte, base64':
+                begin
+                    InS.Read(B);
+                    Value := Base64.ToBase64(InS);
+                end;
+            'byte, base64 lines':
+                begin
+                    InS.Read(B);
+                    Value := Base64.ToBase64(InS, true);
+                end;
+#if BC28PLUS // Base64 Convert has ToBase64 into an OutStream from BC 28 on
+            'base64 stream':
+                begin
+                    Target.CreateOutStream(OutS);
+                    Base64.ToBase64(InS, false, OutS);
+                end;
+#endif
+            'hash':
+                Value := Crypto.GenerateHash(InS, 2);
+            'http':
+                Content.WriteFrom(InS);
+            'bigtext':
+                Big.Read(InS);
+            'json object':
+                Ok := JObject.ReadFrom(InS);
+            'json array':
+                Ok := JArray.ReadFrom(InS);
+            'json token':
+                Ok := JToken.ReadFrom(InS);
+            'json value':
+                Ok := JValue.ReadFrom(InS);
+            'xml':
+                Ok := XmlDocument.ReadFrom(InS, Doc);
+            'xml options':
+                Ok := XmlDocument.ReadFrom(InS, Options, Doc);
+            'xmlport raised':
+                Ok := TryImport(InS);
+            'net xml':
+                begin
+                    XmlDoc := XmlDoc.XmlDocument();
+                    XmlDoc.Load(InS);
+                end;
+            'net reader made':
+                Reader := Reader.StreamReader(InS);
+            'net reader':
+                begin
+                    Reader := Reader.StreamReader(InS);
+                    Value := Reader.ReadToEnd();
+                end;
+            'net stream':
+                Stream := InS;
+            'net stream byte':
+                begin
+                    Stream := InS;
+                    N := Stream.ReadByte();
+                end;
+            'net stream copy':
+                begin
+                    Stream := InS;
+                    Memory := Memory.MemoryStream();
+                    Stream.CopyTo(Memory);
+                end;
+        end;
+    end;
+
+    // CopyTo(OutStream) after one use of the InStream it reads ('own') or of another one on the Blob, as the first call and after another copy.
+    // A Blob with a JSON or XML text raises unless .NET stands at its end.
+    local procedure CopiesAfterAUse(var Observer: Codeunit "Probe Observer"; Text1: Text; Whats: Text)
+    var
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        InS2: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        Own: Boolean;
+        What: Text;
+    begin
+        foreach What in Whats.Split(';') do
+            foreach Own in FalseTrue() do
+                foreach Copied in FalseTrue() do
+                    if (Text1 = '') or not Copied then begin
+                        if Text1 = '' then
+                            Opened(30, 'valid', Wrapped, InS, Unzip)
+                        else begin
+                            Clear(Wrapped);
+                            Wrapped.CreateOutStream(OutS);
+                            OutS.WriteText(Text1);
+                            Wrapped.CreateInStream(InS);
+                            Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+                        end;
+                        if Copied then
+                            Call(Unzip, 'outstream');
+                        Wrapped.CreateInStream(InS2);
+                        if Own then
+                            Consume(InS, What)
+                        else
+                            Consume(InS2, What);
+                        Observer.Observe(What + ', own ' + Format(Own) + ', copied ' + Format(Copied), Call(Unzip, 'outstream'));
+                    end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterMediaHashAndHttp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'media;media set;hash;http;bigtext');
+        Observer.Expect('media, own No, copied No', 'ok []');
+        Observer.Expect('media, own No, copied Yes', 'ok []');
+        Observer.Expect('media, own Yes, copied No', 'ok []');
+        Observer.Expect('media, own Yes, copied Yes', 'ok []');
+        Observer.Expect('media set, own No, copied No', 'ok []');
+        Observer.Expect('media set, own No, copied Yes', 'ok []');
+        Observer.Expect('media set, own Yes, copied No', 'ok []');
+        Observer.Expect('media set, own Yes, copied Yes', 'ok []');
+        Observer.Expect('hash, own No, copied No', 'ok []');
+        Observer.Expect('hash, own No, copied Yes', 'ok []');
+        Observer.Expect('hash, own Yes, copied No', 'ok []');
+        Observer.Expect('hash, own Yes, copied Yes', 'ok []');
+        Observer.Expect('http, own No, copied No', 'ok []');
+        Observer.Expect('http, own No, copied Yes', 'ok []');
+        Observer.Expect('http, own Yes, copied No', 'ok []');
+        Observer.Expect('http, own Yes, copied Yes', 'ok []');
+        Observer.Expect('bigtext, own No, copied No', 'InvalidData []');
+        Observer.Expect('bigtext, own No, copied Yes', 'ok []');
+        Observer.Expect('bigtext, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('bigtext, own Yes, copied Yes', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterToBase64()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'base64;byte, base64');
+#if BC28PLUS // ToBase64 leaves .NET where the stream stood before it from BC 28 on, and at the end of the stream on BC 27
+        Observer.Expect('base64, own No, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64, own No, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64, own Yes, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64, own Yes, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('byte, base64, own No, copied No', 'InvalidData []');
+        Observer.Expect('byte, base64, own No, copied Yes', 'ok []');
+        Observer.Expect('byte, base64, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('byte, base64, own Yes, copied Yes', 'ok []');
+#else
+        Observer.Expect('base64, own No, copied No', 'ok []');
+        Observer.Expect('base64, own No, copied Yes', 'ok []');
+        Observer.Expect('base64, own Yes, copied No', 'ok []');
+        Observer.Expect('base64, own Yes, copied Yes', 'ok []');
+        Observer.Expect('byte, base64, own No, copied No', 'ok []');
+        Observer.Expect('byte, base64, own No, copied Yes', 'ok []');
+        Observer.Expect('byte, base64, own Yes, copied No', 'ok []');
+        Observer.Expect('byte, base64, own Yes, copied Yes', 'ok []');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterToBase64_LineBreaks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'base64 lines;byte, base64 lines');
+#if BC28PLUS // ToBase64 leaves .NET where the stream stood before it from BC 28 on, and at the end of the stream on BC 27
+        Observer.Expect('base64 lines, own No, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 lines, own No, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 lines, own Yes, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 lines, own Yes, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('byte, base64 lines, own No, copied No', 'InvalidData []');
+        Observer.Expect('byte, base64 lines, own No, copied Yes', 'ok []');
+        Observer.Expect('byte, base64 lines, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('byte, base64 lines, own Yes, copied Yes', 'ok []');
+#else
+        Observer.Expect('base64 lines, own No, copied No', 'ok []');
+        Observer.Expect('base64 lines, own No, copied Yes', 'ok []');
+        Observer.Expect('base64 lines, own Yes, copied No', 'ok []');
+        Observer.Expect('base64 lines, own Yes, copied Yes', 'ok []');
+        Observer.Expect('byte, base64 lines, own No, copied No', 'ok []');
+        Observer.Expect('byte, base64 lines, own No, copied Yes', 'ok []');
+        Observer.Expect('byte, base64 lines, own Yes, copied No', 'ok []');
+        Observer.Expect('byte, base64 lines, own Yes, copied Yes', 'ok []');
+#endif
+        Observer.Verify();
+    end;
+
+#if BC28PLUS // Base64 Convert has ToBase64 into an OutStream from BC 28 on
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterToBase64_IntoAnOutStream()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'base64 stream');
+        Observer.Expect('base64 stream, own No, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 stream, own No, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 stream, own Yes, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('base64 stream, own Yes, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+#endif
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterDotNetUsedTheInStream()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'net reader made;net reader;net stream;net stream byte');
+        CopiesAfterAUse(Observer, '<a>b</a>', 'net xml');
+        Observer.Expect('net reader made, own No, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net reader made, own No, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net reader made, own Yes, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net reader made, own Yes, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net reader, own No, copied No', 'ok []');
+        Observer.Expect('net reader, own No, copied Yes', 'ok []');
+        Observer.Expect('net reader, own Yes, copied No', 'ok []');
+        Observer.Expect('net reader, own Yes, copied Yes', 'ok []');
+        Observer.Expect('net stream, own No, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net stream, own No, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net stream, own Yes, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net stream, own Yes, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net stream byte, own No, copied No', 'InvalidData []');
+        Observer.Expect('net stream byte, own No, copied Yes', 'ok []');
+        Observer.Expect('net stream byte, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('net stream byte, own Yes, copied Yes', 'ok []');
+        Observer.Expect('net xml, own No, copied No', 'ok []');
+        Observer.Expect('net xml, own Yes, copied No', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterDotNetUsedTheInStream_CopyTo()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'net stream copy');
+        Observer.Expect('net stream copy, own No, copied No', 'ok []');
+        Observer.Expect('net stream copy, own No, copied Yes', 'ok []');
+        Observer.Expect('net stream copy, own Yes, copied No', 'ok []');
+        Observer.Expect('net stream copy, own Yes, copied Yes', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterXmlPortXmlAndJson()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '<Universals><Universal><EntryNo>1</EntryNo><IntegerValue>5</IntegerValue><TextValue>t</TextValue></Universal></Universals>', 'xmlport;xmlport variable');
+        CopiesAfterAUse(Observer, '<a>b</a>', 'xml;xml options');
+        CopiesAfterAUse(Observer, '{"a":1}', 'json object;json token');
+        CopiesAfterAUse(Observer, '[1]', 'json array');
+        CopiesAfterAUse(Observer, '12', 'json value');
+        Observer.Expect('xmlport, own No, copied No', 'InvalidData []');
+        Observer.Expect('xmlport, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('xmlport variable, own No, copied No', 'InvalidData []');
+        Observer.Expect('xmlport variable, own Yes, copied No', 'InvalidData []');
+        Observer.Expect('xml, own No, copied No', 'ok []');
+        Observer.Expect('xml, own Yes, copied No', 'ok []');
+        Observer.Expect('xml options, own No, copied No', 'ok []');
+        Observer.Expect('xml options, own Yes, copied No', 'ok []');
+        Observer.Expect('json object, own No, copied No', 'ok []');
+        Observer.Expect('json object, own Yes, copied No', 'ok []');
+        Observer.Expect('json token, own No, copied No', 'ok []');
+        Observer.Expect('json token, own Yes, copied No', 'ok []');
+        Observer.Expect('json array, own No, copied No', 'ok []');
+        Observer.Expect('json array, own Yes, copied No', 'ok []');
+        Observer.Expect('json value, own No, copied No', 'ok []');
+        Observer.Expect('json value, own Yes, copied No', 'ok []');
+        Observer.Verify();
+    end;
+
+    // The Blob holds a gzip member, which is no JSON, no XML and nothing for the XMLport.
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAFailedParse()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        CopiesAfterAUse(Observer, '', 'json object;json array;json token;xml;xml options;xmlport raised');
+        Observer.Expect('json object, own No, copied No', 'ok []');
+        Observer.Expect('json object, own No, copied Yes', 'ok []');
+        Observer.Expect('json object, own Yes, copied No', 'ok []');
+        Observer.Expect('json object, own Yes, copied Yes', 'ok []');
+        Observer.Expect('json array, own No, copied No', 'ok []');
+        Observer.Expect('json array, own No, copied Yes', 'ok []');
+        Observer.Expect('json array, own Yes, copied No', 'ok []');
+        Observer.Expect('json array, own Yes, copied Yes', 'ok []');
+        Observer.Expect('json token, own No, copied No', 'ok []');
+        Observer.Expect('json token, own No, copied Yes', 'ok []');
+        Observer.Expect('json token, own Yes, copied No', 'ok []');
+        Observer.Expect('json token, own Yes, copied Yes', 'ok []');
+        Observer.Expect('xml, own No, copied No', 'ok []');
+        Observer.Expect('xml, own No, copied Yes', 'ok []');
+        Observer.Expect('xml, own Yes, copied No', 'ok []');
+        Observer.Expect('xml, own Yes, copied Yes', 'ok []');
+        Observer.Expect('xml options, own No, copied No', 'ok []');
+        Observer.Expect('xml options, own No, copied Yes', 'ok []');
+        Observer.Expect('xml options, own Yes, copied No', 'ok []');
+        Observer.Expect('xml options, own Yes, copied Yes', 'ok []');
+        Observer.Expect('xmlport raised, own No, copied No', 'ok []');
+        Observer.Expect('xmlport raised, own No, copied Yes', 'ok []');
+        Observer.Expect('xmlport raised, own Yes, copied No', 'ok []');
+        Observer.Expect('xmlport raised, own Yes, copied Yes', 'ok []');
+        Observer.Verify();
+    end;
+
+    // One write to the Blob after its GZipStream was made.
+    local procedure WriteBlob(var Wrapped: Codeunit "Temp Blob"; What: Text)
+    var
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Nothing: Codeunit "Temp Blob";
+        Memory: DotNet LtGzbMemoryStream;
+        Stream: DotNet LtGzbStream;
+        Big: BigText;
+        InS: InStream;
+        OutS: OutStream;
+        Length: Integer;
+    begin
+        Member(40, 'stored16384', 'valid', Plain, Good);
+        Good.CreateInStream(InS);
+        Memory := Memory.MemoryStream();
+        CopyStream(Memory, InS);
+        Length := Memory.Length;
+        Wrapped.CreateOutStream(OutS);
+        case What of
+            'no text':
+                OutS.WriteText('');
+            'no bytes copied':
+                begin
+                    Nothing.CreateInStream(InS);
+                    CopyStream(OutS, InS);
+                end;
+            'no bytes left to copy':
+                CopyStream(OutS, InS);
+            'empty bigtext':
+                Big.Write(OutS);
+            'net variable':
+                Stream := OutS;
+            'net write':
+                begin
+                    Stream := OutS;
+                    Stream.Write(Memory.ToArray(), 0, Length);
+                end;
+            'net write 2':
+                begin
+                    Stream := OutS;
+                    Stream.Write(Memory.ToArray(), 0, 2);
+                end;
+            'net write 0':
+                begin
+                    Stream := OutS;
+                    Stream.Write(Memory.ToArray(), 0, 0);
+                end;
+            'net argument':
+                begin
+                    Memory.Position := 0;
+                    Memory.CopyTo(OutS);
+                end;
+        end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterAWriteOfNothing()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        Copied: Boolean;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'no text,no bytes copied,no bytes left to copy,empty bigtext'.Split(',') do
+            foreach Copied in FalseTrue() do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                WriteBlob(Wrapped, What);
+                Observer.Observe(What + ', copied ' + Format(Copied), Call(Unzip, 'outstream'));
+                if InS.EOS then;
+                Observer.Observe(What + ', copied ' + Format(Copied) + ', then eos', Call(Unzip, 'outstream'));
+            end;
+        Observer.Expect('no text, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('no text, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('no text, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('no text, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('no bytes copied, copied No', 'ok []');
+        Observer.Expect('no bytes copied, copied No, then eos', 'ok []');
+        Observer.Expect('no bytes copied, copied Yes', 'ok []');
+        Observer.Expect('no bytes copied, copied Yes, then eos', 'ok []');
+        Observer.Expect('no bytes left to copy, copied No', 'ok []');
+        Observer.Expect('no bytes left to copy, copied No, then eos', 'ok []');
+        Observer.Expect('no bytes left to copy, copied Yes', 'ok []');
+        Observer.Expect('no bytes left to copy, copied Yes, then eos', 'ok []');
+        Observer.Expect('empty bigtext, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('empty bigtext, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('empty bigtext, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('empty bigtext, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterDotNetWroteTheBlob()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        Copied: Boolean;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'net variable,net write,net write 2,net write 0,net argument'.Split(',') do
+            foreach Copied in FalseTrue() do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                WriteBlob(Wrapped, What);
+                Observer.Observe(What + ', copied ' + Format(Copied), Call(Unzip, 'outstream'));
+                if InS.EOS then;
+                Observer.Observe(What + ', copied ' + Format(Copied) + ', then eos', Call(Unzip, 'outstream'));
+            end;
+        Observer.Expect('net variable, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net variable, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net variable, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net variable, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net write, copied No', 'ok []');
+        Observer.Expect('net write, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('net write, copied Yes', 'ok []');
+        Observer.Expect('net write, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('net write 2, copied No', 'InvalidData []');
+        Observer.Expect('net write 2, copied No, then eos', 'InvalidData []');
+        Observer.Expect('net write 2, copied Yes', 'ok []');
+        Observer.Expect('net write 2, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net write 0, copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net write 0, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net write 0, copied Yes', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net write 0, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('net argument, copied No', 'ok []');
+        Observer.Expect('net argument, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('net argument, copied Yes', 'ok []');
+        Observer.Expect('net argument, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterBlobImport()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Blob";
+        Source: Record "ALT Blob";
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        Path: Text;
+    begin
+        Initialize();
+        Member(30, 'gz', 'valid', Plain, Good);
+        Source.Data.CreateOutStream(OutS);
+        Append(Good, 0, OutS);
+        Path := TemporaryPath() + 'gzip-dotnet-blob-import.bin';
+        Source.Data.Export(Path);
+        foreach Copied in FalseTrue() do begin
+            Clear(Row);
+            Row.Data.CreateOutStream(OutS);
+            Append(Good, 0, OutS);
+            Row.Data.CreateInStream(InS);
+            Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+            if Copied then
+                Call(Unzip, 'outstream');
+            Row.Data.Import(Path);
+            Observer.Observe('copied ' + Format(Copied), Call(Unzip, 'outstream'));
+            if InS.EOS then;
+            Observer.Observe('copied ' + Format(Copied) + ', then eos', Call(Unzip, 'outstream'));
+        end;
+        if Erase(Path) then;
+        Observer.Expect('copied No', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('copied Yes', 'ok []');
+        Observer.Expect('copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    // CopyStream between two streams of the Blob the GZipStream reads.
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterACopyInsideTheBlob()
+    var
+        Observer: Codeunit "Probe Observer";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        InS2: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        Own: Boolean;
+    begin
+        Initialize();
+        foreach Own in FalseTrue() do
+            foreach Copied in FalseTrue() do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                Wrapped.CreateOutStream(OutS);
+                Wrapped.CreateInStream(InS2);
+                if Own then
+                    CopyStream(OutS, InS)
+                else
+                    CopyStream(OutS, InS2);
+                Observer.Observe('own ' + Format(Own) + ', copied ' + Format(Copied), Call(Unzip, 'outstream') + ' ' + Format(Wrapped.Length()));
+                if InS.EOS then;
+                Observer.Observe('own ' + Format(Own) + ', copied ' + Format(Copied) + ', then eos', Call(Unzip, 'outstream'));
+            end;
+        Observer.Expect('own No, copied No', 'ok [] 100');
+        Observer.Expect('own No, copied No, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdabcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('own No, copied Yes', 'ok [] 100');
+        Observer.Expect('own No, copied Yes, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdabcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('own Yes, copied No', 'ok [] 100');
+        Observer.Expect('own Yes, copied No, then eos', 'ok []');
+        Observer.Expect('own Yes, copied Yes', 'ok [] 100');
+        Observer.Expect('own Yes, copied Yes, then eos', 'ok []');
+        Observer.Verify();
+    end;
+
+    // The Reads up to the one that raises (or gives 0) and what that one left in the array, for the shapes of GZip Shape Helper.
+    local procedure ReadShapes(var Observer: Codeunit "Probe Observer"; Families: Text)
+    var
+        Shapes: Codeunit "GZip Shape Helper";
+        Packed: Codeunit "Temp Blob";
+        Plain: Codeunit "Temp Blob";
+        Family: Text;
+        Name: Text;
+    begin
+        foreach Family in Families.Split(',') do
+            foreach Name in Shapes.Family(Family).Split(',') do begin
+                Shapes.Build(Name, Packed, Plain);
+                Observer.Observe(Name, LastRead(Packed, 4096));
+            end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_FirstHeader()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'FirstNotGzip,FirstBigFlags,FirstSmallFlags,FirstTwoReserved,FirstReservedPlus,FirstReservedPlusMore,FirstMethod');
+        Observer.Expect('pat200000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:FF+pat200000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:FE+pat200000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:06+pat200000', 'InvalidData -1, left=0 []');
+        Observer.Expect('big', 'ok 4096,4081,4096,4096,4096,4096,4096,4096,..96,4096,4096,3417,0, reads=50 left=0 []');
+        Observer.Expect('g0820:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0840:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0880:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08E0:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('v100', 'ok 100,0, left=0 []');
+        Observer.Expect('g0820:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0840:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0880:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08E0:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0860:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08A0:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08C0:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0860:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08A0:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08C0:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0822h:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0842h:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0882h:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0830:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0824:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g08A2h:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0822h811F:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0822h:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0830:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0000:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0700:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0900:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g6300:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0000:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0700:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0900:big', 'InvalidData -1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_HeaderCrcAndBlockType()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'HeaderCrcOtherFlags,HeaderCrcOtherFlagsTail');
+        Observer.Expect('hex:1F8B08060000000000000200414200000300000000000000000000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B08060000000000000200414227410300000000000000000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B080A00000000000041000000030000000000000000000000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B080A000000000000410017B2030000000000000000000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B081200000000000041000000030000000000000000000000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B081200000000000041007E52030000000000000000000000', 'ok 0, left=0 []');
+        Observer.Expect('v13+hex:1F8B08060000000000000200414200000300000000000000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08060000000000000200414227410300000000000000000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B080A00000000000041000000030000000000000000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B080A000000000000410017B2030000000000000000000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B081200000000000041000000030000000000000000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B081200000000000041007E52030000000000000000000000', 'ok 13,0, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_HeaderCrcAndBlockType_Values()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'HeaderCrcValue,HeaderCrcMember2,BlockTypeBytes');
+        Observer.Expect('g0802h1D26:v100', 'ok 100,0, left=0 []');
+        Observer.Expect('g0802h1234:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802hFFFF:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h261D:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h1D00:v100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h1D26:big', 'ok 4096,4079,4096,4096,4096,4096,4096,4096,..96,4096,4096,3419,0, reads=50 left=0 []');
+        Observer.Expect('g0802h1234:big', 'InvalidData -1, left=0 []');
+        Observer.Expect('v13+g0802h1D26:empty', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+g0802h1234:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0802h261D:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('big+g0802h1D26:empty', 'ok 4096,4081,4096,4096,4096,4096,4096,4096,..96,4096,4096,3417,0, reads=50 left=0 []');
+        Observer.Expect('big+g0802h1234:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('v13+v13+g0802h1234:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('hdr+hex:FE', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:06', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:FE+pat100', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:06+pat100', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:FF+pat100', 'InvalidData -1, left=0 []');
+        Observer.Expect('hdr+hex:07+pat100', 'InvalidData -1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_ShortStreams()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'FourByteFlags,ShortNotGzip,ShortNotGzipLonger,ShortHeaderPrefix,ShortHeaderOther,ShortOtherMethod,ShortOtherFlags');
+        Observer.Expect('hex:1F8B0820', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0840', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0880', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0802', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B0804', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B0810', 'ok 0, left=0 []');
+        Observer.Expect('hex:4141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F41', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:8B1F', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:0000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:01020304', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:41414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:4141414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:414141414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:41414141414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:4141414141414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:414141414141414141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F4141', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B08000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B0800000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B080000000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B080800', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B080800000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B08080000000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B41', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B08040000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B080200000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B081000000000', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B08200000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B63000000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:00', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B07', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B00', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B09', 'ok 0, left=0 []');
+        Observer.Expect('hex:1F8B4100', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0700', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0000', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0900', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0860', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B08A0', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B08C0', 'InvalidData -1, left=0 []');
+        Observer.Expect('hex:1F8B0822', 'InvalidData -1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_ShortTails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'TailMethod99,TailReservedFlags,TailOtherFlags,TailHeaderPrefix,TailNotGzip,TailShortMethod,TailShortFlags');
+        Observer.Expect('v13+hex:1F8B6300', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B630000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B63000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B6300000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B630000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B63000000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E0', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E00000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E0000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08E00000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B08', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B0820', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0840', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0880', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0802', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B0800', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B080000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B08000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B0800000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B080000000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B08000000000000', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F41', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B63', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:4141414141', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:41414141414141414141', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+hex:1F8B63+pat100', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0700', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0900', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B07000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0860', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08A0', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B08C0', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B0822', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hex:1F8B086000000000', 'InvalidData 13,-1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_LaterMembers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'Member2Header,Member3Header,Member2TwoReserved,Member2ReservedPlus');
+        Observer.Expect('v13+empty', 'ok 13,0, left=0 []');
+        Observer.Expect('v13+g08E0:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0820:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0840:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0880:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0802h:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g6300:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+v13', 'ok 13,13,0, left=0 []');
+        Observer.Expect('v13+v13+g08E0:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('v13+v13+g0802h:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('v13+v13+g6300:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('v13+g08E0:empty+v13', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+hdr+hex:FF', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0860:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g08A0:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g08C0:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0822h:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0842h:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0882h:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0830:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0824:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g08A2h:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('big+g0860:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+g0822h:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_LaterMembers_Methods()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'BigThenMember2,TailMethod');
+        Observer.Expect('big+empty', 'ok 4096,4081,4096,4096,4096,4096,4096,4096,..96,4096,4096,3417,0, reads=50 left=0 []');
+        Observer.Expect('big+g08E0:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+g0802h:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+hdr+hex:FF', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+hex:1F8B6300', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+hex:1F8B08E0', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('big+hex:1F8B0800', 'ok 4096,4081,4096,4096,4096,4096,4096,4096,..96,4096,4096,3417,0, reads=50 left=0 []');
+        Observer.Expect('v13+g0000:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0700:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0900:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('big+g0700:empty', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('v13+v13+g0900:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('v13+g0000:v13', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0700:v13', 'InvalidData 13,-1, left=0 []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_Read_Shapes_TwoFaults()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ReadShapes(Observer, 'DoubleFaultFirst,DoubleFaultLater,LaterAfterUnmeasured');
+        Observer.Expect('g0860:empty+hex:1F8B6300', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0860:empty+g0820:empty', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0860:v13+hex:1F8B63+pat100', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0700:empty+hex:1F8B6300', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h1234:empty+g08E0:empty', 'InvalidData -1, left=0 []');
+        Observer.Expect('v13+g0860:empty+hex:1F8B6300', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0700:empty+g0820:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0802h1234:empty+hdr+hex:FF', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('big+g0860:empty+hex:1F8B6300', 'InvalidData 4096,4081,4096,4096,4096,4096,4096,4096,..6,4096,4096,3417,-1, reads=50 left=0 []');
+        Observer.Expect('g0860:v13+g0820:empty', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0700:v13+g08E0:empty', 'InvalidData -1, left=0 []');
+        Observer.Expect('g0802h1D26:v13+g0820:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('g0802h1D26:v13+hex:1F8B6300', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('g0822h:v13+g6300:empty', 'InvalidData -1, left=0 []');
+        Observer.Expect('v13+g0860:empty+v13+g0820:empty', 'InvalidData 13,-1, left=0 []');
+        Observer.Expect('v13+g0802h1D26:v13+g0802h:empty', 'InvalidData 13,13,-1, left=0 []');
+        Observer.Expect('v13+g0802h1D26:v13', 'ok 13,13,0, left=0 []');
+        Observer.Verify();
+    end;
+
+    // BigText.Read of a Blob with 'ab', a zero byte and a gzip member: which byte .NET reads next.
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterBigTextUpToAZeroByte()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Good: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        Big: BigText;
+        InS: InStream;
+        OutS: OutStream;
+        B: Byte;
+        What: Text;
+    begin
+        Initialize();
+        foreach What in 'default,windows'.Split(',') do begin
+            Clear(Wrapped);
+            Clear(Big);
+            Member(30, 'gz', 'valid', Plain, Good);
+            Wrapped.CreateOutStream(OutS);
+            OutS.WriteText('ab');
+            B := 0;
+            OutS.Write(B);
+            Good.CreateInStream(InS);
+            CopyStream(OutS, InS);
+            case What of
+                'default':
+                    Wrapped.CreateInStream(InS);
+                'windows':
+                    Wrapped.CreateInStream(InS, TextEncoding::Windows);
+            end;
+            Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+            Big.Read(InS);
+            Observer.Observe(What, Call(Unzip, 'outstream'));
+        end;
+        Observer.Expect('default', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('windows', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
 }
