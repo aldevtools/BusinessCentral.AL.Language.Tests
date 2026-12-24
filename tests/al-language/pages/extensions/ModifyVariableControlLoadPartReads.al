@@ -50,8 +50,9 @@
 //     Result: a read runs no trigger and no procedure, and the SetValue and Close after it run what they run without a read
 //     (the NoRead cells). Editable() of a chart card that declares Editable = false answers false; of the copy without it, true
 //     with OpenEdit and false with OpenView.
+//     LoadChart's UpdateChart inserts a row into its temporary table (Flag true); CardNormal's table holds one row.
 //   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
-//     without the procedures, OpenNew, Page.Run routes, a card part over a filled table, a copy of LoadChart read alone (the
+//     without the procedures, OpenNew, Page.Run routes, a copy of LoadChart read alone (the
 //     copies are read only among all reads), Editable() of Capacity, of the added columns bound to a variable, of the modified
 //     column and of CardNoActions and CardNormal, Editable() of the Lines part, a single read or no read with OpenView, a read alone of Lines.Visible() and, with the Flag true, of
 //     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
@@ -543,6 +544,10 @@ page 78839 "PAG ModVarLP Chart Card"
     procedure UpdateChart()
     begin
         Log.AddPart('chart.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
     end;
 }
 
@@ -984,6 +989,9 @@ codeunit 78835 "PAG ModVarLP Tests"
     begin
         Row.DeleteAll();
         Line.DeleteAll();
+        // One row in the table of CardNormal, the chart card over a normal table.
+        Line."Line No." := 1;
+        Line.Insert();
         Log.Take();
         Log.TakePart();
         Way.SetExtensionsWay(false);
