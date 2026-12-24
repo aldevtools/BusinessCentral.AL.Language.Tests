@@ -5,8 +5,9 @@
 // Area: CurrPage.Close() in a list action (al-runner 11249), the shapes "TPG CAM Tests" keeps fixed: what the action does
 // after the call, an error in OnQueryClosePage, a SourceTableView, a FlowField, a sort key set by the test and Page.Run.
 // Later cells: the error on an editable List (OpenEdit, the View action, Page.RunModal), a Worksheet, a temporary source,
-// both read triggers, OnClosePage, and an OnQueryClosePage that raises only once; Rec deleted, cleared or given another key
-// after the call, on those shapes, with the last row shown and with one row in the table.
+// both read triggers, OnClosePage, and an OnQueryClosePage that raises only once. Rec deleted, cleared or given another key
+// after the call on an editable List, a Worksheet, a temporary source and the read-only List; a delete of the shown row also
+// with the last row shown and with one row in the table.
 // Not measured (kept fixed in every cell): a Code[10] single-field key; no OpenNew or lookup; no OnFindRecord or
 // OnNextRecord, page part, page extension, subscriber, tree, SetAscending or user filter. A move to another row under a
 // descending order is measured by Walk only. The dimensions are not fully crossed. A second codeunit beside
