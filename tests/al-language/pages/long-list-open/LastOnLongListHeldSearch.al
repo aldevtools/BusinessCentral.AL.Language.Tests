@@ -44,7 +44,7 @@ page 53800 "LAL Held Search GCPl View"
         Log: Codeunit "LAL Log";
 }
 
-codeunit 53801 "LAL Held Search GCPl View N Hit"
+codeunit 53801 "LAL Search GCPl View N Hit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -208,7 +208,7 @@ page 53802 "LAL Held Search GCFn View"
         Log: Codeunit "LAL Log";
 }
 
-codeunit 53803 "LAL Held Search GCFn View K Hit"
+codeunit 53803 "LAL Search GCFn View K Hit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -341,7 +341,7 @@ page 53804 "LAL Held Search GCFn Edit"
         Log: Codeunit "LAL Log";
 }
 
-codeunit 53805 "LAL Held Search GCFn Edit K Hit"
+codeunit 53805 "LAL Search GCFn Edit K Hit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -465,7 +465,7 @@ page 53806 "LAL Held Search GCVa Edit"
         Shown: Text;
 }
 
-codeunit 53807 "LAL Held Search GCVa Edit W Hit"
+codeunit 53807 "LAL Search GCVa Edit W Hit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -610,7 +610,7 @@ page 53808 "LAL Held Search GCPl Find"
         Log: Codeunit "LAL Log";
 }
 
-codeunit 53809 "LAL Held Search GCPl Find N Hit"
+codeunit 53809 "LAL Search GCPl Find N Hit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -730,7 +730,7 @@ page 53810 "LAL Held Search GCPl Edit"
         Log: Codeunit "LAL Log";
 }
 
-codeunit 53811 "LAL Held Search GCPl Edit N Blank"
+codeunit 53811 "LAL Search GCPl Edit N Blank"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -872,7 +872,7 @@ codeunit 53811 "LAL Held Search GCPl Edit N Blank"
     end;
 }
 
-codeunit 53812 "LAL Held Search GCFn Edit K Blank"
+codeunit 53812 "LAL Search GCFn Edit K Blank"
 {
     Subtype = Test;
     TestPermissions = Disabled;
