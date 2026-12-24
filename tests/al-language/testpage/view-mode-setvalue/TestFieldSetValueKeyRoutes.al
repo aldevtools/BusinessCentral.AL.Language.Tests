@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; pages and codeunit "TVS Log" of
+// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; pages of
 //   TestFieldSetValueKeyState.al; own pages and codeunit 83967 - 83971)
 //   (writer TVR)
 // local object: the pages' own page types, triggers and parts are under test
@@ -92,9 +92,6 @@ codeunit 83971 "TVR Tests"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    var
-        Log: Codeunit "TVS Log";
-
     [Test]
     procedure TestField_SetValue_InsertedRow_List_Key_Other()
     // CLAIM: SetValue on the key of a row the page inserted, List opened with OpenNew.
@@ -107,14 +104,12 @@ codeunit 83971 "TVR Tests"
         P.OpenNew();
         P.IdCtl.SetValue('N');
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -130,14 +125,12 @@ codeunit 83971 "TVR Tests"
         P.OpenNew();
         P.IdCtl.SetValue('N');
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -153,14 +146,12 @@ codeunit 83971 "TVR Tests"
         P.OpenNew();
         P.IdCtl.SetValue('N');
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -173,19 +164,17 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
         P.Lines.New();
         P.Lines.IdCtl.SetValue('N');
         P.Lines.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -198,19 +187,17 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
         P.New();
         P.IdCtl.SetValue('N');
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -223,19 +210,17 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
         P.New();
         P.IdCtl.SetValue('N');
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -248,16 +233,14 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -270,16 +253,14 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenView();
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('ABCDEFGHIJK');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -293,14 +274,12 @@ codeunit 83971 "TVR Tests"
     begin
         Initialize();
         P.OpenEdit();
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -314,14 +293,12 @@ codeunit 83971 "TVR Tests"
     begin
         Initialize();
         P.OpenView();
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('ABCDEFGHIJK');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -334,16 +311,14 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -356,16 +331,14 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenView();
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('ABCDEFGHIJK');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -378,17 +351,15 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenEdit();
         P.Lines.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.Temps.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Temps.IdCtl.Value() + ';rows=' + Rows();
         P.Temps.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Temps.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Temps.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -403,14 +374,12 @@ codeunit 83971 "TVR Tests"
         Initialize();
         P.OpenNew();
         P.NameCtl.SetValue('typed');
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -425,14 +394,12 @@ codeunit 83971 "TVR Tests"
         Initialize();
         P.OpenNew();
         P.IdCtl.SetValue('N');
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -445,17 +412,15 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.Fill(Row);
+        Fill(Row);
         P.OpenNew();
         P.IdCtl.SetValue('N');
-        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.Lines.IdCtl.Value() + ';rows=' + Rows();
         P.Lines.IdCtl.SetValue('K');
-        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.Lines.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -468,16 +433,14 @@ codeunit 83971 "TVR Tests"
         Seen: Text;
     begin
         Initialize();
-        Log.FillThree(Row);
+        FillThree(Row);
         P.OpenEdit();
-        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows() + ';openlog=' + Log.Dump();
-        Log.Clear();
+        Seen := 'at=' + P.IdCtl.Value() + ';rows=' + Rows();
         P.IdCtl.SetValue('K');
-        Seen += ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';value=' + P.IdCtl.Value();
         Seen += ';written=' + Rows();
-        Log.Clear();
         P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        Seen += ';closed=' + Rows();
         Error('%1', Seen);
     end;
 
@@ -486,7 +449,26 @@ codeunit 83971 "TVR Tests"
         Row: Record "TVM Row";
     begin
         Row.DeleteAll();
-        Log.Clear();
+    end;
+
+    local procedure Fill(var Row: Record "TVM Row")
+    begin
+        Row.Init();
+        Row."No." := 'H';
+        Row.Name := 'name';
+        Row.Insert();
+    end;
+
+    local procedure FillThree(var Row: Record "TVM Row")
+    var
+        No: Integer;
+    begin
+        for No := 1 to 3 do begin
+            Row.Init();
+            Row."No." := 'R' + Format(No);
+            Row.Insert();
+        end;
+        Row.FindFirst();
     end;
 
     local procedure Rows(): Text
