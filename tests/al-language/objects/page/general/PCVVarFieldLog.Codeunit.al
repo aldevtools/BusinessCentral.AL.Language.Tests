@@ -9,16 +9,18 @@
 //   and OnClosePage read through the bare name and through Rec, the stored row after Close, and a CaptionClass expression that
 //   reads the bare name. In the page's code a bare name binds to the field (AL 16 rejects `Qty := 'text'` with AL0122, so the
 //   variables cannot be set from code and keep their default values); the control's value tells which one it shows.
-// Facts (CI, BC 27.5, 28.5 and 29.0 the same): the control binds the FIELD, not the page variable: it shows the row values (100.00, rec desc,
+// Facts of the PCV_BareVarField_* tests (CI, BC 27.5, 28.5 and 29.0 the same): the control binds the FIELD, not the
+//   page variable: it shows the row values (100.00, rec desc,
 //   RECU, 5) and the field captions, SetValue writes the field (stored row 42/typed desc/TYPU/9), and the bare name in OnValidate,
 //   OnAfterGetRecord, OnClosePage and the CaptionClass expression reads the same value as Rec.
-// More shapes (PageControl_BareName_* tests at the end; objects 63314..63333 in PAGBareVarPages.al): Card, NavigatePage, Document, List and a page
+// More shapes (PageControl_BareName_* tests at the end; objects 66077..66096 in PAGBareVarPages.al): Card, NavigatePage, Document, List and a page
 //   without PageType; controls directly in the area, in a group, in a nested group and in a repeater; a stored and a temporary source table;
 //   15 pairs of a field type and a variable type, a FlowField among them; a protected variable, a Label and an array of the field's name; a
 //   field of a table extension; a page extension's control over its own variable and over a protected variable of the base page; a
 //   CaptionClass function on a control with the same name; and a table of another app.
 //   Not covered: request pages, Worksheet and part pages, FactBox areas, and a procedure of the same name.
-// Facts of these shapes (local BC 28.5): the control binds the field in every one: value, caption, SetValue and the stored row are the field's.
+// Facts of these shapes (measured on a local BC 28.5 only, not on 27.5 or 29.0 until CI is green): the control binds the field in
+//   every one: value, caption, SetValue and the stored row are the field's.
 // local object: the probe needs a table whose field names are also page variable names
 // BC versions: 27, 28, 29
 

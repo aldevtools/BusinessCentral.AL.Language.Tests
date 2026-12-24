@@ -9,7 +9,7 @@
 // BC versions: 27, 28, 29
 
 #pragma warning disable AL0604
-table 63314 "PAG BareVar Row"
+table 66077 "PAG BareVar Row"
 {
     DataClassification = SystemMetadata;
 
@@ -72,15 +72,15 @@ table 63314 "PAG BareVar Row"
     end;
 }
 
-tableextension 63315 "PAG BareVar Row Ext" extends "PAG BareVar Row"
+tableextension 66078 "PAG BareVar Row Ext" extends "PAG BareVar Row"
 {
     fields
     {
-        field(63315; "Ext Amount"; Decimal) { Caption = 'Ext Amount Cap'; InitValue = 3; }
+        field(66078; "Ext Amount"; Decimal) { Caption = 'Ext Amount Cap'; InitValue = 3; }
     }
 }
 
-page 63316 "PAG BareVar Card Area"
+page 66079 "PAG BareVar Card Area"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -145,7 +145,7 @@ page 63316 "PAG BareVar Card Area"
     end;
 }
 
-page 63317 "PAG BareVar Card Area Temp"
+page 66080 "PAG BareVar Card Area Temp"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -216,7 +216,7 @@ page 63317 "PAG BareVar Card Area Temp"
     end;
 }
 
-page 63318 "PAG BareVar Card Group"
+page 66081 "PAG BareVar Card Group"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -284,7 +284,7 @@ page 63318 "PAG BareVar Card Group"
     end;
 }
 
-page 63319 "PAG BareVar Card Group Temp"
+page 66082 "PAG BareVar Card Group Temp"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -358,7 +358,7 @@ page 63319 "PAG BareVar Card Group Temp"
     end;
 }
 
-page 63320 "PAG BareVar Card Nested"
+page 66083 "PAG BareVar Card Nested"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -429,7 +429,7 @@ page 63320 "PAG BareVar Card Nested"
     end;
 }
 
-page 63321 "PAG BareVar Nav Area"
+page 66084 "PAG BareVar Nav Area"
 {
     PageType = NavigatePage;
     SourceTable = "PAG BareVar Row";
@@ -494,7 +494,7 @@ page 63321 "PAG BareVar Nav Area"
     end;
 }
 
-page 63322 "PAG BareVar Nav Area Temp"
+page 66085 "PAG BareVar Nav Area Temp"
 {
     PageType = NavigatePage;
     SourceTable = "PAG BareVar Row";
@@ -565,7 +565,7 @@ page 63322 "PAG BareVar Nav Area Temp"
     end;
 }
 
-page 63323 "PAG BareVar Nav Group"
+page 66086 "PAG BareVar Nav Group"
 {
     PageType = NavigatePage;
     SourceTable = "PAG BareVar Row";
@@ -633,7 +633,7 @@ page 63323 "PAG BareVar Nav Group"
     end;
 }
 
-page 63324 "PAG BareVar Nav Group Temp"
+page 66087 "PAG BareVar Nav Group Temp"
 {
     PageType = NavigatePage;
     SourceTable = "PAG BareVar Row";
@@ -707,7 +707,7 @@ page 63324 "PAG BareVar Nav Group Temp"
     end;
 }
 
-page 63325 "PAG BareVar Doc Group"
+page 66088 "PAG BareVar Doc Group"
 {
     PageType = Document;
     SourceTable = "PAG BareVar Row";
@@ -775,7 +775,7 @@ page 63325 "PAG BareVar Doc Group"
     end;
 }
 
-page 63326 "PAG BareVar No Type Group"
+page 66089 "PAG BareVar No Type Group"
 {
     SourceTable = "PAG BareVar Row";
     ApplicationArea = All;
@@ -842,7 +842,7 @@ page 63326 "PAG BareVar No Type Group"
     end;
 }
 
-page 63327 "PAG BareVar List Rep"
+page 66090 "PAG BareVar List Rep"
 {
     PageType = List;
     SourceTable = "PAG BareVar Row";
@@ -910,7 +910,7 @@ page 63327 "PAG BareVar List Rep"
     end;
 }
 
-page 63328 "PAG BareVar List Rep Temp"
+page 66091 "PAG BareVar List Rep Temp"
 {
     PageType = List;
     SourceTable = "PAG BareVar Row";
@@ -984,7 +984,7 @@ page 63328 "PAG BareVar List Rep Temp"
     end;
 }
 
-page 63329 "PAG BareVar Reported"
+page 66092 "PAG BareVar Reported"
 {
     PageType = NavigatePage;
     SourceTable = "PAG BareVar Row";
@@ -1023,7 +1023,7 @@ page 63329 "PAG BareVar Reported"
     end;
 }
 
-page 63330 "PAG BareVar Kinds"
+page 66093 "PAG BareVar Kinds"
 {
     PageType = Card;
     SourceTable = "PAG BareVar Row";
@@ -1053,7 +1053,7 @@ page 63330 "PAG BareVar Kinds"
         "Ext Amount": Decimal;
 }
 
-pageextension 63331 "PAG BareVar Kinds Ext" extends "PAG BareVar Kinds"
+pageextension 66094 "PAG BareVar Kinds Ext" extends "PAG BareVar Kinds"
 {
     layout
     {
@@ -1067,7 +1067,7 @@ pageextension 63331 "PAG BareVar Kinds Ext" extends "PAG BareVar Kinds"
     var
         "Unit Code": Code[10];
 }
-page 63332 "PAG BareVar App Wizard"
+page 66095 "PAG BareVar App Wizard"
 {
     PageType = NavigatePage;
     SourceTable = "Payment Terms";
@@ -1103,7 +1103,7 @@ page 63332 "PAG BareVar App Wizard"
     end;
 }
 
-page 63333 "PAG BareVar App Group"
+page 66096 "PAG BareVar App Group"
 {
     PageType = Card;
     SourceTable = "Payment Terms";
