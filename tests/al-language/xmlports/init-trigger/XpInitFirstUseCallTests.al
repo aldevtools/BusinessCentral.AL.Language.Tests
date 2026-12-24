@@ -220,6 +220,10 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('constant argument', TryCall('', 'const', true));
         Observer.Observe('called argument', TryCall('', 'mark', true));
         Observer.Observe('error of the procedure', TryCall('', 'fail', true));
+        Observer.Expect('plain', 'ok last  [init ;plain;ret true;plain;ret true;]');
+        Observer.Expect('constant argument', 'ok last  [init ;arg c;ret true;arg c;ret true;]');
+        Observer.Expect('called argument', 'ok last  [init ;[arg];arg [arg];ret true;[arg];arg [arg];ret true;]');
+        Observer.Expect('error of the procedure', 'ok last procedure failed [init ;fail;ret false;fail;ret false;]');
         Observer.Verify();
     end;
 
@@ -235,6 +239,10 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('constant argument', TryCall('error', 'const', true));
         Observer.Observe('called argument', TryCall('error', 'mark', true));
         Observer.Observe('condition', TryCall('error', 'if', true));
+        Observer.Expect('plain', 'ok last init failed [init error;ret false;init;plain;ret true;]');
+        Observer.Expect('constant argument', 'ok last init failed [init error;ret false;init;arg c;ret true;]');
+        Observer.Expect('called argument', 'ok last init failed [init error;ret false;init;[arg];arg [arg];ret true;]');
+        Observer.Expect('condition', 'ok last init failed [init error;ret false;init;plain;ret true;]');
         Observer.Verify();
     end;
 
@@ -249,6 +257,9 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('plain', TryCall('error', 'plain', false));
         Observer.Observe('constant argument', TryCall('error', 'const', false));
         Observer.Observe('called argument', TryCall('error', 'mark', false));
+        Observer.Expect('plain', 'error:init failed|Dialog last init failed [init error;]');
+        Observer.Expect('constant argument', 'error:init failed|Dialog last init failed [init error;]');
+        Observer.Expect('called argument', 'error:init failed|Dialog last init failed [init error;]');
         Observer.Verify();
     end;
 
@@ -325,6 +336,14 @@ codeunit 60280 "XPI First Use Call Tests"
         TakeUnused(ExitGlobal());
         TakeUsed(ExitGlobal());
         Observer.Observe('exit with an unused global, twice', Log.Take());
+        Observer.Expect('argument, nothing uses it', '[make];[taken];');
+        Observer.Expect('argument, the callee uses it', '[make];[taken];init;init end;get i;');
+        Observer.Expect('argument, used before', '[make];init;init end;set made;[taken];get made;');
+        Observer.Expect('receiver', '[make];init;init end;set x;');
+        Observer.Expect('dropped', '[make];');
+        Observer.Expect('returned twice', '[make];init;init end;[taken];');
+        Observer.Expect('exit with an unused local', '[exit];init;init end;[taken];');
+        Observer.Expect('exit with an unused global, twice', '[exit];init;init end;[taken];[exit];[taken];get i;');
         Observer.Verify();
     end;
 
@@ -386,6 +405,18 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('export with destination', WrongDirection('', 'dest'));
         Observer.Observe('static export', WrongDirection('', 'staticexport'));
         Observer.Observe('static export result', WrongDirection('', 'staticexportret'));
+        Observer.Expect('import', 'error:The XMLPort ''XPI Export Only Port'' is designed for export only.|XmlPortExportDirection [init ;]');
+        Observer.Expect('import result', 'error:The XMLPort ''XPI Export Only Port'' is designed for export only.|XmlPortExportDirection [init ;]');
+        Observer.Expect('import with source', 'error:The XMLPort ''XPI Export Only Port'' is designed for export only.|XmlPortExportDirection [init ;[import];]');
+        Observer.Expect('import, error in the trigger', 'error:init failed|Dialog [init error;]');
+        Observer.Expect('import, quit in the trigger', 'ok [init quit;ret false;]');
+        Observer.Expect('static import', 'error:The XMLPort ''XPI Export Only Port'' is designed for export only.|XmlPortExportDirection [init ;]');
+        Observer.Expect('static import result', 'ok [init ;ret false;]');
+        Observer.Expect('export', 'error:The XMLPort ''XPI Import Only Port'' is designed for import only.|XmlPortImportDirection [init ;]');
+        Observer.Expect('export result', 'ok [init ;ret false;]');
+        Observer.Expect('export with destination', 'error:The XMLPort ''XPI Import Only Port'' is designed for import only.|XmlPortImportDirection [init ;[export];]');
+        Observer.Expect('static export', 'error:The XMLPort ''XPI Import Only Port'' is designed for import only.|XmlPortImportDirection [init ;]');
+        Observer.Expect('static export result', 'ok [init ;ret false;]');
         Observer.Verify();
     end;
 
@@ -401,6 +432,10 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('static import result', WrongDirection('', 'plainstaticimport'));
         Observer.Observe('export result', WrongDirection('', 'plainexport'));
         Observer.Observe('static export result', WrongDirection('', 'plainstaticexport'));
+        Observer.Expect('import result', 'error:The XMLPort ''XPI Export Only Plain'' is designed for export only.|XmlPortExportDirection []');
+        Observer.Expect('static import result', 'ok [ret false;]');
+        Observer.Expect('export result', 'ok [ret false;]');
+        Observer.Expect('static export result', 'ok [ret false;]');
         Observer.Verify();
     end;
 
@@ -492,6 +527,10 @@ codeunit 60280 "XPI First Use Call Tests"
         Row.Reset();
         Row.SetRange(Name, 'a', 'b');
         Observer.Observe('record filtered on the name', StaticExport('filter', Row, true));
+        Observer.Expect('no record', 'ok [init filter;init end;pre i;row 2;post i;]');
+        Observer.Expect('record without filter', 'ok [init filter;init end;pre i;row 1;row 2;row 3;post i;]');
+        Observer.Expect('record filtered to 1', 'ok [init filter;init end;pre i;row 1;post i;]');
+        Observer.Expect('record filtered on the name', 'ok [init filter;init end;pre i;row 1;row 2;post i;]');
         Observer.Verify();
     end;
 
@@ -533,6 +572,12 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('error, result', StaticImport('error', true));
         Observer.Observe('quit, statement', StaticImport('quit', false));
         Observer.Observe('normal, statement', StaticImport('', false));
+        Observer.Expect('quit, result', 'ok [init quit;ret true;]');
+        Observer.Expect('skip, result', 'ok [init skip;ret false;]');
+        Observer.Expect('break, result', 'ok [init break;ret false;]');
+        Observer.Expect('error, result', 'ok [init error;ret false;]');
+        Observer.Expect('quit, statement', 'ok [init quit;]');
+        Observer.Expect('normal, statement', 'ok [init ;init end;pre i;v in;post i;]');
         Observer.Verify();
     end;
 
@@ -577,6 +622,13 @@ codeunit 60280 "XPI First Use Call Tests"
         Observer.Observe('trigger utf8, caller windows', EncodedExport('utf8', 'windows'));
         Observer.Observe('trigger utf16, caller utf8', EncodedExport('utf16', 'utf8'));
         Observer.Observe('trigger utf8, static', EncodedExport('utf8', 'static'));
+        Observer.Expect('none', 'ok [init ;] 34 49 34 44 34 233 34');
+        Observer.Expect('trigger utf8', 'ok [init utf8;] 239 187 191 34 49 34 44 34 195 169 34');
+        Observer.Expect('trigger utf16', 'ok [init utf16;] 255 254 34 0 49 0 34 0 44 0 34 0 233 0 34 0');
+        Observer.Expect('caller utf8', 'ok [init ;] 239 187 191 34 49 34 44 34 195 169 34');
+        Observer.Expect('trigger utf8, caller windows', 'ok [init utf8;] 34 49 34 44 34 233 34');
+        Observer.Expect('trigger utf16, caller utf8', 'ok [init utf16;] 239 187 191 34 49 34 44 34 195 169 34');
+        Observer.Expect('trigger utf8, static', 'ok [init utf8;] 239 187 191 34 49 34 44 34 195 169 34');
         Observer.Verify();
     end;
 
