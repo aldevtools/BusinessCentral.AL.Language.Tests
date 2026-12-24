@@ -607,6 +607,49 @@ codeunit 60280 "XPI First Use Call Tests"
             Xmlport.Import(Xmlport::"XPI Port", InStr);
     end;
 
+    // ----- A static call whose trigger inserts row 77 and then fails, with the result used -----
+
+    [Test]
+    procedure XPI_StaticCalls_ErrorAfterInsert_ResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('export', StaticErrorAfterInsert(false, true));
+        Observer.Observe('import', StaticErrorAfterInsert(false, false));
+        Observer.Observe('export, own row before', StaticErrorAfterInsert(true, true));
+        Observer.Observe('import, own row before', StaticErrorAfterInsert(true, false));
+        Observer.Verify();
+    end;
+
+    local procedure StaticErrorAfterInsert(RowBefore: Boolean; DoExport: Boolean) Result: Text
+    var
+        SourceBlob: Codeunit "Temp Blob";
+        TargetBlob: Codeunit "Temp Blob";
+        Row: Record "XPI Row";
+        InStr: InStream;
+        OutStr: OutStream;
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        Commit();
+        Source(SourceBlob, InStr);
+        TargetBlob.CreateOutStream(OutStr);
+        Log.Arm('inserterror', 1);
+        ClearLastError();
+        if RowBefore then
+            AddRow(1, 'a');
+        if DoExport then
+            Ok := Xmlport.Export(Xmlport::"XPI Port", OutStr)
+        else
+            Ok := Xmlport.Import(Xmlport::"XPI Port", InStr);
+        Result := 'ret ' + Format(Ok, 0, 9) + ' [' + Log.Take() + '] ' + Failure() + ' rows';
+        if Row.FindSet() then
+            repeat
+                Result += ' ' + Format(Row.Id);
+            until Row.Next() = 0;
+    end;
+
     // ----- TextEncoding of an export: declared WINDOWS, set by the trigger, set by the caller -----
 
     [Test]
