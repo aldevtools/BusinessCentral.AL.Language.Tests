@@ -35,6 +35,12 @@
       "name": "System Application",
       "publisher": "Microsoft",
       "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
     }
   ],
   "screenshots": [],
@@ -46,6 +52,10 @@
     {
       "from": 79270,
       "to": 79279
+    },
+    {
+      "from": 79280,
+      "to": 79289
     }
   ],
   "features": [],
