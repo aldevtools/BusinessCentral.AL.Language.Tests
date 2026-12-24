@@ -11,7 +11,7 @@ codeunit 97804 "Repro FF Perm Test"
         PermissionsMock: Codeunit "Permissions Mock";
 
     [Test]
-    procedure ATemporaryHolderWithoutLineReadGetsAnError()
+    procedure ATemporaryHolderCountsTheLinesWithoutLineRead()
     var
         TempHolder: Record "Repro FF Holder" temporary;
         PurchaseLine: Record "Purchase Line";
@@ -23,9 +23,9 @@ codeunit 97804 "Repro FF Perm Test"
         PermissionsMock.Set('REPRO FF HOLDER');
         Assert.IsFalse(PurchaseLine.ReadPermission(), 'Read on Purchase Line');
 
-        asserterror TempHolder.CalcFields("Purchase Lines");
+        TempHolder.CalcFields("Purchase Lines");
 
-        Assert.ExpectedErrorCode('DB:ClientReadDenied');
+        Assert.AreEqual(2, TempHolder."Purchase Lines", 'Purchase Lines');
         PermissionsMock.Stop();
     end;
 
