@@ -8,7 +8,7 @@ codeunit 80410 "RX AFP Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
         Log: Codeunit "RX AFP Log";
 
     [Test]
