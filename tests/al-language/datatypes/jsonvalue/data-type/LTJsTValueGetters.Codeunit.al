@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/jsonvalue/jsonvalue-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); self-contained codeunit 72502
+// Fixtures used: Probe Observer (69160); self-contained codeunit 72502; resource session/res/num/long-numbers.json
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts (AsDecimal of a number with a fraction or an exponent, measured on BC 28.5): the number is held as a double and AsDecimal keeps 15
 // digits of it, AsText and WriteTo all of them; a Decimal set from AL keeps its digits. Above 7.92e28 the conversion error is raised.
@@ -834,6 +834,27 @@ codeunit 72502 "LT JsT Value Getters"
         Observer.Expect('4e-19 above zero', 'Yes');
         Observer.Expect('e-10 times 1e10', '1.23456789012346');
         Observer.Expect('e-10 has 18 decimals', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NavApp_GetResourceAsJson_GetDecimalOver15Digits_SameAsReadFrom()
+    // The resource holds {"tie":753.9427061066546,"small":1.2345678901234567e-10,"over":1e29}.
+    var
+        O: JsonObject;
+        T: JsonToken;
+    begin
+        O := NavApp.GetResourceAsJson('num/long-numbers.json');
+        Observer.Observe('tie', Format(O.GetDecimal('tie')));
+        Observer.Observe('small', Format(O.GetDecimal('small')));
+        O.Get('over', T);
+        Observer.Observe('over', Try(T.AsValue(), 'AsDecimal'));
+        O.Get('tie', T);
+        Observer.Observe('tie_text', T.AsValue().AsText());
+        Observer.Expect('tie', '753.942706106654');
+        Observer.Expect('small', '0.000000000123456789');
+        Observer.Expect('over', 'error:Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavJsonValue to Microsoft.Dynamics.Nav.Runtime.Decimal18.|Conversion');
+        Observer.Expect('tie_text', '753.9427061066546');
         Observer.Verify();
     end;
 
