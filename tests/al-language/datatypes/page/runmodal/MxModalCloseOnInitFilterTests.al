@@ -12,6 +12,7 @@ codeunit 52706 "MX IN Filter Card"
     var
         S: Codeunit "MX IN State";
         Assert: Codeunit Assert;
+        Draining: Boolean;
     [Test] [HandlerFunctions('Hnd')]
     procedure Returned_Filter_ThenRun()
     var
@@ -420,6 +421,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'f0:No.: 2..3[I];o:0/No/Yes/MX IN Card/No.: 2..3/0;r1:E-O[];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_Filter_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Filter_ThenReadRun()
@@ -438,6 +440,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'f0:No.: 2..3[I];o:0/No/Yes/MX IN Card/No.: 2..3/0;r1:E-O[];f1:[I];rows:4[];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_Filter_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Group2Filter_ThenRun()
@@ -455,6 +458,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'f0:[I];o:0/No/Yes/MX IN Card//0;r1:E-O[];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_Group2Filter_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Group2Filter_ThenReadRun()
@@ -473,6 +477,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'f0:[I];o:0/No/Yes/MX IN Card//0;r1:E-O[];f1:[I];rows:4[];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_Group2Filter_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenSameView()
@@ -491,6 +496,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card/No.: 1..3/0;at=1 rows=1,2,3,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenSameView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenOtherView()
@@ -509,6 +515,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card/No.: 3..4/0;at=3 rows=3,4,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenOtherView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenNothing()
@@ -527,6 +534,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_PositionThenNothing');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenSetRecord()
@@ -545,6 +553,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card//2;at=2 rows=1,2,3,4,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenSetRecord');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenRecordThenView()
@@ -563,6 +572,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card/No.: 1..3/3;at=3 rows=1,2,3,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenRecordThenView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenViewThenRecord()
@@ -581,6 +591,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card/No.: 1..3/3;at=3 rows=1,2,3,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenViewThenRecord');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenEmptyView()
@@ -599,6 +610,7 @@ codeunit 52706 "MX IN Filter Card"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN Card/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN Card//0;at=1 rows=1,2,3,4,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenEmptyView');
+        TakeQueuedHandler();
     end;
     [ModalPageHandler]
     procedure Hnd(var TP: TestPage "MX IN Card")
@@ -606,6 +618,8 @@ codeunit 52706 "MX IN Filter Card"
         Seen: Text;
         Moved: Boolean;
     begin
+        if Draining then
+            exit;
         case S.Mode() of
             'H': Error('E-H');
             '2': begin S.Step('h0'); S.SetMode('Y'); Moved := TP.Previous(); S.SetMode('K'); S.Step('hy:' + Format(Moved) + ' ' + TP.No.Value()); end;
@@ -619,6 +633,18 @@ codeunit 52706 "MX IN Filter Card"
         S.Note(Seen);
         TP.OK().Invoke();
     end;
+    // An error in OnOpenPage leaves Hnd queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }
 
 codeunit 52707 "MX IN Filter List"
@@ -628,6 +654,7 @@ codeunit 52707 "MX IN Filter List"
     var
         S: Codeunit "MX IN State";
         Assert: Codeunit Assert;
+        Draining: Boolean;
     [Test] [HandlerFunctions('Hnd')]
     procedure Returned_Filter_ThenRun()
     var
@@ -1036,6 +1063,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'f0:No.: 2..3[I];o:0/No/Yes/MX IN List/No.: 2..3/0;r1:E-O[];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_Filter_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Filter_ThenReadRun()
@@ -1054,6 +1082,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'f0:No.: 2..3[I];o:0/No/Yes/MX IN List/No.: 2..3/0;r1:E-O[];f1:[I];rows:4[];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_Filter_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Group2Filter_ThenRun()
@@ -1071,6 +1100,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'f0:[I];o:0/No/Yes/MX IN List//0;r1:E-O[];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_Group2Filter_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_Group2Filter_ThenReadRun()
@@ -1089,6 +1119,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'f0:[I];o:0/No/Yes/MX IN List//0;r1:E-O[];f1:[I];rows:4[];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_Group2Filter_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenSameView()
@@ -1107,6 +1138,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List/No.: 1..3/0;at=1 rows=1,2,3,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenSameView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenOtherView()
@@ -1125,6 +1157,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List/No.: 3..4/0;at=3 rows=3,4,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenOtherView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenNothing()
@@ -1143,6 +1176,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_PositionThenNothing');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenSetRecord()
@@ -1161,6 +1195,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List//2;at=2 rows=1,2,3,4,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenSetRecord');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenRecordThenView()
@@ -1179,6 +1214,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List/No.: 1..3/3;at=3 rows=1,2,3,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenRecordThenView');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenViewThenRecord()
@@ -1197,6 +1233,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List/No.: 1..3/3;at=3 rows=1,2,3,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenViewThenRecord');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_PositionThenEmptyView()
@@ -1215,6 +1252,7 @@ codeunit 52707 "MX IN Filter List"
         Assert.AreEqual(
             'prep[I];o:0/No/Yes/MX IN List/No.: 1..3/2;r1:E-O[];again[I];o:0/No/Yes/MX IN List//0;at=1 rows=1,2,3,4,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_PositionThenEmptyView');
+        TakeQueuedHandler();
     end;
     [ModalPageHandler]
     procedure Hnd(var TP: TestPage "MX IN List")
@@ -1222,6 +1260,8 @@ codeunit 52707 "MX IN Filter List"
         Seen: Text;
         Moved: Boolean;
     begin
+        if Draining then
+            exit;
         case S.Mode() of
             'H': Error('E-H');
             '2': begin S.Step('h0'); S.SetMode('Y'); Moved := TP.Previous(); S.SetMode('K'); S.Step('hy:' + Format(Moved) + ' ' + TP.No.Value()); end;
@@ -1235,6 +1275,18 @@ codeunit 52707 "MX IN Filter List"
         S.Note(Seen);
         TP.OK().Invoke();
     end;
+    // An error in OnOpenPage leaves Hnd queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }
 
 codeunit 52708 "MX IN Temp Card"
@@ -1244,6 +1296,7 @@ codeunit 52708 "MX IN Temp Card"
     var
         S: Codeunit "MX IN State";
         Assert: Codeunit Assert;
+        Draining: Boolean;
     [Test] [HandlerFunctions('Hnd')]
     procedure Returned_TempRows_ThenRun()
     var
@@ -1400,6 +1453,7 @@ codeunit 52708 "MX IN Temp Card"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TCard//6;r1:E-O[];o:0/No/Yes/MX IN TCard//0;at= rows=;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_TempRows_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_ThenReadRun()
@@ -1418,6 +1472,7 @@ codeunit 52708 "MX IN Temp Card"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TCard//6;r1:E-O[];rows:0 cur:0[I];o:0/No/Yes/MX IN TCard//0;at= rows=;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_TempRows_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_ThenAddRow()
@@ -1436,6 +1491,7 @@ codeunit 52708 "MX IN Temp Card"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TCard//6;r1:E-O[];add7:1[I];o:0/No/Yes/MX IN TCard//7;at=7 rows=7,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_TempRows_ThenAddRow');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_AfterSetRecord()
@@ -1453,6 +1509,7 @@ codeunit 52708 "MX IN Temp Card"
         Assert.AreEqual(
             'prep:2[I];o:0/No/Yes/MX IN TCard//6;r1:E-O[];o:0/No/Yes/MX IN TCard//0;at= rows=;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_TempRows_AfterSetRecord');
+        TakeQueuedHandler();
     end;
     [ModalPageHandler]
     procedure Hnd(var TP: TestPage "MX IN TCard")
@@ -1460,6 +1517,8 @@ codeunit 52708 "MX IN Temp Card"
         Seen: Text;
         Moved: Boolean;
     begin
+        if Draining then
+            exit;
         case S.Mode() of
             'H': Error('E-H');
             '2': begin S.Step('h0'); S.SetMode('Y'); Moved := TP.Previous(); S.SetMode('K'); S.Step('hy:' + Format(Moved) + ' ' + TP.No.Value()); end;
@@ -1473,6 +1532,18 @@ codeunit 52708 "MX IN Temp Card"
         S.Note(Seen);
         TP.OK().Invoke();
     end;
+    // An error in OnOpenPage leaves Hnd queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }
 
 codeunit 52709 "MX IN Temp List"
@@ -1482,6 +1553,7 @@ codeunit 52709 "MX IN Temp List"
     var
         S: Codeunit "MX IN State";
         Assert: Codeunit Assert;
+        Draining: Boolean;
     [Test] [HandlerFunctions('Hnd')]
     procedure Returned_TempRows_ThenRun()
     var
@@ -1638,6 +1710,7 @@ codeunit 52709 "MX IN Temp List"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TList//6;r1:E-O[];o:0/No/Yes/MX IN TList//0;at=0 rows=;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_TempRows_ThenRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_ThenReadRun()
@@ -1656,6 +1729,7 @@ codeunit 52709 "MX IN Temp List"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TList//6;r1:E-O[];rows:0 cur:0[I];o:0/No/Yes/MX IN TList//0;at=0 rows=;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_TempRows_ThenReadRun');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_ThenAddRow()
@@ -1674,6 +1748,7 @@ codeunit 52709 "MX IN Temp List"
         Assert.AreEqual(
             'add:2[I];o:0/No/Yes/MX IN TList//6;r1:E-O[];add7:1[I];o:0/No/Yes/MX IN TList//7;at=7 rows=7,0,;r2:NOERR[];end[];',
             S.Notes(), 'OpenError_TempRows_ThenAddRow');
+        TakeQueuedHandler();
     end;
     [Test] [HandlerFunctions('Hnd')]
     procedure OpenError_TempRows_AfterSetRecord()
@@ -1691,6 +1766,7 @@ codeunit 52709 "MX IN Temp List"
         Assert.AreEqual(
             'prep:2[I];o:0/No/Yes/MX IN TList//6;r1:E-O[];o:0/No/Yes/MX IN TList//0;at=0 rows=;r2:NOERR[I];end[];',
             S.Notes(), 'OpenError_TempRows_AfterSetRecord');
+        TakeQueuedHandler();
     end;
     [ModalPageHandler]
     procedure Hnd(var TP: TestPage "MX IN TList")
@@ -1698,6 +1774,8 @@ codeunit 52709 "MX IN Temp List"
         Seen: Text;
         Moved: Boolean;
     begin
+        if Draining then
+            exit;
         case S.Mode() of
             'H': Error('E-H');
             '2': begin S.Step('h0'); S.SetMode('Y'); Moved := TP.Previous(); S.SetMode('K'); S.Step('hy:' + Format(Moved) + ' ' + TP.No.Value()); end;
@@ -1711,4 +1789,16 @@ codeunit 52709 "MX IN Temp List"
         S.Note(Seen);
         TP.OK().Invoke();
     end;
+    // An error in OnOpenPage leaves Hnd queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }

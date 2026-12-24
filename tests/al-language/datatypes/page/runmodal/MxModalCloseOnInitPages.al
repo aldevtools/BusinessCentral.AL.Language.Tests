@@ -143,3 +143,19 @@ page 52703 "MX IN TList"
     procedure Rows(): Integer begin exit(Rec.Count()); end;
     procedure Cur(): Integer begin exit(Rec."No."); end;
 }
+// Opens a dialog from an action. TakeQueuedHandler in the test codeunits uses it to take a queued modal page handler.
+page 52704 "MX IN Host"
+{
+    PageType = Card;
+    actions
+    {
+        area(Processing)
+        {
+            action(OpenDrain) { ApplicationArea = All; RunObject = page "MX IN Drain"; }
+        }
+    }
+}
+page 52705 "MX IN Drain"
+{
+    PageType = StandardDialog;
+}
