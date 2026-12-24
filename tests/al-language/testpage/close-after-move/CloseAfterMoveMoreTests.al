@@ -3143,6 +3143,12 @@ codeunit 65271 "TPG CAM More Tests"
         List.CloseOnlyClose.Invoke();
     end;
 
+    [TryFunction]
+    local procedure TryReadEdErr(var List: TestPage "TPG CAM EdErr"; var Shown: Text)
+    begin
+        Shown := List.NoF.Value() + '.' + List.NameF.Value();
+    end;
+
     [PageHandler]
     procedure CamMoreAgrWalkHandler(var List: TestPage "TPG CAM MoreAgr")
     var
@@ -3207,10 +3213,15 @@ codeunit 65271 "TPG CAM More Tests"
     procedure CamEdErrWalkModalHandler(var List: TestPage "TPG CAM EdErr")
     var
         Log: Codeunit "SH Trace";
+        Shown: Text;
     begin
         Log.Add('H.in');
         List.WalkClose.Invoke();
         Log.Add('H.out');
+        if TryReadEdErr(List, Shown) then
+            Log.Add('H.shown ' + Shown)
+        else
+            Log.Add('H.shown-error ' + GetLastErrorText());
         Log.SetAnswer('Close', true);
     end;
 
@@ -3218,10 +3229,15 @@ codeunit 65271 "TPG CAM More Tests"
     procedure CamEdErrCloseOnlyModalHandler(var List: TestPage "TPG CAM EdErr")
     var
         Log: Codeunit "SH Trace";
+        Shown: Text;
     begin
         Log.Add('H.in');
         List.CloseOnlyClose.Invoke();
         Log.Add('H.out');
+        if TryReadEdErr(List, Shown) then
+            Log.Add('H.shown ' + Shown)
+        else
+            Log.Add('H.shown-error ' + GetLastErrorText());
         Log.SetAnswer('Close', true);
     end;
 
