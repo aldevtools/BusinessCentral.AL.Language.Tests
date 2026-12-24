@@ -236,7 +236,7 @@ page 77062 "PVS CR"
         Counter: Integer;
 }
 
-page 77016 "PVS LR"
+page 77063 "PVS LR"
 {
     PageType = List;
     SourceTable = "PVS Row";

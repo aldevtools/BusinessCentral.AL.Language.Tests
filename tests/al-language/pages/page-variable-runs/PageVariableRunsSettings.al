@@ -139,7 +139,7 @@ page 77024 "PVT D"
         Counter: Integer;
 }
 
-page 77026 "PVT C"
+page 77064 "PVT C"
 {
     PageType = Card;
     UsageCategory = None;
@@ -198,7 +198,7 @@ page 77026 "PVT C"
         Counter: Integer;
 }
 
-page 77027 "PVT L"
+page 77065 "PVT L"
 {
     PageType = List;
     UsageCategory = None;
@@ -257,7 +257,7 @@ page 77027 "PVT L"
         Counter: Integer;
 }
 
-page 77028 "PVT F"
+page 77066 "PVT F"
 {
     PageType = ConfirmationDialog;
     UsageCategory = None;
@@ -316,7 +316,7 @@ page 77028 "PVT F"
         Counter: Integer;
 }
 
-page 77029 "PVT DI"
+page 77067 "PVT DI"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -378,7 +378,7 @@ page 77029 "PVT DI"
         Counter: Integer;
 }
 
-page 77030 "PVT CI"
+page 77068 "PVT CI"
 {
     PageType = Card;
     UsageCategory = None;
@@ -440,7 +440,7 @@ page 77030 "PVT CI"
         Counter: Integer;
 }
 
-page 77031 "PVT DR"
+page 77069 "PVT DR"
 {
     PageType = StandardDialog;
     SourceTable = "PVT Row";
@@ -518,7 +518,7 @@ page 77031 "PVT DR"
         Counter: Integer;
 }
 
-page 77033 "PVT CR"
+page 77070 "PVT CR"
 {
     PageType = Card;
     SourceTable = "PVT Row";
@@ -596,7 +596,7 @@ page 77033 "PVT CR"
         Counter: Integer;
 }
 
-page 77034 "PVT LR"
+page 77071 "PVT LR"
 {
     PageType = List;
     SourceTable = "PVT Row";
