@@ -60,6 +60,11 @@ page 81146 "LT PGC Card"
                     SubPageLink = Head = field("No.");
                     SubPageView = sorting("No.");
                 }
+                part(EdXFL; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                }
             }
             group(EdN)
             {
@@ -85,6 +90,11 @@ page 81146 "LT PGC Card"
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
                     }
+                    part(EdNFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
                 }
             }
             group(EdW)
@@ -109,6 +119,41 @@ page 81146 "LT PGC Card"
                         ApplicationArea = All;
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
+                    }
+                    part(EdWFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
+                }
+            }
+            group(EdWI)
+            {
+                Caption = 'EdWI';
+                Editable = false;
+                group(EdWIIn)
+                {
+                    Caption = 'EdWIIn';
+                    part(EdWICL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = const('H1');
+                    }
+                    part(EdWICC; "LT PGX Line Card")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = const('H1');
+                    }
+                    part(EdWISL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                        SubPageView = sorting("No.");
+                    }
+                    part(EdWIFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
                     }
                 }
             }
@@ -136,6 +181,11 @@ page 81146 "LT PGC Card"
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
                     }
+                    part(EdKFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
                 }
             }
             group(EdWX)
@@ -160,6 +210,11 @@ page 81146 "LT PGC Card"
                         ApplicationArea = All;
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
+                    }
+                    part(EdWXFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
                     }
                 }
             }
@@ -222,6 +277,26 @@ page 81146 "LT PGC Card"
                     SubPageLink = Head = field("No.");
                     Enabled = OffFlag;
                 }
+                part(EdPFLT; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    Enabled = true;
+                }
+                part(EdPSLE1; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                    Enabled = OnFlag;
+                }
+                part(EdPSLE0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                    Enabled = OffFlag;
+                }
             }
             group(EnL)
             {
@@ -258,6 +333,11 @@ page 81146 "LT PGC Card"
                     SubPageLink = Head = field("No.");
                     SubPageView = sorting("No.");
                 }
+                part(EnXFL; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                }
             }
             group(EnN)
             {
@@ -283,6 +363,11 @@ page 81146 "LT PGC Card"
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
                     }
+                    part(EnNFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
                 }
             }
             group(EnW)
@@ -307,6 +392,41 @@ page 81146 "LT PGC Card"
                         ApplicationArea = All;
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
+                    }
+                    part(EnWFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
+                }
+            }
+            group(EnWI)
+            {
+                Caption = 'EnWI';
+                Enabled = false;
+                group(EnWIIn)
+                {
+                    Caption = 'EnWIIn';
+                    part(EnWICL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = const('H1');
+                    }
+                    part(EnWICC; "LT PGX Line Card")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = const('H1');
+                    }
+                    part(EnWISL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                        SubPageView = sorting("No.");
+                    }
+                    part(EnWIFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
                     }
                 }
             }
@@ -334,6 +454,11 @@ page 81146 "LT PGC Card"
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
                     }
+                    part(EnKFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
+                    }
                 }
             }
             group(EnWX)
@@ -358,6 +483,11 @@ page 81146 "LT PGC Card"
                         ApplicationArea = All;
                         SubPageLink = Head = field("No.");
                         SubPageView = sorting("No.");
+                    }
+                    part(EnWXFL; "LT PGX Lines")
+                    {
+                        ApplicationArea = All;
+                        SubPageLink = Head = field("No.");
                     }
                 }
             }
@@ -418,6 +548,26 @@ page 81146 "LT PGC Card"
                 {
                     ApplicationArea = All;
                     SubPageLink = Head = field("No.");
+                    Enabled = OffFlag;
+                }
+                part(EnPFLT; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    Enabled = true;
+                }
+                part(EnPSLE1; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
+                    Enabled = OnFlag;
+                }
+                part(EnPSLE0; "LT PGX Lines")
+                {
+                    ApplicationArea = All;
+                    SubPageLink = Head = field("No.");
+                    SubPageView = sorting("No.");
                     Enabled = OffFlag;
                 }
             }
@@ -608,6 +758,20 @@ codeunit 81146 "LT PGC Cross Tests"
         Line.Insert();
     end;
 
+    local procedure InitializeTwo()
+    var
+        Line: Record "LT PGX Line";
+        Head: Record "LT PGX Head";
+    begin
+        Initialize();
+        Head."No." := 'H2';
+        Head.Insert();
+        Line."No." := 'L2';
+        Line.Quantity := 3;
+        Line.Head := 'H2';
+        Line.Insert();
+    end;
+
     local procedure InitializeEmpty()
     var
         Line: Record "LT PGX Line";
@@ -732,6 +896,27 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEdXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdXFL.Quantity.Editable()) +
+            L(TP.EdXFL.Quantity.Enabled()) +
+            L(TP.EdXFL."No.".Editable()) +
+            L(TP.EdXFL.NoteField.Editable()) +
+            L(TP.EdXFL.QtyTrue.Editable()) +
+            L(TP.EdXFL.QtyEnTrue.Enabled()) +
+            L(TP.EdXFL.Mark.Enabled()) +
+            L(TP.EdXFL.Editable()) +
+            L(TP.EdXFL.Enabled()) +
+            L(TP.EdXFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdXFL.First()) + ' ' + TP.EdXFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEdNCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EdNCL.Quantity.Editable()) +
@@ -792,6 +977,27 @@ codeunit 81146 "LT PGC Cross Tests"
     local procedure TryRowCEdNSL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EdNSL.First()) + ' ' + TP.EdNSL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdNFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdNFL.Quantity.Editable()) +
+            L(TP.EdNFL.Quantity.Enabled()) +
+            L(TP.EdNFL."No.".Editable()) +
+            L(TP.EdNFL.NoteField.Editable()) +
+            L(TP.EdNFL.QtyTrue.Editable()) +
+            L(TP.EdNFL.QtyEnTrue.Enabled()) +
+            L(TP.EdNFL.Mark.Enabled()) +
+            L(TP.EdNFL.Editable()) +
+            L(TP.EdNFL.Enabled()) +
+            L(TP.EdNFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdNFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdNFL.First()) + ' ' + TP.EdNFL."No.".Value();
     end;
 
     [TryFunction]
@@ -858,6 +1064,111 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEdWFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWFL.Quantity.Editable()) +
+            L(TP.EdWFL.Quantity.Enabled()) +
+            L(TP.EdWFL."No.".Editable()) +
+            L(TP.EdWFL.NoteField.Editable()) +
+            L(TP.EdWFL.QtyTrue.Editable()) +
+            L(TP.EdWFL.QtyEnTrue.Enabled()) +
+            L(TP.EdWFL.Mark.Enabled()) +
+            L(TP.EdWFL.Editable()) +
+            L(TP.EdWFL.Enabled()) +
+            L(TP.EdWFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWFL.First()) + ' ' + TP.EdWFL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdWICL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWICL.Quantity.Editable()) +
+            L(TP.EdWICL.Quantity.Enabled()) +
+            L(TP.EdWICL."No.".Editable()) +
+            L(TP.EdWICL.NoteField.Editable()) +
+            L(TP.EdWICL.QtyTrue.Editable()) +
+            L(TP.EdWICL.QtyEnTrue.Enabled()) +
+            L(TP.EdWICL.Mark.Enabled()) +
+            L(TP.EdWICL.Editable()) +
+            L(TP.EdWICL.Enabled()) +
+            L(TP.EdWICL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWICL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWICL.First()) + ' ' + TP.EdWICL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdWICC(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWICC.Quantity.Editable()) +
+            L(TP.EdWICC.Quantity.Enabled()) +
+            L(TP.EdWICC."No.".Editable()) +
+            L(TP.EdWICC.NoteField.Editable()) +
+            L(TP.EdWICC.QtyTrue.Editable()) +
+            L(TP.EdWICC.QtyEnTrue.Enabled()) +
+            L(TP.EdWICC.Mark.Enabled()) +
+            L(TP.EdWICC.Editable()) +
+            L(TP.EdWICC.Enabled()) +
+            L(TP.EdWICC.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWICC(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWICC.First()) + ' ' + TP.EdWICC."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdWISL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWISL.Quantity.Editable()) +
+            L(TP.EdWISL.Quantity.Enabled()) +
+            L(TP.EdWISL."No.".Editable()) +
+            L(TP.EdWISL.NoteField.Editable()) +
+            L(TP.EdWISL.QtyTrue.Editable()) +
+            L(TP.EdWISL.QtyEnTrue.Enabled()) +
+            L(TP.EdWISL.Mark.Enabled()) +
+            L(TP.EdWISL.Editable()) +
+            L(TP.EdWISL.Enabled()) +
+            L(TP.EdWISL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWISL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWISL.First()) + ' ' + TP.EdWISL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdWIFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWIFL.Quantity.Editable()) +
+            L(TP.EdWIFL.Quantity.Enabled()) +
+            L(TP.EdWIFL."No.".Editable()) +
+            L(TP.EdWIFL.NoteField.Editable()) +
+            L(TP.EdWIFL.QtyTrue.Editable()) +
+            L(TP.EdWIFL.QtyEnTrue.Enabled()) +
+            L(TP.EdWIFL.Mark.Enabled()) +
+            L(TP.EdWIFL.Editable()) +
+            L(TP.EdWIFL.Enabled()) +
+            L(TP.EdWIFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWIFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWIFL.First()) + ' ' + TP.EdWIFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEdKCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EdKCL.Quantity.Editable()) +
@@ -921,6 +1232,27 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEdKFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdKFL.Quantity.Editable()) +
+            L(TP.EdKFL.Quantity.Enabled()) +
+            L(TP.EdKFL."No.".Editable()) +
+            L(TP.EdKFL.NoteField.Editable()) +
+            L(TP.EdKFL.QtyTrue.Editable()) +
+            L(TP.EdKFL.QtyEnTrue.Enabled()) +
+            L(TP.EdKFL.Mark.Enabled()) +
+            L(TP.EdKFL.Editable()) +
+            L(TP.EdKFL.Enabled()) +
+            L(TP.EdKFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdKFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdKFL.First()) + ' ' + TP.EdKFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEdWXCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EdWXCL.Quantity.Editable()) +
@@ -981,6 +1313,27 @@ codeunit 81146 "LT PGC Cross Tests"
     local procedure TryRowCEdWXSL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EdWXSL.First()) + ' ' + TP.EdWXSL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdWXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWXFL.Quantity.Editable()) +
+            L(TP.EdWXFL.Quantity.Enabled()) +
+            L(TP.EdWXFL."No.".Editable()) +
+            L(TP.EdWXFL.NoteField.Editable()) +
+            L(TP.EdWXFL.QtyTrue.Editable()) +
+            L(TP.EdWXFL.QtyEnTrue.Enabled()) +
+            L(TP.EdWXFL.Mark.Enabled()) +
+            L(TP.EdWXFL.Editable()) +
+            L(TP.EdWXFL.Enabled()) +
+            L(TP.EdWXFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdWXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdWXFL.First()) + ' ' + TP.EdWXFL."No.".Value();
     end;
 
     [TryFunction]
@@ -1173,6 +1526,69 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEdPFLT(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPFLT.Quantity.Editable()) +
+            L(TP.EdPFLT.Quantity.Enabled()) +
+            L(TP.EdPFLT."No.".Editable()) +
+            L(TP.EdPFLT.NoteField.Editable()) +
+            L(TP.EdPFLT.QtyTrue.Editable()) +
+            L(TP.EdPFLT.QtyEnTrue.Enabled()) +
+            L(TP.EdPFLT.Mark.Enabled()) +
+            L(TP.EdPFLT.Editable()) +
+            L(TP.EdPFLT.Enabled()) +
+            L(TP.EdPFLT.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdPFLT(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPFLT.First()) + ' ' + TP.EdPFLT."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdPSLE1(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPSLE1.Quantity.Editable()) +
+            L(TP.EdPSLE1.Quantity.Enabled()) +
+            L(TP.EdPSLE1."No.".Editable()) +
+            L(TP.EdPSLE1.NoteField.Editable()) +
+            L(TP.EdPSLE1.QtyTrue.Editable()) +
+            L(TP.EdPSLE1.QtyEnTrue.Enabled()) +
+            L(TP.EdPSLE1.Mark.Enabled()) +
+            L(TP.EdPSLE1.Editable()) +
+            L(TP.EdPSLE1.Enabled()) +
+            L(TP.EdPSLE1.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdPSLE1(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPSLE1.First()) + ' ' + TP.EdPSLE1."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEdPSLE0(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPSLE0.Quantity.Editable()) +
+            L(TP.EdPSLE0.Quantity.Enabled()) +
+            L(TP.EdPSLE0."No.".Editable()) +
+            L(TP.EdPSLE0.NoteField.Editable()) +
+            L(TP.EdPSLE0.QtyTrue.Editable()) +
+            L(TP.EdPSLE0.QtyEnTrue.Enabled()) +
+            L(TP.EdPSLE0.Mark.Enabled()) +
+            L(TP.EdPSLE0.Editable()) +
+            L(TP.EdPSLE0.Enabled()) +
+            L(TP.EdPSLE0.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEdPSLE0(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EdPSLE0.First()) + ' ' + TP.EdPSLE0."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEnLCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnLCL.Quantity.Editable()) +
@@ -1278,6 +1694,27 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEnXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnXFL.Quantity.Editable()) +
+            L(TP.EnXFL.Quantity.Enabled()) +
+            L(TP.EnXFL."No.".Editable()) +
+            L(TP.EnXFL.NoteField.Editable()) +
+            L(TP.EnXFL.QtyTrue.Editable()) +
+            L(TP.EnXFL.QtyEnTrue.Enabled()) +
+            L(TP.EnXFL.Mark.Enabled()) +
+            L(TP.EnXFL.Editable()) +
+            L(TP.EnXFL.Enabled()) +
+            L(TP.EnXFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnXFL.First()) + ' ' + TP.EnXFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEnNCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnNCL.Quantity.Editable()) +
@@ -1338,6 +1775,27 @@ codeunit 81146 "LT PGC Cross Tests"
     local procedure TryRowCEnNSL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnNSL.First()) + ' ' + TP.EnNSL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnNFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnNFL.Quantity.Editable()) +
+            L(TP.EnNFL.Quantity.Enabled()) +
+            L(TP.EnNFL."No.".Editable()) +
+            L(TP.EnNFL.NoteField.Editable()) +
+            L(TP.EnNFL.QtyTrue.Editable()) +
+            L(TP.EnNFL.QtyEnTrue.Enabled()) +
+            L(TP.EnNFL.Mark.Enabled()) +
+            L(TP.EnNFL.Editable()) +
+            L(TP.EnNFL.Enabled()) +
+            L(TP.EnNFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnNFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnNFL.First()) + ' ' + TP.EnNFL."No.".Value();
     end;
 
     [TryFunction]
@@ -1404,6 +1862,111 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEnWFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWFL.Quantity.Editable()) +
+            L(TP.EnWFL.Quantity.Enabled()) +
+            L(TP.EnWFL."No.".Editable()) +
+            L(TP.EnWFL.NoteField.Editable()) +
+            L(TP.EnWFL.QtyTrue.Editable()) +
+            L(TP.EnWFL.QtyEnTrue.Enabled()) +
+            L(TP.EnWFL.Mark.Enabled()) +
+            L(TP.EnWFL.Editable()) +
+            L(TP.EnWFL.Enabled()) +
+            L(TP.EnWFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWFL.First()) + ' ' + TP.EnWFL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnWICL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWICL.Quantity.Editable()) +
+            L(TP.EnWICL.Quantity.Enabled()) +
+            L(TP.EnWICL."No.".Editable()) +
+            L(TP.EnWICL.NoteField.Editable()) +
+            L(TP.EnWICL.QtyTrue.Editable()) +
+            L(TP.EnWICL.QtyEnTrue.Enabled()) +
+            L(TP.EnWICL.Mark.Enabled()) +
+            L(TP.EnWICL.Editable()) +
+            L(TP.EnWICL.Enabled()) +
+            L(TP.EnWICL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWICL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWICL.First()) + ' ' + TP.EnWICL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnWICC(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWICC.Quantity.Editable()) +
+            L(TP.EnWICC.Quantity.Enabled()) +
+            L(TP.EnWICC."No.".Editable()) +
+            L(TP.EnWICC.NoteField.Editable()) +
+            L(TP.EnWICC.QtyTrue.Editable()) +
+            L(TP.EnWICC.QtyEnTrue.Enabled()) +
+            L(TP.EnWICC.Mark.Enabled()) +
+            L(TP.EnWICC.Editable()) +
+            L(TP.EnWICC.Enabled()) +
+            L(TP.EnWICC.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWICC(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWICC.First()) + ' ' + TP.EnWICC."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnWISL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWISL.Quantity.Editable()) +
+            L(TP.EnWISL.Quantity.Enabled()) +
+            L(TP.EnWISL."No.".Editable()) +
+            L(TP.EnWISL.NoteField.Editable()) +
+            L(TP.EnWISL.QtyTrue.Editable()) +
+            L(TP.EnWISL.QtyEnTrue.Enabled()) +
+            L(TP.EnWISL.Mark.Enabled()) +
+            L(TP.EnWISL.Editable()) +
+            L(TP.EnWISL.Enabled()) +
+            L(TP.EnWISL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWISL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWISL.First()) + ' ' + TP.EnWISL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnWIFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWIFL.Quantity.Editable()) +
+            L(TP.EnWIFL.Quantity.Enabled()) +
+            L(TP.EnWIFL."No.".Editable()) +
+            L(TP.EnWIFL.NoteField.Editable()) +
+            L(TP.EnWIFL.QtyTrue.Editable()) +
+            L(TP.EnWIFL.QtyEnTrue.Enabled()) +
+            L(TP.EnWIFL.Mark.Enabled()) +
+            L(TP.EnWIFL.Editable()) +
+            L(TP.EnWIFL.Enabled()) +
+            L(TP.EnWIFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWIFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWIFL.First()) + ' ' + TP.EnWIFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEnKCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnKCL.Quantity.Editable()) +
@@ -1467,6 +2030,27 @@ codeunit 81146 "LT PGC Cross Tests"
     end;
 
     [TryFunction]
+    local procedure TryReadCEnKFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnKFL.Quantity.Editable()) +
+            L(TP.EnKFL.Quantity.Enabled()) +
+            L(TP.EnKFL."No.".Editable()) +
+            L(TP.EnKFL.NoteField.Editable()) +
+            L(TP.EnKFL.QtyTrue.Editable()) +
+            L(TP.EnKFL.QtyEnTrue.Enabled()) +
+            L(TP.EnKFL.Mark.Enabled()) +
+            L(TP.EnKFL.Editable()) +
+            L(TP.EnKFL.Enabled()) +
+            L(TP.EnKFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnKFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnKFL.First()) + ' ' + TP.EnKFL."No.".Value();
+    end;
+
+    [TryFunction]
     local procedure TryReadCEnWXCL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnWXCL.Quantity.Editable()) +
@@ -1527,6 +2111,27 @@ codeunit 81146 "LT PGC Cross Tests"
     local procedure TryRowCEnWXSL(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnWXSL.First()) + ' ' + TP.EnWXSL."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnWXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWXFL.Quantity.Editable()) +
+            L(TP.EnWXFL.Quantity.Enabled()) +
+            L(TP.EnWXFL."No.".Editable()) +
+            L(TP.EnWXFL.NoteField.Editable()) +
+            L(TP.EnWXFL.QtyTrue.Editable()) +
+            L(TP.EnWXFL.QtyEnTrue.Enabled()) +
+            L(TP.EnWXFL.Mark.Enabled()) +
+            L(TP.EnWXFL.Editable()) +
+            L(TP.EnWXFL.Enabled()) +
+            L(TP.EnWXFL.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnWXFL(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnWXFL.First()) + ' ' + TP.EnWXFL."No.".Value();
     end;
 
     [TryFunction]
@@ -1716,6 +2321,69 @@ codeunit 81146 "LT PGC Cross Tests"
     local procedure TryRowCEnPFLE0(var TP: TestPage "LT PGC Card")
     begin
         Row := L(TP.EnPFLE0.First()) + ' ' + TP.EnPFLE0."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnPFLT(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPFLT.Quantity.Editable()) +
+            L(TP.EnPFLT.Quantity.Enabled()) +
+            L(TP.EnPFLT."No.".Editable()) +
+            L(TP.EnPFLT.NoteField.Editable()) +
+            L(TP.EnPFLT.QtyTrue.Editable()) +
+            L(TP.EnPFLT.QtyEnTrue.Enabled()) +
+            L(TP.EnPFLT.Mark.Enabled()) +
+            L(TP.EnPFLT.Editable()) +
+            L(TP.EnPFLT.Enabled()) +
+            L(TP.EnPFLT.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnPFLT(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPFLT.First()) + ' ' + TP.EnPFLT."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnPSLE1(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPSLE1.Quantity.Editable()) +
+            L(TP.EnPSLE1.Quantity.Enabled()) +
+            L(TP.EnPSLE1."No.".Editable()) +
+            L(TP.EnPSLE1.NoteField.Editable()) +
+            L(TP.EnPSLE1.QtyTrue.Editable()) +
+            L(TP.EnPSLE1.QtyEnTrue.Enabled()) +
+            L(TP.EnPSLE1.Mark.Enabled()) +
+            L(TP.EnPSLE1.Editable()) +
+            L(TP.EnPSLE1.Enabled()) +
+            L(TP.EnPSLE1.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnPSLE1(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPSLE1.First()) + ' ' + TP.EnPSLE1."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCEnPSLE0(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPSLE0.Quantity.Editable()) +
+            L(TP.EnPSLE0.Quantity.Enabled()) +
+            L(TP.EnPSLE0."No.".Editable()) +
+            L(TP.EnPSLE0.NoteField.Editable()) +
+            L(TP.EnPSLE0.QtyTrue.Editable()) +
+            L(TP.EnPSLE0.QtyEnTrue.Enabled()) +
+            L(TP.EnPSLE0.Mark.Enabled()) +
+            L(TP.EnPSLE0.Editable()) +
+            L(TP.EnPSLE0.Enabled()) +
+            L(TP.EnPSLE0.NoteField.Enabled());
+    end;
+
+    [TryFunction]
+    local procedure TryRowCEnPSLE0(var TP: TestPage "LT PGC Card")
+    begin
+        Row := L(TP.EnPSLE0.First()) + ' ' + TP.EnPSLE0."No.".Value();
     end;
 
     [TryFunction]
@@ -2160,6 +2828,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdXSL', Row)
         else
             Observer.ObserveError('EdXSL');
+        if TryReadCEdXFL(TP) then
+            Observer.Observe('EdXFL', Row)
+        else
+            Observer.ObserveError('EdXFL');
         if TryRowCEdXCL(TP) then
             Observer.Observe('EdXCL.row', Row)
         else
@@ -2172,6 +2844,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdXSL.row', Row)
         else
             Observer.ObserveError('EdXSL.row');
+        if TryRowCEdXFL(TP) then
+            Observer.Observe('EdXFL.row', Row)
+        else
+            Observer.ObserveError('EdXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2196,6 +2872,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdXSL', Row)
         else
             Observer.ObserveError('EdXSL');
+        if TryReadCEdXFL(TP) then
+            Observer.Observe('EdXFL', Row)
+        else
+            Observer.ObserveError('EdXFL');
         if TryRowCEdXCL(TP) then
             Observer.Observe('EdXCL.row', Row)
         else
@@ -2208,6 +2888,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdXSL.row', Row)
         else
             Observer.ObserveError('EdXSL.row');
+        if TryRowCEdXFL(TP) then
+            Observer.Observe('EdXFL.row', Row)
+        else
+            Observer.ObserveError('EdXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2232,6 +2916,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdNSL', Row)
         else
             Observer.ObserveError('EdNSL');
+        if TryReadCEdNFL(TP) then
+            Observer.Observe('EdNFL', Row)
+        else
+            Observer.ObserveError('EdNFL');
         if TryRowCEdNCL(TP) then
             Observer.Observe('EdNCL.row', Row)
         else
@@ -2244,6 +2932,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdNSL.row', Row)
         else
             Observer.ObserveError('EdNSL.row');
+        if TryRowCEdNFL(TP) then
+            Observer.Observe('EdNFL.row', Row)
+        else
+            Observer.ObserveError('EdNFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2268,6 +2960,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdNSL', Row)
         else
             Observer.ObserveError('EdNSL');
+        if TryReadCEdNFL(TP) then
+            Observer.Observe('EdNFL', Row)
+        else
+            Observer.ObserveError('EdNFL');
         if TryRowCEdNCL(TP) then
             Observer.Observe('EdNCL.row', Row)
         else
@@ -2280,6 +2976,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdNSL.row', Row)
         else
             Observer.ObserveError('EdNSL.row');
+        if TryRowCEdNFL(TP) then
+            Observer.Observe('EdNFL.row', Row)
+        else
+            Observer.ObserveError('EdNFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2304,6 +3004,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWSL', Row)
         else
             Observer.ObserveError('EdWSL');
+        if TryReadCEdWFL(TP) then
+            Observer.Observe('EdWFL', Row)
+        else
+            Observer.ObserveError('EdWFL');
         if TryRowCEdWCL(TP) then
             Observer.Observe('EdWCL.row', Row)
         else
@@ -2316,6 +3020,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWSL.row', Row)
         else
             Observer.ObserveError('EdWSL.row');
+        if TryRowCEdWFL(TP) then
+            Observer.Observe('EdWFL.row', Row)
+        else
+            Observer.ObserveError('EdWFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2340,6 +3048,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWSL', Row)
         else
             Observer.ObserveError('EdWSL');
+        if TryReadCEdWFL(TP) then
+            Observer.Observe('EdWFL', Row)
+        else
+            Observer.ObserveError('EdWFL');
         if TryRowCEdWCL(TP) then
             Observer.Observe('EdWCL.row', Row)
         else
@@ -2352,6 +3064,98 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWSL.row', Row)
         else
             Observer.ObserveError('EdWSL.row');
+        if TryRowCEdWFL(TP) then
+            Observer.Observe('EdWFL.row', Row)
+        else
+            Observer.ObserveError('EdWFL.row');
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_EdWI_OpenEdit()
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenEdit.
+    var
+        TP: TestPage "LT PGC Card";
+    begin
+        Initialize();
+        TP.OpenEdit();
+        if TryReadCEdWICL(TP) then
+            Observer.Observe('EdWICL', Row)
+        else
+            Observer.ObserveError('EdWICL');
+        if TryReadCEdWICC(TP) then
+            Observer.Observe('EdWICC', Row)
+        else
+            Observer.ObserveError('EdWICC');
+        if TryReadCEdWISL(TP) then
+            Observer.Observe('EdWISL', Row)
+        else
+            Observer.ObserveError('EdWISL');
+        if TryReadCEdWIFL(TP) then
+            Observer.Observe('EdWIFL', Row)
+        else
+            Observer.ObserveError('EdWIFL');
+        if TryRowCEdWICL(TP) then
+            Observer.Observe('EdWICL.row', Row)
+        else
+            Observer.ObserveError('EdWICL.row');
+        if TryRowCEdWICC(TP) then
+            Observer.Observe('EdWICC.row', Row)
+        else
+            Observer.ObserveError('EdWICC.row');
+        if TryRowCEdWISL(TP) then
+            Observer.Observe('EdWISL.row', Row)
+        else
+            Observer.ObserveError('EdWISL.row');
+        if TryRowCEdWIFL(TP) then
+            Observer.Observe('EdWIFL.row', Row)
+        else
+            Observer.ObserveError('EdWIFL.row');
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_EdWI_OpenView()
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenView.
+    var
+        TP: TestPage "LT PGC Card";
+    begin
+        Initialize();
+        TP.OpenView();
+        if TryReadCEdWICL(TP) then
+            Observer.Observe('EdWICL', Row)
+        else
+            Observer.ObserveError('EdWICL');
+        if TryReadCEdWICC(TP) then
+            Observer.Observe('EdWICC', Row)
+        else
+            Observer.ObserveError('EdWICC');
+        if TryReadCEdWISL(TP) then
+            Observer.Observe('EdWISL', Row)
+        else
+            Observer.ObserveError('EdWISL');
+        if TryReadCEdWIFL(TP) then
+            Observer.Observe('EdWIFL', Row)
+        else
+            Observer.ObserveError('EdWIFL');
+        if TryRowCEdWICL(TP) then
+            Observer.Observe('EdWICL.row', Row)
+        else
+            Observer.ObserveError('EdWICL.row');
+        if TryRowCEdWICC(TP) then
+            Observer.Observe('EdWICC.row', Row)
+        else
+            Observer.ObserveError('EdWICC.row');
+        if TryRowCEdWISL(TP) then
+            Observer.Observe('EdWISL.row', Row)
+        else
+            Observer.ObserveError('EdWISL.row');
+        if TryRowCEdWIFL(TP) then
+            Observer.Observe('EdWIFL.row', Row)
+        else
+            Observer.ObserveError('EdWIFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2376,6 +3180,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdKSL', Row)
         else
             Observer.ObserveError('EdKSL');
+        if TryReadCEdKFL(TP) then
+            Observer.Observe('EdKFL', Row)
+        else
+            Observer.ObserveError('EdKFL');
         if TryRowCEdKCL(TP) then
             Observer.Observe('EdKCL.row', Row)
         else
@@ -2388,6 +3196,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdKSL.row', Row)
         else
             Observer.ObserveError('EdKSL.row');
+        if TryRowCEdKFL(TP) then
+            Observer.Observe('EdKFL.row', Row)
+        else
+            Observer.ObserveError('EdKFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2412,6 +3224,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdKSL', Row)
         else
             Observer.ObserveError('EdKSL');
+        if TryReadCEdKFL(TP) then
+            Observer.Observe('EdKFL', Row)
+        else
+            Observer.ObserveError('EdKFL');
         if TryRowCEdKCL(TP) then
             Observer.Observe('EdKCL.row', Row)
         else
@@ -2424,6 +3240,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdKSL.row', Row)
         else
             Observer.ObserveError('EdKSL.row');
+        if TryRowCEdKFL(TP) then
+            Observer.Observe('EdKFL.row', Row)
+        else
+            Observer.ObserveError('EdKFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2448,6 +3268,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWXSL', Row)
         else
             Observer.ObserveError('EdWXSL');
+        if TryReadCEdWXFL(TP) then
+            Observer.Observe('EdWXFL', Row)
+        else
+            Observer.ObserveError('EdWXFL');
         if TryRowCEdWXCL(TP) then
             Observer.Observe('EdWXCL.row', Row)
         else
@@ -2460,6 +3284,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWXSL.row', Row)
         else
             Observer.ObserveError('EdWXSL.row');
+        if TryRowCEdWXFL(TP) then
+            Observer.Observe('EdWXFL.row', Row)
+        else
+            Observer.ObserveError('EdWXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2484,6 +3312,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWXSL', Row)
         else
             Observer.ObserveError('EdWXSL');
+        if TryReadCEdWXFL(TP) then
+            Observer.Observe('EdWXFL', Row)
+        else
+            Observer.ObserveError('EdWXFL');
         if TryRowCEdWXCL(TP) then
             Observer.Observe('EdWXCL.row', Row)
         else
@@ -2496,6 +3328,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdWXSL.row', Row)
         else
             Observer.ObserveError('EdWXSL.row');
+        if TryRowCEdWXFL(TP) then
+            Observer.Observe('EdWXFL.row', Row)
+        else
+            Observer.ObserveError('EdWXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2544,6 +3380,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdPFLE0', Row)
         else
             Observer.ObserveError('EdPFLE0');
+        if TryReadCEdPFLT(TP) then
+            Observer.Observe('EdPFLT', Row)
+        else
+            Observer.ObserveError('EdPFLT');
+        if TryReadCEdPSLE1(TP) then
+            Observer.Observe('EdPSLE1', Row)
+        else
+            Observer.ObserveError('EdPSLE1');
+        if TryReadCEdPSLE0(TP) then
+            Observer.Observe('EdPSLE0', Row)
+        else
+            Observer.ObserveError('EdPSLE0');
         if TryRowCEdPCLT(TP) then
             Observer.Observe('EdPCLT.row', Row)
         else
@@ -2580,6 +3428,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdPFLE0.row', Row)
         else
             Observer.ObserveError('EdPFLE0.row');
+        if TryRowCEdPFLT(TP) then
+            Observer.Observe('EdPFLT.row', Row)
+        else
+            Observer.ObserveError('EdPFLT.row');
+        if TryRowCEdPSLE1(TP) then
+            Observer.Observe('EdPSLE1.row', Row)
+        else
+            Observer.ObserveError('EdPSLE1.row');
+        if TryRowCEdPSLE0(TP) then
+            Observer.Observe('EdPSLE0.row', Row)
+        else
+            Observer.ObserveError('EdPSLE0.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2628,6 +3488,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdPFLE0', Row)
         else
             Observer.ObserveError('EdPFLE0');
+        if TryReadCEdPFLT(TP) then
+            Observer.Observe('EdPFLT', Row)
+        else
+            Observer.ObserveError('EdPFLT');
+        if TryReadCEdPSLE1(TP) then
+            Observer.Observe('EdPSLE1', Row)
+        else
+            Observer.ObserveError('EdPSLE1');
+        if TryReadCEdPSLE0(TP) then
+            Observer.Observe('EdPSLE0', Row)
+        else
+            Observer.ObserveError('EdPSLE0');
         if TryRowCEdPCLT(TP) then
             Observer.Observe('EdPCLT.row', Row)
         else
@@ -2664,6 +3536,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EdPFLE0.row', Row)
         else
             Observer.ObserveError('EdPFLE0.row');
+        if TryRowCEdPFLT(TP) then
+            Observer.Observe('EdPFLT.row', Row)
+        else
+            Observer.ObserveError('EdPFLT.row');
+        if TryRowCEdPSLE1(TP) then
+            Observer.Observe('EdPSLE1.row', Row)
+        else
+            Observer.ObserveError('EdPSLE1.row');
+        if TryRowCEdPSLE0(TP) then
+            Observer.Observe('EdPSLE0.row', Row)
+        else
+            Observer.ObserveError('EdPSLE0.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2774,6 +3658,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnXSL', Row)
         else
             Observer.ObserveError('EnXSL');
+        if TryReadCEnXFL(TP) then
+            Observer.Observe('EnXFL', Row)
+        else
+            Observer.ObserveError('EnXFL');
         if TryRowCEnXCL(TP) then
             Observer.Observe('EnXCL.row', Row)
         else
@@ -2786,6 +3674,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnXSL.row', Row)
         else
             Observer.ObserveError('EnXSL.row');
+        if TryRowCEnXFL(TP) then
+            Observer.Observe('EnXFL.row', Row)
+        else
+            Observer.ObserveError('EnXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2810,6 +3702,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnXSL', Row)
         else
             Observer.ObserveError('EnXSL');
+        if TryReadCEnXFL(TP) then
+            Observer.Observe('EnXFL', Row)
+        else
+            Observer.ObserveError('EnXFL');
         if TryRowCEnXCL(TP) then
             Observer.Observe('EnXCL.row', Row)
         else
@@ -2822,6 +3718,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnXSL.row', Row)
         else
             Observer.ObserveError('EnXSL.row');
+        if TryRowCEnXFL(TP) then
+            Observer.Observe('EnXFL.row', Row)
+        else
+            Observer.ObserveError('EnXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2846,6 +3746,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnNSL', Row)
         else
             Observer.ObserveError('EnNSL');
+        if TryReadCEnNFL(TP) then
+            Observer.Observe('EnNFL', Row)
+        else
+            Observer.ObserveError('EnNFL');
         if TryRowCEnNCL(TP) then
             Observer.Observe('EnNCL.row', Row)
         else
@@ -2858,6 +3762,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnNSL.row', Row)
         else
             Observer.ObserveError('EnNSL.row');
+        if TryRowCEnNFL(TP) then
+            Observer.Observe('EnNFL.row', Row)
+        else
+            Observer.ObserveError('EnNFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2882,6 +3790,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnNSL', Row)
         else
             Observer.ObserveError('EnNSL');
+        if TryReadCEnNFL(TP) then
+            Observer.Observe('EnNFL', Row)
+        else
+            Observer.ObserveError('EnNFL');
         if TryRowCEnNCL(TP) then
             Observer.Observe('EnNCL.row', Row)
         else
@@ -2894,6 +3806,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnNSL.row', Row)
         else
             Observer.ObserveError('EnNSL.row');
+        if TryRowCEnNFL(TP) then
+            Observer.Observe('EnNFL.row', Row)
+        else
+            Observer.ObserveError('EnNFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2918,6 +3834,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWSL', Row)
         else
             Observer.ObserveError('EnWSL');
+        if TryReadCEnWFL(TP) then
+            Observer.Observe('EnWFL', Row)
+        else
+            Observer.ObserveError('EnWFL');
         if TryRowCEnWCL(TP) then
             Observer.Observe('EnWCL.row', Row)
         else
@@ -2930,6 +3850,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWSL.row', Row)
         else
             Observer.ObserveError('EnWSL.row');
+        if TryRowCEnWFL(TP) then
+            Observer.Observe('EnWFL.row', Row)
+        else
+            Observer.ObserveError('EnWFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2954,6 +3878,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWSL', Row)
         else
             Observer.ObserveError('EnWSL');
+        if TryReadCEnWFL(TP) then
+            Observer.Observe('EnWFL', Row)
+        else
+            Observer.ObserveError('EnWFL');
         if TryRowCEnWCL(TP) then
             Observer.Observe('EnWCL.row', Row)
         else
@@ -2966,6 +3894,98 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWSL.row', Row)
         else
             Observer.ObserveError('EnWSL.row');
+        if TryRowCEnWFL(TP) then
+            Observer.Observe('EnWFL.row', Row)
+        else
+            Observer.ObserveError('EnWFL.row');
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_EnWI_OpenEdit()
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenEdit.
+    var
+        TP: TestPage "LT PGC Card";
+    begin
+        Initialize();
+        TP.OpenEdit();
+        if TryReadCEnWICL(TP) then
+            Observer.Observe('EnWICL', Row)
+        else
+            Observer.ObserveError('EnWICL');
+        if TryReadCEnWICC(TP) then
+            Observer.Observe('EnWICC', Row)
+        else
+            Observer.ObserveError('EnWICC');
+        if TryReadCEnWISL(TP) then
+            Observer.Observe('EnWISL', Row)
+        else
+            Observer.ObserveError('EnWISL');
+        if TryReadCEnWIFL(TP) then
+            Observer.Observe('EnWIFL', Row)
+        else
+            Observer.ObserveError('EnWIFL');
+        if TryRowCEnWICL(TP) then
+            Observer.Observe('EnWICL.row', Row)
+        else
+            Observer.ObserveError('EnWICL.row');
+        if TryRowCEnWICC(TP) then
+            Observer.Observe('EnWICC.row', Row)
+        else
+            Observer.ObserveError('EnWICC.row');
+        if TryRowCEnWISL(TP) then
+            Observer.Observe('EnWISL.row', Row)
+        else
+            Observer.ObserveError('EnWISL.row');
+        if TryRowCEnWIFL(TP) then
+            Observer.Observe('EnWIFL.row', Row)
+        else
+            Observer.ObserveError('EnWIFL.row');
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_EnWI_OpenView()
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenView.
+    var
+        TP: TestPage "LT PGC Card";
+    begin
+        Initialize();
+        TP.OpenView();
+        if TryReadCEnWICL(TP) then
+            Observer.Observe('EnWICL', Row)
+        else
+            Observer.ObserveError('EnWICL');
+        if TryReadCEnWICC(TP) then
+            Observer.Observe('EnWICC', Row)
+        else
+            Observer.ObserveError('EnWICC');
+        if TryReadCEnWISL(TP) then
+            Observer.Observe('EnWISL', Row)
+        else
+            Observer.ObserveError('EnWISL');
+        if TryReadCEnWIFL(TP) then
+            Observer.Observe('EnWIFL', Row)
+        else
+            Observer.ObserveError('EnWIFL');
+        if TryRowCEnWICL(TP) then
+            Observer.Observe('EnWICL.row', Row)
+        else
+            Observer.ObserveError('EnWICL.row');
+        if TryRowCEnWICC(TP) then
+            Observer.Observe('EnWICC.row', Row)
+        else
+            Observer.ObserveError('EnWICC.row');
+        if TryRowCEnWISL(TP) then
+            Observer.Observe('EnWISL.row', Row)
+        else
+            Observer.ObserveError('EnWISL.row');
+        if TryRowCEnWIFL(TP) then
+            Observer.Observe('EnWIFL.row', Row)
+        else
+            Observer.ObserveError('EnWIFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -2990,6 +4010,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnKSL', Row)
         else
             Observer.ObserveError('EnKSL');
+        if TryReadCEnKFL(TP) then
+            Observer.Observe('EnKFL', Row)
+        else
+            Observer.ObserveError('EnKFL');
         if TryRowCEnKCL(TP) then
             Observer.Observe('EnKCL.row', Row)
         else
@@ -3002,6 +4026,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnKSL.row', Row)
         else
             Observer.ObserveError('EnKSL.row');
+        if TryRowCEnKFL(TP) then
+            Observer.Observe('EnKFL.row', Row)
+        else
+            Observer.ObserveError('EnKFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3026,6 +4054,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnKSL', Row)
         else
             Observer.ObserveError('EnKSL');
+        if TryReadCEnKFL(TP) then
+            Observer.Observe('EnKFL', Row)
+        else
+            Observer.ObserveError('EnKFL');
         if TryRowCEnKCL(TP) then
             Observer.Observe('EnKCL.row', Row)
         else
@@ -3038,6 +4070,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnKSL.row', Row)
         else
             Observer.ObserveError('EnKSL.row');
+        if TryRowCEnKFL(TP) then
+            Observer.Observe('EnKFL.row', Row)
+        else
+            Observer.ObserveError('EnKFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3062,6 +4098,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWXSL', Row)
         else
             Observer.ObserveError('EnWXSL');
+        if TryReadCEnWXFL(TP) then
+            Observer.Observe('EnWXFL', Row)
+        else
+            Observer.ObserveError('EnWXFL');
         if TryRowCEnWXCL(TP) then
             Observer.Observe('EnWXCL.row', Row)
         else
@@ -3074,6 +4114,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWXSL.row', Row)
         else
             Observer.ObserveError('EnWXSL.row');
+        if TryRowCEnWXFL(TP) then
+            Observer.Observe('EnWXFL.row', Row)
+        else
+            Observer.ObserveError('EnWXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3098,6 +4142,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWXSL', Row)
         else
             Observer.ObserveError('EnWXSL');
+        if TryReadCEnWXFL(TP) then
+            Observer.Observe('EnWXFL', Row)
+        else
+            Observer.ObserveError('EnWXFL');
         if TryRowCEnWXCL(TP) then
             Observer.Observe('EnWXCL.row', Row)
         else
@@ -3110,6 +4158,10 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnWXSL.row', Row)
         else
             Observer.ObserveError('EnWXSL.row');
+        if TryRowCEnWXFL(TP) then
+            Observer.Observe('EnWXFL.row', Row)
+        else
+            Observer.ObserveError('EnWXFL.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3158,6 +4210,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnPFLE0', Row)
         else
             Observer.ObserveError('EnPFLE0');
+        if TryReadCEnPFLT(TP) then
+            Observer.Observe('EnPFLT', Row)
+        else
+            Observer.ObserveError('EnPFLT');
+        if TryReadCEnPSLE1(TP) then
+            Observer.Observe('EnPSLE1', Row)
+        else
+            Observer.ObserveError('EnPSLE1');
+        if TryReadCEnPSLE0(TP) then
+            Observer.Observe('EnPSLE0', Row)
+        else
+            Observer.ObserveError('EnPSLE0');
         if TryRowCEnPCLT(TP) then
             Observer.Observe('EnPCLT.row', Row)
         else
@@ -3194,6 +4258,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnPFLE0.row', Row)
         else
             Observer.ObserveError('EnPFLE0.row');
+        if TryRowCEnPFLT(TP) then
+            Observer.Observe('EnPFLT.row', Row)
+        else
+            Observer.ObserveError('EnPFLT.row');
+        if TryRowCEnPSLE1(TP) then
+            Observer.Observe('EnPSLE1.row', Row)
+        else
+            Observer.ObserveError('EnPSLE1.row');
+        if TryRowCEnPSLE0(TP) then
+            Observer.Observe('EnPSLE0.row', Row)
+        else
+            Observer.ObserveError('EnPSLE0.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3242,6 +4318,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnPFLE0', Row)
         else
             Observer.ObserveError('EnPFLE0');
+        if TryReadCEnPFLT(TP) then
+            Observer.Observe('EnPFLT', Row)
+        else
+            Observer.ObserveError('EnPFLT');
+        if TryReadCEnPSLE1(TP) then
+            Observer.Observe('EnPSLE1', Row)
+        else
+            Observer.ObserveError('EnPSLE1');
+        if TryReadCEnPSLE0(TP) then
+            Observer.Observe('EnPSLE0', Row)
+        else
+            Observer.ObserveError('EnPSLE0');
         if TryRowCEnPCLT(TP) then
             Observer.Observe('EnPCLT.row', Row)
         else
@@ -3278,6 +4366,18 @@ codeunit 81146 "LT PGC Cross Tests"
             Observer.Observe('EnPFLE0.row', Row)
         else
             Observer.ObserveError('EnPFLE0.row');
+        if TryRowCEnPFLT(TP) then
+            Observer.Observe('EnPFLT.row', Row)
+        else
+            Observer.ObserveError('EnPFLT.row');
+        if TryRowCEnPSLE1(TP) then
+            Observer.Observe('EnPSLE1.row', Row)
+        else
+            Observer.ObserveError('EnPSLE1.row');
+        if TryRowCEnPSLE0(TP) then
+            Observer.Observe('EnPSLE0.row', Row)
+        else
+            Observer.ObserveError('EnPSLE0.row');
         TP.Close();
         Observer.Finish();
     end;
@@ -3792,7 +4892,7 @@ codeunit 81146 "LT PGC Cross Tests"
     var
         TP: TestPage "LT PGC Ro";
     begin
-        Initialize();
+        InitializeTwo();
         TP.OpenView();
         Observer.Observe('host', TP."No.".Caption());
         if TryReadRLines(TP) then
@@ -3813,7 +4913,7 @@ codeunit 81146 "LT PGC Cross Tests"
     var
         TP: TestPage "LT PGC Ro";
     begin
-        Initialize();
+        InitializeTwo();
         TP.OpenView();
         Observer.Observe('host', L(TP."No.".Visible()));
         if TryReadRLines(TP) then
@@ -3834,7 +4934,7 @@ codeunit 81146 "LT PGC Cross Tests"
     var
         TP: TestPage "LT PGC Ro";
     begin
-        Initialize();
+        InitializeTwo();
         TP.OpenView();
         Observer.Observe('host', L(TP."No.".Enabled()));
         if TryReadRLines(TP) then
@@ -3855,9 +4955,9 @@ codeunit 81146 "LT PGC Cross Tests"
     var
         TP: TestPage "LT PGC Ro";
     begin
-        Initialize();
+        InitializeTwo();
         TP.OpenView();
-        TP.Filter.SetFilter("No.", 'H1');
+        TP.Filter.SetFilter("No.", 'H2');
         if TryReadRLines(TP) then
             Observer.Observe('Lines', Row)
         else
