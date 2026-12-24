@@ -5,7 +5,8 @@
 //   table "XA ModVarLP Line", pages "XA ModVarLP Lines", "XA ModVarLP Bare Lines", "XA ModVarLP ListPlus" and
 //   "XA ModVarLP Bare ListPlus"
 // local object: the page extensions' modify() triggers and properties, their parts, fields and actions, and the parts' pages
-//   are under test (pages 78833, 78834 and 78837, page extensions 78830-78832); codeunit 78836 stands for the codeunit the
+//   are under test (pages 78833, 78834, 78837 and 78839-78843, table 78838, control add-in "PAG ModVarLP AddIn", page
+//   extensions 78830-78832, 78844 and 78845); codeunit 78836 stands for the codeunit the
 //   reported extensions read their flag from, and the test sets it.
 // Area: OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE of a ListPlus page, set by a TestPage
 //   after the test read Visible() or Editable() of a part or of a part's column, where the parts have the facts of the load pages
@@ -43,6 +44,12 @@
 //   PartTriggersAtOpenAndClose cells only: the read cells take them and do not assert them (they are the open's, not the read's).
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
+//   - AfterChartPartReads_* (al-runner issue 10470, the remaining part reads): "XA ModVarCP ListPlus" (78827), a copy of the
+//     ListPlus page, where the lines' extension adds columns that declare AutoFormatType (0 and 2), and the host's extension adds
+//     five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
+//     variable, procedures and a temporary table, as the reported extension's chart, and one copy per fact without it (add-in,
+//     action, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
+//   Not measured there: a part with page triggers or a page extension, OpenNew, and Enabled(), Caption() or a value of a column.
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
 //   other page types; an error in a trigger.
 // BC versions: 27-29
@@ -398,6 +405,488 @@ codeunit 78836 "PAG ModVarLP Way"
     begin
         exit(Way);
     end;
+}
+
+// Cells for al-runner issue 10470's remaining part reads: the reported extensions of the load pages add line columns that declare
+// AutoFormatType = 0, and a CardPart with a chart control add-in over a temporary table. Pages "XA ModVarCP ListPlus" and
+// "XA ModVarCP Lines" are copies of "XA ModVarLP ListPlus" and its lines (a page takes one pageextension per app). The chart
+// parts differ from the reported one (LoadChart) by one fact each: no control add-in, no action, a normal table, no
+// Editable = false.
+controladdin "PAG ModVarLP AddIn"
+{
+    MaximumHeight = 500;
+    MaximumWidth = 600;
+    MinimumHeight = 100;
+    MinimumWidth = 120;
+    RequestedHeight = 300;
+    RequestedWidth = 400;
+
+    event Ready();
+    event Clicked(Point: JsonObject);
+}
+
+table 78838 "PAG ModVarLP Chart Buffer"
+{
+    TableType = Temporary;
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Line No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+    }
+}
+
+page 78839 "PAG ModVarLP Chart Card"
+{
+    Caption = 'PAG ModVarLP Chart Card';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('chart.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('chart.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('chart.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('chart.UpdateChart(' + Format(ChartIsReady) + ')');
+    end;
+}
+
+page 78840 "PAG ModVarLP Card NoAddIn"
+{
+    Caption = 'PAG ModVarLP Card NoAddIn';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noaddin.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('noaddin.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('noaddin.UpdateChart(' + Format(ChartIsReady) + ')');
+    end;
+}
+
+page 78841 "PAG ModVarLP Card NoActions"
+{
+    Caption = 'PAG ModVarLP Card NoActions';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('noactions.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('noactions.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('noactions.UpdateChart(' + Format(ChartIsReady) + ')');
+    end;
+}
+
+page 78842 "PAG ModVarLP Card Normal"
+{
+    Caption = 'PAG ModVarLP Card Normal';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "XA ModVarLP Line";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('normal.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('normal.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('normal.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('normal.UpdateChart(' + Format(ChartIsReady) + ')');
+    end;
+}
+
+page 78843 "PAG ModVarLP Card Editable"
+{
+    Caption = 'PAG ModVarLP Card Editable';
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('editable.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('editable.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('editable.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('editable.UpdateChart(' + Format(ChartIsReady) + ')');
+    end;
+}
+
+pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
+{
+    layout
+    {
+        modify(ViewBy)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.ViewBy(' + Format(ViewBy) + ')');
+                if Flag and (ViewBy <> ViewBy::Day) then
+                    UpdateParts();
+            end;
+        }
+        modify(ViewAs)
+        {
+            Editable = not Flag;
+        }
+        addlast(Content)
+        {
+            part(LoadChart; "PAG ModVarLP Chart Card")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardNoAddIn; "PAG ModVarLP Card NoAddIn")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardNoActions; "PAG ModVarLP Card NoActions")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardNormal; "PAG ModVarLP Card Normal")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardEditable; "PAG ModVarLP Card Editable")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Flag := Way.ExtensionsWay();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        if not Flag then
+            exit;
+        UpdateParts();
+    end;
+
+    local procedure UpdateParts()
+    begin
+        CurrPage.LoadChart.Page.SetNo(Rec."No.");
+        CurrPage.LoadChart.Page.UpdateChart();
+    end;
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        Way: Codeunit "PAG ModVarLP Way";
+        Flag: Boolean;
+}
+
+pageextension 78845 "PAG ModVarCP Lines Ext" extends "XA ModVarCP Lines"
+{
+    layout
+    {
+        modify(Available)
+        {
+            Visible = not Flag;
+        }
+        addafter(Allocated)
+        {
+            field(ExtQty; ExtQty)
+            {
+                ApplicationArea = All;
+                AutoFormatType = 0;
+                Caption = 'Ext Qty.';
+                DecimalPlaces = 0 : 5;
+                ToolTip = 'The quantity the extension shows.';
+                Visible = Flag;
+            }
+            field(ExtLoad; Rec.Load)
+            {
+                ApplicationArea = All;
+                AutoFormatType = 0;
+                Caption = 'Ext Load';
+                DecimalPlaces = 0 : 5;
+                ToolTip = 'The load the extension shows.';
+                Visible = Flag;
+            }
+            field(ExtMoney; ExtQty)
+            {
+                ApplicationArea = All;
+                AutoFormatType = 2;
+                Caption = 'Ext Money';
+                Visible = Flag;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.AddPart('linesext.OnOpenPage');
+        Flag := Way.ExtensionsWay();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.AddPart('linesext.OnAfterGetRecord(' + Format(Rec."Line No.") + ')');
+        if not Flag then
+            exit;
+        ExtQty := Rec.Capacity;
+    end;
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        Way: Codeunit "PAG ModVarLP Way";
+        Flag: Boolean;
+        ExtQty: Decimal;
 }
 
 codeunit 78835 "PAG ModVarLP Tests"
@@ -1329,4 +1818,285 @@ codeunit 78835 "PAG ModVarLP Tests"
         LP.OK().Invoke();
     end;
 
+    // ---- "XA ModVarCP ListPlus": AutoFormatType columns and chart CardParts ----
+
+    local procedure ChartRead(var LP: TestPage "XA ModVarCP ListPlus"; Read: Integer): Boolean
+    begin
+        case Read of
+            1:
+                exit(LP.Lines.Capacity.Visible());
+            2:
+                exit(LP.Lines.ExtQty.Visible());
+            3:
+                exit(LP.Lines.ExtLoad.Visible());
+            4:
+                exit(LP.Lines.ExtLoad.Editable());
+            5:
+                exit(LP.Lines.ExtMoney.Visible());
+            6:
+                exit(LP.Lines.Visible());
+            7:
+                exit(LP.LoadChart.Visible());
+            8:
+                exit(LP.LoadChart.Editable());
+            9:
+                exit(LP.CardNoAddIn.Visible());
+            10:
+                exit(LP.CardNoAddIn.Editable());
+            11:
+                exit(LP.CardNoActions.Visible());
+            12:
+                exit(LP.CardNormal.Visible());
+            13:
+                exit(LP.CardEditable.Visible());
+            14:
+                exit(LP.CardEditable.Editable());
+        end;
+    end;
+
+    local procedure ChartAllReads(var LP: TestPage "XA ModVarCP ListPlus"): Text
+    var
+        Read: Integer;
+        Answers: Text;
+    begin
+        for Read := 1 to 14 do begin
+            if Answers <> '' then
+                Answers += ',';
+            Answers += ReadAnswer(ChartRead(LP, Read));
+        end;
+        exit(Answers);
+    end;
+
+    // Read 0: no read; 15: every read.
+    local procedure ChartCell(var LP: TestPage "XA ModVarCP ListPlus"; Read: Integer)
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('parts at open', Log.TakePart());
+        case Read of
+            0:
+                ;
+            15:
+                Observer.Observe('reads', ChartAllReads(LP));
+            else
+                Observer.Observe('read', ReadAnswer(ChartRead(LP, Read)));
+        end;
+        Observer.Observe('after read', Log.Take());
+        Observer.Observe('parts at read', Log.TakePart());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
+        Observer.Observe('value month', LP.ViewBy.Value());
+    end;
+
+    local procedure ChartOpenEdit(Read: Integer; ExtensionsWay: Boolean)
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "XA ModVarCP ListPlus";
+    begin
+        Way.SetExtensionsWay(ExtensionsWay);
+        InsertRow(Row);
+        LP.OpenEdit();
+        ChartCell(LP, Read);
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
+    end;
+
+    local procedure ChartOpenView(ExtensionsWay: Boolean)
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "XA ModVarCP ListPlus";
+    begin
+        Way.SetExtensionsWay(ExtensionsWay);
+        InsertRow(Row);
+        LP.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('parts at open', Log.TakePart());
+        Observer.Observe('reads', ChartAllReads(LP));
+        Observer.Observe('after read', Log.Take());
+        Observer.Observe('parts at read', Log.TakePart());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
+    end;
+
+    local procedure RunChartSequence()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        InsertRow(Row);
+        Page.RunModal(Page::"XA ModVarCP ListPlus", Row);
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_NoRead()
+    begin
+        Initialize();
+        ChartOpenEdit(0, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfLinesColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(1, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfAddedVariableColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(2, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfAddedFieldColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(3, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfAddedFieldColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(4, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfAddedAutoFormat2Column()
+    begin
+        Initialize();
+        ChartOpenEdit(5, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfChartPart()
+    begin
+        Initialize();
+        ChartOpenEdit(7, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfChartPart()
+    begin
+        Initialize();
+        ChartOpenEdit(8, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_AllReads()
+    begin
+        Initialize();
+        ChartOpenEdit(15, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenView_AllReads()
+    begin
+        Initialize();
+        ChartOpenView(false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChartSequenceModalHandler')]
+    procedure ModifyVariableControl_AfterChartPartReads_ReportedSequence()
+    begin
+        Initialize();
+        Way.SetExtensionsWay(false);
+        RunChartSequence();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_NoRead()
+    begin
+        Initialize();
+        ChartOpenEdit(0, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfAddedVariableColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(2, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfAddedFieldColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(3, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfChartPart()
+    begin
+        Initialize();
+        ChartOpenEdit(7, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_AllReads()
+    begin
+        Initialize();
+        ChartOpenEdit(15, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenView_AllReads()
+    begin
+        Initialize();
+        ChartOpenView(true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChartSequenceModalHandler')]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_ReportedSequence()
+    begin
+        Initialize();
+        Way.SetExtensionsWay(true);
+        RunChartSequence();
+        Observer.Finish();
+    end;
+
+    // The reported handler's order: ViewAs, then the added columns, the modified column and the chart, then ViewBy.
+    [ModalPageHandler]
+    procedure ChartSequenceModalHandler(var LP: TestPage "XA ModVarCP ListPlus")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('parts at open', Log.TakePart());
+        Observer.Observe('viewas value', LP.ViewAs.Value());
+        Observer.Observe('viewas editable', ReadAnswer(LP.ViewAs.Editable()));
+        if LP.ViewAs.Editable() then
+            LP.ViewAs.SetValue(Enum::"XA ModVarPT Period"::Week);
+        Observer.Observe('set viewas', Log.Take());
+        Observer.Observe('reads',
+          ReadAnswer(LP.Lines.ExtQty.Visible()) + ',' + ReadAnswer(LP.Lines.ExtLoad.Visible()) + ',' +
+          ReadAnswer(LP.Lines.Available.Visible()) + ',' + ReadAnswer(LP.LoadChart.Visible()));
+        Observer.Observe('after read', Log.Take());
+        Observer.Observe('parts at read', Log.TakePart());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
+        LP.OK().Invoke();
+    end;
 }
