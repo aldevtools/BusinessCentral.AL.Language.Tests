@@ -1867,7 +1867,7 @@ page 94665 "LT SQJ Tmp List"
     trigger OnOpenPage()
     var
         Cfg: Record "LT SQJ Cfg";
-        Log: Codeunit "LT SQJ Log";
+        Log: Codeunit "LT SQJ Tmp Log";
         Group: Integer;
         Group2: Text;
         Only: Boolean;
@@ -1891,6 +1891,25 @@ page 94665 "LT SQJ Tmp List"
     end;
 }
 
+codeunit 94667 "LT SQJ Tmp Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Value: Text)
+    begin
+        Entries += Value + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
 codeunit 94666 "LT SQJ Tmp Tests"
 {
     Subtype = Test;
@@ -1898,7 +1917,7 @@ codeunit 94666 "LT SQJ Tmp Tests"
 
     var
         Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQJ Log";
+        Log: Codeunit "LT SQJ Tmp Log";
 
     local procedure Fill(var Row: Record "LT SQJ Tmp"; Base: Integer)
     var
