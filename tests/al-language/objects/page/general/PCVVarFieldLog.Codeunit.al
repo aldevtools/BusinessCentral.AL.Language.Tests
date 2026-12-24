@@ -309,7 +309,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -374,7 +374,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -439,7 +439,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -504,7 +504,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -569,7 +569,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -634,7 +634,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -699,7 +699,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -764,7 +764,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -829,7 +829,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -894,7 +894,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -959,7 +959,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -1024,7 +1024,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
@@ -1089,7 +1089,7 @@ codeunit 75153 "PCV VarField Tests"
         Pg.ActiveCtl.SetValue('No');
         Pg.DueDateCtl.SetValue('02/04/27');
         Pg.DueTimeCtl.SetValue('5:06:07 PM');
-        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.ChangedCtl.SetValue('02/04/2027 05:06 PM');
         Pg.BigNoCtl.SetValue('6000000000');
         Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
         Pg.KindCtl.SetValue('Small');
