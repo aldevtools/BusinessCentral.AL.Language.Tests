@@ -7,3 +7,6 @@ tests/al-language/platform/system-tables/TestAllObjVirtualTable.al	ALT CRM Entit
 tests/al-language/language/properties/obsoletestate/LTXObsLog.Codeunit.al	SH Trace	filters the profile tables on the module id of the current app (its own profiles); SH Trace only records lines and its app is never compared
 tests/al-language/session-system/TestEnvironmentUserTenantContracts.al	SH Trace	asserts the name and publisher of the current module; SH Trace only records lines and its app is never compared
 tests/al-language/platform/system-tables/PnBPages.al	SH Trace 2	reads the package ids of its own table and page and of a platform table; SH Trace 2 only records lines and its app is never compared
+tests/al-language/metadata/CmInstallObjects.al	ALT CRM Entity	records its describe line at install; Y64InstallLeads only compares it with the session line, same app both times
+tests/al-language/metadata/Y64InstallLeads.al	ALT CRM Entity	compares the install and the session describe line of one table (same or not), never with the app of the test
+tests/al-language/metadata/session-system/AllObjNamespace.al	ALT CRM Entity	written for the support app: expects package and app of this row to be another app than the test
