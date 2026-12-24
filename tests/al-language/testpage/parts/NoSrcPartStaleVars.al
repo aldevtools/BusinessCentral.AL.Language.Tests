@@ -9,6 +9,18 @@
 // control over an expression of a variable, and controls whose Visible is a variable. (2) A host SetValue on a record field
 // before the move, where a table extension of the host's table has OnModify, OnBeforeModify, OnAfterModify or a
 // modify() OnAfterValidate on that field.
+// Result (27.5, 28.5, 29.0 agree): after the move every value control (Text, Code, Date, Time, DateTime, BigInteger, Option,
+// Enum, the array element, the expression) and the two values beside a variable Visible keep the values of the open, although
+// the row trigger ran and the part set its variables again; a host action then shows the current row's values. The part's Text
+// also lags after a host SetValue and a GoToRecord move with no extension trigger and with each of OnModify, OnBeforeModify,
+// OnAfterModify and OnAfterValidate; the typed value is stored and the extension trigger runs.
+// Both controls with a variable Visible read Visible = false at open, after the move and after the action, although the row
+// trigger set one of the two variables to true; so these cells do not show whether a visibility lags.
+// Not measured: a control visible at open and hidden by a later set (or the reverse); Next, Previous, First, Last and GoToKey
+// with these types or after a save; OpenView and OpenNew; Card, List, ListPlus and Worksheet hosts with these types or
+// triggers; other elements of the array, other array types and dimensions; Guid, Duration, DateFormula, RecordId, Byte and
+// Char variables; an extension with more than one of these triggers; triggers on the table itself; OnBeforeValidate; event
+// subscribers on the modify or validate; a page extension of the host.
 // A log: a = OnAfterGetRecord and c = OnAfterGetCurrRecord of the host, V = the part set its variables, A = the host action,
 // M / B / F = the extension's OnModify / OnBeforeModify / OnAfterModify, v = its OnAfterValidate.
 // BC versions: 27, 28, 29 by CI
@@ -22,9 +34,9 @@ codeunit 64191 "TP NSV Tests"
         Log: Codeunit "TP NSV Log";
         Observer: Codeunit "Probe Observer";
 
-    // CLAIM: what each control of the part shows at open, with no move.
+    // CLAIM: with no move each value control shows row 1, and both controls with a variable Visible read invisible.
     [Test]
-    procedure VarTypes_OpenEdit_NoMove_PartShowsOpenValues()
+    procedure VarTypes_OpenEdit_NoMove_PartShowsRowOne()
     var
         Host: TestPage "TP NSV Var Doc";
     begin
@@ -35,12 +47,42 @@ codeunit 64191 "TP NSV Tests"
         ObserveVars(Host, 'again');
         Observer.Observe('read log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'acV');
+        Observer.Expect('open text', 'R1');
+        Observer.Expect('open code', 'R1');
+        Observer.Expect('open date', '3/1/2020');
+        Observer.Expect('open time', '10:01:00 AM');
+        Observer.Expect('open datetime', '3/1/2020 10:01 AM');
+        Observer.Expect('open biginteger', '5000000001');
+        Observer.Expect('open option', 'One');
+        Observer.Expect('open enum', 'One');
+        Observer.Expect('open element', 'second R1');
+        Observer.Expect('open expression', 'x R1');
+        Observer.Expect('open first visible', 'false');
+        Observer.Expect('open first value', 'f R1');
+        Observer.Expect('open second visible', 'false');
+        Observer.Expect('open second value', 's R1');
+        Observer.Expect('again text', 'R1');
+        Observer.Expect('again code', 'R1');
+        Observer.Expect('again date', '3/1/2020');
+        Observer.Expect('again time', '10:01:00 AM');
+        Observer.Expect('again datetime', '3/1/2020 10:01 AM');
+        Observer.Expect('again biginteger', '5000000001');
+        Observer.Expect('again option', 'One');
+        Observer.Expect('again enum', 'One');
+        Observer.Expect('again element', 'second R1');
+        Observer.Expect('again expression', 'x R1');
+        Observer.Expect('again first visible', 'false');
+        Observer.Expect('again first value', 'f R1');
+        Observer.Expect('again second visible', 'false');
+        Observer.Expect('again second value', 's R1');
+        Observer.Expect('read log', '');
+        Observer.Verify();
     end;
 
-    // CLAIM: what each control of the part shows after a GoToRecord move, and after a host action that follows it.
+    // CLAIM: after a GoToRecord move each value control still shows row 1; after a host action it shows row 2.
     [Test]
-    procedure VarTypes_GoToRecord_ThenAction_PartValues()
+    procedure VarTypes_GoToRecord_ThenAction_PartLagsRowUntilAction()
     var
         Row: Record "ALT Universal";
         Host: TestPage "TP NSV Var Doc";
@@ -57,12 +99,58 @@ codeunit 64191 "TP NSV Tests"
         Observer.Observe('action log', Log.Take() + ' r' + Host.RowNo.Value);
         ObserveVars(Host, 'action');
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open log', 'acV');
+        Observer.Expect('open text', 'R1');
+        Observer.Expect('open code', 'R1');
+        Observer.Expect('open date', '3/1/2020');
+        Observer.Expect('open time', '10:01:00 AM');
+        Observer.Expect('open datetime', '3/1/2020 10:01 AM');
+        Observer.Expect('open biginteger', '5000000001');
+        Observer.Expect('open option', 'One');
+        Observer.Expect('open enum', 'One');
+        Observer.Expect('open element', 'second R1');
+        Observer.Expect('open expression', 'x R1');
+        Observer.Expect('open first visible', 'false');
+        Observer.Expect('open first value', 'f R1');
+        Observer.Expect('open second visible', 'false');
+        Observer.Expect('open second value', 's R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('goto log', 'acVacV r2');
+        Observer.Expect('moved text', 'R1');
+        Observer.Expect('moved code', 'R1');
+        Observer.Expect('moved date', '3/1/2020');
+        Observer.Expect('moved time', '10:01:00 AM');
+        Observer.Expect('moved datetime', '3/1/2020 10:01 AM');
+        Observer.Expect('moved biginteger', '5000000001');
+        Observer.Expect('moved option', 'One');
+        Observer.Expect('moved enum', 'One');
+        Observer.Expect('moved element', 'second R1');
+        Observer.Expect('moved expression', 'x R1');
+        Observer.Expect('moved first visible', 'false');
+        Observer.Expect('moved first value', 'f R1');
+        Observer.Expect('moved second visible', 'false');
+        Observer.Expect('moved second value', 's R1');
+        Observer.Expect('action log', 'aAaacV r2');
+        Observer.Expect('action text', 'R2');
+        Observer.Expect('action code', 'R2');
+        Observer.Expect('action date', '3/2/2020');
+        Observer.Expect('action time', '10:02:00 AM');
+        Observer.Expect('action datetime', '3/2/2020 10:02 AM');
+        Observer.Expect('action biginteger', '5000000002');
+        Observer.Expect('action option', 'Two');
+        Observer.Expect('action enum', 'Two');
+        Observer.Expect('action element', 'second R2');
+        Observer.Expect('action expression', 'x R2');
+        Observer.Expect('action first visible', 'false');
+        Observer.Expect('action first value', 'f R2');
+        Observer.Expect('action second visible', 'false');
+        Observer.Expect('action second value', 's R2');
+        Observer.Verify();
     end;
 
-    // CLAIM: what the part's Text shows after a host SetValue and a GoToRecord move, with no extension trigger.
+    // CLAIM: after a host SetValue and a GoToRecord move with no extension trigger, the part's Text still shows row 1.
     [Test]
-    procedure SetValue_GoToRecord_NoTrigger_PartText()
+    procedure SetValue_GoToRecord_NoTrigger_PartLagsRow()
     var
         Row: Record "TP NSV Plain Row";
         Host: TestPage "TP NSV Plain Doc";
@@ -88,12 +176,18 @@ codeunit 64191 "TP NSV Tests"
         Host.Nothing.Invoke();
         Observer.Observe('action', Log.Take() + ' r' + Host.RowNo.Value + ' T=' + Host.TextPart.TextCtl.Value);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'acV r1 T=R1');
+        Observer.Expect('set', ' r1 T=R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('moved', 'acVacV r2 T=R1');
+        Observer.Expect('stored', 'typed');
+        Observer.Expect('action', 'aAaacV r2 T=R2');
+        Observer.Verify();
     end;
 
-    // CLAIM: what the part's Text shows after a host SetValue and a GoToRecord move, with an extension OnModify.
+    // CLAIM: after a host SetValue and a GoToRecord move with an extension OnModify, the part's Text still shows row 1.
     [Test]
-    procedure SetValue_GoToRecord_OnModify_PartText()
+    procedure SetValue_GoToRecord_OnModify_PartLagsRow()
     var
         Row: Record "TP NSV OnMod Row";
         Host: TestPage "TP NSV OnMod Doc";
@@ -119,12 +213,18 @@ codeunit 64191 "TP NSV Tests"
         Host.Nothing.Invoke();
         Observer.Observe('action', Log.Take() + ' r' + Host.RowNo.Value + ' T=' + Host.TextPart.TextCtl.Value);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'acV r1 T=R1');
+        Observer.Expect('set', ' r1 T=R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('moved', 'MacVacV r2 T=R1');
+        Observer.Expect('stored', 'typed');
+        Observer.Expect('action', 'aAaacV r2 T=R2');
+        Observer.Verify();
     end;
 
-    // CLAIM: what the part's Text shows after a host SetValue and a GoToRecord move, with an extension OnBeforeModify.
+    // CLAIM: after a host SetValue and a GoToRecord move with an extension OnBeforeModify, the part's Text still shows row 1.
     [Test]
-    procedure SetValue_GoToRecord_OnBeforeModify_PartText()
+    procedure SetValue_GoToRecord_OnBeforeModify_PartLagsRow()
     var
         Row: Record "TP NSV BefMod Row";
         Host: TestPage "TP NSV BefMod Doc";
@@ -150,12 +250,18 @@ codeunit 64191 "TP NSV Tests"
         Host.Nothing.Invoke();
         Observer.Observe('action', Log.Take() + ' r' + Host.RowNo.Value + ' T=' + Host.TextPart.TextCtl.Value);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'acV r1 T=R1');
+        Observer.Expect('set', ' r1 T=R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('moved', 'BacVacV r2 T=R1');
+        Observer.Expect('stored', 'typed');
+        Observer.Expect('action', 'aAaacV r2 T=R2');
+        Observer.Verify();
     end;
 
-    // CLAIM: what the part's Text shows after a host SetValue and a GoToRecord move, with an extension OnAfterModify.
+    // CLAIM: after a host SetValue and a GoToRecord move with an extension OnAfterModify, the part's Text still shows row 1.
     [Test]
-    procedure SetValue_GoToRecord_OnAfterModify_PartText()
+    procedure SetValue_GoToRecord_OnAfterModify_PartLagsRow()
     var
         Row: Record "TP NSV AftMod Row";
         Host: TestPage "TP NSV AftMod Doc";
@@ -181,12 +287,18 @@ codeunit 64191 "TP NSV Tests"
         Host.Nothing.Invoke();
         Observer.Observe('action', Log.Take() + ' r' + Host.RowNo.Value + ' T=' + Host.TextPart.TextCtl.Value);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'acV r1 T=R1');
+        Observer.Expect('set', ' r1 T=R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('moved', 'FacVacV r2 T=R1');
+        Observer.Expect('stored', 'typed');
+        Observer.Expect('action', 'aAaacV r2 T=R2');
+        Observer.Verify();
     end;
 
-    // CLAIM: what the part's Text shows after a host SetValue and a GoToRecord move, with an extension OnAfterValidate on the typed field.
+    // CLAIM: after a host SetValue and a GoToRecord move with an extension OnAfterValidate on the typed field, the part's Text still shows row 1.
     [Test]
-    procedure SetValue_GoToRecord_OnAfterValidate_PartText()
+    procedure SetValue_GoToRecord_OnAfterValidate_PartLagsRow()
     var
         Row: Record "TP NSV Valid Row";
         Host: TestPage "TP NSV Valid Doc";
@@ -212,7 +324,13 @@ codeunit 64191 "TP NSV Tests"
         Host.Nothing.Invoke();
         Observer.Observe('action', Log.Take() + ' r' + Host.RowNo.Value + ' T=' + Host.TextPart.TextCtl.Value);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'acV r1 T=R1');
+        Observer.Expect('set', 'v r1 T=R1');
+        Observer.Expect('goto', 'true');
+        Observer.Expect('moved', 'acVacV r2 T=R1');
+        Observer.Expect('stored', 'typed');
+        Observer.Expect('action', 'aAaacV r2 T=R2');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
