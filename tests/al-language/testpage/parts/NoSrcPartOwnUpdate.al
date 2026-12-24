@@ -114,7 +114,7 @@
 //               GoToRecord(row 2), action. Each cell logs the triggers of every step and reads the part, the other parts and
 //               the host row. TP NSU Sib Agr Doc and TP NSU Sib Sub Doc have a second sourceless part (BasePart), which
 //               the Box, All, Card and Const hosts do not.
-//   Result of the Sib_* cells: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
+//   Result of the Sib_* cells except Sib_Const_* (observe, not measured yet): measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
 //               The part's Update adds no trigger log entry: each UpdFalse cell logs what its Quiet control logs, plus the
 //               part's own PartUpdated. With the call from OnAfterGetCurrRecord the part shows the host's current row after
 //               the open and the move with Update(false) (Update(true) and the Variant procedure too, on All), and keeps the
@@ -4961,7 +4961,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_Const_AGCR_UpdFalse_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_Const_AGCR_UpdFalse_GoTo()
     var
@@ -5021,7 +5021,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_Const_AGCR_Quiet_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_Const_AGCR_Quiet_GoTo()
     var
@@ -5081,7 +5081,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_Const_Action_UpdFalse_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_Const_Action_UpdFalse_GoTo()
     var
@@ -5141,7 +5141,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     // Sib_Const_Action_Quiet_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
-    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    // CLAIM: observe, not measured yet.
     [Test]
     procedure Sib_Const_Action_Quiet_GoTo()
     var
