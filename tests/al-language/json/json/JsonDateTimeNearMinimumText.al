@@ -82,7 +82,7 @@ codeunit 80590 "JSON DateTime NearMin Tests"
 
     [Test]
     procedure JsonValue_AsDateTime_Midnight_OffsetMinus1Minute_Reads()
-    // CLAIM: the JSON text '0001-01-01T00:00:00-00:01' read by AsDateTime is that time of day on 0001-01-01.
+    // CLAIM: the JSON text '0001-01-01T00:00:00-00:01' read by AsDateTime is that instant in UTC.
     begin
         Observer.Expect('result', 'dt=0001-01-01T00:01:00Z 0DT=No');
         Observer.Observe('result', Read('0001-01-01T00:00:00-00:01'));
