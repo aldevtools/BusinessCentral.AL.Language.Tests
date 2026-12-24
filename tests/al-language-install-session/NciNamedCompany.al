@@ -22,7 +22,7 @@ table 75437 "LT NCI Rows"
 table 75438 "LT NCI Captioned"
 {
     DataClassification = SystemMetadata;
-    Caption = 'LT NCI Other Words';
+    Caption = 'Other Words';
 
     fields
     {
