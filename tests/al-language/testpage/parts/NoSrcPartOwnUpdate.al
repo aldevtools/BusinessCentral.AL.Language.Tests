@@ -4,7 +4,7 @@
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
 //   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file); issue 10372: pages 62497..62499,
 //   62502, 62503, 62505, 62506 and codeunit 62504
-// al-runner issue 10372, cells Sib_*: pages and page extensions 69190..69200 (NoSrcPartOwnUpdateSiblingsPages.al)
+// al-runner issue 10372, cells Sib_*: pages and page extensions 69190..69200, 69202 and 69203 (NoSrcPartOwnUpdateSiblingsPages.al)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -106,7 +106,8 @@
 //               asks Update(false) through a procedure, on hosts with row triggers of their own, other parts with row triggers,
 //               or both, the sourceless part added by a page extension. Hosts (Document unless named): HostAGR = logged
 //               OnOpenPage and OnAfterGetRecord; Sub = a linked subform with a logged OnAfterGetRecord; Box = a linked list
-//               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card. Sites: AGCR = the
+//               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card; Const = All with the factbox
+//               linked by field() and const(false). Sites: AGCR = the
 //               extension's OnAfterGetCurrRecord calls the part; Action = the extension's action calls it. Calls: UpdFalse,
 //               UpdTrue, Variant (record in a Variant, Update(false)), Quiet (no Update: the control). Routes: GoTo =
 //               OpenEdit, GoToRecord(row 2), action; View = OpenView, Next, action; Trap = Trap + Page.Run with row 1,
@@ -129,6 +130,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     TestPermissions = Disabled;
 
     var
+        SibObserver: Codeunit "Probe Observer";
         Log: Codeunit "TP NSU Log";
         ModalPartText: Text;
         ModalHostRow: Text;
@@ -4144,6 +4146,59 @@ codeunit 62470 "TP NSU Own Update Tests"
         Host.Close();
     end;
 
+    [TryFunction]
+    local procedure TryOpenEditSibConst(var Host: TestPage "TP NSU Sib Const Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibConst(var Host: TestPage "TP NSU Sib Const Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibConst(var Host: TestPage "TP NSU Sib Const Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibConst(var Host: TestPage "TP NSU Sib Const Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesSibConst(var Host: TestPage "TP NSU Sib Const Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxSibConst(var Host: TestPage "TP NSU Sib Const Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibConst(var Host: TestPage "TP NSU Sib Const Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibConst(var Host: TestPage "TP NSU Sib Const Doc")
+    begin
+        Host.Close();
+    end;
+
     // Sib_HostAGR_AGCR_UpdFalse_GoTo: a Document with logged OnOpenPage and OnAfterGetRecord; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
     // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
     [Test]
@@ -4902,6 +4957,246 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('row', '2 []');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // Sib_Const_AGCR_UpdFalse_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Const_AGCR_UpdFalse_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Const Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        SibObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibConst(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibConst(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibConst(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibConst(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibConst(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Const_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Const_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    // Sib_Const_AGCR_Quiet_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Const_AGCR_Quiet_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Const Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        SibObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibConst(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibConst(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibConst(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibConst(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibConst(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Const_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Const_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    // Sib_Const_Action_UpdFalse_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Const_Action_UpdFalse_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Const Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        SibObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibConst(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibConst(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibConst(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibConst(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibConst(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Const_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Const_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    // Sib_Const_Action_Quiet_GoTo: a Document with all three, the factbox linked by field() and const(); the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Const_Action_Quiet_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Const Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        SibObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibConst(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibConst(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibConst(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibConst(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibConst(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibConst(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibConst(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibConst(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Const_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Const_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     // Sib_All_AGCR_Variant_GoTo: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with a record in a Variant and CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.

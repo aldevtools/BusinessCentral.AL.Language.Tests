@@ -606,3 +606,126 @@ pageextension 69199 "TP NSU Sib All Card Ext" extends "TP NSU Sib All Card"
         Mode: Codeunit "TP NSU Trig Mode";
         ShowPart: Boolean;
 }
+
+// local object: document host with logged OnOpenPage and OnAfterGetRecord, a linked subform with a logged OnAfterGetRecord, a linked list factbox with a logged OnAfterGetCurrRecord.
+page 69202 "TP NSU Sib Const Doc"
+{
+    PageType = Document;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+            part(Lines; "TP NSU Linked Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Entry No." = field("Entry No.");
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "TP NSU Sib Box")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Entry No." = field("Entry No."), "Boolean Field" = const(false);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Base)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('HostOpen');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+    end;
+
+    var
+        Log: Codeunit "TP NSU Log";
+}
+
+// local object: adds the sourceless part to TP NSU Sib Const Doc, feeds it from OnAfterGetCurrRecord or from its own action.
+pageextension 69203 "TP NSU Sib Const Doc Ext" extends "TP NSU Sib Const Doc"
+{
+    layout
+    {
+        addlast(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Trig Part")
+            {
+                ApplicationArea = All;
+                Visible = ShowPart;
+            }
+        }
+    }
+
+    actions
+    {
+        addlast(Processing)
+        {
+            action(SibShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    ExtLog.Add('Action');
+                    Fire(6);
+                    ExtLog.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        ExtLog.Add('ExtAGCR');
+        ShowPart := Mode.ShowPart();
+        Fire(3);
+    end;
+
+    local procedure Fire(Site: Integer)
+    begin
+        if not Mode.Wants(Site) then
+            exit;
+        case Mode.CallKind() of
+            1:
+                CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+            2:
+                CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+            3:
+                CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+            4:
+                CurrPage.MessagePart.Page.SetSourceRecord(Rec);
+        end;
+    end;
+
+    var
+        ExtLog: Codeunit "TP NSU Log";
+        Mode: Codeunit "TP NSU Trig Mode";
+        ShowPart: Boolean;
+}
