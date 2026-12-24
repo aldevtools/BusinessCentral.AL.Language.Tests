@@ -8,8 +8,8 @@
 //   another variable writes its row, or in another company; a source read by GetBySystemId, a marked read, a locked read or in another
 //   company. The live target field holds a value of its own before every call.
 // A reading is key=<key of the target, or whether it is the source's> name=<Name> keep=<Keep> live=<the live field>.
-// Derived, not run on Business Central: every expected value follows "REC TRS State Tests" (187 cells): the call raises nothing, the key
-//   and the normal fields are copied, the live field keeps the value it had. CI measures.
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0, as of commit 471c89674: every reading. As in "REC TRS State Tests" (187 cells),
+//   the call raises nothing, the key and the normal fields are copied, the live field keeps the value it had.
 // local object: the owner app of each removed field, the primary keys and the state of each record are under test.
 // BC versions: 27, 28, 29 by CI
 

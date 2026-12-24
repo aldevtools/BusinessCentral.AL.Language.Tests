@@ -917,4 +917,1061 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Expect('a_table_has_s', 'Yes|urn:s');
         Observer.Verify();
     end;
+
+    local procedure Has(NT: XmlNameTable; Name: Text): Text
+    var
+        Txt: Text;
+    begin
+        exit(Format(NT.Get(Name, Txt)) + '|' + Txt);
+    end;
+
+    local procedure ManagerState(var Mgr: XmlNamespaceManager): Text
+    var
+        Uri: Text;
+        Prefix: Text;
+        DefaultUri: Text;
+        State: Text;
+    begin
+        // LookupNamespace, HasNamespace and LookupPrefix of p, then of q, then of the empty prefix
+        State := Format(Mgr.LookupNamespace('p', Uri)) + '|' + Uri + '|' + Format(Mgr.HasNamespace('p')) + '|' + Format(Mgr.LookupPrefix('urn:p', Prefix)) + '|' + Prefix;
+        Uri := '';
+        Prefix := '';
+        State += ' ' + Format(Mgr.LookupNamespace('q', Uri)) + '|' + Uri + '|' + Format(Mgr.HasNamespace('q')) + '|' + Format(Mgr.LookupPrefix('urn:q', Prefix)) + '|' + Prefix;
+        Prefix := '';
+        State += ' ' + Format(Mgr.LookupNamespace('', DefaultUri)) + '|' + DefaultUri + '|' + Format(Mgr.HasNamespace('')) + '|' + Format(Mgr.LookupPrefix('urn:d', Prefix)) + '|' + Prefix;
+        exit(State);
+    end;
+
+    local procedure AddPQD(var Mgr: XmlNamespaceManager)
+    begin
+        Mgr.AddNamespace('p', 'urn:p');
+        Mgr.AddNamespace('q', 'urn:q');
+        Mgr.AddNamespace('', 'urn:d');
+    end;
+
+    [Test]
+    procedure XmlDocument_NameTable_BareDocument_HoldsElementNameAndReservedNamespaces()
+    // CLAIM: the table of a document that is one element holds the element's name and the xml and xmlns namespaces, but not the prefixes xml and xmlns
+    var
+        Doc: XmlDocument;
+    begin
+        Load('<a/>', Doc);
+        Observer.Observe('element', Has(Doc.NameTable(), 'a'));
+        Observer.Observe('element_upper', Has(Doc.NameTable(), 'A'));
+        Observer.Observe('xml', Has(Doc.NameTable(), 'xml'));
+        Observer.Observe('xmlns', Has(Doc.NameTable(), 'xmlns'));
+        Observer.Observe('xml_uri', Has(Doc.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(Doc.NameTable(), 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('version', Has(Doc.NameTable(), 'version'));
+        Observer.Observe('encoding', Has(Doc.NameTable(), 'encoding'));
+        Observer.Observe('standalone', Has(Doc.NameTable(), 'standalone'));
+        Observer.Observe('space', Has(Doc.NameTable(), 'space'));
+        Observer.Observe('lang', Has(Doc.NameTable(), 'lang'));
+        Observer.Observe('text', Has(Doc.NameTable(), '#text'));
+        Observer.Observe('document', Has(Doc.NameTable(), '#document'));
+        Observer.Observe('comment', Has(Doc.NameTable(), '#comment'));
+        Observer.Observe('foreign', Has(Doc.NameTable(), 'zzz'));
+        Observer.Observe('foreign_uri', Has(Doc.NameTable(), 'urn:zzz'));
+        Observer.Expect('element', 'Yes|a');
+        Observer.Expect('element_upper', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Get_NeverUsedVariable_FindsNoName()
+    // CLAIM: a never-used XmlNameTable variable holds no name, not even xml, xmlns or their namespaces
+    var
+        NT: XmlNameTable;
+    begin
+        Observer.Observe('ordinary', Has(NT, 'a'));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('version', Has(NT, 'version'));
+        Observer.Observe('encoding', Has(NT, 'encoding'));
+        Observer.Observe('standalone', Has(NT, 'standalone'));
+        Observer.Observe('space', Has(NT, 'space'));
+        Observer.Observe('lang', Has(NT, 'lang'));
+        Observer.Observe('text', Has(NT, '#text'));
+        Observer.Observe('document', Has(NT, '#document'));
+        Observer.Observe('comment', Has(NT, '#comment'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Observer.Observe('foreign_uri', Has(NT, 'urn:zzz'));
+        Observer.Expect('ordinary', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'No|');
+        Observer.Expect('xmlns_uri', 'No|');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Get_AfterAdd_FindsTheAddedNameOnly()
+    // CLAIM: after one Add the variable holds that name only, compared with case
+    var
+        NT: XmlNameTable;
+    begin
+        NT.Add('abc');
+        Observer.Observe('added', Has(NT, 'abc'));
+        Observer.Observe('added_upper', Has(NT, 'ABC'));
+        Observer.Observe('part', Has(NT, 'ab'));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('version', Has(NT, 'version'));
+        Observer.Observe('encoding', Has(NT, 'encoding'));
+        Observer.Observe('standalone', Has(NT, 'standalone'));
+        Observer.Observe('space', Has(NT, 'space'));
+        Observer.Observe('lang', Has(NT, 'lang'));
+        Observer.Observe('text', Has(NT, '#text'));
+        Observer.Observe('document', Has(NT, '#document'));
+        Observer.Observe('comment', Has(NT, '#comment'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Observer.Observe('foreign_uri', Has(NT, 'urn:zzz'));
+        Observer.Expect('added', 'Yes|abc');
+        Observer.Expect('added_upper', 'No|');
+        Observer.Expect('part', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'No|');
+        Observer.Expect('xmlns_uri', 'No|');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_NameTable_RichDocument_HoldsNamesNotValues()
+    // CLAIM: the table of a document holds element and attribute names, prefixes, namespaces and the target of a processing instruction, but no value, text or qualified name
+    var
+        Doc: XmlDocument;
+    begin
+        Load('<?xml version="1.0" encoding="utf-8"?><r xmlns:p="urn:p" k="v"><p:c>t</p:c><!--m--><?pi d?></r>', Doc);
+        Observer.Observe('r', Has(Doc.NameTable(), 'r'));
+        Observer.Observe('p', Has(Doc.NameTable(), 'p'));
+        Observer.Observe('urn_p', Has(Doc.NameTable(), 'urn:p'));
+        Observer.Observe('k', Has(Doc.NameTable(), 'k'));
+        Observer.Observe('v', Has(Doc.NameTable(), 'v'));
+        Observer.Observe('c', Has(Doc.NameTable(), 'c'));
+        Observer.Observe('p_c', Has(Doc.NameTable(), 'p:c'));
+        Observer.Observe('t', Has(Doc.NameTable(), 't'));
+        Observer.Observe('m', Has(Doc.NameTable(), 'm'));
+        Observer.Observe('pi', Has(Doc.NameTable(), 'pi'));
+        Observer.Observe('d', Has(Doc.NameTable(), 'd'));
+        Observer.Observe('xml', Has(Doc.NameTable(), 'xml'));
+        Observer.Observe('xmlns', Has(Doc.NameTable(), 'xmlns'));
+        Observer.Observe('xml_uri', Has(Doc.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(Doc.NameTable(), 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('version', Has(Doc.NameTable(), 'version'));
+        Observer.Observe('encoding', Has(Doc.NameTable(), 'encoding'));
+        Observer.Observe('standalone', Has(Doc.NameTable(), 'standalone'));
+        Observer.Observe('space', Has(Doc.NameTable(), 'space'));
+        Observer.Observe('lang', Has(Doc.NameTable(), 'lang'));
+        Observer.Observe('text', Has(Doc.NameTable(), '#text'));
+        Observer.Observe('document', Has(Doc.NameTable(), '#document'));
+        Observer.Observe('comment', Has(Doc.NameTable(), '#comment'));
+        Observer.Observe('foreign', Has(Doc.NameTable(), 'zzz'));
+        Observer.Observe('foreign_uri', Has(Doc.NameTable(), 'urn:zzz'));
+        Observer.Expect('r', 'Yes|r');
+        Observer.Expect('p', 'Yes|p');
+        Observer.Expect('urn_p', 'Yes|urn:p');
+        Observer.Expect('k', 'Yes|k');
+        Observer.Expect('v', 'No|');
+        Observer.Expect('c', 'Yes|c');
+        Observer.Expect('p_c', 'No|');
+        Observer.Expect('t', 'No|');
+        Observer.Expect('m', 'No|');
+        Observer.Expect('pi', 'Yes|pi');
+        Observer.Expect('d', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlDocument_NameTable_CreatedDocument_HoldsReservedNamespaces()
+    // CLAIM: the table of a created document holds the xml and xmlns namespaces and the name of an added element; one of a never-assigned document can be read
+    var
+        Doc: XmlDocument;
+        Built: XmlDocument;
+        Unused: XmlDocument;
+    begin
+        Doc := XmlDocument.Create();
+        Built := XmlDocument.Create();
+        Built.Add(XmlElement.Create('a'));
+        Observer.Observe('created_a', Has(Doc.NameTable(), 'a'));
+        Observer.Observe('created_empty', Has(Doc.NameTable(), ''));
+        Observer.Observe('created_xml', Has(Doc.NameTable(), 'xml'));
+        Observer.Observe('created_xmlns', Has(Doc.NameTable(), 'xmlns'));
+        Observer.Observe('created_xml_uri', Has(Doc.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('created_xmlns_uri', Has(Doc.NameTable(), 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('created_foreign', Has(Doc.NameTable(), 'zzz'));
+        Observer.Observe('built_a', Has(Built.NameTable(), 'a'));
+        Observer.Observe('built_empty', Has(Built.NameTable(), ''));
+        Observer.Observe('built_xml', Has(Built.NameTable(), 'xml'));
+        Observer.Observe('built_xmlns', Has(Built.NameTable(), 'xmlns'));
+        Observer.Observe('built_xml_uri', Has(Built.NameTable(), 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('built_xmlns_uri', Has(Built.NameTable(), 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('built_foreign', Has(Built.NameTable(), 'zzz'));
+        Observer.Observe('unused', Has(Unused.NameTable(), 'zzz'));
+        Observer.Expect('created_a', 'No|');
+        Observer.Expect('created_empty', 'Yes|');
+        Observer.Expect('created_xml', 'No|');
+        Observer.Expect('created_xmlns', 'No|');
+        Observer.Expect('created_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('created_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('created_foreign', 'No|');
+        Observer.Expect('built_a', 'Yes|a');
+        Observer.Expect('built_empty', 'Yes|');
+        Observer.Expect('built_xml', 'No|');
+        Observer.Expect('built_xmlns', 'No|');
+        Observer.Expect('built_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('built_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('built_foreign', 'No|');
+        Observer.Expect('unused', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Get_EmptyNameIsHeld_MissingNameKeepsResult()
+    // CLAIM: every table holds the empty name, and a name that is missing leaves the result variable as it was
+    var
+        Doc: XmlDocument;
+        NT: XmlNameTable;
+        Txt: Text;
+    begin
+        Load('<a/>', Doc);
+        Observer.Observe('variable_empty_name', Has(NT, ''));
+        Observer.Observe('document_empty_name', Has(Doc.NameTable(), ''));
+        Txt := 'before';
+        Observer.Observe('variable_missing', Format(NT.Get('zzz', Txt)) + '|' + Txt);
+        Txt := 'before';
+        Observer.Observe('document_missing', Format(Doc.NameTable().Get('zzz', Txt)) + '|' + Txt);
+        NT.Add('');
+        Observer.Observe('empty_added', Has(NT, ''));
+        Observer.Expect('variable_empty_name', 'Yes|');
+        Observer.Expect('document_empty_name', 'Yes|');
+        Observer.Expect('variable_missing', 'No|before');
+        Observer.Expect('document_missing', 'No|before');
+        Observer.Expect('empty_added', 'Yes|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Get_Statement_MissingNameThrows()
+    // CLAIM: Get as a statement raises KeyNotFound for a missing name
+    var
+        NT: XmlNameTable;
+        Txt: Text;
+    begin
+        NT.Add('abc');
+        NT.Get('abc', Txt);
+        Observer.Observe('found', Txt);
+        asserterror NT.Get('zzz', Txt);
+        Observer.ObserveError('missing');
+        Observer.Observe('missing_value', Txt);
+        Observer.Expect('found', 'abc');
+        Observer.Expect('missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('missing|code', 'KeyNotFound');
+        Observer.Expect('missing_value', 'abc');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Get_StatementOnDocumentAndManagerTable_MissingNameThrows()
+    // CLAIM: Get as a statement raises KeyNotFound on the table of a document too, before and after a manager took it
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+        Txt: Text;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        NT.Get('a', Txt);
+        Observer.Observe('document_found', Txt);
+        asserterror NT.Get('zzz', Txt);
+        Observer.ObserveError('document_missing');
+        Mgr.NameTable(NT);
+        NT.Get('xml', Txt);
+        Observer.Observe('managed_found', Txt);
+        asserterror NT.Get('zzz', Txt);
+        Observer.ObserveError('managed_missing');
+        Observer.Expect('document_found', 'a');
+        Observer.Expect('document_missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('document_missing|code', 'KeyNotFound');
+        Observer.Expect('managed_found', 'xml');
+        Observer.Expect('managed_missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('managed_missing|code', 'KeyNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Add_ManagerTable_DeclaresNothing()
+    // CLAIM: Add on a table a manager took puts the name there and declares nothing in the manager
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        Mgr.NameTable(NT);
+        Observer.Observe('add', NT.Add('p'));
+        Observer.Observe('held', Has(NT, 'p'));
+        Observer.Observe('through_manager', Has(Mgr.NameTable(), 'p'));
+        Observer.Observe('manager', ManagerState(Mgr));
+        Observer.Expect('add', 'p');
+        Observer.Expect('held', 'Yes|p');
+        Observer.Expect('through_manager', 'Yes|p');
+        Observer.Expect('manager', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_VariableTable_GetsTheReservedNames()
+    // CLAIM: a manager adds xml, xmlns and their namespaces to the table of a variable it takes, and what it declares later
+    var
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        NT.Add('abc');
+        Mgr.NameTable(NT);
+        Observer.Observe('added', Has(NT, 'abc'));
+        Observer.Observe('empty', Has(NT, ''));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('declared', Has(NT, 'p') + ' ' + Has(NT, 'urn:p'));
+        Observer.Expect('added', 'Yes|abc');
+        Observer.Expect('empty', 'Yes|');
+        Observer.Expect('xml', 'Yes|xml');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('declared', 'Yes|p Yes|urn:p');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_OwnTable_IsSharedAndKeepsRemovedNames()
+    // CLAIM: the table of a manager that was given none keeps a removed prefix, and the variable that reads it shares it
+    var
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Mgr.AddNamespace('r', 'urn:r');
+        Mgr.RemoveNamespace('r', 'urn:r');
+        NT := Mgr.NameTable();
+        Observer.Observe('removed', Has(NT, 'r'));
+        Observer.Observe('empty', Has(NT, ''));
+        Observer.Observe('xml', Has(NT, 'xml'));
+        Observer.Observe('xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('foreign', Has(NT, 'zzz'));
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('added_later', Has(NT, 'p') + ' ' + Has(NT, 'urn:p'));
+        NT.Add('x');
+        Observer.Observe('added_to_variable', Has(Mgr.NameTable(), 'x'));
+        Clear(NT);
+        Observer.Observe('after_clear', Has(NT, 'p') + ' ' + Has(Mgr.NameTable(), 'p'));
+        Observer.Expect('removed', 'Yes|r');
+        Observer.Expect('empty', 'Yes|');
+        Observer.Expect('xml', 'Yes|xml');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('added_later', 'Yes|p Yes|urn:p');
+        Observer.Expect('added_to_variable', 'Yes|x');
+        Observer.Expect('after_clear', 'No| Yes|p');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNameTable_Add_DocumentTable_NextTableDoesNotHoldIt()
+    // CLAIM: a name added to the table of a document is in that table, not in the next one the document gives
+    var
+        Doc: XmlDocument;
+        NT: XmlNameTable;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        Observer.Observe('add', NT.Add('zzz'));
+        Observer.Observe('held', Has(NT, 'zzz'));
+        Observer.Observe('next', Has(Doc.NameTable(), 'zzz'));
+        Observer.Observe('other', Has(NT, 'yyy'));
+        Observer.Expect('add', 'zzz');
+        Observer.Expect('held', 'Yes|zzz');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('other', 'No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_DocumentTable_KeepsNamesAfterRemoveAndPopScope()
+    // CLAIM: a manager adds xml and xmlns to the table of a document, and RemoveNamespace and PopScope leave their names in it
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Load('<a/>', Doc);
+        NT := Doc.NameTable();
+        Mgr.NameTable(NT);
+        Observer.Observe('taken_empty', Has(NT, ''));
+        Observer.Observe('taken_xml', Has(NT, 'xml'));
+        Observer.Observe('taken_xmlns', Has(NT, 'xmlns'));
+        Observer.Observe('taken_xml_uri', Has(NT, 'http://www.w3.org/XML/1998/namespace'));
+        Observer.Observe('taken_xmlns_uri', Has(NT, 'http://www.w3.org/2000/xmlns/'));
+        Observer.Observe('taken_foreign', Has(NT, 'zzz'));
+        Observer.Observe('taken_element', Has(NT, 'a'));
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('added_foreign', Has(NT, 'zzz'));
+        Mgr.RemoveNamespace('p', 'urn:p');
+        Observer.Observe('removed_prefix', Has(NT, 'p'));
+        Mgr.PushScope();
+        Mgr.AddNamespace('s', 'urn:s');
+        Mgr.PopScope();
+        Observer.Observe('popped_prefix', Has(NT, 's'));
+        Observer.Expect('taken_empty', 'Yes|');
+        Observer.Expect('taken_xml', 'Yes|xml');
+        Observer.Expect('taken_xmlns', 'Yes|xmlns');
+        Observer.Expect('taken_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('taken_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('taken_foreign', 'No|');
+        Observer.Expect('taken_element', 'Yes|a');
+        Observer.Expect('added_foreign', 'No|');
+        Observer.Expect('removed_prefix', 'Yes|p');
+        Observer.Expect('popped_prefix', 'Yes|s');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_DocumentTable_DropsOneDeclaration()
+    // CLAIM: a manager loses its declaration when it takes the table of a document, for every member that reads it
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        L: XmlNodeList;
+        N: XmlNode;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('before', ManagerState(Mgr));
+        Mgr.NameTable(Doc.NameTable());
+        Observer.Observe('after', ManagerState(Mgr));
+        Observer.Observe('select_nodes', Format(Doc.SelectNodes('//p:b', Mgr, L)) + '|' + Format(L.Count()));
+        Observer.Observe('select_single', Format(Doc.SelectSingleNode('//p:b', Mgr, N)));
+        Observer.Expect('before', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('select_nodes', 'No|0');
+        Observer.Expect('select_single', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_DocumentTable_DropsAllDeclarations()
+    // CLAIM: a manager loses two prefixes and a default namespace, and can declare one of them again
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        AddPQD(Mgr);
+        Observer.Observe('before', ManagerState(Mgr));
+        Mgr.NameTable(Doc.NameTable());
+        Observer.Observe('after', ManagerState(Mgr));
+        Mgr.AddNamespace('q', 'urn:q');
+        Observer.Observe('added_again', ManagerState(Mgr));
+        Observer.Expect('before', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes|urn:d|Yes|Yes|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('added_again', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_DocumentTable_ScopesDoNotBringDeclarationsBack()
+    // CLAIM: neither PopScope nor a new scope brings a lost declaration back
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        AddPQD(Mgr);
+        Mgr.NameTable(Doc.NameTable());
+        Mgr.PopScope();
+        Observer.Observe('pop_unbalanced', ManagerState(Mgr));
+        Mgr.PushScope();
+        Mgr.AddNamespace('p', 'urn:p');
+        Observer.Observe('pushed', ManagerState(Mgr));
+        Mgr.PopScope();
+        Observer.Observe('popped', ManagerState(Mgr));
+        Observer.Expect('pop_unbalanced', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('pushed', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('popped', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_RemoveNamespace_AfterNameTable_IsSilent()
+    // CLAIM: RemoveNamespace of a declaration the manager lost raises nothing
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        AddPQD(Mgr);
+        Mgr.NameTable(Doc.NameTable());
+        Mgr.RemoveNamespace('p', 'urn:p');
+        Observer.Observe('removed', ManagerState(Mgr));
+        Observer.Expect('removed', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_OpenScope_DropsBothScopes()
+    // CLAIM: a manager with an open scope loses the declarations of both scopes
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        Mgr.AddNamespace('p', 'urn:p');
+        Mgr.PushScope();
+        Mgr.AddNamespace('q', 'urn:q');
+        Observer.Observe('before', ManagerState(Mgr));
+        Mgr.NameTable(Doc.NameTable());
+        Observer.Observe('after', ManagerState(Mgr));
+        Mgr.PopScope();
+        Observer.Observe('popped', ManagerState(Mgr));
+        Observer.Expect('before', 'Yes|urn:p|No|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('popped', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_ClosedScope_DropsDeclarations()
+    // CLAIM: a manager whose scope was closed loses its declaration too
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        Mgr.AddNamespace('p', 'urn:p');
+        Mgr.PushScope();
+        Mgr.PopScope();
+        Mgr.NameTable(Doc.NameTable());
+        Observer.Observe('after', ManagerState(Mgr));
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_SameOrOwnOrSecondTable_DropsDeclarations()
+    // CLAIM: taking the same table again, its own table or a second one drops the declarations
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        NT := Doc.NameTable();
+        Mgr.NameTable(NT);
+        AddPQD(Mgr);
+        Mgr.NameTable(NT);
+        Observer.Observe('same_again', ManagerState(Mgr));
+        Mgr.NameTable(Mgr.NameTable());
+        Observer.Observe('own_again', ManagerState(Mgr));
+        AddPQD(Mgr);
+        Mgr.NameTable(Doc.NameTable());
+        Observer.Observe('second_document_table', ManagerState(Mgr));
+        Observer.Expect('same_again', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('own_again', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('second_document_table', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_VariableTable_DropsDeclarations()
+    // CLAIM: taking the table of a variable drops the declarations, and does not put them into that table
+    var
+        Doc: XmlDocument;
+        MgrB: XmlNamespaceManager;
+        Mgr: XmlNamespaceManager;
+        NT: XmlNameTable;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        AddPQD(Mgr);
+        Mgr.NameTable(NT);
+        Observer.Observe('never_used', ManagerState(Mgr));
+        AddPQD(MgrB);
+        Clear(NT);
+        NT.Add('abc');
+        MgrB.NameTable(NT);
+        Observer.Observe('with_name', ManagerState(MgrB));
+        Observer.Observe('table_after', Has(NT, 'p') + ' ' + Has(NT, 'abc'));
+        Observer.Expect('never_used', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('with_name', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('table_after', 'No| Yes|abc');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_TableOfAnotherManager_DropsDeclarations()
+    // CLAIM: taking the table of another manager drops the declarations of the taker and shares none of the other's
+    var
+        Doc: XmlDocument;
+        MgrB: XmlNamespaceManager;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        MgrB.NameTable(Doc.NameTable());
+        MgrB.AddNamespace('s', 'urn:s');
+        AddPQD(Mgr);
+        Mgr.NameTable(MgrB.NameTable());
+        Observer.Observe('after', ManagerState(Mgr));
+        Observer.Observe('other_manager', Format(MgrB.HasNamespace('s')) + '|' + Format(MgrB.HasNamespace('p')));
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('other_manager', 'Yes|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_NameTable_ReadBack_KeepsDeclarations()
+    // CLAIM: reading the table of a manager keeps its declarations; giving that table back drops them
+    var
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        Load('<a xmlns:p="urn:p"><p:b/></a>', Doc);
+        AddPQD(Mgr);
+        Observer.Observe('own_table', Has(Mgr.NameTable(), 'p') + ' ' + Has(Mgr.NameTable(), 'urn:q') + ' ' + Has(Mgr.NameTable(), 'zzz') + ' ' + Has(Mgr.NameTable(), 'xml'));
+        Observer.Observe('unchanged', ManagerState(Mgr));
+        Mgr.NameTable(Mgr.NameTable());
+        Observer.Observe('own_table_given', ManagerState(Mgr));
+        Observer.Expect('own_table', 'Yes|p Yes|urn:q No| Yes|xml');
+        Observer.Expect('unchanged', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes|urn:d|Yes|Yes|');
+        Observer.Expect('own_table_given', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
+    end;
+
+    local procedure AddByValue(NT: XmlNameTable; Name: Text)
+    begin
+        NT.Add(Name);
+    end;
+
+    local procedure AddByVar(var NT: XmlNameTable; Name: Text)
+    begin
+        NT.Add(Name);
+    end;
+
+    local procedure Returned(NT: XmlNameTable): XmlNameTable
+    begin
+        exit(NT);
+    end;
+
+    local procedure TakeByValue(Mgr: XmlNamespaceManager; NT: XmlNameTable)
+    begin
+        Mgr.NameTable(NT);
+    end;
+
+    local procedure TakeByVar(var Mgr: XmlNamespaceManager; NT: XmlNameTable)
+    begin
+        Mgr.NameTable(NT);
+    end;
+
+    // Runs one step list with fresh variables, then reads both: x, u and w in turn.
+    local procedure ObserveTableCopy(Cell: Text)
+    var
+        A: XmlNameTable;
+        B: XmlNameTable;
+        Tables: array[2] of XmlNameTable;
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+        V: Variant;
+        Txt: Text;
+    begin
+        case Cell of
+            'NeverUsed_AddToSource':
+                begin
+                    B := A;
+                    A.Add('x');
+                end;
+            'NeverUsed_AddToCopy':
+                begin
+                    B := A;
+                    B.Add('x');
+                end;
+            'NeverUsed_ReadThenAddToSource':
+                begin
+                    B := A;
+                    Txt := Has(B, 'y');
+                    A.Add('x');
+                end;
+            'Used_AddToSource':
+                begin
+                    A.Add('u');
+                    B := A;
+                    A.Add('x');
+                end;
+            'Used_AddToCopy':
+                begin
+                    A.Add('u');
+                    B := A;
+                    B.Add('x');
+                end;
+            'OnlyRead_AddToCopy':
+                begin
+                    Txt := Has(A, 'y');
+                    B := A;
+                    B.Add('x');
+                end;
+            'ByValue_NeverUsed':
+                begin
+                    AddByValue(A, 'x');
+                    B := A;
+                end;
+            'ByValue_Used':
+                begin
+                    A.Add('u');
+                    AddByValue(A, 'x');
+                    B := A;
+                end;
+            'ByVar_NeverUsed':
+                begin
+                    AddByVar(A, 'x');
+                    B := A;
+                end;
+            'ReturnValue_NeverUsed':
+                begin
+                    B := Returned(A);
+                    B.Add('x');
+                end;
+            'ReturnValue_Used':
+                begin
+                    A.Add('u');
+                    B := Returned(A);
+                    B.Add('x');
+                end;
+            'ClearedAfterCopy':
+                begin
+                    A.Add('u');
+                    B := A;
+                    Clear(A);
+                    A.Add('x');
+                end;
+            'ClearedThenCopied':
+                begin
+                    A.Add('u');
+                    Clear(A);
+                    B := A;
+                    B.Add('x');
+                end;
+            'Document_AddToCopy':
+                begin
+                    XmlDocument.ReadFrom('<a/>', Doc);
+                    A := Doc.NameTable();
+                    B := A;
+                    B.Add('x');
+                end;
+            'Document_AddToSource':
+                begin
+                    XmlDocument.ReadFrom('<a/>', Doc);
+                    A := Doc.NameTable();
+                    B := A;
+                    A.Add('x');
+                end;
+            'ManagersOwn_AddToCopy':
+                begin
+                    A := Mgr.NameTable();
+                    B := A;
+                    B.Add('x');
+                end;
+            'Managed_CopyBeforeAddNamespace':
+                begin
+                    Mgr.NameTable(A);
+                    B := A;
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'Managed_NeverUsedCopiedBefore':
+                begin
+                    B := A;
+                    Mgr.NameTable(A);
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'Managed_TakesTheCopy':
+                begin
+                    B := A;
+                    Mgr.NameTable(B);
+                    Mgr.AddNamespace('x', 'urn:p');
+                end;
+            'ArrayElement':
+                begin
+                    Tables[1] := A;
+                    Tables[1].Add('x');
+                    B := Tables[2];
+                end;
+            'Variant':
+                begin
+                    A.Add('u');
+                    V := A;
+                    B := V;
+                    B.Add('x');
+                end;
+            'CopyOverwritesUsed':
+                begin
+                    B.Add('w');
+                    B := A;
+                    A.Add('x');
+                end;
+        end;
+        Observer.Observe(Cell + '_source', Has(A, 'x') + ' ' + Has(A, 'u') + ' ' + Has(A, 'w'));
+        Observer.Observe(Cell + '_copy', Has(B, 'x') + ' ' + Has(B, 'u') + ' ' + Has(B, 'w'));
+    end;
+
+    local procedure ObserveManagerCopy(Cell: Text)
+    var
+        Copied: XmlNamespaceManager;
+        Doc: XmlDocument;
+        Mgr: XmlNamespaceManager;
+    begin
+        XmlDocument.ReadFrom('<a xmlns:p="urn:p" xmlns:q="urn:q"><p:b/><q:b/></a>', Doc);
+        case Cell of
+            'TakesAfterCopy':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Mgr.NameTable(Doc.NameTable());
+                end;
+            'CopyTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                end;
+            'TakesAfterCopy_ThenDeclares':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Mgr.NameTable(Doc.NameTable());
+                    Mgr.AddNamespace('q', 'urn:q');
+                end;
+            'CopyTakes_ThenDeclares':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'CopiedAfterTaking':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Mgr.NameTable(Doc.NameTable());
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'ByValueTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    TakeByValue(Mgr, Doc.NameTable());
+                    Copied := Mgr;
+                end;
+            'ByVarTakes':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    TakeByVar(Mgr, Doc.NameTable());
+                    Copied := Mgr;
+                end;
+            'CopyWithoutTaking':
+                begin
+                    Mgr.AddNamespace('p', 'urn:p');
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'NeverUsedCopied':
+                begin
+                    Copied := Mgr;
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+            'NeverUsedCopied_SourceDeclares':
+                begin
+                    Copied := Mgr;
+                    Mgr.AddNamespace('p', 'urn:p');
+                end;
+            'NeverUsedCopied_CopyTakes':
+                begin
+                    Copied := Mgr;
+                    Copied.NameTable(Doc.NameTable());
+                    Copied.AddNamespace('q', 'urn:q');
+                end;
+        end;
+        Observer.Observe(Cell + '_source', ManagerState(Mgr));
+        Observer.Observe(Cell + '_copy', ManagerState(Copied));
+    end;
+
+    [Test]
+    procedure XmlNameTable_Copy_SharesTheTable()
+    // CLAIM: a copy of an XmlNameTable variable, by assignment, parameter, return value or Variant, is the same table, also when it was never used; Clear ends that
+    begin
+        ObserveTableCopy('NeverUsed_AddToSource');
+        ObserveTableCopy('NeverUsed_AddToCopy');
+        ObserveTableCopy('NeverUsed_ReadThenAddToSource');
+        ObserveTableCopy('Used_AddToSource');
+        ObserveTableCopy('Used_AddToCopy');
+        ObserveTableCopy('OnlyRead_AddToCopy');
+        ObserveTableCopy('ByValue_NeverUsed');
+        ObserveTableCopy('ByValue_Used');
+        ObserveTableCopy('ByVar_NeverUsed');
+        ObserveTableCopy('ReturnValue_NeverUsed');
+        ObserveTableCopy('ReturnValue_Used');
+        ObserveTableCopy('ClearedAfterCopy');
+        ObserveTableCopy('ClearedThenCopied');
+        ObserveTableCopy('Document_AddToCopy');
+        ObserveTableCopy('Document_AddToSource');
+        ObserveTableCopy('ManagersOwn_AddToCopy');
+        ObserveTableCopy('Managed_CopyBeforeAddNamespace');
+        ObserveTableCopy('Managed_NeverUsedCopiedBefore');
+        ObserveTableCopy('Managed_TakesTheCopy');
+        ObserveTableCopy('ArrayElement');
+        ObserveTableCopy('Variant');
+        ObserveTableCopy('CopyOverwritesUsed');
+        Observer.Expect('NeverUsed_AddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_ReadThenAddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('NeverUsed_ReadThenAddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('Used_AddToSource_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToSource_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToCopy_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Used_AddToCopy_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('OnlyRead_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('OnlyRead_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('ByValue_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ByValue_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ByValue_Used_source', 'Yes|x Yes|u No|');
+        Observer.Expect('ByValue_Used_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('ByVar_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ByVar_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_NeverUsed_source', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_NeverUsed_copy', 'Yes|x No| No|');
+        Observer.Expect('ReturnValue_Used_source', 'Yes|x Yes|u No|');
+        Observer.Expect('ReturnValue_Used_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('ClearedAfterCopy_source', 'Yes|x No| No|');
+        Observer.Expect('ClearedAfterCopy_copy', 'No| Yes|u No|');
+        Observer.Expect('ClearedThenCopied_source', 'Yes|x No| No|');
+        Observer.Expect('ClearedThenCopied_copy', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToSource_source', 'Yes|x No| No|');
+        Observer.Expect('Document_AddToSource_copy', 'Yes|x No| No|');
+        Observer.Expect('ManagersOwn_AddToCopy_source', 'Yes|x No| No|');
+        Observer.Expect('ManagersOwn_AddToCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_CopyBeforeAddNamespace_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_CopyBeforeAddNamespace_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_NeverUsedCopiedBefore_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_NeverUsedCopiedBefore_copy', 'Yes|x No| No|');
+        Observer.Expect('Managed_TakesTheCopy_source', 'Yes|x No| No|');
+        Observer.Expect('Managed_TakesTheCopy_copy', 'Yes|x No| No|');
+        Observer.Expect('ArrayElement_source', 'Yes|x No| No|');
+        Observer.Expect('ArrayElement_copy', 'No| No| No|');
+        Observer.Expect('Variant_source', 'Yes|x Yes|u No|');
+        Observer.Expect('Variant_copy', 'Yes|x Yes|u No|');
+        Observer.Expect('CopyOverwritesUsed_source', 'Yes|x No| No|');
+        Observer.Expect('CopyOverwritesUsed_copy', 'Yes|x No| No|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlNamespaceManager_Copy_SharesTheManager()
+    // CLAIM: a copy of an XmlNamespaceManager variable is the same manager, also after one of them takes a table
+    begin
+        ObserveManagerCopy('TakesAfterCopy');
+        ObserveManagerCopy('CopyTakes');
+        ObserveManagerCopy('TakesAfterCopy_ThenDeclares');
+        ObserveManagerCopy('CopyTakes_ThenDeclares');
+        ObserveManagerCopy('CopiedAfterTaking');
+        ObserveManagerCopy('ByValueTakes');
+        ObserveManagerCopy('ByVarTakes');
+        ObserveManagerCopy('CopyWithoutTaking');
+        ObserveManagerCopy('NeverUsedCopied');
+        ObserveManagerCopy('NeverUsedCopied_SourceDeclares');
+        ObserveManagerCopy('NeverUsedCopied_CopyTakes');
+        Observer.Expect('TakesAfterCopy_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_ThenDeclares_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('TakesAfterCopy_ThenDeclares_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyTakes_ThenDeclares_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyTakes_ThenDeclares_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopiedAfterTaking_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopiedAfterTaking_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('ByValueTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByValueTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByVarTakes_source', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('ByVarTakes_copy', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('CopyWithoutTaking_source', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('CopyWithoutTaking_copy', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_SourceDeclares_source', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_SourceDeclares_copy', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_CopyTakes_source', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('NeverUsedCopied_CopyTakes_copy', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Verify();
+    end;
 }
