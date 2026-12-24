@@ -1518,6 +1518,30 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension LT CapSrc Ship Page Ext - Method LTCapSrcLabels - NamedType LocalLbl</note>
         </trans-unit>
+        <trans-unit id="TableExtension 827157092 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 827157092">
+          <source>only tabext global</source>
+          <target state="translated">only tabext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Agent Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 827157092 - Method 3416378259 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 827157092">
+          <source>only tabext local</source>
+          <target state="translated">only tabext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Agent Ext - Method LTCapSrcOnlyLabels - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 1997183261 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 1997183261">
+          <source>only repext global</source>
+          <target state="translated">only repext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Quote Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 1997183261 - Method 3416378259 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 1997183261">
+          <source>only repext local</source>
+          <target state="translated">only repext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Quote Ext - Method LTCapSrcOnlyLabels - NamedType LocalLbl</note>
+        </trans-unit>
         <trans-unit id="TableExtension 1449766357 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 1449766357">
           <source>tabext global</source>
           <target state="translated">tabext global [NL]</target>

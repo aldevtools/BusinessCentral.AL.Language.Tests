@@ -125,6 +125,33 @@ reportextension 97700 "LT CapSrc Inv Ext" extends "Standard Sales - Invoice"
         GlobalLbl: Label 'repext global';
 }
 
+// Extensions 97701: this app must have no other extension of these two targets (LtCapSrcLabel.al reads their translated labels).
+tableextension 97701 "LT CapSrc Agent Ext" extends "Shipping Agent"
+{
+    procedure LTCapSrcOnlyLabels(): Text
+    var
+        LocalLbl: Label 'only tabext local';
+    begin
+        exit(LocalLbl + '/' + GlobalLbl);
+    end;
+
+    var
+        GlobalLbl: Label 'only tabext global';
+}
+
+reportextension 97701 "LT CapSrc Quote Ext" extends "Standard Sales - Quote"
+{
+    procedure LTCapSrcOnlyLabels(): Text
+    var
+        LocalLbl: Label 'only repext local';
+    begin
+        exit(LocalLbl + '/' + GlobalLbl);
+    end;
+
+    var
+        GlobalLbl: Label 'only repext global';
+}
+
 page 97710 "LT CapSrc Card"
 {
     PageType = Card;
