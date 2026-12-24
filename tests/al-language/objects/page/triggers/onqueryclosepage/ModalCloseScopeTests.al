@@ -12,6 +12,7 @@ codeunit 70141 "LT MCG Scope Tests"
     var
         Cfg: Codeunit "LT MCG Scope Cfg";
         Assert: Codeunit Assert;
+        Draining: Boolean;
 
     [Test]
     [HandlerFunctions('H3')]
@@ -34,6 +35,7 @@ codeunit 70141 "LT MCG Scope Tests"
         P.SetG(8);
         asserterror Error('unrelated');
         Assert.AreEqual('8', Format(P.GetG()), 'unrelated');
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -87,6 +89,8 @@ codeunit 70141 "LT MCG Scope Tests"
     [ModalPageHandler]
     procedure H3(var T: TestPage "LT MCG Plain")
     begin
+        if Draining then
+            exit;
         if Cfg.Ok() then
             T.OK().Invoke()
         else
@@ -106,4 +110,16 @@ codeunit 70141 "LT MCG Scope Tests"
         R.Insert();
         Commit();
     end;
+    // An error in OnOpenPage leaves H3 queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }
