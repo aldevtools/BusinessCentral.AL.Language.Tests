@@ -117,6 +117,9 @@
 //               GoToRecord(row 2), action, the host's own action (empty), GoToRecord(row 1). Each cell logs the triggers of every step and reads the part, the other parts and
 //               the host row. TP NSU Sib Agr Doc and TP NSU Sib Sub Doc have a second sourceless part (BasePart), which
 //               the Box, All, Card and P130 hosts do not.
+//   The name's result: PartFollowsRow = the part shows the host's current row after the open and every move; PartLagsRow =
+//               it keeps an earlier row's text after a move; PartFollowsAction = it is empty until an action and then shows the
+//               row of the last extension action that ran.
 //   Result of the Sib_* cells except Sib_P130_*: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
 //               The part's Update adds no trigger log entry: each UpdFalse cell logs what its Quiet control logs, plus the
 //               part's own PartUpdated. With the call from OnAfterGetCurrRecord the part shows the host's current row after
