@@ -240,6 +240,7 @@ codeunit 77812 "Filter Dots Only Types"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Seed();
         Observer.Observe('no', ByNamedRecord(1, '..'));
         Observer.Observe('caption', ByNamedRecord(2, '..'));
         Observer.Observe('relation', ByNamedRecord(3, '..'));
