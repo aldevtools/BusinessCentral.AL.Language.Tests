@@ -36,7 +36,7 @@ enum 63340 "REC FrBool Kind"
     value(2; Two) { }
 }
 
-table 63340 "REC FrBool Row"
+table 63341 "REC FrBool Row"
 {
     DataClassification = SystemMetadata;
 
