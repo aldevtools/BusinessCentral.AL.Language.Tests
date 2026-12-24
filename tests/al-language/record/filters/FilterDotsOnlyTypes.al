@@ -501,8 +501,6 @@ codeunit 77812 "Filter Dots Only Types"
         Observer.ObserveError('virtualTable');
         asserterror Named.SetFilter("Extension Code", '..');
         Observer.ObserveError('extensionField');
-        asserterror Named.SetFilter("Classed Code", '..');
-        Observer.ObserveError('captionClass');
         Observer.Expect('statement|text', 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty.');
         Observer.Expect('statement|code', 'Filter:CSide');
         Observer.Expect('codeVariable|text', 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty.');
@@ -513,6 +511,18 @@ codeunit 77812 "Filter Dots Only Types"
         Observer.Expect('virtualTable|code', 'Filter:CSide');
         Observer.Expect('extensionField|text', 'The filter ".." is not valid for the Shown Extension Code field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
         Observer.Expect('extensionField|code', 'Filter:CSide');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetFilter_DotsOnly_CaptionClass()
+    var
+        Named: Record "FC Dots Named Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        asserterror Named.SetFilter("Classed Code", '..');
+        Observer.ObserveError('captionClass');
         Observer.Expect('captionClass|text', 'The filter ".." is not valid for the Shown Class field on the Dots Named Rows table. Both sides of the range (''..'') cannot be empty.');
         Observer.Expect('captionClass|code', 'Filter:CSide');
         Observer.Verify();
