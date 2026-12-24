@@ -288,7 +288,7 @@ page 63374 "LT SQI Card"
     end;
 }
 
-codeunit 63341 "LT SQI Init openedit nothing"
+codeunit 63341 "LT SQI Init Route Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -382,30 +382,6 @@ codeunit 63341 "LT SQI Init openedit nothing"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63342 "LT SQI Init run nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     procedure SQI_run_nothing_narrow_g0()
     var
@@ -496,30 +472,6 @@ codeunit 63342 "LT SQI Init run nothing"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63343 "LT SQI Init modal nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('MH1')]
     procedure SQI_modal_nothing_narrow_g0()
@@ -579,36 +531,6 @@ codeunit 63343 "LT SQI Init modal nothing"
         Np.Expect('at', 'O g0 Tag/true 0= 2= 4=;C 6;C 5;C 4;C 3;C 2;C 1;C 0;rows=6543210;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63344 "LT SQI Init used nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('MH1')]
@@ -674,36 +596,6 @@ codeunit 63344 "LT SQI Init used nothing"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63345 "LT SQI Init runrec nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     procedure SQI_runrec_nothing_narrow_g4()
     var
@@ -757,30 +649,6 @@ codeunit 63345 "LT SQI Init runrec nothing"
         Np.Expect('at', 'O g0 No./true 0= 2= 4=;C 1;C 2;C 3;C 4;C 5;C 6;C 0;rows=1234560;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63346 "LT SQI Init runrec filter"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     procedure SQI_runrec_filter_reset_g0()
@@ -896,30 +764,6 @@ codeunit 63346 "LT SQI Init runrec filter"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63347 "LT SQI Init runrec key"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     procedure SQI_runrec_key_key_g0()
     var
@@ -977,30 +821,6 @@ codeunit 63347 "LT SQI Init runrec key"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63348 "LT SQI Init handlerrec nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('PH1')]
     procedure SQI_handlerrec_nothing_narrow_g4()
@@ -1045,36 +865,6 @@ codeunit 63348 "LT SQI Init handlerrec nothing"
         Np.Expect('at', 'O g0 No./true 0= 2= 4=;C 1;C 2;C 3;C 4;C 5;C 6;C 0;rows=1234560;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [PageHandler]
-    procedure PH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63349 "LT SQI Init handlerrec filter"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('PH1')]
@@ -1172,36 +962,6 @@ codeunit 63349 "LT SQI Init handlerrec filter"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [PageHandler]
-    procedure PH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63350 "LT SQI Init handlerrec key"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('PH1')]
     procedure SQI_handlerrec_key_key_g0()
@@ -1250,36 +1010,6 @@ codeunit 63350 "LT SQI Init handlerrec key"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [PageHandler]
-    procedure PH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63351 "LT SQI Init modalrec nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('MH1')]
     procedure SQI_modalrec_nothing_narrow_g4()
@@ -1324,36 +1054,6 @@ codeunit 63351 "LT SQI Init modalrec nothing"
         Np.Expect('at', 'O g0 No./true 0= 2= 4=;C 1;C 2;C 3;C 4;C 5;C 6;C 0;rows=1234560;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63352 "LT SQI Init modalrec filter"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('MH1')]
@@ -1451,36 +1151,6 @@ codeunit 63352 "LT SQI Init modalrec filter"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63353 "LT SQI Init modalrec key"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('MH1')]
     procedure SQI_modalrec_key_key_g0()
@@ -1528,36 +1198,6 @@ codeunit 63353 "LT SQI Init modalrec key"
         Np.Expect('at', 'O g0 Ord/true 0= 2= 4=;C 3;C 5;C 1;C 6;C 4;C 2;C 0;rows=3516420;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63354 "LT SQI Init modalrec desc"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('MH1')]
@@ -1607,36 +1247,6 @@ codeunit 63354 "LT SQI Init modalrec desc"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63355 "LT SQI Init usedrec nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('MH1')]
     procedure SQI_usedrec_nothing_narrow_g4()
@@ -1684,36 +1294,6 @@ codeunit 63355 "LT SQI Init usedrec nothing"
         Np.Expect('at', 'O g0 No./true 0= 2= 4=;C 1;C 2;C 3;C 4;C 5;C 6;rows=123456;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63356 "LT SQI Init usedrec filter"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('MH1')]
@@ -1817,36 +1397,6 @@ codeunit 63356 "LT SQI Init usedrec filter"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63357 "LT SQI Init usedrec key"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     [HandlerFunctions('MH1')]
     procedure SQI_usedrec_key_key_g0()
@@ -1897,36 +1447,6 @@ codeunit 63357 "LT SQI Init usedrec key"
         Np.Expect('at', 'O g0 Ord/true 0= 2= 4=;C 3;C 5;C 1;C 6;C 4;C 2;rows=351642;');
         Np.Verify();
     end;
-
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63358 "LT SQI Init usedrec desc"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
 
     [Test]
     [HandlerFunctions('MH1')]
@@ -1979,36 +1499,6 @@ codeunit 63358 "LT SQI Init usedrec desc"
         Np.Verify();
     end;
 
-    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-
-    [ModalPageHandler]
-    procedure MH1(var P: TestPage "LT SQI List")
-    begin
-        Log.Add(Read1(P));
-    end;
-}
-
-codeunit 63359 "LT SQI Init card runrec filter"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     procedure SQI_cardrunrec_filter_wide_g0()
     var
@@ -2028,30 +1518,6 @@ codeunit 63359 "LT SQI Init card runrec filter"
         Np.Verify();
     end;
 
-    local procedure Read2(var P: TestPage "LT SQI Card") Result: Text
-    var
-        I: Integer;
-    begin
-        Result := 'rows=';
-        if P.First() then begin
-            Result += P."No.".Value();
-            while (I < 8) and P.Next() do begin
-                I += 1;
-                Result += P."No.".Value();
-            end;
-        end;
-    end;
-}
-
-codeunit 63360 "LT SQI Init card openedit nothing"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Np: Codeunit "Probe Observer";
-        Log: Codeunit "LT SQI Log";
-
     [Test]
     procedure SQI_cardopenedit_nothing_fieldb_g4()
     var
@@ -2067,6 +1533,32 @@ codeunit 63360 "LT SQI Init card openedit nothing"
         Np.Observe('at', Log.Take());
         Np.Expect('at', 'O g4 No./true 0= 2= 4=;C 1;C 1;C 2;C 3;C 4;C 5;C 6;rows=123456;');
         Np.Verify();
+    end;
+
+    local procedure Read1(var P: TestPage "LT SQI List") Result: Text
+    var
+        I: Integer;
+    begin
+        Result := 'rows=';
+        if P.First() then begin
+            Result += P."No.".Value();
+            while (I < 8) and P.Next() do begin
+                I += 1;
+                Result += P."No.".Value();
+            end;
+        end;
+    end;
+
+    [PageHandler]
+    procedure PH1(var P: TestPage "LT SQI List")
+    begin
+        Log.Add(Read1(P));
+    end;
+
+    [ModalPageHandler]
+    procedure MH1(var P: TestPage "LT SQI List")
+    begin
+        Log.Add(Read1(P));
     end;
 
     local procedure Read2(var P: TestPage "LT SQI Card") Result: Text
