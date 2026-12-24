@@ -30,7 +30,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -51,7 +51,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -71,7 +71,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -91,7 +91,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -112,7 +112,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -133,7 +133,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -154,7 +156,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Document host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Document host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -175,7 +177,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Card host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Card host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -196,7 +200,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Card host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Card host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -217,7 +221,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'ListPlus host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'ListPlus host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -238,7 +244,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'ListPlus host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'ListPlus host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -259,7 +265,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -280,7 +286,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -300,7 +306,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -320,7 +326,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -341,7 +347,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -362,7 +368,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -383,7 +391,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'List host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=9', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'List host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -404,7 +412,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -425,7 +433,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -445,7 +453,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -465,7 +473,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -486,7 +494,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -507,7 +515,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -528,7 +538,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'Worksheet host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=9', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'Worksheet host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -548,7 +558,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, GoToKeyMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, GoToKeyMove: the part is not read');
     end;
 
     [Test]
@@ -569,7 +579,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -589,7 +599,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, GoToRecordMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, GoToRecordMove: the part is not read');
     end;
 
     [Test]
@@ -610,7 +620,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -631,7 +641,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.First();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, First: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, First: the part is not read');
     end;
 
     [Test]
@@ -651,7 +661,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Next();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, Next: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, Next: the part is not read');
     end;
 
     [Test]
@@ -671,7 +681,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Last();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, Last: the part is not read');
+        Assert.AreEqual('log= v=kept no=3', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, Last: the part is not read');
     end;
 
     [Test]
@@ -692,7 +702,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Previous();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, Previous: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, Previous: the part is not read');
     end;
 
     [Test]
@@ -712,7 +722,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -732,7 +742,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -753,7 +763,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -774,7 +784,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -795,7 +807,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'NavigatePage host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'NavigatePage host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -815,7 +827,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, GoToKeyMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, GoToKeyMove: the part is not read');
     end;
 
     [Test]
@@ -836,7 +848,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -856,7 +868,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, GoToRecordMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, GoToRecordMove: the part is not read');
     end;
 
     [Test]
@@ -877,7 +889,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -898,7 +910,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.First();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, First: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, First: the part is not read');
     end;
 
     [Test]
@@ -918,7 +930,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Next();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, Next: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, Next: the part is not read');
     end;
 
     [Test]
@@ -938,7 +950,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Last();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, Last: the part is not read');
+        Assert.AreEqual('log= v=kept no=3', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, Last: the part is not read');
     end;
 
     [Test]
@@ -959,7 +971,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Previous();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, Previous: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, Previous: the part is not read');
     end;
 
     [Test]
@@ -979,7 +991,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -999,7 +1011,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -1020,7 +1032,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -1041,7 +1053,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -1062,7 +1076,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'StandardDialog host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'StandardDialog host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -1082,7 +1096,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, GoToKeyMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, GoToKeyMove: the part is not read');
     end;
 
     [Test]
@@ -1103,7 +1117,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.GoToKey(2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, GoToKeyStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, GoToKeyStay: the part is not read');
     end;
 
     [Test]
@@ -1123,7 +1137,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, GoToRecordMove: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, GoToRecordMove: the part is not read');
     end;
 
     [Test]
@@ -1144,7 +1158,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         Head.Get(2); H.GoToRecord(Head);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, GoToRecordStay: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, GoToRecordStay: the part is not read');
     end;
 
     [Test]
@@ -1165,7 +1179,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.First();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, First: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, First: the part is not read');
     end;
 
     [Test]
@@ -1185,7 +1199,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Next();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, Next: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, Next: the part is not read');
     end;
 
     [Test]
@@ -1205,7 +1219,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Last();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, Last: the part is not read');
+        Assert.AreEqual('log= v=kept no=3', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, Last: the part is not read');
     end;
 
     [Test]
@@ -1226,7 +1240,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Previous();
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, Previous: the part is not read');
+        Assert.AreEqual('log= v=kept no=1', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, Previous: the part is not read');
     end;
 
     [Test]
@@ -1246,7 +1260,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindFirstField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, FindFirstField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, FindFirstField: the part is not read');
     end;
 
     [Test]
@@ -1266,7 +1280,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindNextField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, FindNextField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, FindNextField: the part is not read');
     end;
 
     [Test]
@@ -1287,7 +1301,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.FindPreviousField(H."No.", 2);
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, FindPreviousField: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, FindPreviousField: the part is not read');
     end;
 
     [Test]
@@ -1308,7 +1322,9 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '2..3');
-        Assert.AreEqual('log= v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, FilterKeeps: the part is not read');
+        Assert.AreEqual('log= v=kept no=2', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, FilterKeeps: the part is not read');
+        H.First();
+        Assert.AreEqual('2', H."No.".Value(), 'the filter applied: First lands on row 2');
     end;
 
     [Test]
@@ -1329,7 +1345,7 @@ codeunit 59440 "LT SLH Matrix Tests"
         H.Lines.V.SetValue('kept');
         Trace.Reset();
         H.Filter.SetFilter("No.", '9');
-        Assert.AreEqual('log=agcr; v=kept', StrSubstNo('log=%1 v=%2', Trace.Get(), H.Lines.V.Value()), 'no PageType host, FilterNone: OnAfterGetCurrRecord of the part runs');
+        Assert.AreEqual('log=agcr; v=kept no=', StrSubstNo('log=%1 v=%2 no=%3', Trace.Get(), H.Lines.V.Value(), H."No.".Value()), 'no PageType host, FilterNone: OnAfterGetCurrRecord of the part runs');
     end;
 
     [Test]
@@ -1356,5 +1372,6 @@ codeunit 59440 "LT SLH Matrix Tests"
         Arm.Arm();
         H.GoToKey(2);
         Assert.AreEqual('open[;agcr;];', Trace.Get(), 'A page opened while the host moves reads its own part without a source table');
+        Assert.AreEqual('2', H."No.".Value(), 'the host moved to row 2');
     end;
 }
