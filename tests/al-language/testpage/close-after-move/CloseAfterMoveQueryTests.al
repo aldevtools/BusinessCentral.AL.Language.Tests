@@ -5,6 +5,7 @@
 // Area: CurrPage.Close() in a list action (al-runner 11249): the second OnQueryClosePage answers true or false after the
 // first one raised, on an editable List (OpenEdit, the View action), Page.RunModal, a temporary source, a Worksheet, both
 // read triggers, OnClosePage and no read triggers. "TPG CAM More Tests" measures the OpenView List with OnAfterGetRecord.
+// A codeunit of its own: every cell here crosses one page shape with both answers, on pages only it declares.
 
 codeunit 65274 "TPG CAM Q Tests"
 {
@@ -22,6 +23,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Insert('C', 'c');
         Commit();
         Log.Reset();
+        ClearLastError();
     end;
 
     local procedure Insert(No: Code[10]; Name: Text[30])
@@ -155,6 +157,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Initialize();
         List.OpenEdit();
         List.View.Invoke();
+        Observer.Observe('editable', Format(List.NameF.Editable()));
         Log.Take();
         Observer.Observe('invoke-ok', Format(TryInvokeSwYesCloseOnly(List)));
         Observer.ObserveError('invoke');
@@ -181,6 +184,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Initialize();
         List.OpenEdit();
         List.View.Invoke();
+        Observer.Observe('editable', Format(List.NameF.Editable()));
         Log.Take();
         Observer.Observe('invoke-ok', Format(TryInvokeSwYesWalk(List)));
         Observer.ObserveError('invoke');
@@ -207,6 +211,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Initialize();
         List.OpenEdit();
         List.View.Invoke();
+        Observer.Observe('editable', Format(List.NameF.Editable()));
         Log.Take();
         Observer.Observe('invoke-ok', Format(TryInvokeSwNoCloseOnly(List)));
         Observer.ObserveError('invoke');
@@ -233,6 +238,7 @@ codeunit 65274 "TPG CAM Q Tests"
         Initialize();
         List.OpenEdit();
         List.View.Invoke();
+        Observer.Observe('editable', Format(List.NameF.Editable()));
         Log.Take();
         Observer.Observe('invoke-ok', Format(TryInvokeSwNoWalk(List)));
         Observer.ObserveError('invoke');
@@ -256,7 +262,8 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
     begin
         Initialize();
-        Page.RunModal(Page::"TPG CAM Q MdYes");
+        Observer.Observe('run-ok', Format(TryRunMdYes()));
+        Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Finish();
@@ -271,7 +278,8 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
     begin
         Initialize();
-        Page.RunModal(Page::"TPG CAM Q MdYes");
+        Observer.Observe('run-ok', Format(TryRunMdYes()));
+        Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Finish();
@@ -286,7 +294,8 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
     begin
         Initialize();
-        Page.RunModal(Page::"TPG CAM Q MdNo");
+        Observer.Observe('run-ok', Format(TryRunMdNo()));
+        Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Finish();
@@ -301,7 +310,8 @@ codeunit 65274 "TPG CAM Q Tests"
         Log: Codeunit "SH Trace";
     begin
         Initialize();
-        Page.RunModal(Page::"TPG CAM Q MdNo");
+        Observer.Observe('run-ok', Format(TryRunMdNo()));
+        Observer.ObserveError('run');
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
         Observer.Finish();
@@ -1024,6 +1034,30 @@ codeunit 65274 "TPG CAM Q Tests"
     end;
 
     [TryFunction]
+    local procedure TryInvokeMdYesCloseOnly(var List: TestPage "TPG CAM Q MdYes")
+    begin
+        List.CloseOnlyClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMdYesWalk(var List: TestPage "TPG CAM Q MdYes")
+    begin
+        List.WalkClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMdNoCloseOnly(var List: TestPage "TPG CAM Q MdNo")
+    begin
+        List.CloseOnlyClose.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeMdNoWalk(var List: TestPage "TPG CAM Q MdNo")
+    begin
+        List.WalkClose.Invoke();
+    end;
+
+    [TryFunction]
     local procedure TryInvokeTpYesCloseOnly(var List: TestPage "TPG CAM Q TpYes")
     begin
         List.CloseOnlyClose.Invoke();
@@ -1144,6 +1178,18 @@ codeunit 65274 "TPG CAM Q Tests"
     end;
 
     [TryFunction]
+    local procedure TryRunMdYes()
+    begin
+        Page.RunModal(Page::"TPG CAM Q MdYes");
+    end;
+
+    [TryFunction]
+    local procedure TryRunMdNo()
+    begin
+        Page.RunModal(Page::"TPG CAM Q MdNo");
+    end;
+
+    [TryFunction]
     local procedure TryReadMdYes(var List: TestPage "TPG CAM Q MdYes"; var Shown: Text)
     begin
         Shown := List.NoF.Value() + '.' + List.NameF.Value();
@@ -1162,8 +1208,10 @@ codeunit 65274 "TPG CAM Q Tests"
         Shown: Text;
     begin
         Log.Add('H.in');
-        List.CloseOnlyClose.Invoke();
-        Log.Add('H.out');
+        if TryInvokeMdYesCloseOnly(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
         if TryReadMdYes(List, Shown) then
             Log.Add('H.shown ' + Shown)
         else
@@ -1177,8 +1225,10 @@ codeunit 65274 "TPG CAM Q Tests"
         Shown: Text;
     begin
         Log.Add('H.in');
-        List.WalkClose.Invoke();
-        Log.Add('H.out');
+        if TryInvokeMdYesWalk(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
         if TryReadMdYes(List, Shown) then
             Log.Add('H.shown ' + Shown)
         else
@@ -1192,8 +1242,10 @@ codeunit 65274 "TPG CAM Q Tests"
         Shown: Text;
     begin
         Log.Add('H.in');
-        List.CloseOnlyClose.Invoke();
-        Log.Add('H.out');
+        if TryInvokeMdNoCloseOnly(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
         if TryReadMdNo(List, Shown) then
             Log.Add('H.shown ' + Shown)
         else
@@ -1207,8 +1259,10 @@ codeunit 65274 "TPG CAM Q Tests"
         Shown: Text;
     begin
         Log.Add('H.in');
-        List.WalkClose.Invoke();
-        Log.Add('H.out');
+        if TryInvokeMdNoWalk(List) then
+            Log.Add('H.out')
+        else
+            Log.Add('H.invoke-error ' + GetLastErrorText());
         if TryReadMdNo(List, Shown) then
             Log.Add('H.shown ' + Shown)
         else
