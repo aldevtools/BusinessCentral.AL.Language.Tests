@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM LP ListPart" and its table are what is under test
-// Fixtures used: own objects below (table 63330, log codeunit 63331, page 63332, test codeunit 63333); Assert
+// Fixtures used: own objects below (table 63325, log codeunit 63332, page 63326, test codeunit 63334); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a ListPart page.
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -15,7 +15,7 @@
 // Facts, page with a repeater: the line New() starts stands below the row the cursor was on. Off an untouched line, Next() answers
 //   false and Previous() goes to that row. A typed line is saved by the move.
 // Result: measured on a local BC 28.5 (the pull request CI run is the evidence for every version).
-table 63330 "NLM LP Row"
+table 63325 "NLM LP Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 63330 "NLM LP Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 63331 "NLM LP Log"
+codeunit 63332 "NLM LP Log"
 {
     SingleInstance = true;
     var
@@ -41,7 +41,7 @@ codeunit 63331 "NLM LP Log"
     procedure Take() R: Text begin R := DelChr(Entries, '>', ' '); Entries := ''; end;
 }
 
-page 63332 "NLM LP ListPart"
+page 63326 "NLM LP ListPart"
 {
     PageType = ListPart;
     SourceTable = "NLM LP Row";
@@ -67,7 +67,7 @@ page 63332 "NLM LP ListPart"
     trigger OnAfterGetCurrRecord() var Log: Codeunit "NLM LP Log"; begin Log.Add('C:' + Rec.K()); end;
 }
 
-codeunit 63333 "NLM LP Moves"
+codeunit 63334 "NLM LP Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;

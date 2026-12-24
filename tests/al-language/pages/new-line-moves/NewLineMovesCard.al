@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM CA Card" and its table are what is under test
-// Fixtures used: own objects below (table 63322, log codeunit 63323, page 63324, test codeunit 63325); Assert
+// Fixtures used: own objects below (table 63321, log codeunit 63324, page 63318, test codeunit 63326); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a Card page.
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -15,7 +15,7 @@
 // Facts, page without a repeater: a SetValue on a control that is not the key, after New(), stores the row. Next() off the
 //   untouched card goes to the first row.
 // Result: measured on a local BC 28.5 (the pull request CI run is the evidence for every version).
-table 63322 "NLM CA Row"
+table 63321 "NLM CA Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 63322 "NLM CA Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 63323 "NLM CA Log"
+codeunit 63324 "NLM CA Log"
 {
     SingleInstance = true;
     var
@@ -41,7 +41,7 @@ codeunit 63323 "NLM CA Log"
     procedure Take() R: Text begin R := DelChr(Entries, '>', ' '); Entries := ''; end;
 }
 
-page 63324 "NLM CA Card"
+page 63318 "NLM CA Card"
 {
     PageType = Card;
     SourceTable = "NLM CA Row";
@@ -67,7 +67,7 @@ page 63324 "NLM CA Card"
     trigger OnAfterGetCurrRecord() var Log: Codeunit "NLM CA Log"; begin Log.Add('C:' + Rec.K()); end;
 }
 
-codeunit 63325 "NLM CA Moves"
+codeunit 63326 "NLM CA Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;
