@@ -19,6 +19,8 @@
 // The FieldValue_* tests were measured by the corpus CI run (identical on 27.5, 28.5 and 29.0): every control returns the text unchanged,
 //   except the plain control for the long text with line breaks (Value <> text, other length); reading the hidden MultiLine control
 //   raises TestFieldNotFound.
+// Html_Body_FormatWithNumber, Html_Stream_LengthComparisons and FieldValue_LineBreakRunsInPlainField were added later: measured on
+//   BC 28.5 (2026-12-24); 27.5 and 29.0: the CI run of the pull request.
 // BC versions: 27 - 29
 
 codeunit 75210 "HT Rendered Text Tests"
@@ -107,6 +109,7 @@ codeunit 75210 "HT Rendered Text Tests"
     begin
         Body := RenderBody();
         V := Body;
+        Observer.Observe('saved', Format((Body <> '<save failed>') and (Body <> '')));
         Observer.Observe('variant', Format(Format(V) = Body));
         Observer.Observe('variant 0', Format(Format(V, 0, 0) = Body));
         Observer.Observe('variant 1', Format(Format(V, 0, 1) = Body));
@@ -116,6 +119,7 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Observe('text 1', Format(Format(Body, 0, 1) = Body));
         Observer.Observe('text 2', Format(Format(Body, 0, 2) = Body));
         Observer.Observe('text 9', Format(Format(Body, 0, 9) = Body));
+        Observer.Expect('saved', 'Yes');
         Observer.Expect('variant', 'Yes');
         Observer.Expect('variant 0', 'Yes');
         Observer.Expect('variant 1', 'Yes');
