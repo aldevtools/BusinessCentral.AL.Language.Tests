@@ -1,14 +1,32 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope (Cloud)
 // Fixtures used: Assert
-// local object: the pages under test and the test codeunit; tables in PageOpenModesR6Support.al, collectors in PageOpenModesR6DialogClasses.al.
+// local object: the pages under test and the test codeunit; tables in PageOpenModesR6Support.al.
 // Probe (al-runner issues 10768, 10776): the error class of OnNewRecord by route: more error classes, the Page.Run handler and edit action routes, NavigatePage and ConfirmationDialog. Measured on BC 28.5.
 // Each test collects what it sees into one text and asserts it once. A shape that ends the test (a page abort,
 // a client exception) is not asserted.
 
-codeunit 77150 "P7 Fail" { trigger OnRun() begin Error('boom run'); end;
+codeunit 77402 "P7A Count"
+{
+    SingleInstance = true;
+    var N: Integer; F: Text;
+    procedure Add() begin N += 1; end;
+    procedure Get(): Integer begin exit(N); end;
+    procedure AddFind(Which: Text) begin F += '[' + Which + ']'; end;
+    procedure Finds(): Text begin exit(F); end;
+    procedure Reset() begin N := 0; F := ''; end;
+}
+codeunit 77403 "P7A Log"
+{
+    SingleInstance = true;
+    var Saw: Text;
+    procedure S(K: Text; V: Variant) begin Saw += K + '=' + Format(V) + ';'; end;
+    procedure Get(): Text begin exit(Saw); end;
+    procedure Reset() begin Saw := ''; end;
+}
+codeunit 77404 "P7 Fail" { trigger OnRun() begin Error('boom run'); end;
  [TryFunction] procedure TryBoom() begin Error('boom try'); end; }
-page 77024 "P7 AFF"
+page 77400 "P7 AFF"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -17,9 +35,9 @@ page 77024 "P7 AFF"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other.SetRange("No.", 'NOPE'); Other.FindFirst(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77062 "P7 AFS"
+page 77401 "P7 AFS"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -28,9 +46,9 @@ page 77062 "P7 AFS"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other.SetRange("No.", 'NOPE'); Other.FindSet(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77063 "P7 AFL"
+page 77402 "P7 AFL"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -39,9 +57,9 @@ page 77063 "P7 AFL"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other.SetRange("No.", 'NOPE'); Other.FindLast(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77064 "P7 AMod"
+page 77403 "P7 AMod"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -50,9 +68,9 @@ page 77064 "P7 AMod"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other."No." := 'NOPE'; Other.Modify(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77065 "P7 ADel"
+page 77404 "P7 ADel"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -61,9 +79,9 @@ page 77065 "P7 ADel"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other."No." := 'NOPE'; Other.Delete(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77066 "P7 ARen"
+page 77405 "P7 ARen"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -72,9 +90,9 @@ page 77066 "P7 ARen"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other."No." := 'NOPE'; Other.Rename('NOPE2'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77067 "P7 AOvC"
+page 77406 "P7 AOvC"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -83,9 +101,9 @@ page 77067 "P7 AOvC"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); T := 'ABCDEFGHIJKLMNO'; C10 := T; end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77068 "P7 AList"
+page 77407 "P7 AList"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -94,9 +112,9 @@ page 77068 "P7 AList"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); I := L.Get(5); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77069 "P7 ADict"
+page 77408 "P7 ADict"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -105,9 +123,9 @@ page 77069 "P7 ADict"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); I := D.Get(5); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77070 "P7 AConv"
+page 77409 "P7 AConv"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -116,9 +134,9 @@ page 77070 "P7 AConv"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); V := 'abc'; I := V; end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77071 "P7 ACRun"
+page 77410 "P7 ACRun"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -127,9 +145,9 @@ page 77071 "P7 ACRun"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Codeunit.Run(Codeunit::"P7 Fail"); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77072 "P7 ATry"
+page 77414 "P7 ATry"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -138,9 +156,9 @@ page 77072 "P7 ATry"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Fail.TryBoom(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77073 "P7 AJson"
+page 77416 "P7 AJson"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -149,9 +167,9 @@ page 77073 "P7 AJson"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); JO.ReadFrom('{bad'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77074 "P7 AXmlE"
+page 77418 "P7 AXmlE"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -160,9 +178,9 @@ page 77074 "P7 AXmlE"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); XmlDocument.ReadFrom('<a', XD); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77075 "P7 AFerr"
+page 77419 "P7 AFerr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -171,9 +189,9 @@ page 77075 "P7 AFerr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.FieldError(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77076 "P7 AIns"
+page 77420 "P7 AIns"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -182,9 +200,9 @@ page 77076 "P7 AIns"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other."No." := 'A'; Other.Insert(); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77077 "P7 AInsRead"
+page 77421 "P7 AInsRead"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -193,9 +211,9 @@ page 77077 "P7 AInsRead"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Other."No." := 'A'; Other.Insert(); Other.Reset(); if Other.FindFirst() then; end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77078 "P7 AEval"
+page 77422 "P7 AEval"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -204,9 +222,9 @@ page 77078 "P7 AEval"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Evaluate(I, 'abc'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77079 "P7 AOvf"
+page 77423 "P7 AOvf"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -215,9 +233,9 @@ page 77079 "P7 AOvf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); I := 2147483647; I := I + 1; end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77081 "P7 AArr"
+page 77424 "P7 AArr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -226,9 +244,9 @@ page 77081 "P7 AArr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); I := 5; Arr[I] := 1; end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77082 "P7 AVal"
+page 77425 "P7 AVal"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -237,9 +255,9 @@ page 77082 "P7 AVal"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rel.Validate(Ref, 'NOPE'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77084 "P7 AErr"
+page 77426 "P7 AErr"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -248,9 +266,9 @@ page 77084 "P7 AErr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Error('boom'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77085 "P7 ATf"
+page 77427 "P7 ATf"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -259,9 +277,9 @@ page 77085 "P7 ATf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.TestField(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77086 "P7 NavErr"
+page 77428 "P7 NavErr"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -270,9 +288,9 @@ page 77086 "P7 NavErr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Error('boom'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77087 "P7 NavTf"
+page 77429 "P7 NavTf"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -281,9 +299,9 @@ page 77087 "P7 NavTf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.TestField(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77088 "P7 NavFerr"
+page 77430 "P7 NavFerr"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -292,9 +310,9 @@ page 77088 "P7 NavFerr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.FieldError(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77089 "P7 CnfErr"
+page 77431 "P7 CnfErr"
 {
     PageType = ConfirmationDialog;
     ApplicationArea = All;
@@ -303,9 +321,9 @@ page 77089 "P7 CnfErr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Error('boom'); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77090 "P7 CnfTf"
+page 77432 "P7 CnfTf"
 {
     PageType = ConfirmationDialog;
     ApplicationArea = All;
@@ -314,9 +332,9 @@ page 77090 "P7 CnfTf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.TestField(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77091 "P7 CnfFerr"
+page 77433 "P7 CnfFerr"
 {
     PageType = ConfirmationDialog;
     ApplicationArea = All;
@@ -325,13 +343,13 @@ page 77091 "P7 CnfFerr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; L: List of [Integer]; D: Dictionary of [Integer, Integer]; V: Variant; C10: Code[10]; T: Text; JO: JsonObject; JV: JsonValue; XD: XmlDocument; Fail: Codeunit "P7 Fail"; begin Cnt.Add(); Rec.FieldError(Name); end;
-    var Cnt: Codeunit "P6A Count"; 
+    var Cnt: Codeunit "P7A Count"; 
 }
-page 77092 "P7 Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoAFF) { ApplicationArea = All; RunObject = page "P7 AFF"; RunPageMode = Create; } action(GoAFS) { ApplicationArea = All; RunObject = page "P7 AFS"; RunPageMode = Create; } action(GoAFL) { ApplicationArea = All; RunObject = page "P7 AFL"; RunPageMode = Create; } action(GoAMod) { ApplicationArea = All; RunObject = page "P7 AMod"; RunPageMode = Create; } action(GoADel) { ApplicationArea = All; RunObject = page "P7 ADel"; RunPageMode = Create; } action(GoARen) { ApplicationArea = All; RunObject = page "P7 ARen"; RunPageMode = Create; } action(GoAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC"; RunPageMode = Create; } action(GoAList) { ApplicationArea = All; RunObject = page "P7 AList"; RunPageMode = Create; } action(GoADict) { ApplicationArea = All; RunObject = page "P7 ADict"; RunPageMode = Create; } action(GoAConv) { ApplicationArea = All; RunObject = page "P7 AConv"; RunPageMode = Create; } action(GoACRun) { ApplicationArea = All; RunObject = page "P7 ACRun"; RunPageMode = Create; } action(GoATry) { ApplicationArea = All; RunObject = page "P7 ATry"; RunPageMode = Create; } action(GoAJson) { ApplicationArea = All; RunObject = page "P7 AJson"; RunPageMode = Create; } action(GoAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE"; RunPageMode = Create; } action(GoAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr"; RunPageMode = Create; } action(GoAIns) { ApplicationArea = All; RunObject = page "P7 AIns"; RunPageMode = Create; } action(GoAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead"; RunPageMode = Create; } action(GoAEval) { ApplicationArea = All; RunObject = page "P7 AEval"; RunPageMode = Create; } action(GoAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf"; RunPageMode = Create; } action(GoAArr) { ApplicationArea = All; RunObject = page "P7 AArr"; RunPageMode = Create; } action(GoAVal) { ApplicationArea = All; RunObject = page "P7 AVal"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P7 AErr"; RunPageMode = Create; } action(GoATf) { ApplicationArea = All; RunObject = page "P7 ATf"; RunPageMode = Create; } action(EdAFF) { ApplicationArea = All; RunObject = page "P7 AFF"; RunPageMode = Edit; } action(EdAFS) { ApplicationArea = All; RunObject = page "P7 AFS"; RunPageMode = Edit; } action(EdAFL) { ApplicationArea = All; RunObject = page "P7 AFL"; RunPageMode = Edit; } action(EdAMod) { ApplicationArea = All; RunObject = page "P7 AMod"; RunPageMode = Edit; } action(EdADel) { ApplicationArea = All; RunObject = page "P7 ADel"; RunPageMode = Edit; } action(EdARen) { ApplicationArea = All; RunObject = page "P7 ARen"; RunPageMode = Edit; } action(EdAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC"; RunPageMode = Edit; } action(EdAList) { ApplicationArea = All; RunObject = page "P7 AList"; RunPageMode = Edit; } action(EdADict) { ApplicationArea = All; RunObject = page "P7 ADict"; RunPageMode = Edit; } action(EdAConv) { ApplicationArea = All; RunObject = page "P7 AConv"; RunPageMode = Edit; } action(EdACRun) { ApplicationArea = All; RunObject = page "P7 ACRun"; RunPageMode = Edit; } action(EdATry) { ApplicationArea = All; RunObject = page "P7 ATry"; RunPageMode = Edit; } action(EdAJson) { ApplicationArea = All; RunObject = page "P7 AJson"; RunPageMode = Edit; } action(EdAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE"; RunPageMode = Edit; } action(EdAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr"; RunPageMode = Edit; } action(EdAIns) { ApplicationArea = All; RunObject = page "P7 AIns"; RunPageMode = Edit; } action(EdAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead"; RunPageMode = Edit; } action(EdAEval) { ApplicationArea = All; RunObject = page "P7 AEval"; RunPageMode = Edit; } action(EdAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf"; RunPageMode = Edit; } action(EdAArr) { ApplicationArea = All; RunObject = page "P7 AArr"; RunPageMode = Edit; } action(EdAVal) { ApplicationArea = All; RunObject = page "P7 AVal"; RunPageMode = Edit; } action(EdAErr) { ApplicationArea = All; RunObject = page "P7 AErr"; RunPageMode = Edit; } action(EdATf) { ApplicationArea = All; RunObject = page "P7 ATf"; RunPageMode = Edit; } action(DfAFF) { ApplicationArea = All; RunObject = page "P7 AFF";  } action(DfAFS) { ApplicationArea = All; RunObject = page "P7 AFS";  } action(DfAFL) { ApplicationArea = All; RunObject = page "P7 AFL";  } action(DfAMod) { ApplicationArea = All; RunObject = page "P7 AMod";  } action(DfADel) { ApplicationArea = All; RunObject = page "P7 ADel";  } action(DfARen) { ApplicationArea = All; RunObject = page "P7 ARen";  } action(DfAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC";  } action(DfAList) { ApplicationArea = All; RunObject = page "P7 AList";  } action(DfADict) { ApplicationArea = All; RunObject = page "P7 ADict";  } action(DfAConv) { ApplicationArea = All; RunObject = page "P7 AConv";  } action(DfACRun) { ApplicationArea = All; RunObject = page "P7 ACRun";  } action(DfATry) { ApplicationArea = All; RunObject = page "P7 ATry";  } action(DfAJson) { ApplicationArea = All; RunObject = page "P7 AJson";  } action(DfAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE";  } action(DfAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr";  } action(DfAIns) { ApplicationArea = All; RunObject = page "P7 AIns";  } action(DfAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead";  } action(DfAEval) { ApplicationArea = All; RunObject = page "P7 AEval";  } action(DfAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf";  } action(DfAArr) { ApplicationArea = All; RunObject = page "P7 AArr";  } action(DfAVal) { ApplicationArea = All; RunObject = page "P7 AVal";  } action(DfAErr) { ApplicationArea = All; RunObject = page "P7 AErr";  } action(DfATf) { ApplicationArea = All; RunObject = page "P7 ATf";  } } } var X: Integer; }
-codeunit 77151 "P7 Tests"
+page 77434 "P7 Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoAFF) { ApplicationArea = All; RunObject = page "P7 AFF"; RunPageMode = Create; } action(GoAFS) { ApplicationArea = All; RunObject = page "P7 AFS"; RunPageMode = Create; } action(GoAFL) { ApplicationArea = All; RunObject = page "P7 AFL"; RunPageMode = Create; } action(GoAMod) { ApplicationArea = All; RunObject = page "P7 AMod"; RunPageMode = Create; } action(GoADel) { ApplicationArea = All; RunObject = page "P7 ADel"; RunPageMode = Create; } action(GoARen) { ApplicationArea = All; RunObject = page "P7 ARen"; RunPageMode = Create; } action(GoAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC"; RunPageMode = Create; } action(GoAList) { ApplicationArea = All; RunObject = page "P7 AList"; RunPageMode = Create; } action(GoADict) { ApplicationArea = All; RunObject = page "P7 ADict"; RunPageMode = Create; } action(GoAConv) { ApplicationArea = All; RunObject = page "P7 AConv"; RunPageMode = Create; } action(GoACRun) { ApplicationArea = All; RunObject = page "P7 ACRun"; RunPageMode = Create; } action(GoATry) { ApplicationArea = All; RunObject = page "P7 ATry"; RunPageMode = Create; } action(GoAJson) { ApplicationArea = All; RunObject = page "P7 AJson"; RunPageMode = Create; } action(GoAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE"; RunPageMode = Create; } action(GoAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr"; RunPageMode = Create; } action(GoAIns) { ApplicationArea = All; RunObject = page "P7 AIns"; RunPageMode = Create; } action(GoAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead"; RunPageMode = Create; } action(GoAEval) { ApplicationArea = All; RunObject = page "P7 AEval"; RunPageMode = Create; } action(GoAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf"; RunPageMode = Create; } action(GoAArr) { ApplicationArea = All; RunObject = page "P7 AArr"; RunPageMode = Create; } action(GoAVal) { ApplicationArea = All; RunObject = page "P7 AVal"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P7 AErr"; RunPageMode = Create; } action(GoATf) { ApplicationArea = All; RunObject = page "P7 ATf"; RunPageMode = Create; } action(EdAFF) { ApplicationArea = All; RunObject = page "P7 AFF"; RunPageMode = Edit; } action(EdAFS) { ApplicationArea = All; RunObject = page "P7 AFS"; RunPageMode = Edit; } action(EdAFL) { ApplicationArea = All; RunObject = page "P7 AFL"; RunPageMode = Edit; } action(EdAMod) { ApplicationArea = All; RunObject = page "P7 AMod"; RunPageMode = Edit; } action(EdADel) { ApplicationArea = All; RunObject = page "P7 ADel"; RunPageMode = Edit; } action(EdARen) { ApplicationArea = All; RunObject = page "P7 ARen"; RunPageMode = Edit; } action(EdAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC"; RunPageMode = Edit; } action(EdAList) { ApplicationArea = All; RunObject = page "P7 AList"; RunPageMode = Edit; } action(EdADict) { ApplicationArea = All; RunObject = page "P7 ADict"; RunPageMode = Edit; } action(EdAConv) { ApplicationArea = All; RunObject = page "P7 AConv"; RunPageMode = Edit; } action(EdACRun) { ApplicationArea = All; RunObject = page "P7 ACRun"; RunPageMode = Edit; } action(EdATry) { ApplicationArea = All; RunObject = page "P7 ATry"; RunPageMode = Edit; } action(EdAJson) { ApplicationArea = All; RunObject = page "P7 AJson"; RunPageMode = Edit; } action(EdAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE"; RunPageMode = Edit; } action(EdAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr"; RunPageMode = Edit; } action(EdAIns) { ApplicationArea = All; RunObject = page "P7 AIns"; RunPageMode = Edit; } action(EdAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead"; RunPageMode = Edit; } action(EdAEval) { ApplicationArea = All; RunObject = page "P7 AEval"; RunPageMode = Edit; } action(EdAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf"; RunPageMode = Edit; } action(EdAArr) { ApplicationArea = All; RunObject = page "P7 AArr"; RunPageMode = Edit; } action(EdAVal) { ApplicationArea = All; RunObject = page "P7 AVal"; RunPageMode = Edit; } action(EdAErr) { ApplicationArea = All; RunObject = page "P7 AErr"; RunPageMode = Edit; } action(EdATf) { ApplicationArea = All; RunObject = page "P7 ATf"; RunPageMode = Edit; } action(DfAFF) { ApplicationArea = All; RunObject = page "P7 AFF";  } action(DfAFS) { ApplicationArea = All; RunObject = page "P7 AFS";  } action(DfAFL) { ApplicationArea = All; RunObject = page "P7 AFL";  } action(DfAMod) { ApplicationArea = All; RunObject = page "P7 AMod";  } action(DfADel) { ApplicationArea = All; RunObject = page "P7 ADel";  } action(DfARen) { ApplicationArea = All; RunObject = page "P7 ARen";  } action(DfAOvC) { ApplicationArea = All; RunObject = page "P7 AOvC";  } action(DfAList) { ApplicationArea = All; RunObject = page "P7 AList";  } action(DfADict) { ApplicationArea = All; RunObject = page "P7 ADict";  } action(DfAConv) { ApplicationArea = All; RunObject = page "P7 AConv";  } action(DfACRun) { ApplicationArea = All; RunObject = page "P7 ACRun";  } action(DfATry) { ApplicationArea = All; RunObject = page "P7 ATry";  } action(DfAJson) { ApplicationArea = All; RunObject = page "P7 AJson";  } action(DfAXmlE) { ApplicationArea = All; RunObject = page "P7 AXmlE";  } action(DfAFerr) { ApplicationArea = All; RunObject = page "P7 AFerr";  } action(DfAIns) { ApplicationArea = All; RunObject = page "P7 AIns";  } action(DfAInsRead) { ApplicationArea = All; RunObject = page "P7 AInsRead";  } action(DfAEval) { ApplicationArea = All; RunObject = page "P7 AEval";  } action(DfAOvf) { ApplicationArea = All; RunObject = page "P7 AOvf";  } action(DfAArr) { ApplicationArea = All; RunObject = page "P7 AArr";  } action(DfAVal) { ApplicationArea = All; RunObject = page "P7 AVal";  } action(DfAErr) { ApplicationArea = All; RunObject = page "P7 AErr";  } action(DfATf) { ApplicationArea = All; RunObject = page "P7 ATf";  } } } var X: Integer; }
+codeunit 77405 "P7 Tests"
 {
     Subtype = Test;
-    var Assert: Codeunit Assert; Log: Codeunit "P6A Log"; Cnt: Codeunit "P6A Count";
+    var Assert: Codeunit Assert; Log: Codeunit "P7A Log"; Cnt: Codeunit "P7A Count";
     local procedure Clean()
     var Row: Record "P6 Row"; Typed: Record "P6 Typed"; Aux: Record "P6 Aux"; Rel: Record "P6 Rel";
     begin
