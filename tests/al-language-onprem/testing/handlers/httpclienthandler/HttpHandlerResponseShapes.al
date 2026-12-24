@@ -223,8 +223,12 @@ codeunit 98064 "LT HtT Handler Response Shapes"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure CellE_HandlerFallsThrough_FailedCall()
     var
         Response: HttpResponseMessage;
@@ -256,8 +260,12 @@ codeunit 98064 "LT HtT Handler Response Shapes"
 #endif
     end;
 
-    [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ModeHandler,ApprovalPromptAllowOnce')]
+#else
     [HandlerFunctions('ModeHandler')]
+#endif
+    [Test]
     procedure CellE_HandlerWroteThenFallsThrough_FailedCall()
     var
         Response: HttpResponseMessage;
@@ -343,4 +351,13 @@ codeunit 98064 "LT HtT Handler Response Shapes"
         Observer.Discard();
 #endif
     end;
+
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt before a real send (see AyHttpHandler.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
