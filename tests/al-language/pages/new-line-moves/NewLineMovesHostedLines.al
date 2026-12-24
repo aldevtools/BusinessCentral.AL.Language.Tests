@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM SL HostedLines" and its table are what is under test
-// Fixtures used: own objects below (table 63329, log codeunit 63340, page 63334, test codeunit 63341); Assert
+// Fixtures used: own objects below (table 63329, log codeunit 63380, page 63334, test codeunit 63381); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a ListPart page hosted as the lines part of a Document (SubPageLink on a key field, AutoSplitKey, DelayedInsert).
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -31,7 +31,7 @@ table 63329 "NLM SL Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 63340 "NLM SL Log"
+codeunit 63380 "NLM SL Log"
 {
     SingleInstance = true;
     var
@@ -91,7 +91,7 @@ page 63338 "NLM SL Host"
     }
 }
 
-codeunit 63341 "NLM SL Moves"
+codeunit 63381 "NLM SL Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM LD ListDescending" and its table are what is under test
-// Fixtures used: own objects below (table 63333, log codeunit 63342, page 63344, test codeunit 63344); Assert
+// Fixtures used: own objects below (table 63333, log codeunit 63382, page 63344, test codeunit 63383); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a List page whose SourceTableView sorts descending.
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -31,7 +31,7 @@ table 63333 "NLM LD Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 63342 "NLM LD Log"
+codeunit 63382 "NLM LD Log"
 {
     SingleInstance = true;
     var
@@ -68,7 +68,7 @@ page 63344 "NLM LD ListDescending"
     trigger OnAfterGetCurrRecord() var Log: Codeunit "NLM LD Log"; begin Log.Add('C:' + Rec.K()); end;
 }
 
-codeunit 63344 "NLM LD Moves"
+codeunit 63383 "NLM LD Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;

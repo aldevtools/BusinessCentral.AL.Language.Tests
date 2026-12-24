@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM DO Document" and its table are what is under test
-// Fixtures used: own objects below (table 63323, log codeunit 63328, page 63322, test codeunit 63330); Assert
+// Fixtures used: own objects below (table 63323, log codeunit 63373, page 63322, test codeunit 63374); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a Document page.
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -31,7 +31,7 @@ table 63323 "NLM DO Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 63328 "NLM DO Log"
+codeunit 63373 "NLM DO Log"
 {
     SingleInstance = true;
     var
@@ -67,7 +67,7 @@ page 63322 "NLM DO Document"
     trigger OnAfterGetCurrRecord() var Log: Codeunit "NLM DO Log"; begin Log.Add('C:' + Rec.K()); end;
 }
 
-codeunit 63330 "NLM DO Moves"
+codeunit 63374 "NLM DO Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;
