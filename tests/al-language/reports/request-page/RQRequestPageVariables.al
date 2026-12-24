@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
 // Scope: in-scope
-// Fixtures used: SH Trace (codeunit 53001); own objects 94620 - 94626
+// Fixtures used: SH Trace (codeunit 53001); own objects 94620 - 94629
 // Probe (al-runner issue 11500): which variable a control of a report's request page binds. A variable of the request page beside a
 //   variable of the report with the same name (the report's own control, and a control a reportextension adds), a protected request page
 //   variable, a field of the request page's source table beside a variable of the same name, and variable controls on a temporary source
-//   table with no row and with one row.
+//   table with no row and with one row, and controls of every type, over a report variable and on a source table that is not temporary.
 // BC versions: 27, 28, 29
 
 table 94620 "LT RQ Row"
@@ -258,6 +258,165 @@ report 94626 "LT RQ One Row"
     }
 }
 
+enum 94629 "LT RQ Kind"
+{
+    value(0; One) { }
+    value(1; Two) { }
+}
+
+table 94628 "LT RQ Empty Row"
+{
+    fields
+    {
+        field(1; Id; Code[10]) { }
+        field(2; Name; Text[50]) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+report 94627 "LT RQ Types"
+{
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        SourceTable = "LT RQ Row";
+        SourceTableTemporary = true;
+
+        layout
+        {
+            area(Content)
+            {
+                field(FI; IV)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        TxV := 'validated';
+                    end;
+                }
+                field(FD; DV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FDa; DaV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FC; CV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FOp; OpV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FEn; EnV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FTm; TmV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FTx; TxV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FBo; BoV)
+                {
+                    ApplicationArea = All;
+                }
+                field(FArr; Arr[2])
+                {
+                    ApplicationArea = All;
+                }
+                field(FExpr; IV + 1)
+                {
+                    ApplicationArea = All;
+                }
+                field(FRw; Rw.Name)
+                {
+                    ApplicationArea = All;
+                }
+                field(FRec; Rec.Name)
+                {
+                    ApplicationArea = All;
+                }
+                field(FGlobal; GlobalText)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+
+        var
+            IV: Integer;
+            DV: Decimal;
+            DaV: Date;
+            CV: Code[10];
+            OpV: Option A,B,C;
+            EnV: Enum "LT RQ Kind";
+            TmV: Time;
+            TxV: Text;
+            BoV: Boolean;
+            Arr: array[2] of Integer;
+            Rw: Record "LT RQ Row";
+
+        trigger OnOpenPage()
+        begin
+            IV := 5;
+            DV := 1.5;
+            DaV := 20260105D;
+            CV := 'c1';
+            OpV := 1;
+            EnV := Enum::"LT RQ Kind"::Two;
+            TmV := 123000T;
+            TxV := 'o0';
+            BoV := true;
+            Arr[2] := 7;
+            Rw.Name := 'rw1';
+            GlobalText := 'g0';
+        end;
+    }
+
+    var
+        GlobalText: Text;
+}
+
+report 94628 "LT RQ Stored Empty"
+{
+    ProcessingOnly = true;
+
+    requestpage
+    {
+        SourceTable = "LT RQ Empty Row";
+
+        layout
+        {
+            area(Content)
+            {
+                field(Other; OtherText)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+
+        var
+            OtherText: Text;
+
+        trigger OnOpenPage()
+        begin
+            OtherText := 'o0';
+        end;
+    }
+}
+
 codeunit 94620 "LT RQ ReqPage Tests"
 {
     Subtype = Test;
@@ -378,6 +537,58 @@ codeunit 94620 "LT RQ ReqPage Tests"
     procedure OneRowHandler(var Page: TestRequestPage "LT RQ One Row")
     begin
         Trace.Add('other=' + Page.Other.Value() + ' task=' + Page.Task.Value());
+        Page.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure EveryVariableControlReadsBlankWithoutARowUntilOneIsSet()
+    begin
+        Trace.Reset();
+        Report.Run(Report::"LT RQ Types");
+        AssertTrace('FI=;FD=;FDa=;FC=;FOp=;FEn=;FTm=;FTx=;FBo=;FArr=;FExpr=;FRw=;FRec=;FGlobal=;FI=9;FD=1.50;FDa=1/5/2026;FC=C1;FOp=B;FEn=Two;FTm=12:30:00 PM;FTx=validated;FBo=Yes;FArr=7;FExpr=10;FRw=rw1;FRec=;FGlobal=g0;');
+    end;
+
+    [RequestPageHandler]
+    procedure TypesHandler(var Page: TestRequestPage "LT RQ Types")
+    begin
+        ReadAll(Page);
+        Page.FI.SetValue(9);
+        ReadAll(Page);
+        Page.OK().Invoke();
+    end;
+
+    local procedure ReadAll(var Page: TestRequestPage "LT RQ Types")
+    begin
+        Trace.Add('FI=' + Page.FI.Value());
+        Trace.Add('FD=' + Page.FD.Value());
+        Trace.Add('FDa=' + Page.FDa.Value());
+        Trace.Add('FC=' + Page.FC.Value());
+        Trace.Add('FOp=' + Page.FOp.Value());
+        Trace.Add('FEn=' + Page.FEn.Value());
+        Trace.Add('FTm=' + Page.FTm.Value());
+        Trace.Add('FTx=' + Page.FTx.Value());
+        Trace.Add('FBo=' + Page.FBo.Value());
+        Trace.Add('FArr=' + Page.FArr.Value());
+        Trace.Add('FExpr=' + Page.FExpr.Value());
+        Trace.Add('FRw=' + Page.FRw.Value());
+        Trace.Add('FRec=' + Page.FRec.Value());
+        Trace.Add('FGlobal=' + Page.FGlobal.Value());
+    end;
+
+    [Test]
+    [HandlerFunctions('StoredEmptyHandler')]
+    procedure VariableControlReadsBlankOnAnEmptySourceTableThatIsNotTemporary()
+    begin
+        Trace.Reset();
+        Report.Run(Report::"LT RQ Stored Empty");
+        AssertTrace('other=;');
+    end;
+
+    [RequestPageHandler]
+    procedure StoredEmptyHandler(var Page: TestRequestPage "LT RQ Stored Empty")
+    begin
+        Trace.Add('other=' + Page.Other.Value());
         Page.OK().Invoke();
     end;
 
