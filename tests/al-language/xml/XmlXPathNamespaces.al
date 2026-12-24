@@ -950,8 +950,8 @@ codeunit 73404 "LT XmT XPath Namespaces"
     end;
 
     [Test]
-    procedure NameTable_Get_BareDocument_Names()
-    // CLAIM: which names the table of a document that is one element holds
+    procedure XmlDocument_NameTable_BareDocument_HoldsElementNameAndReservedNamespaces()
+    // CLAIM: the table of a document that is one element holds the element's name and the xml and xmlns namespaces, but not the prefixes xml and xmlns
     var
         Doc: XmlDocument;
     begin
@@ -972,12 +972,28 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('comment', Has(Doc.NameTable(), '#comment'));
         Observer.Observe('foreign', Has(Doc.NameTable(), 'zzz'));
         Observer.Observe('foreign_uri', Has(Doc.NameTable(), 'urn:zzz'));
-        Observer.Finish();
+        Observer.Expect('element', 'Yes|a');
+        Observer.Expect('element_upper', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_NeverUsedVariable_Names()
-    // CLAIM: which names a never-used XmlNameTable variable holds
+    procedure XmlNameTable_Get_NeverUsedVariable_FindsNoName()
+    // CLAIM: a never-used XmlNameTable variable holds no name, not even xml, xmlns or their namespaces
     var
         NT: XmlNameTable;
     begin
@@ -996,12 +1012,27 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('comment', Has(NT, '#comment'));
         Observer.Observe('foreign', Has(NT, 'zzz'));
         Observer.Observe('foreign_uri', Has(NT, 'urn:zzz'));
-        Observer.Finish();
+        Observer.Expect('ordinary', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'No|');
+        Observer.Expect('xmlns_uri', 'No|');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_VariableAfterAdd_Names()
-    // CLAIM: an XmlNameTable variable with one added name: that name, another case of it, and names nobody added
+    procedure XmlNameTable_Get_AfterAdd_FindsTheAddedNameOnly()
+    // CLAIM: after one Add the variable holds that name only, compared with case
     var
         NT: XmlNameTable;
     begin
@@ -1023,12 +1054,29 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('comment', Has(NT, '#comment'));
         Observer.Observe('foreign', Has(NT, 'zzz'));
         Observer.Observe('foreign_uri', Has(NT, 'urn:zzz'));
-        Observer.Finish();
+        Observer.Expect('added', 'Yes|abc');
+        Observer.Expect('added_upper', 'No|');
+        Observer.Expect('part', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'No|');
+        Observer.Expect('xml_uri', 'No|');
+        Observer.Expect('xmlns_uri', 'No|');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_RichDocument_Names()
-    // CLAIM: which names the table of a document with a declaration, prefixes, attributes, text, a comment and a processing instruction holds
+    procedure XmlDocument_NameTable_RichDocument_HoldsNamesNotValues()
+    // CLAIM: the table of a document holds element and attribute names, prefixes, namespaces and the target of a processing instruction, but no value, text or qualified name
     var
         Doc: XmlDocument;
     begin
@@ -1058,12 +1106,37 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('comment', Has(Doc.NameTable(), '#comment'));
         Observer.Observe('foreign', Has(Doc.NameTable(), 'zzz'));
         Observer.Observe('foreign_uri', Has(Doc.NameTable(), 'urn:zzz'));
-        Observer.Finish();
+        Observer.Expect('r', 'Yes|r');
+        Observer.Expect('p', 'Yes|p');
+        Observer.Expect('urn_p', 'Yes|urn:p');
+        Observer.Expect('k', 'Yes|k');
+        Observer.Expect('v', 'No|');
+        Observer.Expect('c', 'Yes|c');
+        Observer.Expect('p_c', 'No|');
+        Observer.Expect('t', 'No|');
+        Observer.Expect('m', 'No|');
+        Observer.Expect('pi', 'Yes|pi');
+        Observer.Expect('d', 'No|');
+        Observer.Expect('xml', 'No|');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('version', 'No|');
+        Observer.Expect('encoding', 'No|');
+        Observer.Expect('standalone', 'No|');
+        Observer.Expect('space', 'No|');
+        Observer.Expect('lang', 'No|');
+        Observer.Expect('text', 'No|');
+        Observer.Expect('document', 'No|');
+        Observer.Expect('comment', 'No|');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('foreign_uri', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_OtherDocuments_Names()
-    // CLAIM: the table of a created document, of a document built with Create and Add, and of a never-assigned document
+    procedure XmlDocument_NameTable_CreatedDocument_HoldsReservedNamespaces()
+    // CLAIM: the table of a created document holds the xml and xmlns namespaces and the name of an added element; one of a never-assigned document can be read
     var
         Doc: XmlDocument;
         Built: XmlDocument;
@@ -1087,12 +1160,27 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('built_xmlns_uri', Has(Built.NameTable(), 'http://www.w3.org/2000/xmlns/'));
         Observer.Observe('built_foreign', Has(Built.NameTable(), 'zzz'));
         Observer.Observe('unused', Has(Unused.NameTable(), 'zzz'));
-        Observer.Finish();
+        Observer.Expect('created_a', 'No|');
+        Observer.Expect('created_empty', 'Yes|');
+        Observer.Expect('created_xml', 'No|');
+        Observer.Expect('created_xmlns', 'No|');
+        Observer.Expect('created_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('created_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('created_foreign', 'No|');
+        Observer.Expect('built_a', 'Yes|a');
+        Observer.Expect('built_empty', 'Yes|');
+        Observer.Expect('built_xml', 'No|');
+        Observer.Expect('built_xmlns', 'No|');
+        Observer.Expect('built_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('built_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('built_foreign', 'No|');
+        Observer.Expect('unused', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_EmptyName_And_FilledResult()
-    // CLAIM: Get of the empty name, and of a missing name into a variable that holds a text
+    procedure XmlNameTable_Get_EmptyNameIsHeld_MissingNameKeepsResult()
+    // CLAIM: every table holds the empty name, and a name that is missing leaves the result variable as it was
     var
         Doc: XmlDocument;
         NT: XmlNameTable;
@@ -1107,12 +1195,17 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('document_missing', Format(Doc.NameTable().Get('zzz', Txt)) + '|' + Txt);
         NT.Add('');
         Observer.Observe('empty_added', Has(NT, ''));
-        Observer.Finish();
+        Observer.Expect('variable_empty_name', 'Yes|');
+        Observer.Expect('document_empty_name', 'Yes|');
+        Observer.Expect('variable_missing', 'No|before');
+        Observer.Expect('document_missing', 'No|before');
+        Observer.Expect('empty_added', 'Yes|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_Statement()
-    // CLAIM: Get as a statement: a name the table holds and one it does not
+    procedure XmlNameTable_Get_Statement_MissingNameThrows()
+    // CLAIM: Get as a statement raises KeyNotFound for a missing name
     var
         NT: XmlNameTable;
         Txt: Text;
@@ -1123,12 +1216,16 @@ codeunit 73404 "LT XmT XPath Namespaces"
         asserterror NT.Get('zzz', Txt);
         Observer.ObserveError('missing');
         Observer.Observe('missing_value', Txt);
-        Observer.Finish();
+        Observer.Expect('found', 'abc');
+        Observer.Expect('missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('missing|code', 'KeyNotFound');
+        Observer.Expect('missing_value', 'abc');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Get_Statement_OtherTables()
-    // CLAIM: Get as a statement on the table of a document, before and after a manager took it
+    procedure XmlNameTable_Get_StatementOnDocumentAndManagerTable_MissingNameThrows()
+    // CLAIM: Get as a statement raises KeyNotFound on the table of a document too, before and after a manager took it
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1146,12 +1243,18 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('managed_found', Txt);
         asserterror NT.Get('zzz', Txt);
         Observer.ObserveError('managed_missing');
-        Observer.Finish();
+        Observer.Expect('document_found', 'a');
+        Observer.Expect('document_missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('document_missing|code', 'KeyNotFound');
+        Observer.Expect('managed_found', 'xml');
+        Observer.Expect('managed_missing|text', 'The key ''zzz'' could not be found in the collection.');
+        Observer.Expect('managed_missing|code', 'KeyNotFound');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Add_ManagedTable()
-    // CLAIM: Add on a table a manager took: the table has the name, the manager no new declaration
+    procedure XmlNameTable_Add_ManagerTable_DeclaresNothing()
+    // CLAIM: Add on a table a manager took puts the name there and declares nothing in the manager
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1164,12 +1267,16 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('held', Has(NT, 'p'));
         Observer.Observe('through_manager', Has(Mgr.NameTable(), 'p'));
         Observer.Observe('manager', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('add', 'p');
+        Observer.Expect('held', 'Yes|p');
+        Observer.Expect('through_manager', 'Yes|p');
+        Observer.Expect('manager', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_VariableTable_Managed_Names()
-    // CLAIM: the table of a variable after a manager took it
+    procedure XmlNamespaceManager_NameTable_VariableTable_GetsTheReservedNames()
+    // CLAIM: a manager adds xml, xmlns and their namespaces to the table of a variable it takes, and what it declares later
     var
         Mgr: XmlNamespaceManager;
         NT: XmlNameTable;
@@ -1185,12 +1292,20 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('foreign', Has(NT, 'zzz'));
         Mgr.AddNamespace('p', 'urn:p');
         Observer.Observe('declared', Has(NT, 'p') + ' ' + Has(NT, 'urn:p'));
-        Observer.Finish();
+        Observer.Expect('added', 'Yes|abc');
+        Observer.Expect('empty', 'Yes|');
+        Observer.Expect('xml', 'Yes|xml');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('declared', 'Yes|p Yes|urn:p');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_ManagersOwnTable_Names()
-    // CLAIM: the table of a manager that was given none: what it holds, and that the variable shares it
+    procedure XmlNamespaceManager_NameTable_OwnTable_IsSharedAndKeepsRemovedNames()
+    // CLAIM: the table of a manager that was given none keeps a removed prefix, and the variable that reads it shares it
     var
         Mgr: XmlNamespaceManager;
         NT: XmlNameTable;
@@ -1211,12 +1326,22 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('added_to_variable', Has(Mgr.NameTable(), 'x'));
         Clear(NT);
         Observer.Observe('after_clear', Has(NT, 'p') + ' ' + Has(Mgr.NameTable(), 'p'));
-        Observer.Finish();
+        Observer.Expect('removed', 'Yes|r');
+        Observer.Expect('empty', 'Yes|');
+        Observer.Expect('xml', 'Yes|xml');
+        Observer.Expect('xmlns', 'Yes|xmlns');
+        Observer.Expect('xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('foreign', 'No|');
+        Observer.Expect('added_later', 'Yes|p Yes|urn:p');
+        Observer.Expect('added_to_variable', 'Yes|x');
+        Observer.Expect('after_clear', 'No| Yes|p');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_Add_DocumentTable()
-    // CLAIM: Add on the table of a document: the variable that holds the table has the name, the next table of the document
+    procedure XmlNameTable_Add_DocumentTable_NextTableDoesNotHoldIt()
+    // CLAIM: a name added to the table of a document is in that table, not in the next one the document gives
     var
         Doc: XmlDocument;
         NT: XmlNameTable;
@@ -1227,12 +1352,16 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('held', Has(NT, 'zzz'));
         Observer.Observe('next', Has(Doc.NameTable(), 'zzz'));
         Observer.Observe('other', Has(NT, 'yyy'));
-        Observer.Finish();
+        Observer.Expect('add', 'zzz');
+        Observer.Expect('held', 'Yes|zzz');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('other', 'No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NameTable_ManagedTable_Names()
-    // CLAIM: a table a namespace manager took: names nobody added, before and after AddNamespace, RemoveNamespace and the scopes
+    procedure XmlNamespaceManager_NameTable_DocumentTable_KeepsNamesAfterRemoveAndPopScope()
+    // CLAIM: a manager adds xml and xmlns to the table of a document, and RemoveNamespace and PopScope leave their names in it
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1256,12 +1385,22 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Mgr.AddNamespace('s', 'urn:s');
         Mgr.PopScope();
         Observer.Observe('popped_prefix', Has(NT, 's'));
-        Observer.Finish();
+        Observer.Expect('taken_empty', 'Yes|');
+        Observer.Expect('taken_xml', 'Yes|xml');
+        Observer.Expect('taken_xmlns', 'Yes|xmlns');
+        Observer.Expect('taken_xml_uri', 'Yes|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('taken_xmlns_uri', 'Yes|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('taken_foreign', 'No|');
+        Observer.Expect('taken_element', 'Yes|a');
+        Observer.Expect('added_foreign', 'No|');
+        Observer.Expect('removed_prefix', 'Yes|p');
+        Observer.Expect('popped_prefix', 'Yes|s');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_OneDeclaration()
-    // CLAIM: a manager with one declaration takes the table of a document: every member that reads the declarations
+    procedure XmlNamespaceManager_NameTable_DocumentTable_DropsOneDeclaration()
+    // CLAIM: a manager loses its declaration when it takes the table of a document, for every member that reads it
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1275,12 +1414,16 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('after', ManagerState(Mgr));
         Observer.Observe('select_nodes', Format(Doc.SelectNodes('//p:b', Mgr, L)) + '|' + Format(L.Count()));
         Observer.Observe('select_single', Format(Doc.SelectSingleNode('//p:b', Mgr, N)));
-        Observer.Finish();
+        Observer.Expect('before', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('select_nodes', 'No|0');
+        Observer.Expect('select_single', 'No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_SeveralDeclarations()
-    // CLAIM: a manager with two prefixes and a default namespace takes the table of a document
+    procedure XmlNamespaceManager_NameTable_DocumentTable_DropsAllDeclarations()
+    // CLAIM: a manager loses two prefixes and a default namespace, and can declare one of them again
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1292,12 +1435,15 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('after', ManagerState(Mgr));
         Mgr.AddNamespace('q', 'urn:q');
         Observer.Observe('added_again', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('before', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes|urn:d|Yes|Yes|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('added_again', 'No||No|No| Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_ThenScopes()
-    // CLAIM: the scopes of a manager that took the table of a document
+    procedure XmlNamespaceManager_NameTable_DocumentTable_ScopesDoNotBringDeclarationsBack()
+    // CLAIM: neither PopScope nor a new scope brings a lost declaration back
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1312,12 +1458,15 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('pushed', ManagerState(Mgr));
         Mgr.PopScope();
         Observer.Observe('popped', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('pop_unbalanced', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('pushed', 'Yes|urn:p|Yes|Yes|p No||No|No| Yes||No|No|');
+        Observer.Expect('popped', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_ThenRemove()
-    // CLAIM: RemoveNamespace of a declaration made before the manager took the table of a document
+    procedure XmlNamespaceManager_RemoveNamespace_AfterNameTable_IsSilent()
+    // CLAIM: RemoveNamespace of a declaration the manager lost raises nothing
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1327,12 +1476,13 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Mgr.NameTable(Doc.NameTable());
         Mgr.RemoveNamespace('p', 'urn:p');
         Observer.Observe('removed', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('removed', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_ScopeOpen()
-    // CLAIM: a manager with a scope open takes the table of a document
+    procedure XmlNamespaceManager_NameTable_OpenScope_DropsBothScopes()
+    // CLAIM: a manager with an open scope loses the declarations of both scopes
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1346,12 +1496,15 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('after', ManagerState(Mgr));
         Mgr.PopScope();
         Observer.Observe('popped', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('before', 'Yes|urn:p|No|Yes|p Yes|urn:q|Yes|Yes|q Yes||No|No|');
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('popped', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_DocumentTable_ScopeClosed()
-    // CLAIM: a manager whose scope was closed again takes the table of a document
+    procedure XmlNamespaceManager_NameTable_ClosedScope_DropsDeclarations()
+    // CLAIM: a manager whose scope was closed loses its declaration too
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1362,12 +1515,13 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Mgr.PopScope();
         Mgr.NameTable(Doc.NameTable());
         Observer.Observe('after', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_SecondTable()
-    // CLAIM: a manager that has a table takes the same one again, then another one
+    procedure XmlNamespaceManager_NameTable_SameOrOwnOrSecondTable_DropsDeclarations()
+    // CLAIM: taking the same table again, its own table or a second one drops the declarations
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1384,12 +1538,15 @@ codeunit 73404 "LT XmT XPath Namespaces"
         AddPQD(Mgr);
         Mgr.NameTable(Doc.NameTable());
         Observer.Observe('second_document_table', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('same_again', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('own_again', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('second_document_table', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_VariableTable()
-    // CLAIM: a manager with declarations takes the table of a never-used variable, and of one with a name
+    procedure XmlNamespaceManager_NameTable_VariableTable_DropsDeclarations()
+    // CLAIM: taking the table of a variable drops the declarations, and does not put them into that table
     var
         Doc: XmlDocument;
         MgrB: XmlNamespaceManager;
@@ -1406,12 +1563,15 @@ codeunit 73404 "LT XmT XPath Namespaces"
         MgrB.NameTable(NT);
         Observer.Observe('with_name', ManagerState(MgrB));
         Observer.Observe('table_after', Has(NT, 'p') + ' ' + Has(NT, 'abc'));
-        Observer.Finish();
+        Observer.Expect('never_used', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('with_name', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('table_after', 'No| Yes|abc');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_TableOfAnotherManager()
-    // CLAIM: a manager with declarations takes the table of another manager
+    procedure XmlNamespaceManager_NameTable_TableOfAnotherManager_DropsDeclarations()
+    // CLAIM: taking the table of another manager drops the declarations of the taker and shares none of the other's
     var
         Doc: XmlDocument;
         MgrB: XmlNamespaceManager;
@@ -1424,12 +1584,14 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Mgr.NameTable(MgrB.NameTable());
         Observer.Observe('after', ManagerState(Mgr));
         Observer.Observe('other_manager', Format(MgrB.HasNamespace('s')) + '|' + Format(MgrB.HasNamespace('p')));
-        Observer.Finish();
+        Observer.Expect('after', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Expect('other_manager', 'Yes|No');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Manager_NameTable_ReadBack()
-    // CLAIM: NameTable() of a manager that was given no table, read before it takes one
+    procedure XmlNamespaceManager_NameTable_ReadBack_KeepsDeclarations()
+    // CLAIM: reading the table of a manager keeps its declarations; giving that table back drops them
     var
         Doc: XmlDocument;
         Mgr: XmlNamespaceManager;
@@ -1440,6 +1602,9 @@ codeunit 73404 "LT XmT XPath Namespaces"
         Observer.Observe('unchanged', ManagerState(Mgr));
         Mgr.NameTable(Mgr.NameTable());
         Observer.Observe('own_table_given', ManagerState(Mgr));
-        Observer.Finish();
+        Observer.Expect('own_table', 'Yes|p Yes|urn:q No| Yes|xml');
+        Observer.Expect('unchanged', 'Yes|urn:p|Yes|Yes|p Yes|urn:q|Yes|Yes|q Yes|urn:d|Yes|Yes|');
+        Observer.Expect('own_table_given', 'No||No|No| No||No|No| Yes||No|No|');
+        Observer.Verify();
     end;
 }

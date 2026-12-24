@@ -663,8 +663,8 @@ codeunit 73402 "LT XmT Attributes"
     end;
 
     [Test]
-    procedure Attribute_XmlNamespace_Attached()
-    // CLAIM: Name and NamespacePrefix of an attribute of the XML namespace: detached, on an element without declarations, with another prefix declared, on a prefixed element in a document, set by SetAttribute, and removed again
+    procedure XmlAttribute_Name_XmlNamespace_HasPrefixXml()
+    // CLAIM: an attribute made with the XML namespace is named with xml: detached, attached, removed again, in a document and from SetAttribute
     var
         A: XmlAttribute;
         E: XmlElement;
@@ -697,12 +697,23 @@ codeunit 73402 "LT XmT Attributes"
         E.Attributes().Get('lang', 'http://www.w3.org/XML/1998/namespace', Got);
         Observer.Observe('set_attribute', NameParts(Got));
         Observer.Observe('set_attribute_xml', Str(E));
-        Observer.Finish();
+        Observer.Expect('detached', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('plain', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('plain_xml', '<e xml:lang="v" />');
+        Observer.Expect('other_declared', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('other_declared_xml', '<e xmlns:n="urn:x" xml:lang="v" />');
+        Observer.Expect('got', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('removed', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('in_document', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('in_document_xml', '<p:r xmlns:p="urn:p" xml:lang="en" />');
+        Observer.Expect('set_attribute', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('set_attribute_xml', '<e xml:lang="en" />');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Attribute_XmlNamespace_Declared()
-    // CLAIM: the XML namespace declared on the element under its own prefix
+    procedure XmlAttribute_Name_XmlNamespaceDeclared_HasPrefixXml()
+    // CLAIM: the XML namespace can be declared as xml, and is then written
     var
         A: XmlAttribute;
         E: XmlElement;
@@ -713,23 +724,27 @@ codeunit 73402 "LT XmT Attributes"
         E.Add(A);
         Observer.Observe('xml_declared', NameParts(A));
         Observer.Observe('xml_declared_xml', Str(E));
-        Observer.Finish();
+        Observer.Expect('xml_declared', 'xml:lang|xml|lang|http://www.w3.org/XML/1998/namespace');
+        Observer.Expect('xml_declared_xml', '<e xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:lang="v" />');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Attribute_XmlNamespace_DeclaredWithAnotherPrefix()
-    // CLAIM: CreateNamespaceDeclaration of the XML namespace under another prefix
+    procedure XmlAttribute_CreateNamespaceDeclaration_XmlNamespaceOtherPrefix_Throws()
+    // CLAIM: declaring the XML namespace with another prefix raises an argument error
     var
         A: XmlAttribute;
     begin
         asserterror A := XmlAttribute.CreateNamespaceDeclaration('n', 'http://www.w3.org/XML/1998/namespace');
         Observer.ObserveError('create');
-        Observer.Finish();
+        Observer.Expect('create|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('create|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Attribute_XmlSpace_Value()
-    // CLAIM: writing xml:space with a value XML allows and with one it does not
+    procedure XmlElement_WriteTo_XmlSpaceInvalidValue_Throws()
+    // CLAIM: writing xml:space with a value other than default and preserve raises an argument error
     var
         E: XmlElement;
     begin
@@ -740,12 +755,15 @@ codeunit 73402 "LT XmT Attributes"
         E.Add(XmlAttribute.Create('space', 'http://www.w3.org/XML/1998/namespace', 'v'));
         asserterror Observer.Observe('other_value', Str(E));
         Observer.ObserveError('other');
-        Observer.Finish();
+        Observer.Expect('preserve', '<e xml:space="preserve" />');
+        Observer.Expect('other|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('other|code', 'Argument');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Attribute_XmlnsNamespace_Attached()
-    // CLAIM: an attribute made with the xmlns namespace: detached and on an element
+    procedure XmlAttribute_Create_XmlnsNamespace_IsNamedAndWrittenAsDeclaration()
+    // CLAIM: an attribute made with the xmlns namespace is named and written with xmlns
     var
         A: XmlAttribute;
         E: XmlElement;
@@ -757,12 +775,15 @@ codeunit 73402 "LT XmT Attributes"
         E.Add(A);
         Observer.Observe('attached', NameParts(A));
         Observer.Observe('attached_xml', Str(E));
-        Observer.Finish();
+        Observer.Expect('detached', 'xmlns:n|xmlns|n|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('attached', 'xmlns:n|xmlns|n|http://www.w3.org/2000/xmlns/');
+        Observer.Expect('attached_xml', '<e xmlns:n="v" />');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Attribute_CreatedNamespace_DeclarationsAround()
-    // CLAIM: NamespacePrefix of an attached attribute: declared after it, declared twice, only another namespace declared, declared as the default, a second attribute of the namespace
+    procedure XmlAttribute_NamespacePrefix_IsTheFirstDeclarationOfItsNamespace()
+    // CLAIM: an attached attribute is named with the first declaration of its namespace on the element, also one added later, else with none
     var
         A: XmlAttribute;
         E: XmlElement;
@@ -798,6 +819,16 @@ codeunit 73402 "LT XmT Attributes"
         E.Add(A);
         E.Add(XmlAttribute.Create('m', 'urn:x', 'w'));
         Observer.Observe('two_attributes', NameParts(A));
-        Observer.Finish();
+        Observer.Expect('declared_after', ':k||k|urn:x');
+        Observer.Expect('declared_after_after', 'n:k|n|k|urn:x');
+        Observer.Expect('declared_after_xml', '<e n:k="v" xmlns:n="urn:x" />');
+        Observer.Expect('declared_twice', 'n:k|n|k|urn:x');
+        Observer.Expect('declared_twice_xml', '<e xmlns:n="urn:x" xmlns:m="urn:x" m:k="v" />');
+        Observer.Expect('other_namespace', ':k||k|urn:x');
+        Observer.Expect('other_namespace_xml', '<e xmlns:m="urn:y" p2:k="v" xmlns:p2="urn:x" />');
+        Observer.Expect('empty_namespace', 'k||k|');
+        Observer.Expect('empty_namespace_xml', '<e k="v" />');
+        Observer.Expect('two_attributes', 'n:k|n|k|urn:x');
+        Observer.Verify();
     end;
 }
