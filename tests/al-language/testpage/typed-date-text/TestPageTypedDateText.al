@@ -4,20 +4,22 @@
 // Area: a text given to TestPage SetValue (or Value :=) on a DateTime or a Date control, and what the control then holds.
 //   Cells: years of one to five digits, two-digit years 00 to 99, 12-hour and 24-hour times, seconds, no time, other separators, ISO dates,
 //   the words t, today, w and workdate, days and months that do not exist, the empty text; controls bound to a page variable, to a
-//   table field on a card and on a list, and on a request page; a Date control with ClosingDates.
+//   table field on a card, on a list and on a page part, on a page without a source table and on a request page; a Date control with
+//   ClosingDates; a Text, a Code, a typed value and a Variant given to SetValue; GlobalLanguage 1033 and 1031.
 // Facts:
 //   - A year of one or two digits is 20xx below 50 and 19xx from 50 on, for a DateTime and a Date control. A year of three or four
 //     digits is taken as written and shown with four digits (0027); year 0 and a longer year are refused.
 //   - A date without a time is its midnight. 24-hour times are read, and seconds are stored although the control does not show them.
-//   - Three or more digits for a month, day, hour or minute are grouped in another way (02/004/27 is 27 February of the year 4).
 //   - A refused text raises TestValidation: "The date is not valid." for a time without a date, for an hour 13 to 23 with PM and for
 //     2027/02/04, and "The value ... can't be evaluated into type DateTime." for the others here.
 //   - The error names an entry of up to 19 characters whole and one of 20 to 24 by its first and last 8 characters.
 //   - AssertEquals compares with the text the control shows, not with the text that was typed.
-//   - A Date control drops a time after the date.
+//   - A Variant that holds a Text or a Code is not read as typed text: every text tried is refused with Evaluate:Conversion.
+//   - Under GlobalLanguage 1031 the same texts are read, month first; the refusal is in German.
+// More texts (words, other digit groups, a Date control): TestPageTypedDateTextMore.al.
 // Existing pins: pages/controls/W2ValueControls.al (Date control: ISO text and the session's own format of six years),
 //   types/TestFormatEvaluateTextContracts.al (the century rule of Evaluate into a Date).
-// Not measured: another GlobalLanguage than 1033, a page without a source table other than a request page, a page part.
+// Not measured: other GlobalLanguages; under 1031 only the texts of its test.
 // Probe: written against BC 28.5; the values were observed on BC and converted, never typed by hand.
 // BC versions: 27.5+
 
@@ -166,6 +168,76 @@ report 79170 "TP DateTime Text Request"
         DateVar: Date;
 }
 
+page 79173 "TP DateTime Text Dialog"
+{
+    PageType = StandardDialog;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(DtVarCtl; DtVar)
+            {
+                ApplicationArea = All;
+            }
+            field(DateVarCtl; DateVar)
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        DtVar: DateTime;
+        DateVar: Date;
+}
+
+page 79174 "TP DateTime Text Part"
+{
+    PageType = ListPart;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "TP DateTime Text Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(DtCtl; Rec.Dt)
+                {
+                    ApplicationArea = All;
+                }
+                field(DatCtl; Rec.Dat)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+}
+
+page 79175 "TP DateTime Text Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Lines; "TP DateTime Text Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+}
+
 codeunit 79171 "TP DateTime Text Tests"
 {
     Subtype = Test;
@@ -299,7 +371,6 @@ codeunit 79171 "TP DateTime Text Tests"
         TryVar('2/4/27 5:06 PM');
         TryVar(' 02/04/27 05:06 PM ');
         TryVar('02/04/27  05:06 PM');
-        TryVar('002/04/27 05:06 PM');
         Observer.Expect('2/4/27 5:06 PM|ok', 'Yes');
         Observer.Expect('2/4/27 5:06 PM|value', '2/4/2027 5:06 PM');
         Observer.Expect('2/4/27 5:06 PM|stored', '2027-02-04 17:06:00');
@@ -309,9 +380,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Observer.Expect('02/04/27  05:06 PM|ok', 'Yes');
         Observer.Expect('02/04/27  05:06 PM|value', '2/4/2027 5:06 PM');
         Observer.Expect('02/04/27  05:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('002/04/27 05:06 PM|ok', 'Yes');
-        Observer.Expect('002/04/27 05:06 PM|value', '4/27/0002 5:06 PM');
-        Observer.Expect('002/04/27 05:06 PM|stored', '0002-04-27 17:06:00');
         Observer.Verify();
     end;
 
@@ -379,8 +447,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Initialize();
         TryVar('02/04/27 5:06 pm');
         TryVar('02/04/27 5:06PM');
-        TryVar('02/04/27 5 PM');
-        TryVar('02/04/27 5:06 P');
         TryVar('02/04/27 12:00 AM');
         TryVar('02/04/27 12:00 PM');
         Observer.Expect('02/04/27 5:06 pm|ok', 'Yes');
@@ -389,12 +455,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Observer.Expect('02/04/27 5:06PM|ok', 'Yes');
         Observer.Expect('02/04/27 5:06PM|value', '2/4/2027 5:06 PM');
         Observer.Expect('02/04/27 5:06PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27 5 PM|ok', 'Yes');
-        Observer.Expect('02/04/27 5 PM|value', '2/4/2027 5:00 PM');
-        Observer.Expect('02/04/27 5 PM|stored', '2027-02-04 17:00:00');
-        Observer.Expect('02/04/27 5:06 P|ok', 'Yes');
-        Observer.Expect('02/04/27 5:06 P|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 5:06 P|stored', '2027-02-04 17:06:00');
         Observer.Expect('02/04/27 12:00 AM|ok', 'Yes');
         Observer.Expect('02/04/27 12:00 AM|value', '2/4/2027 12:00 AM');
         Observer.Expect('02/04/27 12:00 AM|stored', '2027-02-04 00:00:00');
@@ -453,54 +513,17 @@ codeunit 79171 "TP DateTime Text Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_OtherTextAfterDate_PerText()
-    begin
-        Initialize();
-        TryVar('02/04/27 noon');
-        TryVar('02/04/27 1706');
-        TryVar('02/04/27 5');
-        TryVar('02/04/27T17:06');
-        TryVar('02/04/27 05:06 PM x');
-        Observer.Expect('02/04/27 noon|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/27 noon'' is not an acceptable value for ''DtVarCtl''. The value "02/04/27 noon" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/27 noon|code', 'TestValidation');
-        Observer.Expect('02/04/27 noon|value', '');
-        Observer.Expect('02/04/27 noon|stored', '');
-        Observer.Expect('02/04/27 1706|ok', 'Yes');
-        Observer.Expect('02/04/27 1706|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04/27 1706|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27 5|ok', 'Yes');
-        Observer.Expect('02/04/27 5|value', '2/4/2027 5:00 AM');
-        Observer.Expect('02/04/27 5|stored', '2027-02-04 05:00:00');
-        Observer.Expect('02/04/27T17:06|ok', 'Yes');
-        Observer.Expect('02/04/27T17:06|value', '2/4/2027 12:00 AM');
-        Observer.Expect('02/04/27T17:06|stored', '2027-02-04 00:00:00');
-        Observer.Expect('02/04/27 05:06 PM x|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/04/27 05:06 PM x'' is not an acceptable value for ''DtVarCtl''. The value "02/04/27 05:06 PM x" can''t be evaluated into type DateTime.''');
-        Observer.Expect('02/04/27 05:06 PM x|code', 'TestValidation');
-        Observer.Expect('02/04/27 05:06 PM x|value', '');
-        Observer.Expect('02/04/27 05:06 PM x|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure DateTimeControl_SetValue_OtherDateSeparators_Accepted()
     begin
         Initialize();
         TryVar('02-04-27 05:06 PM');
         TryVar('02.04.27 05:06 PM');
-        TryVar('020427 05:06 PM');
-        TryVar('02/04-27 05:06 PM');
         Observer.Expect('02-04-27 05:06 PM|ok', 'Yes');
         Observer.Expect('02-04-27 05:06 PM|value', '2/4/2027 5:06 PM');
         Observer.Expect('02-04-27 05:06 PM|stored', '2027-02-04 17:06:00');
         Observer.Expect('02.04.27 05:06 PM|ok', 'Yes');
         Observer.Expect('02.04.27 05:06 PM|value', '2/4/2027 5:06 PM');
         Observer.Expect('02.04.27 05:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('020427 05:06 PM|ok', 'Yes');
-        Observer.Expect('020427 05:06 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('020427 05:06 PM|stored', '2027-02-04 17:06:00');
-        Observer.Expect('02/04-27 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04-27 05:06 PM|value', '2/4/2027 5:06 PM');
-        Observer.Expect('02/04-27 05:06 PM|stored', '2027-02-04 17:06:00');
         Observer.Verify();
     end;
 
@@ -637,14 +660,11 @@ codeunit 79171 "TP DateTime Text Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_NoYearIsThisYear_NoDateRefused()
+    procedure DateTimeControl_SetValue_TimeWithoutDate_DateNotValid()
     begin
         Initialize();
-        TryRelative('02/04 05:06 PM');
         TryRelative('05:06 PM');
         TryRelative('17:06');
-        Observer.Expect('02/04 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04 05:06 PM|stored', '<this year>-02-04 17:06:00');
         Observer.Expect('05:06 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''05:06 PM'' is not an acceptable value for ''DtVarCtl''. The date is not valid.''');
         Observer.Expect('05:06 PM|code', 'TestValidation');
         Observer.Expect('05:06 PM|stored', '');
@@ -655,7 +675,7 @@ codeunit 79171 "TP DateTime Text Tests"
     end;
 
     [Test]
-    procedure DateTimeControl_SetValue_TodayAndW_AreDates_NoonAndNowRefused()
+    procedure DateTimeControl_SetValue_TodayAndW_AreDates()
     begin
         Initialize();
         TryRelative('t');
@@ -663,8 +683,6 @@ codeunit 79171 "TP DateTime Text Tests"
         TryRelative('w');
         TryRelative('t 05:06 PM');
         TryRelative('today 05:06 PM');
-        TryRelative('noon');
-        TryRelative('now');
         Observer.Expect('t|ok', 'Yes');
         Observer.Expect('t|stored', '<today> 00:00:00');
         Observer.Expect('today|ok', 'Yes');
@@ -675,12 +693,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Observer.Expect('t 05:06 PM|stored', '<today> 17:06:00');
         Observer.Expect('today 05:06 PM|ok', 'Yes');
         Observer.Expect('today 05:06 PM|stored', '<today> 17:06:00');
-        Observer.Expect('noon|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''noon'' is not an acceptable value for ''DtVarCtl''. The value "noon" can''t be evaluated into type DateTime.''');
-        Observer.Expect('noon|code', 'TestValidation');
-        Observer.Expect('noon|stored', '');
-        Observer.Expect('now|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''now'' is not an acceptable value for ''DtVarCtl''. The value "now" can''t be evaluated into type DateTime.''');
-        Observer.Expect('now|code', 'TestValidation');
-        Observer.Expect('now|stored', '');
         Observer.Verify();
     end;
 
@@ -735,7 +747,6 @@ codeunit 79171 "TP DateTime Text Tests"
         TryField('02/04/27 05:06:07 PM');
         TryField('02/30/27 05:06 PM');
         TryField('2027-02-04 17:06');
-        TryField('02/04/27 noon');
         Observer.Expect('02/04/27|ok', 'Yes');
         Observer.Expect('02/04/27|value', '2/4/2027 12:00 AM');
         Observer.Expect('02/04/27|row', '2027-02-04 00:00:00');
@@ -752,10 +763,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Observer.Expect('2027-02-04 17:06|ok', 'Yes');
         Observer.Expect('2027-02-04 17:06|value', '2/4/2027 5:06 PM');
         Observer.Expect('2027-02-04 17:06|row', '2027-02-04 17:06:00');
-        Observer.Expect('02/04/27 noon|text', 'Validation error for Field: DtCtl,  Message = ''Your entry of ''02/04/27 noon'' is not an acceptable value for ''Dt''. The value "02/04/27 noon" can''t be evaluated into type DateTime. (Select Refresh to discard errors)''');
-        Observer.Expect('02/04/27 noon|code', 'TestValidation');
-        Observer.Expect('02/04/27 noon|value', '');
-        Observer.Expect('02/04/27 noon|row', '0DT');
         Observer.Verify();
     end;
 
@@ -879,25 +886,6 @@ codeunit 79171 "TP DateTime Text Tests"
         Observer.Expect('13/04/27|code', 'TestValidation');
         Observer.Expect('13/04/27|value', '');
         Observer.Expect('13/04/27|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateControl_SetValue_TimeAfterDate_Dropped()
-    begin
-        Initialize();
-        TryDate('02/04/27 05:06 PM');
-        TryDate('02/04/2027 05:06 PM');
-        TryDate('02/04/27 17:06');
-        Observer.Expect('02/04/27 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/27 05:06 PM|value', '2/4/2027');
-        Observer.Expect('02/04/27 05:06 PM|stored', '2027-02-04');
-        Observer.Expect('02/04/2027 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/2027 05:06 PM|value', '2/4/2027');
-        Observer.Expect('02/04/2027 05:06 PM|stored', '2027-02-04');
-        Observer.Expect('02/04/27 17:06|ok', 'Yes');
-        Observer.Expect('02/04/27 17:06|value', '2/4/2027');
-        Observer.Expect('02/04/27 17:06|stored', '2027-02-04');
         Observer.Verify();
     end;
 
@@ -1213,39 +1201,10 @@ codeunit 79171 "TP DateTime Text Tests"
     begin
         Initialize();
         TryVar(' 02/30/27 05:06 PM ');
-        TryVar('not a datetime');
         Observer.Expect(' 02/30/27 05:06 PM |text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of '' 02/30/27 05:06 PM '' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 05:06 PM" can''t be evaluated into type DateTime.''');
         Observer.Expect(' 02/30/27 05:06 PM |code', 'TestValidation');
         Observer.Expect(' 02/30/27 05:06 PM |value', '');
         Observer.Expect(' 02/30/27 05:06 PM |stored', '');
-        Observer.Expect('not a datetime|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''not a datetime'' is not an acceptable value for ''DtVarCtl''. The value "not a datetime" can''t be evaluated into type DateTime.''');
-        Observer.Expect('not a datetime|code', 'TestValidation');
-        Observer.Expect('not a datetime|value', '');
-        Observer.Expect('not a datetime|stored', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure DateTimeControl_SetValue_MonthOrDayOfThreeDigits_ReadInPairs()
-    begin
-        Initialize();
-        TryVar('02/004/27 05:06 PM');
-        TryVar('002/04/2027 05:06 PM');
-        TryVar('02/04/27 005:06 PM');
-        TryVar('2/4/27 5:006 PM');
-        Observer.Expect('02/004/27 05:06 PM|ok', 'Yes');
-        Observer.Expect('02/004/27 05:06 PM|value', '2/27/0004 5:06 PM');
-        Observer.Expect('02/004/27 05:06 PM|stored', '0004-02-27 17:06:00');
-        Observer.Expect('002/04/2027 05:06 PM|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''002/04/2...05:06 PM'' is not an acceptable value for ''DtVarCtl''. The value "002/04/2027 05:06 PM" can''t be evaluated into type DateTime.''');
-        Observer.Expect('002/04/2027 05:06 PM|code', 'TestValidation');
-        Observer.Expect('002/04/2027 05:06 PM|value', '');
-        Observer.Expect('002/04/2027 05:06 PM|stored', '');
-        Observer.Expect('02/04/27 005:06 PM|ok', 'Yes');
-        Observer.Expect('02/04/27 005:06 PM|value', '2/4/2027 12:05 PM');
-        Observer.Expect('02/04/27 005:06 PM|stored', '2027-02-04 12:05:06');
-        Observer.Expect('2/4/27 5:006 PM|ok', 'Yes');
-        Observer.Expect('2/4/27 5:006 PM|value', '2/4/2027 5:00 PM');
-        Observer.Expect('2/4/27 5:006 PM|stored', '2027-02-04 17:00:06');
         Observer.Verify();
     end;
 
@@ -1286,16 +1245,12 @@ codeunit 79171 "TP DateTime Text Tests"
     begin
         Initialize();
         TryVar('1/1/0001 12:00 AM');
-        TryVar('1/1/0001 5:06 PM');
         TryVar('1/2/0001 12:00 AM');
         TryVar('12/31/9999 11:59 PM');
         TryVar('12/31/9999 11:59:59 PM');
         Observer.Expect('1/1/0001 12:00 AM|ok', 'Yes');
         Observer.Expect('1/1/0001 12:00 AM|value', '');
         Observer.Expect('1/1/0001 12:00 AM|stored', '0DT');
-        Observer.Expect('1/1/0001 5:06 PM|ok', 'Yes');
-        Observer.Expect('1/1/0001 5:06 PM|value', '1/1/0001 5:06 PM');
-        Observer.Expect('1/1/0001 5:06 PM|stored', ' 17:06:00');
         Observer.Expect('1/2/0001 12:00 AM|ok', 'Yes');
         Observer.Expect('1/2/0001 12:00 AM|value', '1/2/0001 12:00 AM');
         Observer.Expect('1/2/0001 12:00 AM|stored', '0001-01-02 00:00:00');
@@ -1495,6 +1450,268 @@ codeunit 79171 "TP DateTime Text Tests"
     end;
 
     [Test]
+    procedure DateTimeControl_SetValueOnPageWithoutSourceTable_AsOnCard()
+    var
+        Pg: TestPage "TP DateTime Text Dialog";
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.DtVarCtl.SetValue('02/04/27 05:06 PM');
+        Observer.Observe('27', Pg.DtVarCtl.Value());
+        Pg.DtVarCtl.SetValue('02/04/50 17:06');
+        Observer.Observe('50', Pg.DtVarCtl.Value());
+        Pg.DtVarCtl.SetValue('02/04/27');
+        Observer.Observe('no time', Pg.DtVarCtl.Value());
+        asserterror Pg.DtVarCtl.SetValue('02/30/27 05:06 PM');
+        Observer.ObserveError('bad');
+        Pg.DateVarCtl.SetValue('02/04/31');
+        Observer.Observe('date 31', Pg.DateVarCtl.Value());
+        Pg.DateVarCtl.SetValue('02/04/50');
+        Observer.Observe('date 50', Pg.DateVarCtl.Value());
+        Observer.Expect('27', '2/4/2027 5:06 PM');
+        Observer.Expect('50', '2/4/1950 5:06 PM');
+        Observer.Expect('no time', '2/4/2027 12:00 AM');
+        Observer.Expect('bad|text', 'Validation error for Field: DtVarCtl,  Message = ''Your entry of ''02/30/27 05:06 PM'' is not an acceptable value for ''DtVarCtl''. The value "02/30/27 05:06 PM" can''t be evaluated into type DateTime.''');
+        Observer.Expect('bad|code', 'TestValidation');
+        Observer.Expect('date 31', '2/4/2031');
+        Observer.Expect('date 50', '2/4/1950');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTimeField_SetValueOnPagePart_AsOnList()
+    var
+        Pg: TestPage "TP DateTime Text Host";
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Pg.Lines.First();
+        Pg.Lines.DtCtl.SetValue('02/04/27 05:06 PM');
+        Observer.Observe('27', Pg.Lines.DtCtl.Value());
+        Pg.Lines.DtCtl.SetValue('02/04/50 17:06');
+        Observer.Observe('50', Pg.Lines.DtCtl.Value());
+        Pg.Lines.DtCtl.SetValue('02/04/27');
+        Observer.Observe('no time', Pg.Lines.DtCtl.Value());
+        Pg.Lines.DatCtl.SetValue('02/04/31');
+        Observer.Observe('date 31', Pg.Lines.DatCtl.Value());
+        asserterror Pg.Lines.DtCtl.SetValue('02/30/27 05:06 PM');
+        Observer.ObserveError('bad');
+        Observer.Expect('27', '2/4/2027 5:06 PM');
+        Observer.Expect('50', '2/4/1950 5:06 PM');
+        Observer.Expect('no time', '2/4/2027 12:00 AM');
+        Observer.Expect('date 31', '2/4/2031');
+        Observer.Expect('bad|text', 'Validation error for Field: DtCtl,  Message = ''Your entry of ''02/30/27 05:06 PM'' is not an acceptable value for ''Dt''. The value "02/30/27 05:06 PM" can''t be evaluated into type DateTime.''');
+        Observer.Expect('bad|code', 'TestValidation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValueOfCodeOrTypedValue_ReadAsTextOrKept()
+    var
+        Pg: TestPage "TP DateTime Text Card";
+        TypedCode: Code[20];
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        TypedCode := '02/04/31 17:06';
+        Pg.DtVarCtl.SetValue(TypedCode);
+        Observer.Observe('code', Pg.DtVarCtl.Value());
+        Pg.DtVarCtl.SetValue(CreateDateTime(20310204D, 170600T));
+        Observer.Observe('datetime', Pg.DtVarCtl.Value());
+        TypedCode := '02/04/31';
+        Pg.DateVarCtl.SetValue(TypedCode);
+        Observer.Observe('code date', Pg.DateVarCtl.Value());
+        Observer.Expect('code', '2/4/2031 5:06 PM');
+        Observer.Expect('datetime', '2/4/2031 5:06 PM');
+        Observer.Expect('code date', '2/4/2031');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValueOfVariantHoldingText_Refused()
+    begin
+        Initialize();
+        TryVariant('02/04/27 05:06 PM');
+        TryVariant('02/04/2027 05:06 PM');
+        TryVariant('2/4/2027 5:06 PM');
+        TryVariant('02/04/27 17:06');
+        TryVariant('02/04/27');
+        TryVariant('2027-02-04');
+        TryVariant('2027-02-04 17:06');
+        TryVariant('t');
+        TryVariant('');
+        TryVariant('2027-02-04T17:06:00Z');
+        Observer.Expect('02/04/27 05:06 PM|text', 'The value "02/04/27 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('02/04/27 05:06 PM|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/27 05:06 PM|value', '');
+        Observer.Expect('02/04/2027 05:06 PM|text', 'The value "02/04/2027 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('02/04/2027 05:06 PM|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/2027 05:06 PM|value', '');
+        Observer.Expect('2/4/2027 5:06 PM|text', 'The value "2/4/2027 5:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('2/4/2027 5:06 PM|code', 'Evaluate:Conversion');
+        Observer.Expect('2/4/2027 5:06 PM|value', '');
+        Observer.Expect('02/04/27 17:06|text', 'The value "02/04/27 17:06" can''t be evaluated into type DateTime.');
+        Observer.Expect('02/04/27 17:06|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/27 17:06|value', '');
+        Observer.Expect('02/04/27|text', 'The value "02/04/27" can''t be evaluated into type DateTime.');
+        Observer.Expect('02/04/27|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/27|value', '');
+        Observer.Expect('2027-02-04|text', 'The value "2027-02-04" can''t be evaluated into type DateTime.');
+        Observer.Expect('2027-02-04|code', 'Evaluate:Conversion');
+        Observer.Expect('2027-02-04|value', '');
+        Observer.Expect('2027-02-04 17:06|text', 'The value "2027-02-04 17:06" can''t be evaluated into type DateTime.');
+        Observer.Expect('2027-02-04 17:06|code', 'Evaluate:Conversion');
+        Observer.Expect('2027-02-04 17:06|value', '');
+        Observer.Expect('t|text', 'The value "t" can''t be evaluated into type DateTime.');
+        Observer.Expect('t|code', 'Evaluate:Conversion');
+        Observer.Expect('t|value', '');
+        Observer.Expect('|text', 'The value "" can''t be evaluated into type DateTime.');
+        Observer.Expect('|code', 'Evaluate:Conversion');
+        Observer.Expect('|value', '');
+        Observer.Expect('2027-02-04T17:06:00Z|text', 'The value "2027-02-04T17:06:00Z" can''t be evaluated into type DateTime.');
+        Observer.Expect('2027-02-04T17:06:00Z|code', 'Evaluate:Conversion');
+        Observer.Expect('2027-02-04T17:06:00Z|value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTimeField_SetValueOfVariantHoldingText_Refused()
+    var
+        Card: TestPage "TP DateTime Text Card";
+        List: TestPage "TP DateTime Text List";
+        Dialog: TestPage "TP DateTime Text Dialog";
+        Typed: Variant;
+        TypedCode: Code[20];
+    begin
+        Initialize();
+        Typed := '02/04/27 05:06 PM';
+        Card.OpenEdit();
+        Card.First();
+        asserterror Card.DtCtl.SetValue(Typed);
+        Observer.ObserveError('card');
+        Observer.Observe('card|value', Card.DtCtl.Value());
+        Card.Close();
+        List.OpenEdit();
+        List.First();
+        asserterror List.DtCtl.SetValue(Typed);
+        Observer.ObserveError('list');
+        List.Close();
+        Dialog.OpenEdit();
+        asserterror Dialog.DtVarCtl.SetValue(Typed);
+        Observer.ObserveError('dialog');
+        Typed := '02/04/31';
+        asserterror Dialog.DateVarCtl.SetValue(Typed);
+        Observer.ObserveError('dialog date');
+        TypedCode := '02/04/27 05:06 PM';
+        Typed := TypedCode;
+        asserterror Dialog.DtVarCtl.SetValue(Typed);
+        Observer.ObserveError('dialog code');
+        Dialog.Close();
+        Observer.Expect('card|text', 'The value "02/04/27 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('card|code', 'Evaluate:Conversion');
+        Observer.Expect('card|value', '');
+        Observer.Expect('list|text', 'The value "02/04/27 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('list|code', 'Evaluate:Conversion');
+        Observer.Expect('dialog|text', 'The value "02/04/27 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('dialog|code', 'Evaluate:Conversion');
+        Observer.Expect('dialog date|text', 'The format of the Date ''02/04/31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('dialog date|code', 'Evaluate:Conversion');
+        Observer.Expect('dialog code|text', 'The value "02/04/27 05:06 PM" can''t be evaluated into type DateTime.');
+        Observer.Expect('dialog code|code', 'Evaluate:Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateField_SetValueOfVariantHoldingText_Refused()
+    var
+        Card: TestPage "TP DateTime Text Card";
+        List: TestPage "TP DateTime Text List";
+        Typed: Variant;
+    begin
+        Initialize();
+        Typed := '02/04/31';
+        Card.OpenEdit();
+        Card.First();
+        asserterror Card.DatCtl.SetValue(Typed);
+        Observer.ObserveError('card');
+        Observer.Observe('card|value', Card.DatCtl.Value());
+        asserterror Card.ClosingCtl.SetValue(Typed);
+        Observer.ObserveError('closing dates');
+        Card.Close();
+        List.OpenEdit();
+        List.First();
+        asserterror List.DatCtl.SetValue(Typed);
+        Observer.ObserveError('list');
+        List.Close();
+        Observer.Expect('card|text', 'The format of the Date ''02/04/31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('card|code', 'Evaluate:Conversion');
+        Observer.Expect('card|value', '');
+        Observer.Expect('closing dates|text', 'The format of the Date ''02/04/31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('closing dates|code', 'Evaluate:Conversion');
+        Observer.Expect('list|text', 'The format of the Date ''02/04/31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('list|code', 'Evaluate:Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateControl_SetValueOfVariantHoldingText_Refused()
+    begin
+        Initialize();
+        TryDateVariant('02/04/27');
+        TryDateVariant('02/04/31');
+        TryDateVariant('02/04/50');
+        TryDateVariant('02/04/2027');
+        TryDateVariant('2027-02-04');
+        Observer.Expect('02/04/27|text', 'The format of the Date ''02/04/27'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('02/04/27|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/27|value', '');
+        Observer.Expect('02/04/31|text', 'The format of the Date ''02/04/31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('02/04/31|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/31|value', '');
+        Observer.Expect('02/04/50|text', 'The format of the Date ''02/04/50'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('02/04/50|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/50|value', '');
+        Observer.Expect('02/04/2027|text', 'The format of the Date ''02/04/2027'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('02/04/2027|code', 'Evaluate:Conversion');
+        Observer.Expect('02/04/2027|value', '');
+        Observer.Expect('2027-02-04|text', 'The format of the Date ''2027-02-04'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('2027-02-04|code', 'Evaluate:Conversion');
+        Observer.Expect('2027-02-04|value', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValueUnderGlobalLanguage1031_MonthFirst()
+    var
+        Pg: TestPage "TP DateTime Text Card";
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1031);
+        Pg.OpenEdit();
+        Observer.Observe('27|set', Format(SetVar(Pg, '02/04/27 05:06 PM'), 0, 9));
+        Observer.Observe('27', Pg.DtVarCtl.Value());
+        Observer.Observe('31|set', Format(SetVar(Pg, '02/04/31 17:06'), 0, 9));
+        Observer.Observe('31', Pg.DtVarCtl.Value());
+        Observer.Observe('bad|set', Format(SetVar(Pg, '02/30/27 05:06 PM'), 0, 9));
+        Observer.ObserveError('bad');
+        Observer.Observe('date 31|set', Format(SetDate(Pg, '02/04/31'), 0, 9));
+        Observer.Observe('date 31', Pg.DateVarCtl.Value());
+        GlobalLanguage(Before);
+        Observer.Expect('27|set', 'true');
+        Observer.Expect('27', '2/4/2027 5:06 PM');
+        Observer.Expect('31|set', 'true');
+        Observer.Expect('31', '2/4/2031 5:06 PM');
+        Observer.Expect('bad|set', 'false');
+        Observer.Expect('bad|text', 'Überprüfungsfehler für das Feld ''DtVarCtl''. Fehlermeldung: Your entry of ''02/30/27 05:06 PM'' is not an acceptable value for ''DtVarCtl''. Der Wert „02/30/27 05:06 PM“ kann nicht in Typ DateTime ausgewertet werden.');
+        Observer.Expect('bad|code', 'TestValidation');
+        Observer.Expect('date 31|set', 'true');
+        Observer.Expect('date 31', '2/4/2031');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure DateField_SetValueOnCard_TwoDigitYear_StoredWithCentury()
     begin
         Initialize();
@@ -1627,6 +1844,30 @@ codeunit 79171 "TP DateTime Text Tests"
         ObserveOutcome(Input, SetVar(Pg, Input));
         Observer.Observe(Input + '|value', Pg.DtVarCtl.Value());
         Observer.Observe(Input + '|stored', Pg.StoredCtl.Value());
+        Pg.Close();
+    end;
+
+    local procedure TryVariant(Input: Text)
+    var
+        Pg: TestPage "TP DateTime Text Card";
+        Typed: Variant;
+    begin
+        Typed := Input;
+        Pg.OpenEdit();
+        ObserveOutcome(Input, SetVariant(Pg, Typed));
+        Observer.Observe(Input + '|value', Pg.DtVarCtl.Value());
+        Pg.Close();
+    end;
+
+    local procedure TryDateVariant(Input: Text)
+    var
+        Pg: TestPage "TP DateTime Text Card";
+        Typed: Variant;
+    begin
+        Typed := Input;
+        Pg.OpenEdit();
+        ObserveOutcome(Input, SetDateVariant(Pg, Typed));
+        Observer.Observe(Input + '|value', Pg.DateVarCtl.Value());
         Pg.Close();
     end;
 
@@ -1790,6 +2031,18 @@ codeunit 79171 "TP DateTime Text Tests"
     local procedure SetVar(var Pg: TestPage "TP DateTime Text Card"; Input: Text)
     begin
         Pg.DtVarCtl.SetValue(Input);
+    end;
+
+    [TryFunction]
+    local procedure SetVariant(var Pg: TestPage "TP DateTime Text Card"; Typed: Variant)
+    begin
+        Pg.DtVarCtl.SetValue(Typed);
+    end;
+
+    [TryFunction]
+    local procedure SetDateVariant(var Pg: TestPage "TP DateTime Text Card"; Typed: Variant)
+    begin
+        Pg.DateVarCtl.SetValue(Typed);
     end;
 
     [TryFunction]
