@@ -8,10 +8,15 @@
 //   OnOpenPage ending with FindLast, Get on the first row, Insert only, no rows; a procedure that keeps the rows with another
 //   ask (with one Update(false) as the control); other routes; two and three host rows.
 // Result (BC 27.5, 28.5 and 29.0 alike): on the three FindFirst and Get cells each call logs, and Close reads, as on the
-//   empty-OnOpenPage cells of that file (after Next or Previous the Close reads the row, after First or Last nothing); the
+//   empty-OnOpenPage cells of that file (after Next or Previous the Close reads the row, except after the twentieth Previous, on row 10, where it reads nothing, as
+//   on those cells; after First or Last nothing); the
 //   host's Next answers No and Close reads R30; the host's Last reads the part again and Close reads R30; OK reads R30.
 //   Every changed OnOpenPage with a row (FindLast, Get on the first row, Insert only) and every other route, ask and host
 //   row count asks '=>' at the open read; a part with no rows asks '=><'; a host that asks no Update reads once.
+// The session's first page open: a pull request's own run opens its lowest test codeunit first, and three such runs each
+//   opened one shape there (not asserted here, since a full run opens pages before it): the FindFirst and the Get part on a
+//   Card host and the FindFirst part on a ListPlus host, on BC 27.5, 28.5 and 29.0. Each ran OnOpenPage once and logged at
+//   the open and at Close what the same shape logs after an earlier open.
 // BC versions: 27-29
 
 codeunit 67773 "PAG AM Walker"
