@@ -107,6 +107,7 @@ jobs:
       # SQL Server's data and log files live in a tmpfs of bc-linux, 4g by default. Company copies filled it: "The transaction log for
       # database 'CRONUS' is full" (BC 29.0 company shard, run 51598514265). It uses memory and swap (add-swap.sh).
       sql_data_size:          8g
+      start_bc_after_compile: ${{ inputs.compile_first }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no

@@ -558,7 +558,7 @@ The compile of `al-language` needs up to 4.6 GB. Every leg and shard did it next
 - **An artifact, not a cache.** It lives in the run, so a pull request from a fork has it too, and no other run reads it. It counts for no cache quota and stays 14 days, for "Re-run failed jobs".
 - **When it is missing.** The job prints the warning "compiled apps: artifact ... could not be used" and compiles everything. The line "compiled apps: N reused, M compiled (...)" at the end of the step "Compile AL apps" says what happened.
 - **Jobs that still compile `al-language`:** `base`, and OnPrem, OnPrem DotNet and TestLibraries, which start next to it. They set `compile_first`: SQL Server and BC start after the compile. `ci-base.py check` (run by `test-ci-base.py`) demands that of every job that lists `al-language`, and `compiled_apps` of every job that uses the base.
-- **A pull request with a slim app** has no job `base`: each of its shards compiles the slim app, next to BC as before.
+- **A pull request with a slim app** has no job `base`: each of its shards compiles the slim app, and BC starts after that compile where the job sets `compile_first`.
 
 ## Shards in CI
 
