@@ -2009,6 +2009,1005 @@ codeunit 75155 "LT OBC Evaluate More"
         Observer.Expect('NS A NS statement', 'no error|0');
         Observer.Verify();
     end;
+
+    // Evaluate into field FieldNo of "LT OBC Blank Member ML Row"; the kinds of its blank members are explained there.
+    local procedure EvalBlankMemberML(FieldNo: Integer; StartValue: Integer; Word: Text; Statement: Boolean; var Ord: Integer): Boolean
+    var
+        Row: Record "LT OBC Blank Member ML Row" temporary;
+        Ok: Boolean;
+    begin
+        case FieldNo of
+            10:
+                begin
+                    Row.FirstEE := StartValue;
+                    if Statement then Evaluate(Row.FirstEE, Word) else Ok := Evaluate(Row.FirstEE, Word);
+                    Ord := Row.FirstEE;
+                end;
+            11:
+                begin
+                    Row.FirstES := StartValue;
+                    if Statement then Evaluate(Row.FirstES, Word) else Ok := Evaluate(Row.FirstES, Word);
+                    Ord := Row.FirstES;
+                end;
+            12:
+                begin
+                    Row.FirstEC := StartValue;
+                    if Statement then Evaluate(Row.FirstEC, Word) else Ok := Evaluate(Row.FirstEC, Word);
+                    Ord := Row.FirstEC;
+                end;
+            13:
+                begin
+                    Row.FirstSE := StartValue;
+                    if Statement then Evaluate(Row.FirstSE, Word) else Ok := Evaluate(Row.FirstSE, Word);
+                    Ord := Row.FirstSE;
+                end;
+            14:
+                begin
+                    Row.FirstSS := StartValue;
+                    if Statement then Evaluate(Row.FirstSS, Word) else Ok := Evaluate(Row.FirstSS, Word);
+                    Ord := Row.FirstSS;
+                end;
+            15:
+                begin
+                    Row.FirstSC := StartValue;
+                    if Statement then Evaluate(Row.FirstSC, Word) else Ok := Evaluate(Row.FirstSC, Word);
+                    Ord := Row.FirstSC;
+                end;
+            16:
+                begin
+                    Row.FirstNE := StartValue;
+                    if Statement then Evaluate(Row.FirstNE, Word) else Ok := Evaluate(Row.FirstNE, Word);
+                    Ord := Row.FirstNE;
+                end;
+            17:
+                begin
+                    Row.FirstNS := StartValue;
+                    if Statement then Evaluate(Row.FirstNS, Word) else Ok := Evaluate(Row.FirstNS, Word);
+                    Ord := Row.FirstNS;
+                end;
+            20:
+                begin
+                    Row.MidEE := StartValue;
+                    if Statement then Evaluate(Row.MidEE, Word) else Ok := Evaluate(Row.MidEE, Word);
+                    Ord := Row.MidEE;
+                end;
+            21:
+                begin
+                    Row.MidES := StartValue;
+                    if Statement then Evaluate(Row.MidES, Word) else Ok := Evaluate(Row.MidES, Word);
+                    Ord := Row.MidES;
+                end;
+            22:
+                begin
+                    Row.MidEC := StartValue;
+                    if Statement then Evaluate(Row.MidEC, Word) else Ok := Evaluate(Row.MidEC, Word);
+                    Ord := Row.MidEC;
+                end;
+            23:
+                begin
+                    Row.MidSE := StartValue;
+                    if Statement then Evaluate(Row.MidSE, Word) else Ok := Evaluate(Row.MidSE, Word);
+                    Ord := Row.MidSE;
+                end;
+            24:
+                begin
+                    Row.MidSS := StartValue;
+                    if Statement then Evaluate(Row.MidSS, Word) else Ok := Evaluate(Row.MidSS, Word);
+                    Ord := Row.MidSS;
+                end;
+            25:
+                begin
+                    Row.MidSC := StartValue;
+                    if Statement then Evaluate(Row.MidSC, Word) else Ok := Evaluate(Row.MidSC, Word);
+                    Ord := Row.MidSC;
+                end;
+            26:
+                begin
+                    Row.MidNE := StartValue;
+                    if Statement then Evaluate(Row.MidNE, Word) else Ok := Evaluate(Row.MidNE, Word);
+                    Ord := Row.MidNE;
+                end;
+            27:
+                begin
+                    Row.MidNS := StartValue;
+                    if Statement then Evaluate(Row.MidNS, Word) else Ok := Evaluate(Row.MidNS, Word);
+                    Ord := Row.MidNS;
+                end;
+            30:
+                begin
+                    Row.LastEE := StartValue;
+                    if Statement then Evaluate(Row.LastEE, Word) else Ok := Evaluate(Row.LastEE, Word);
+                    Ord := Row.LastEE;
+                end;
+            31:
+                begin
+                    Row.LastES := StartValue;
+                    if Statement then Evaluate(Row.LastES, Word) else Ok := Evaluate(Row.LastES, Word);
+                    Ord := Row.LastES;
+                end;
+            32:
+                begin
+                    Row.LastEC := StartValue;
+                    if Statement then Evaluate(Row.LastEC, Word) else Ok := Evaluate(Row.LastEC, Word);
+                    Ord := Row.LastEC;
+                end;
+            33:
+                begin
+                    Row.LastSE := StartValue;
+                    if Statement then Evaluate(Row.LastSE, Word) else Ok := Evaluate(Row.LastSE, Word);
+                    Ord := Row.LastSE;
+                end;
+            34:
+                begin
+                    Row.LastSS := StartValue;
+                    if Statement then Evaluate(Row.LastSS, Word) else Ok := Evaluate(Row.LastSS, Word);
+                    Ord := Row.LastSS;
+                end;
+            35:
+                begin
+                    Row.LastSC := StartValue;
+                    if Statement then Evaluate(Row.LastSC, Word) else Ok := Evaluate(Row.LastSC, Word);
+                    Ord := Row.LastSC;
+                end;
+            36:
+                begin
+                    Row.LastNE := StartValue;
+                    if Statement then Evaluate(Row.LastNE, Word) else Ok := Evaluate(Row.LastNE, Word);
+                    Ord := Row.LastNE;
+                end;
+            37:
+                begin
+                    Row.LastNS := StartValue;
+                    if Statement then Evaluate(Row.LastNS, Word) else Ok := Evaluate(Row.LastNS, Word);
+                    Ord := Row.LastNS;
+                end;
+            100:
+                begin
+                    Row.EEEE := StartValue;
+                    if Statement then Evaluate(Row.EEEE, Word) else Ok := Evaluate(Row.EEEE, Word);
+                    Ord := Row.EEEE;
+                end;
+            101:
+                begin
+                    Row.EEES := StartValue;
+                    if Statement then Evaluate(Row.EEES, Word) else Ok := Evaluate(Row.EEES, Word);
+                    Ord := Row.EEES;
+                end;
+            102:
+                begin
+                    Row.EEEC := StartValue;
+                    if Statement then Evaluate(Row.EEEC, Word) else Ok := Evaluate(Row.EEEC, Word);
+                    Ord := Row.EEEC;
+                end;
+            103:
+                begin
+                    Row.EESE := StartValue;
+                    if Statement then Evaluate(Row.EESE, Word) else Ok := Evaluate(Row.EESE, Word);
+                    Ord := Row.EESE;
+                end;
+            104:
+                begin
+                    Row.EESS := StartValue;
+                    if Statement then Evaluate(Row.EESS, Word) else Ok := Evaluate(Row.EESS, Word);
+                    Ord := Row.EESS;
+                end;
+            105:
+                begin
+                    Row.EESC := StartValue;
+                    if Statement then Evaluate(Row.EESC, Word) else Ok := Evaluate(Row.EESC, Word);
+                    Ord := Row.EESC;
+                end;
+            106:
+                begin
+                    Row.EENE := StartValue;
+                    if Statement then Evaluate(Row.EENE, Word) else Ok := Evaluate(Row.EENE, Word);
+                    Ord := Row.EENE;
+                end;
+            107:
+                begin
+                    Row.EENS := StartValue;
+                    if Statement then Evaluate(Row.EENS, Word) else Ok := Evaluate(Row.EENS, Word);
+                    Ord := Row.EENS;
+                end;
+            110:
+                begin
+                    Row.ESEE := StartValue;
+                    if Statement then Evaluate(Row.ESEE, Word) else Ok := Evaluate(Row.ESEE, Word);
+                    Ord := Row.ESEE;
+                end;
+            111:
+                begin
+                    Row.ESES := StartValue;
+                    if Statement then Evaluate(Row.ESES, Word) else Ok := Evaluate(Row.ESES, Word);
+                    Ord := Row.ESES;
+                end;
+            112:
+                begin
+                    Row.ESEC := StartValue;
+                    if Statement then Evaluate(Row.ESEC, Word) else Ok := Evaluate(Row.ESEC, Word);
+                    Ord := Row.ESEC;
+                end;
+            113:
+                begin
+                    Row.ESSE := StartValue;
+                    if Statement then Evaluate(Row.ESSE, Word) else Ok := Evaluate(Row.ESSE, Word);
+                    Ord := Row.ESSE;
+                end;
+            114:
+                begin
+                    Row.ESSS := StartValue;
+                    if Statement then Evaluate(Row.ESSS, Word) else Ok := Evaluate(Row.ESSS, Word);
+                    Ord := Row.ESSS;
+                end;
+            115:
+                begin
+                    Row.ESSC := StartValue;
+                    if Statement then Evaluate(Row.ESSC, Word) else Ok := Evaluate(Row.ESSC, Word);
+                    Ord := Row.ESSC;
+                end;
+            116:
+                begin
+                    Row.ESNE := StartValue;
+                    if Statement then Evaluate(Row.ESNE, Word) else Ok := Evaluate(Row.ESNE, Word);
+                    Ord := Row.ESNE;
+                end;
+            117:
+                begin
+                    Row.ESNS := StartValue;
+                    if Statement then Evaluate(Row.ESNS, Word) else Ok := Evaluate(Row.ESNS, Word);
+                    Ord := Row.ESNS;
+                end;
+            120:
+                begin
+                    Row.ECEE := StartValue;
+                    if Statement then Evaluate(Row.ECEE, Word) else Ok := Evaluate(Row.ECEE, Word);
+                    Ord := Row.ECEE;
+                end;
+            121:
+                begin
+                    Row.ECES := StartValue;
+                    if Statement then Evaluate(Row.ECES, Word) else Ok := Evaluate(Row.ECES, Word);
+                    Ord := Row.ECES;
+                end;
+            122:
+                begin
+                    Row.ECEC := StartValue;
+                    if Statement then Evaluate(Row.ECEC, Word) else Ok := Evaluate(Row.ECEC, Word);
+                    Ord := Row.ECEC;
+                end;
+            123:
+                begin
+                    Row.ECSE := StartValue;
+                    if Statement then Evaluate(Row.ECSE, Word) else Ok := Evaluate(Row.ECSE, Word);
+                    Ord := Row.ECSE;
+                end;
+            124:
+                begin
+                    Row.ECSS := StartValue;
+                    if Statement then Evaluate(Row.ECSS, Word) else Ok := Evaluate(Row.ECSS, Word);
+                    Ord := Row.ECSS;
+                end;
+            125:
+                begin
+                    Row.ECSC := StartValue;
+                    if Statement then Evaluate(Row.ECSC, Word) else Ok := Evaluate(Row.ECSC, Word);
+                    Ord := Row.ECSC;
+                end;
+            126:
+                begin
+                    Row.ECNE := StartValue;
+                    if Statement then Evaluate(Row.ECNE, Word) else Ok := Evaluate(Row.ECNE, Word);
+                    Ord := Row.ECNE;
+                end;
+            127:
+                begin
+                    Row.ECNS := StartValue;
+                    if Statement then Evaluate(Row.ECNS, Word) else Ok := Evaluate(Row.ECNS, Word);
+                    Ord := Row.ECNS;
+                end;
+            130:
+                begin
+                    Row.SEEE := StartValue;
+                    if Statement then Evaluate(Row.SEEE, Word) else Ok := Evaluate(Row.SEEE, Word);
+                    Ord := Row.SEEE;
+                end;
+            131:
+                begin
+                    Row.SEES := StartValue;
+                    if Statement then Evaluate(Row.SEES, Word) else Ok := Evaluate(Row.SEES, Word);
+                    Ord := Row.SEES;
+                end;
+            132:
+                begin
+                    Row.SEEC := StartValue;
+                    if Statement then Evaluate(Row.SEEC, Word) else Ok := Evaluate(Row.SEEC, Word);
+                    Ord := Row.SEEC;
+                end;
+            136:
+                begin
+                    Row.SENE := StartValue;
+                    if Statement then Evaluate(Row.SENE, Word) else Ok := Evaluate(Row.SENE, Word);
+                    Ord := Row.SENE;
+                end;
+            137:
+                begin
+                    Row.SENS := StartValue;
+                    if Statement then Evaluate(Row.SENS, Word) else Ok := Evaluate(Row.SENS, Word);
+                    Ord := Row.SENS;
+                end;
+            140:
+                begin
+                    Row.SSEE := StartValue;
+                    if Statement then Evaluate(Row.SSEE, Word) else Ok := Evaluate(Row.SSEE, Word);
+                    Ord := Row.SSEE;
+                end;
+            141:
+                begin
+                    Row.SSES := StartValue;
+                    if Statement then Evaluate(Row.SSES, Word) else Ok := Evaluate(Row.SSES, Word);
+                    Ord := Row.SSES;
+                end;
+            142:
+                begin
+                    Row.SSEC := StartValue;
+                    if Statement then Evaluate(Row.SSEC, Word) else Ok := Evaluate(Row.SSEC, Word);
+                    Ord := Row.SSEC;
+                end;
+            146:
+                begin
+                    Row.SSNE := StartValue;
+                    if Statement then Evaluate(Row.SSNE, Word) else Ok := Evaluate(Row.SSNE, Word);
+                    Ord := Row.SSNE;
+                end;
+            147:
+                begin
+                    Row.SSNS := StartValue;
+                    if Statement then Evaluate(Row.SSNS, Word) else Ok := Evaluate(Row.SSNS, Word);
+                    Ord := Row.SSNS;
+                end;
+            150:
+                begin
+                    Row.SCEE := StartValue;
+                    if Statement then Evaluate(Row.SCEE, Word) else Ok := Evaluate(Row.SCEE, Word);
+                    Ord := Row.SCEE;
+                end;
+            151:
+                begin
+                    Row.SCES := StartValue;
+                    if Statement then Evaluate(Row.SCES, Word) else Ok := Evaluate(Row.SCES, Word);
+                    Ord := Row.SCES;
+                end;
+            152:
+                begin
+                    Row.SCEC := StartValue;
+                    if Statement then Evaluate(Row.SCEC, Word) else Ok := Evaluate(Row.SCEC, Word);
+                    Ord := Row.SCEC;
+                end;
+            156:
+                begin
+                    Row.SCNE := StartValue;
+                    if Statement then Evaluate(Row.SCNE, Word) else Ok := Evaluate(Row.SCNE, Word);
+                    Ord := Row.SCNE;
+                end;
+            157:
+                begin
+                    Row.SCNS := StartValue;
+                    if Statement then Evaluate(Row.SCNS, Word) else Ok := Evaluate(Row.SCNS, Word);
+                    Ord := Row.SCNS;
+                end;
+            160:
+                begin
+                    Row.NEEE := StartValue;
+                    if Statement then Evaluate(Row.NEEE, Word) else Ok := Evaluate(Row.NEEE, Word);
+                    Ord := Row.NEEE;
+                end;
+            161:
+                begin
+                    Row.NEES := StartValue;
+                    if Statement then Evaluate(Row.NEES, Word) else Ok := Evaluate(Row.NEES, Word);
+                    Ord := Row.NEES;
+                end;
+            162:
+                begin
+                    Row.NEEC := StartValue;
+                    if Statement then Evaluate(Row.NEEC, Word) else Ok := Evaluate(Row.NEEC, Word);
+                    Ord := Row.NEEC;
+                end;
+            163:
+                begin
+                    Row.NESE := StartValue;
+                    if Statement then Evaluate(Row.NESE, Word) else Ok := Evaluate(Row.NESE, Word);
+                    Ord := Row.NESE;
+                end;
+            164:
+                begin
+                    Row.NESS := StartValue;
+                    if Statement then Evaluate(Row.NESS, Word) else Ok := Evaluate(Row.NESS, Word);
+                    Ord := Row.NESS;
+                end;
+            165:
+                begin
+                    Row.NESC := StartValue;
+                    if Statement then Evaluate(Row.NESC, Word) else Ok := Evaluate(Row.NESC, Word);
+                    Ord := Row.NESC;
+                end;
+            166:
+                begin
+                    Row.NENE := StartValue;
+                    if Statement then Evaluate(Row.NENE, Word) else Ok := Evaluate(Row.NENE, Word);
+                    Ord := Row.NENE;
+                end;
+            167:
+                begin
+                    Row.NENS := StartValue;
+                    if Statement then Evaluate(Row.NENS, Word) else Ok := Evaluate(Row.NENS, Word);
+                    Ord := Row.NENS;
+                end;
+            170:
+                begin
+                    Row.NSEE := StartValue;
+                    if Statement then Evaluate(Row.NSEE, Word) else Ok := Evaluate(Row.NSEE, Word);
+                    Ord := Row.NSEE;
+                end;
+            171:
+                begin
+                    Row.NSES := StartValue;
+                    if Statement then Evaluate(Row.NSES, Word) else Ok := Evaluate(Row.NSES, Word);
+                    Ord := Row.NSES;
+                end;
+            172:
+                begin
+                    Row.NSEC := StartValue;
+                    if Statement then Evaluate(Row.NSEC, Word) else Ok := Evaluate(Row.NSEC, Word);
+                    Ord := Row.NSEC;
+                end;
+            173:
+                begin
+                    Row.NSSE := StartValue;
+                    if Statement then Evaluate(Row.NSSE, Word) else Ok := Evaluate(Row.NSSE, Word);
+                    Ord := Row.NSSE;
+                end;
+            174:
+                begin
+                    Row.NSSS := StartValue;
+                    if Statement then Evaluate(Row.NSSS, Word) else Ok := Evaluate(Row.NSSS, Word);
+                    Ord := Row.NSSS;
+                end;
+            175:
+                begin
+                    Row.NSSC := StartValue;
+                    if Statement then Evaluate(Row.NSSC, Word) else Ok := Evaluate(Row.NSSC, Word);
+                    Ord := Row.NSSC;
+                end;
+            176:
+                begin
+                    Row.NSNE := StartValue;
+                    if Statement then Evaluate(Row.NSNE, Word) else Ok := Evaluate(Row.NSNE, Word);
+                    Ord := Row.NSNE;
+                end;
+            177:
+                begin
+                    Row.NSNS := StartValue;
+                    if Statement then Evaluate(Row.NSNS, Word) else Ok := Evaluate(Row.NSNS, Word);
+                    Ord := Row.NSNS;
+                end;
+            200:
+                begin
+                    Row.EEEEEE := StartValue;
+                    if Statement then Evaluate(Row.EEEEEE, Word) else Ok := Evaluate(Row.EEEEEE, Word);
+                    Ord := Row.EEEEEE;
+                end;
+            201:
+                begin
+                    Row.ECECEC := StartValue;
+                    if Statement then Evaluate(Row.ECECEC, Word) else Ok := Evaluate(Row.ECECEC, Word);
+                    Ord := Row.ECECEC;
+                end;
+            202:
+                begin
+                    Row.NENENE := StartValue;
+                    if Statement then Evaluate(Row.NENENE, Word) else Ok := Evaluate(Row.NENENE, Word);
+                    Ord := Row.NENENE;
+                end;
+            203:
+                begin
+                    Row.NSNSNS := StartValue;
+                    if Statement then Evaluate(Row.NSNSNS, Word) else Ok := Evaluate(Row.NSNSNS, Word);
+                    Ord := Row.NSNSNS;
+                end;
+            204:
+                begin
+                    Row.ECNENS := StartValue;
+                    if Statement then Evaluate(Row.ECNENS, Word) else Ok := Evaluate(Row.ECNENS, Word);
+                    Ord := Row.ECNENS;
+                end;
+            205:
+                begin
+                    Row.SCECES := StartValue;
+                    if Statement then Evaluate(Row.SCECES, Word) else Ok := Evaluate(Row.SCECES, Word);
+                    Ord := Row.SCECES;
+                end;
+            206:
+                begin
+                    Row.SCNEEC := StartValue;
+                    if Statement then Evaluate(Row.SCNEEC, Word) else Ok := Evaluate(Row.SCNEEC, Word);
+                    Ord := Row.SCNEEC;
+                end;
+            207:
+                begin
+                    Row.EEAEE := StartValue;
+                    if Statement then Evaluate(Row.EEAEE, Word) else Ok := Evaluate(Row.EEAEE, Word);
+                    Ord := Row.EEAEE;
+                end;
+            208:
+                begin
+                    Row.ECAEC := StartValue;
+                    if Statement then Evaluate(Row.ECAEC, Word) else Ok := Evaluate(Row.ECAEC, Word);
+                    Ord := Row.ECAEC;
+                end;
+            209:
+                begin
+                    Row.NEANE := StartValue;
+                    if Statement then Evaluate(Row.NEANE, Word) else Ok := Evaluate(Row.NEANE, Word);
+                    Ord := Row.NEANE;
+                end;
+            210:
+                begin
+                    Row.NSANS := StartValue;
+                    if Statement then Evaluate(Row.NSANS, Word) else Ok := Evaluate(Row.NSANS, Word);
+                    Ord := Row.NSANS;
+                end;
+        end;
+        exit(Ok);
+    end;
+
+    // Evaluate into field FieldNo of "LT OBC Number Row".
+    local procedure EvalNumber(FieldNo: Integer; StartValue: Integer; Word: Text; Statement: Boolean; var Ord: Integer): Boolean
+    var
+        Row: Record "LT OBC Number Row" temporary;
+        Ok: Boolean;
+    begin
+        case FieldNo of
+            300:
+                begin
+                    Row.One := StartValue;
+                    if Statement then Evaluate(Row.One, Word) else Ok := Evaluate(Row.One, Word);
+                    Ord := Row.One;
+                end;
+            301:
+                begin
+                    Row.Two := StartValue;
+                    if Statement then Evaluate(Row.Two, Word) else Ok := Evaluate(Row.Two, Word);
+                    Ord := Row.Two;
+                end;
+            302:
+                begin
+                    Row.Three := StartValue;
+                    if Statement then Evaluate(Row.Three, Word) else Ok := Evaluate(Row.Three, Word);
+                    Ord := Row.Three;
+                end;
+            303:
+                begin
+                    Row.Four := StartValue;
+                    if Statement then Evaluate(Row.Four, Word) else Ok := Evaluate(Row.Four, Word);
+                    Ord := Row.Four;
+                end;
+            304:
+                begin
+                    Row.Five := StartValue;
+                    if Statement then Evaluate(Row.Five, Word) else Ok := Evaluate(Row.Five, Word);
+                    Ord := Row.Five;
+                end;
+            305:
+                begin
+                    Row.Twelve := StartValue;
+                    if Statement then Evaluate(Row.Twelve, Word) else Ok := Evaluate(Row.Twelve, Word);
+                    Ord := Row.Twelve;
+                end;
+            310:
+                begin
+                    Row.Digit := StartValue;
+                    if Statement then Evaluate(Row.Digit, Word) else Ok := Evaluate(Row.Digit, Word);
+                    Ord := Row.Digit;
+                end;
+            311:
+                begin
+                    Row.Words := StartValue;
+                    if Statement then Evaluate(Row.Words, Word) else Ok := Evaluate(Row.Words, Word);
+                    Ord := Row.Words;
+                end;
+            312:
+                begin
+                    Row.Marks := StartValue;
+                    if Statement then Evaluate(Row.Marks, Word) else Ok := Evaluate(Row.Marks, Word);
+                    Ord := Row.Marks;
+                end;
+            313:
+                begin
+                    Row.Lead := StartValue;
+                    if Statement then Evaluate(Row.Lead, Word) else Ok := Evaluate(Row.Lead, Word);
+                    Ord := Row.Lead;
+                end;
+            314:
+                begin
+                    Row.Umlaut := StartValue;
+                    if Statement then Evaluate(Row.Umlaut, Word) else Ok := Evaluate(Row.Umlaut, Word);
+                    Ord := Row.Umlaut;
+                end;
+            315:
+                begin
+                    Row.Numbers := StartValue;
+                    if Statement then Evaluate(Row.Numbers, Word) else Ok := Evaluate(Row.Numbers, Word);
+                    Ord := Row.Numbers;
+                end;
+            316:
+                begin
+                    Row.Numbers57 := StartValue;
+                    if Statement then Evaluate(Row.Numbers57, Word) else Ok := Evaluate(Row.Numbers57, Word);
+                    Ord := Row.Numbers57;
+                end;
+            317:
+                begin
+                    Row.DigitFirst := StartValue;
+                    if Statement then Evaluate(Row.DigitFirst, Word) else Ok := Evaluate(Row.DigitFirst, Word);
+                    Ord := Row.DigitFirst;
+                end;
+            318:
+                begin
+                    Row.EmptyFirst := StartValue;
+                    if Statement then Evaluate(Row.EmptyFirst, Word) else Ok := Evaluate(Row.EmptyFirst, Word);
+                    Ord := Row.EmptyFirst;
+                end;
+        end;
+        exit(Ok);
+    end;
+
+    local procedure EvalBlankMemberFieldRef(FieldNo: Integer; StartValue: Integer; Word: Text; Statement: Boolean; var Ord: Integer): Boolean
+    var
+        Row: Record "LT OBC Blank Member Row" temporary;
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Ok: Boolean;
+    begin
+        RecRef.GetTable(Row);
+        FldRef := RecRef.Field(FieldNo);
+        FldRef.Value := StartValue;
+        if Statement then Evaluate(FldRef, Word) else Ok := Evaluate(FldRef, Word);
+        Ord := FldRef.Value;
+        exit(Ok);
+    end;
+
+    // Source 1: a field with an OptionCaption, 2: the same through a FieldRef, 3: the same field with an OptionCaptionML, 4: "LT OBC Number Row".
+    local procedure EvalFrom(Source: Integer; FieldNo: Integer; StartValue: Integer; Word: Text; Statement: Boolean; var Ord: Integer): Boolean
+    begin
+        case Source of
+            1:
+                exit(EvalBlankMember(FieldNo, StartValue, Word, Statement, Ord));
+            2:
+                exit(EvalBlankMemberFieldRef(FieldNo, StartValue, Word, Statement, Ord));
+            3:
+                exit(EvalBlankMemberML(FieldNo, StartValue, Word, Statement, Ord));
+            4:
+                exit(EvalNumber(FieldNo, StartValue, Word, Statement, Ord));
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryStatementFrom(Source: Integer; FieldNo: Integer; StartValue: Integer; Word: Text; var Ord: Integer)
+    begin
+        EvalFrom(Source, FieldNo, StartValue, Word, true, Ord);
+    end;
+
+    local procedure ResultFrom(Source: Integer; FieldNo: Integer; StartValue: Integer; Word: Text): Text
+    var
+        Ord: Integer;
+    begin
+        if EvalFrom(Source, FieldNo, StartValue, Word, false, Ord) then
+            exit('ok|' + Format(Ord, 0, 9));
+        exit('rejected|' + Format(Ord, 0, 9));
+    end;
+
+    local procedure StatementFrom(Source: Integer; FieldNo: Integer; StartValue: Integer; Word: Text; WithErrorText: Boolean): Text
+    var
+        Ord: Integer;
+    begin
+        ClearLastError();
+        if TryStatementFrom(Source, FieldNo, StartValue, Word, Ord) then
+            exit('no error|' + Format(Ord, 0, 9));
+        if WithErrorText then
+            exit(GetLastErrorText() + '|' + GetLastErrorCode());
+        exit(GetLastErrorCode());
+    end;
+
+    // The five blank cells of ObserveBlankMember in one text.
+    local procedure BlankCells(Source: Integer; FieldNo: Integer): Text
+    begin
+        exit(ResultFrom(Source, FieldNo, 1, '') + '; ' + ResultFrom(Source, FieldNo, 1, ' ') + '; ' + ResultFrom(Source, FieldNo, 1, '  ') + '; ' +
+            ResultFrom(Source, FieldNo, 1, Tab()) + '; ' + StatementFrom(Source, FieldNo, 1, '', true));
+    end;
+
+    // Every field of "LT OBC Blank Member Row": the number of fields read, and each field whose cells differ from the field named directly.
+    local procedure ObserveAsDirect(var Observer: Codeunit "Probe Observer"; Source: Integer)
+    var
+        Row: Record "LT OBC Blank Member Row" temporary;
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Differing: Text;
+        Fields: Integer;
+        i: Integer;
+    begin
+        RecRef.GetTable(Row);
+        for i := 2 to RecRef.FieldCount() do begin
+            FldRef := RecRef.FieldIndex(i);
+            if FldRef.Number() < 2000000000 then begin
+                Fields += 1;
+                if BlankCells(Source, FldRef.Number()) <> BlankCells(1, FldRef.Number()) then
+                    Differing += FldRef.Name() + ': ' + BlankCells(Source, FldRef.Number()) + '; ';
+            end;
+        end;
+        Observer.Observe('fields', Format(Fields));
+        Observer.Observe('differing', Differing);
+    end;
+
+    // The texts below into field FieldNo of "LT OBC Number Row", from 0: with the result used, as a statement, and the error text of '-1'.
+    local procedure ObserveNumbers(var Observer: Codeunit "Probe Observer"; FieldNo: Integer)
+    var
+        Words: List of [Text];
+        Word: Text;
+        Used: Text;
+        Unused: Text;
+    begin
+        Words.Add('0');
+        Words.Add('1');
+        Words.Add('2');
+        Words.Add('3');
+        Words.Add('4');
+        Words.Add('5');
+        Words.Add('7');
+        Words.Add('12');
+        Words.Add('13');
+        Words.Add('99');
+        Words.Add('100');
+        Words.Add('+2');
+        Words.Add('007');
+        Words.Add(' 99 ');
+        Words.Add('2147483647');
+        Words.Add('2147483648');
+        Words.Add('99999999999');
+        Words.Add('-0');
+        Words.Add('-1');
+        Words.Add('-99');
+        foreach Word in Words do begin
+            if Used <> '' then begin
+                Used += '; ';
+                Unused += '; ';
+            end;
+            Used += ResultFrom(4, FieldNo, 0, Word);
+            Unused += StatementFrom(4, FieldNo, 0, Word, false);
+        end;
+        Observer.Observe('used', Used);
+        Observer.Observe('statement', Unused);
+        Observer.Observe('statement -1', StatementFrom(4, FieldNo, 0, '-1', true));
+    end;
+
+    [Test]
+    procedure OBC_BlankMember_ThroughFieldRef_ReadsAsNamedDirectly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Evaluate through a FieldRef
+        ObserveAsDirect(Observer, 2);
+        Observer.Expect('fields', '90');
+        Observer.Expect('differing', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_BlankMember_OptionCaptionML_ReadsAsOptionCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The same members with OptionCaptionML = ENU
+        ObserveAsDirect(Observer, 3);
+        Observer.Expect('fields', '90');
+        Observer.Expect('differing', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_One()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Red', the same as the member names
+        ObserveNumbers(Observer, 300);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Red|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Two()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Red,Green', the same as the member names
+        ObserveNumbers(Observer, 301);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Red,Green|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Three()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Red,Green,Blue', the same as the member names
+        ObserveNumbers(Observer, 302);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Red,Green,Blue|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Four()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Red,Green,Blue,Gray', the same as the member names
+        ObserveNumbers(Observer, 303);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Red,Green,Blue,Gray|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Five()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Red,Green,Blue,Gray,Black', the same as the member names
+        ObserveNumbers(Observer, 304);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Red,Green,Blue,Gray,Black|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Twelve()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec', the same as the member names
+        ObserveNumbers(Observer, 305);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Digit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'A1,B2', the same as the member names
+        ObserveNumbers(Observer, 310);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: A1,B2|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Words()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Credit Memo,Sales Order', the same as the member names
+        ObserveNumbers(Observer, 311);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Credit Memo,Sales Order|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Marks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Re-Open,On_Hold,G/L', the same as the member names
+        ObserveNumbers(Observer, 312);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Re-Open,On_Hold,G/L|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Lead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = ' ,Invoice,Order', the same as the member names
+        ObserveNumbers(Observer, 313);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are:  ,Invoice,Order|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Umlaut()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = 'Größe,Stück', the same as the member names
+        ObserveNumbers(Observer, 314);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: Größe,Stück|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = '1,2', the same as the member names
+        ObserveNumbers(Observer, 315);
+        Observer.Expect('used', 'ok|0; ok|0; ok|1; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|0; no error|1; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: 1,2|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_Numbers57()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = '5,7', the same as the member names
+        ObserveNumbers(Observer, 316);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|0; ok|1; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|0; no error|1; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: 5,7|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_DigitFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = '1st,2nd', the same as the member names
+        ObserveNumbers(Observer, 317);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: 1st,2nd|InvalidOptionString');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OBC_NumberCaptionsAreNames_EmptyFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OptionCaption = ',A,B', the same as the member names
+        ObserveNumbers(Observer, 318);
+        Observer.Expect('used', 'ok|0; ok|1; ok|2; ok|3; ok|4; ok|5; ok|7; ok|12; ok|13; ok|99; ok|100; ok|2; ok|7; ok|99; ok|2147483647; rejected|0; rejected|0; ok|0; rejected|0; rejected|0');
+        Observer.Expect('statement', 'no error|0; no error|1; no error|2; no error|3; no error|4; no error|5; no error|7; no error|12; no error|13; no error|99; no error|100; no error|2; no error|7; no error|99; no error|2147483647; InvalidOptionString; InvalidOptionString; no error|0; InvalidOptionString; InvalidOptionString');
+        Observer.Expect('statement -1', '''-1'' is not an option. The existing options are: ,A,B|InvalidOptionString');
+        Observer.Verify();
+    end;
 }
 
 // Option fields whose members have a blank name or a blank caption, every kind at every position and every pair of kinds (al-runner issue 9468).
@@ -2116,6 +3115,143 @@ table 75161 "LT OBC Blank Member Row"
         field(208; ECAEC; Option) { OptionMembers = ,A,; OptionCaption = 'Blank0,A cap,Blank2'; }
         field(209; NEANE; Option) { OptionMembers = None,A,Nil; OptionCaption = ',A cap,'; }
         field(210; NSANS; Option) { OptionMembers = None,A,Nil; OptionCaption = ' ,A cap, '; }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// The members of "LT OBC Blank Member Row" with an OptionCaptionML in place of the OptionCaption.
+// local object: the names and captions of its option members are under test
+table 95922 "LT OBC Blank Member ML Row"
+{
+    DataClassification = SystemMetadata;
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(10; FirstEE; Option) { OptionMembers = "",A,B; OptionCaptionML = ENU = ',A cap,B cap'; }
+        field(11; FirstES; Option) { OptionMembers = "",A,B; OptionCaptionML = ENU = ' ,A cap,B cap'; }
+        field(12; FirstEC; Option) { OptionMembers = "",A,B; OptionCaptionML = ENU = 'Blank0,A cap,B cap'; }
+        field(13; FirstSE; Option) { OptionMembers = " ",A,B; OptionCaptionML = ENU = ',A cap,B cap'; }
+        field(14; FirstSS; Option) { OptionMembers = " ",A,B; OptionCaptionML = ENU = ' ,A cap,B cap'; }
+        field(15; FirstSC; Option) { OptionMembers = " ",A,B; OptionCaptionML = ENU = 'Blank0,A cap,B cap'; }
+        field(16; FirstNE; Option) { OptionMembers = None,A,B; OptionCaptionML = ENU = ',A cap,B cap'; }
+        field(17; FirstNS; Option) { OptionMembers = None,A,B; OptionCaptionML = ENU = ' ,A cap,B cap'; }
+        field(20; MidEE; Option) { OptionMembers = A,"",B; OptionCaptionML = ENU = 'A cap,,B cap'; }
+        field(21; MidES; Option) { OptionMembers = A,"",B; OptionCaptionML = ENU = 'A cap, ,B cap'; }
+        field(22; MidEC; Option) { OptionMembers = A,"",B; OptionCaptionML = ENU = 'A cap,Blank1,B cap'; }
+        field(23; MidSE; Option) { OptionMembers = A," ",B; OptionCaptionML = ENU = 'A cap,,B cap'; }
+        field(24; MidSS; Option) { OptionMembers = A," ",B; OptionCaptionML = ENU = 'A cap, ,B cap'; }
+        field(25; MidSC; Option) { OptionMembers = A," ",B; OptionCaptionML = ENU = 'A cap,Blank1,B cap'; }
+        field(26; MidNE; Option) { OptionMembers = A,None,B; OptionCaptionML = ENU = 'A cap,,B cap'; }
+        field(27; MidNS; Option) { OptionMembers = A,None,B; OptionCaptionML = ENU = 'A cap, ,B cap'; }
+        field(30; LastEE; Option) { OptionMembers = A,B,""; OptionCaptionML = ENU = 'A cap,B cap,'; }
+        field(31; LastES; Option) { OptionMembers = A,B,""; OptionCaptionML = ENU = 'A cap,B cap, '; }
+        field(32; LastEC; Option) { OptionMembers = A,B,""; OptionCaptionML = ENU = 'A cap,B cap,Blank2'; }
+        field(33; LastSE; Option) { OptionMembers = A,B," "; OptionCaptionML = ENU = 'A cap,B cap,'; }
+        field(34; LastSS; Option) { OptionMembers = A,B," "; OptionCaptionML = ENU = 'A cap,B cap, '; }
+        field(35; LastSC; Option) { OptionMembers = A,B," "; OptionCaptionML = ENU = 'A cap,B cap,Blank2'; }
+        field(36; LastNE; Option) { OptionMembers = A,B,None; OptionCaptionML = ENU = 'A cap,B cap,'; }
+        field(37; LastNS; Option) { OptionMembers = A,B,None; OptionCaptionML = ENU = 'A cap,B cap, '; }
+        field(100; EEEE; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ',,B cap'; }
+        field(101; EEES; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(102; EEEC; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ',Blank1,B cap'; }
+        field(103; EESE; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ',,B cap'; }
+        field(104; EESS; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(105; EESC; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ',Blank1,B cap'; }
+        field(106; EENE; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = ',,B cap'; }
+        field(107; EENS; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(110; ESEE; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(111; ESES; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(112; ESEC; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = ' ,Blank1,B cap'; }
+        field(113; ESSE; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(114; ESSS; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(115; ESSC; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = ' ,Blank1,B cap'; }
+        field(116; ESNE; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(117; ESNS; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(120; ECEE; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = 'Blank0,,B cap'; }
+        field(121; ECES; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = 'Blank0, ,B cap'; }
+        field(122; ECEC; Option) { OptionMembers = ,,B; OptionCaptionML = ENU = 'Blank0,Blank1,B cap'; }
+        field(123; ECSE; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = 'Blank0,,B cap'; }
+        field(124; ECSS; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = 'Blank0, ,B cap'; }
+        field(125; ECSC; Option) { OptionMembers = ""," ",B; OptionCaptionML = ENU = 'Blank0,Blank1,B cap'; }
+        field(126; ECNE; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = 'Blank0,,B cap'; }
+        field(127; ECNS; Option) { OptionMembers = "",None,B; OptionCaptionML = ENU = 'Blank0, ,B cap'; }
+        field(130; SEEE; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ',,B cap'; }
+        field(131; SEES; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(132; SEEC; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ',Blank1,B cap'; }
+        field(136; SENE; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = ',,B cap'; }
+        field(137; SENS; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(140; SSEE; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(141; SSES; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(142; SSEC; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = ' ,Blank1,B cap'; }
+        field(146; SSNE; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(147; SSNS; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(150; SCEE; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = 'Blank0,,B cap'; }
+        field(151; SCES; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = 'Blank0, ,B cap'; }
+        field(152; SCEC; Option) { OptionMembers = " ","",B; OptionCaptionML = ENU = 'Blank0,Blank1,B cap'; }
+        field(156; SCNE; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = 'Blank0,,B cap'; }
+        field(157; SCNS; Option) { OptionMembers = " ",None,B; OptionCaptionML = ENU = 'Blank0, ,B cap'; }
+        field(160; NEEE; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ',,B cap'; }
+        field(161; NEES; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(162; NEEC; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ',Blank1,B cap'; }
+        field(163; NESE; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ',,B cap'; }
+        field(164; NESS; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(165; NESC; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ',Blank1,B cap'; }
+        field(166; NENE; Option) { OptionMembers = None,Nil,B; OptionCaptionML = ENU = ',,B cap'; }
+        field(167; NENS; Option) { OptionMembers = None,Nil,B; OptionCaptionML = ENU = ', ,B cap'; }
+        field(170; NSEE; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(171; NSES; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(172; NSEC; Option) { OptionMembers = None,"",B; OptionCaptionML = ENU = ' ,Blank1,B cap'; }
+        field(173; NSSE; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(174; NSSS; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(175; NSSC; Option) { OptionMembers = None," ",B; OptionCaptionML = ENU = ' ,Blank1,B cap'; }
+        field(176; NSNE; Option) { OptionMembers = None,Nil,B; OptionCaptionML = ENU = ' ,,B cap'; }
+        field(177; NSNS; Option) { OptionMembers = None,Nil,B; OptionCaptionML = ENU = ' , ,B cap'; }
+        field(200; EEEEEE; Option) { OptionMembers = ,,,B; OptionCaptionML = ENU = ',,,B cap'; }
+        field(201; ECECEC; Option) { OptionMembers = ,,,B; OptionCaptionML = ENU = 'Blank0,Blank1,Blank2,B cap'; }
+        field(202; NENENE; Option) { OptionMembers = None,Nil,Nada,B; OptionCaptionML = ENU = ',,,B cap'; }
+        field(203; NSNSNS; Option) { OptionMembers = None,Nil,Nada,B; OptionCaptionML = ENU = ' , , ,B cap'; }
+        field(204; ECNENS; Option) { OptionMembers = "",None,Nil,B; OptionCaptionML = ENU = 'Blank0,, ,B cap'; }
+        field(205; SCECES; Option) { OptionMembers = " ",,,B; OptionCaptionML = ENU = 'Blank0,Blank1, ,B cap'; }
+        field(206; SCNEEC; Option) { OptionMembers = " ",None,"",B; OptionCaptionML = ENU = 'Blank0,,Blank2,B cap'; }
+        field(207; EEAEE; Option) { OptionMembers = ,A,; OptionCaptionML = ENU = ',A cap,'; }
+        field(208; ECAEC; Option) { OptionMembers = ,A,; OptionCaptionML = ENU = 'Blank0,A cap,Blank2'; }
+        field(209; NEANE; Option) { OptionMembers = None,A,Nil; OptionCaptionML = ENU = ',A cap,'; }
+        field(210; NSANS; Option) { OptionMembers = None,A,Nil; OptionCaptionML = ENU = ' ,A cap, '; }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// Option fields whose OptionCaption repeats the member names: one to twelve members, and names with digits, blanks, marks and letters outside ASCII.
+// BC gives: a text that is a member name names that member, also when it is a number; any other integer from 0 to 2147483647 is stored as it is, however
+// many members the field has; a negative or a larger number is rejected.
+// local object: the names and captions of its option members are under test
+table 95923 "LT OBC Number Row"
+{
+    DataClassification = SystemMetadata;
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(300; One; Option) { OptionMembers = "Red"; OptionCaption = 'Red'; }
+        field(301; Two; Option) { OptionMembers = "Red","Green"; OptionCaption = 'Red,Green'; }
+        field(302; Three; Option) { OptionMembers = "Red","Green","Blue"; OptionCaption = 'Red,Green,Blue'; }
+        field(303; Four; Option) { OptionMembers = "Red","Green","Blue","Gray"; OptionCaption = 'Red,Green,Blue,Gray'; }
+        field(304; Five; Option) { OptionMembers = "Red","Green","Blue","Gray","Black"; OptionCaption = 'Red,Green,Blue,Gray,Black'; }
+        field(305; Twelve; Option) { OptionMembers = "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"; OptionCaption = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'; }
+        field(310; Digit; Option) { OptionMembers = "A1","B2"; OptionCaption = 'A1,B2'; }
+        field(311; Words; Option) { OptionMembers = "Credit Memo","Sales Order"; OptionCaption = 'Credit Memo,Sales Order'; }
+        field(312; Marks; Option) { OptionMembers = "Re-Open","On_Hold","G/L"; OptionCaption = 'Re-Open,On_Hold,G/L'; }
+        field(313; Lead; Option) { OptionMembers = " ","Invoice","Order"; OptionCaption = ' ,Invoice,Order'; }
+        field(314; Umlaut; Option) { OptionMembers = "Größe","Stück"; OptionCaption = 'Größe,Stück'; }
+        field(315; Numbers; Option) { OptionMembers = "1","2"; OptionCaption = '1,2'; }
+        field(316; Numbers57; Option) { OptionMembers = "5","7"; OptionCaption = '5,7'; }
+        field(317; DigitFirst; Option) { OptionMembers = "1st","2nd"; OptionCaption = '1st,2nd'; }
+        field(318; EmptyFirst; Option) { OptionMembers = "","A","B"; OptionCaption = ',A,B'; }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
