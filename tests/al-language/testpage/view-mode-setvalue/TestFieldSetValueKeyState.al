@@ -770,7 +770,7 @@ codeunit 80743 "TVS Tests"
         Log.Fill(Row);
         P.OpenEdit();
         P.Lock.Invoke();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
+        Seen := 'ed=' + Format(P.Editable()) + ';ctl=' + Format(P.NameCtl.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet8(P, 'K'));
@@ -780,7 +780,7 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose8(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
+        if Seen <> 'observe' then
             Error('%1', Seen);
     end;
 
@@ -820,7 +820,7 @@ codeunit 80743 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
+        Seen := 'ed=' + Format(P.Editable()) + ';ctl=' + Format(P.NameCtl.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet10(P, 'K'));
@@ -830,7 +830,7 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose10(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
+        if Seen <> 'observe' then
             Error('%1', Seen);
     end;
 
