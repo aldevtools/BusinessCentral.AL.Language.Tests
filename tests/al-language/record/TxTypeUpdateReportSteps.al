@@ -8,6 +8,7 @@
 //   shape, after an empty first test so that the shape does not start in the test runner's transaction. A run in the
 //   session's Update type passes; a run at another type with a pending write stops the transaction.
 //   Every test that reaches its end resets the type, as the type carries into the next test.
+//   Every step shape also asserts how often the report's OnPreReport ran: 0 where the run stops the transaction.
 // BC versions: 27, 28, 29
 table 95001 "TxV Row"
 {
@@ -37,6 +38,38 @@ report 95000 "TxV Update Report"
             end;
         }
     }
+
+    trigger OnPreReport()
+    var
+        TxVRuns: Codeunit "TxV Runs";
+    begin
+        TxVRuns.Add();
+    end;
+}
+
+// Counts the report's runs in memory, so that counting adds no read or write to the transaction shape under test.
+codeunit 95285 "TxV Runs"
+{
+    SingleInstance = true;
+
+    var
+        Runs: Integer;
+
+    procedure Reset()
+    begin
+        Runs := 0;
+    end;
+
+    procedure Add()
+    begin
+        Runs += 1;
+    end;
+
+    procedure Expect(Expected: Integer)
+    begin
+        if Runs <> Expected then
+            Error('TxV: the report ran %1 times, expected %2', Runs, Expected);
+    end;
 }
 
 codeunit 95247 "TxV Writer"
@@ -141,13 +174,16 @@ codeunit 95252 "TxV 00 SecondRunAfterWorldComm"
     var
         First: Report "TxV Update Report";
         Second: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         First.UseRequestPage(false);
         First.Run();
         Second.UseRequestPage(false);
         Second.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(2);
     end;
 }
 
@@ -165,12 +201,15 @@ codeunit 95253 "TxV 01 ReadBeforeRun"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         if TxVRow.FindFirst() then;
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -187,12 +226,15 @@ codeunit 95254 "TxV 02 AfterTrappedRollback"
     procedure AfterTrappedRollback()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         asserterror Error('trapped');
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -212,13 +254,16 @@ codeunit 95255 "TxV 03 AfterCodeunitRun"
     procedure AfterCodeunitRun()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Codeunit.Run(Codeunit::"TxV Writer");
         TxVReport.UseRequestPage(false);
         asserterror TxVReport.Run();
         Assert.ExpectedError('An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(0);
     end;
 }
 
@@ -235,12 +280,15 @@ codeunit 95256 "TxV 04 SetSnapshotAtTestStart"
     procedure SetSnapshotAtTestStart()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Snapshot);
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -258,7 +306,9 @@ codeunit 95257 "TxV 08 SetUpdateAtStartReadThe"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Update);
         if TxVRow.FindFirst() then;
         TxVRow."Entry No." := 11;
@@ -266,6 +316,7 @@ codeunit 95257 "TxV 08 SetUpdateAtStartReadThe"
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -284,7 +335,9 @@ codeunit 95258 "TxV 09 CommitSetUpdateReadWrit"
         TxVRow: Record "TxV Row";
         First: Report "TxV Update Report";
         Second: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         TxVRow."Entry No." := 13;
@@ -293,6 +346,7 @@ codeunit 95258 "TxV 09 CommitSetUpdateReadWrit"
         Second.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(2);
     end;
 }
 
@@ -310,7 +364,9 @@ codeunit 95259 "TxV 10 CommitKeepsUpdateNoSet"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Update);
         TxVRow."Entry No." := 12;
         TxVRow.Insert();
@@ -318,6 +374,7 @@ codeunit 95259 "TxV 10 CommitKeepsUpdateNoSet"
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -334,13 +391,16 @@ codeunit 95260 "TxV 11 CommitSetUpdateCodeunit"
     procedure CommitSetUpdateCodeunitRunBetween()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         Codeunit.Run(Codeunit::"TxV Writer");
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -357,13 +417,16 @@ codeunit 95261 "TxV 12 CommitSetUpdateTwice"
     procedure CommitSetUpdateTwice()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
         CurrentTransactionType(TransactionType::Update);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -381,13 +444,16 @@ codeunit 95262 "TxV 13 CommitSetUpdateLockTabl"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         TxVRow.LockTable();
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -402,7 +468,10 @@ codeunit 95263 "TxV 14 CommitSetUpdateRunInTry"
 
     [Test]
     procedure CommitSetUpdateRunInTry()
+    var
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         if TryRun() then;
@@ -410,6 +479,7 @@ codeunit 95263 "TxV 14 CommitSetUpdateRunInTry"
             Error(GetLastErrorText());
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 
     [TryFunction]
@@ -437,7 +507,9 @@ codeunit 95264 "TxV 15 CommitSetUpdateRunInAss"
     procedure CommitSetUpdateRunInAssertError()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         asserterror begin
@@ -447,6 +519,7 @@ codeunit 95264 "TxV 15 CommitSetUpdateRunInAss"
         Assert.ExpectedError('after the run');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -466,11 +539,14 @@ codeunit 95265 "TxV 16 LibraryStepsRunInAssert"
     procedure LibraryStepsRunInAssertError()
     var
         TxVLibrary: Codeunit "TxV Library";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         asserterror TxVLibrary.RefreshThenError(false);
         Assert.ExpectedError('after the run');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -487,10 +563,13 @@ codeunit 95266 "TxV 17 LibraryTrapBlockInAsser"
     procedure LibraryTrapBlockInAssertError()
     var
         TxVLibrary: Codeunit "TxV Library";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         TxVLibrary.TrapBlockThenError();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -510,7 +589,9 @@ codeunit 95267 "TxV 18 LibrarySplitStepsInAsse"
     procedure LibrarySplitStepsInAssertError()
     var
         TxVLibrary: Codeunit "TxV Library";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         asserterror begin
             TxVLibrary.CommitAndSet();
             TxVLibrary.RunThenError();
@@ -518,6 +599,7 @@ codeunit 95267 "TxV 18 LibrarySplitStepsInAsse"
         Assert.ExpectedError('after the run');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -535,11 +617,15 @@ codeunit 95268 "TxV 19 LocalStepsInAssertError"
 
     [Test]
     procedure LocalStepsInAssertError()
+    var
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         asserterror LocalStepsThenError();
         Assert.ExpectedError('after the run');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 
     local procedure LocalStepsThenError()
@@ -568,7 +654,9 @@ codeunit 95269 "TxV 20 CommitSetUpdateThreeRun"
         First: Report "TxV Update Report";
         Second: Report "TxV Update Report";
         Third: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         First.Run();
@@ -576,6 +664,7 @@ codeunit 95269 "TxV 20 CommitSetUpdateThreeRun"
         Third.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(3);
     end;
 }
 
@@ -593,13 +682,16 @@ codeunit 95270 "TxV 21 CommitSetSnapshotThenRe"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Snapshot);
         if TxVRow.FindFirst() then;
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -617,12 +709,15 @@ codeunit 95271 "TxV 22 SetUpdateAtStartDeleteA"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Update);
         TxVRow.DeleteAll();
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -640,13 +735,16 @@ codeunit 95272 "TxV 23 CommitSetUpdateFindLast"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         if TxVRow.FindLast() then;
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -665,7 +763,9 @@ codeunit 95273 "TxV 24 CommitSetUpdateRunInser"
         TxVRow: Record "TxV Row";
         First: Report "TxV Update Report";
         Second: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         First.Run();
@@ -674,6 +774,7 @@ codeunit 95273 "TxV 24 CommitSetUpdateRunInser"
         Second.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(2);
     end;
 }
 
@@ -690,11 +791,14 @@ codeunit 95274 "TxV 25 CodeunitRunCommitsAndSe"
     procedure CodeunitRunCommitsAndSetsUpdate()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Codeunit.Run(Codeunit::"TxV Committer");
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -711,11 +815,14 @@ codeunit 95275 "TxV 26 CommitAndSetInAProcedur"
     procedure CommitAndSetInAProcedure()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CommitAndSetUpdate();
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 
     local procedure CommitAndSetUpdate()
@@ -741,13 +848,16 @@ codeunit 95276 "TxV 27 CommitIsolatedStorageRu"
     procedure CommitIsolatedStorageRun()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         IsolatedStorage.Set('k', 'v', DataScope::Module);
         asserterror TxVReport.Run();
         Assert.ExpectedError('An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(0);
     end;
 }
 
@@ -764,13 +874,16 @@ codeunit 95277 "TxV 28 CommitSetUpdateIsolated"
     procedure CommitSetUpdateIsolatedStorageRun()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         IsolatedStorage.Set('k', 'v', DataScope::Module);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -787,10 +900,13 @@ codeunit 95278 "TxV 29 CommitSetUpdateRunInASu"
     procedure CommitSetUpdateRunInASubscriber()
     var
         TxVPublisher: Codeunit "TxV Publisher";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         TxVPublisher.Raise();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -808,7 +924,9 @@ codeunit 95279 "TxV 38 AfterCommitWithoutWrite"
     var
         TxVRow: Record "TxV Row";
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         CurrentTransactionType(TransactionType::Update);
         TxVRow."Entry No." := 1;
@@ -820,18 +938,24 @@ codeunit 95279 "TxV 38 AfterCommitWithoutWrite"
         TxVRow.Get(1);
         if not TxVRow.Touched then
             Error('The report did not touch the row');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 
     [Test]
     procedure AfterCommitWithoutWrite()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         Commit();
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 

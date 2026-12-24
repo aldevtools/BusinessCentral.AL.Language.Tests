@@ -6,7 +6,8 @@
 // Probe (al-runner issues 6924 and 8084): a report that is not processing-only, with a Word, an RDLC, an Excel or no
 //   layout, or with no request page declared, run with Report.Run, RunModal on a variable and Report.Execute. The
 //   handler is called and the run ends there (Execute is asked for Word, RDLC and no layout only): the request page is initialized, and no OnPreReport, data item or
-//   OnPostReport trigger runs.
+//   OnPostReport trigger runs. The report with no request page
+//   declared runs its OnInitReport and then the handler.
 // BC versions: 27, 28, 29
 
 table 95002 "RHR Row"
@@ -299,8 +300,31 @@ report 95005 "RHR Undeclared"
         dataitem(Row; "RHR Row")
         {
             column(EntryNo; "Entry No.") { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('row');
+            end;
         }
     }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHR Log";
 }
 
 codeunit 95280 "RHR Report Handler Run Tests"
@@ -319,6 +343,8 @@ codeunit 95280 "RHR Report Handler Run Tests"
         Row.DeleteAll();
         Row."Entry No." := 1;
         Row.Insert();
+        // Report.Run and RunModal stop the transaction when the row is still uncommitted.
+        Commit();
         Discard := Log.Take();
     end;
 
@@ -435,7 +461,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         Start();
         Report.Run(Report::"RHR Undeclared");
-        Assert.AreEqual('H;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;H;', Log.Take(), 'what ran');
     end;
 
     [Test]
@@ -446,7 +472,7 @@ codeunit 95280 "RHR Report Handler Run Tests"
     begin
         Start();
         Rep.RunModal();
-        Assert.AreEqual('H;', Log.Take(), 'what ran');
+        Assert.AreEqual('init;H;', Log.Take(), 'what ran');
     end;
 
     [ReportHandler]
