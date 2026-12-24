@@ -4162,13 +4162,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
-    local procedure TryNextSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Found: Boolean)
-    begin
-        Found := false;
-        Found := Host.Next();
-    end;
-
-    [TryFunction]
     local procedure TryGoToSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; Row: Record "ALT Universal"; var Found: Boolean)
     begin
         Found := false;

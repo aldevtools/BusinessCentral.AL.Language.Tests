@@ -607,6 +607,8 @@ pageextension 69199 "TP NSU Sib All Card Ext" extends "TP NSU Sib All Card"
         ShowPart: Boolean;
 }
 
+// The shape of Posted Sales Shipment: InsertAllowed = false, a subform with two rows (both "Boolean Field" false), a
+// factbox with no row (const(true)) and UpdatePropagation = Both, and a Notes system part.
 // local object: document host with logged OnOpenPage and OnAfterGetRecord, a linked subform with a logged OnAfterGetRecord, a linked list factbox with a logged OnAfterGetCurrRecord.
 page 69202 "TP NSU Sib P130 Doc"
 {
