@@ -13,6 +13,7 @@ codeunit 84962 "LT PVC Tests"
     var
         Cfg: Codeunit "LT PVC Cfg";
         Assert: Codeunit Assert;
+        Draining: Boolean;
         Global: Page "LT PVC CA";
         Got: Text;
         Read: Text;
@@ -2408,6 +2409,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2436,6 +2438,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2464,6 +2467,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2492,6 +2496,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2520,6 +2525,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2550,6 +2556,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2580,6 +2587,7 @@ codeunit 84962 "LT PVC Tests"
         Clear(P);
         Commit();
         P.RunModal();
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2608,6 +2616,7 @@ codeunit 84962 "LT PVC Tests"
         P.RunModal();
         Got := Got + ',' + Format(Cfg.InitCount());
         Assert.AreEqual('E=Dialog:ERR_OPEN | INITRUN=1,2', Got, 'CA_OnOpenPage_OnInitAtNextRunModal');
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -2637,6 +2646,7 @@ codeunit 84962 "LT PVC Tests"
         P.GetRecord(Row);
         Got := Got + Format(Row.PK);
         Assert.AreEqual('E=Dialog:ERR_OPEN | AFTER=1', Got, 'CA_OnOpenPage_GetRecordAfterSecondRun');
+        TakeQueuedHandler();
     end;
 
     [Test]
@@ -4484,6 +4494,8 @@ codeunit 84962 "LT PVC Tests"
     [ModalPageHandler]
     procedure HCA(var T: TestPage "LT PVC CA")
     begin
+        if Draining then
+            exit;
         Cfg.HandlerRan();
         if Cfg.Source() = 'H' then
             Error('ERR_H');
@@ -4556,4 +4568,16 @@ codeunit 84962 "LT PVC Tests"
         Cfg.Reset();
         Depth := 0;
     end;
+    // An error in OnOpenPage leaves HCA queued, and the next modal page that an action opens takes it (bc-linux 162).
+    // In a later codeunit that fails, so this codeunit takes it itself. Draining: that page is already gone.
+    local procedure TakeQueuedHandler()
+    var
+        Host: TestPage "MX IN Host";
+    begin
+        Draining := true;
+        Host.OpenView();
+        Host.OpenDrain.Invoke();
+        Draining := false;
+    end;
+
 }
