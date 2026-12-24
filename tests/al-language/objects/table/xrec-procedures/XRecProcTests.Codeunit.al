@@ -11,6 +11,7 @@
 // Facts: a read gives the xRec of the innermost operation that runs on the variable; a by-value copy reads a blank xRec;
 //   after the operation the read is blank, except after Rename. A nested Validate from the table's own trigger code shares
 //   the outer xRec; one from a codeunit or subscriber, and every nested Modify, has its own, and the outer one is back after it.
+//   A Validate that a procedure runs on another variable of the table has its own xRec too (XRecNestOpTests, the *_peer cells).
 //   Measured in a standalone app on BC 28.5.
 // BC versions: 27, 28, 29
 
