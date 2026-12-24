@@ -1449,7 +1449,8 @@ codeunit 69451 "Probe Property Assign Forms"
 
     [Test]
     procedure PageUpdate_PageExtensionAction_AssignmentIsTheCall()
-    // CLAIM: CurrPage.Update := true in an action of a page extension saves the changed record, as the call does.
+    // CLAIM: CurrPage.Update := true in an action of a page extension saves the changed record at once, as the call does. Without it
+    // the action still sees the old text in the database, and the page saves the record after the action.
     var
         Row: Record "REC AssignRec Row";
         Card: TestPage "REC AssignRec Card";
@@ -1461,13 +1462,27 @@ codeunit 69451 "Probe Property Assign Forms"
         Card.GoToRecord(Row);
         Card.ExtUpdateAssignment.Invoke();
         Row.Get(3);
-        Observer.Observe('CurrPage.Update := true', Row.Txt + ' | ' + Card.Txt.Value());
+        Observer.Observe('CurrPage.Update := true', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
+        Card.Close();
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
         Card.ExtUpdateCall.Invoke();
         Row.Get(3);
-        Observer.Observe('CurrPage.Update(true)', Row.Txt + ' | ' + Card.Txt.Value());
+        Observer.Observe('CurrPage.Update(true)', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
         Card.Close();
-        Observer.Expect('CurrPage.Update := true', 'ext assignment | ext assignment');
-        Observer.Expect('CurrPage.Update(true)', 'ext call | ext call');
+        Initialize();
+        Row.Get(3);
+        Card.OpenEdit();
+        Card.GoToRecord(Row);
+        Card.ExtNoUpdate.Invoke();
+        Row.Get(3);
+        Observer.Observe('no Update', 'in the action ' + Card.ExtSeen.Value() + ' | after it ' + Row.Txt + ' | page ' + Card.Txt.Value());
+        Card.Close();
+        Observer.Expect('CurrPage.Update := true', 'in the action ext assignment | after it ext assignment | page ext assignment');
+        Observer.Expect('CurrPage.Update(true)', 'in the action ext call | after it ext call | page ext call');
+        Observer.Expect('no Update', 'in the action row3 | after it ext no update | page ext no update');
         Observer.Verify();
     end;
 
@@ -1768,7 +1783,7 @@ table 96422 "REC AssignCall Named"
 
 // al-runner 9465, review of 11592 (the RecTarget_, XRecTarget_, RunTarget_ and PageUpdate_ tests of codeunit 69451).
 // local object: the code of these objects is the subject: Rec and xRec exist only in the objects' own code, CurrPage in a page extension only there.
-table 81905 "REC AssignRec Row"
+table 81924 "REC AssignRec Row"
 {
     DataClassification = SystemMetadata;
 
@@ -1832,7 +1847,7 @@ table 81905 "REC AssignRec Row"
     end;
 }
 
-codeunit 81906 "REC AssignRec Runner"
+codeunit 81925 "REC AssignRec Runner"
 {
     TableNo = "REC AssignRec Row";
 
@@ -1863,7 +1878,7 @@ codeunit 81906 "REC AssignRec Runner"
         SeenText: Text;
 }
 
-page 81907 "REC AssignRec Card"
+page 81926 "REC AssignRec Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1960,8 +1975,16 @@ page 81907 "REC AssignRec Card"
         ShownText: Text;
 }
 
-pageextension 81908 "REC AssignRec Card Ext" extends "REC AssignRec Card"
+pageextension 81927 "REC AssignRec Card Ext" extends "REC AssignRec Card"
 {
+    layout
+    {
+        addlast(Content)
+        {
+            field(ExtSeen; ExtSeenText) { ApplicationArea = All; }
+        }
+    }
+
     actions
     {
         addlast(Processing)
@@ -1974,6 +1997,7 @@ pageextension 81908 "REC AssignRec Card Ext" extends "REC AssignRec Card"
                 begin
                     Rec.Txt := 'ext assignment';
                     CurrPage.Update := true;
+                    ExtSeenText := StoredText();
                 end;
             }
             action(ExtUpdateCall)
@@ -1984,8 +2008,31 @@ pageextension 81908 "REC AssignRec Card Ext" extends "REC AssignRec Card"
                 begin
                     Rec.Txt := 'ext call';
                     CurrPage.Update(true);
+                    ExtSeenText := StoredText();
+                end;
+            }
+            action(ExtNoUpdate)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Txt := 'ext no update';
+                    ExtSeenText := StoredText();
                 end;
             }
         }
     }
+
+    var
+        ExtSeenText: Text;
+
+    // The text the database holds at this point of the action.
+    local procedure StoredText(): Text
+    var
+        Row: Record "REC AssignRec Row";
+    begin
+        Row.Get(Rec.Id);
+        exit(Row.Txt);
+    end;
 }
