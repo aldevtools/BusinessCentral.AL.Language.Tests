@@ -374,6 +374,75 @@ codeunit 77405 "P7 Tests"
         S('text', GetLastErrorText()); S('textx', Stable(GetLastErrorText(true))); S('code', GetLastErrorCode());
     end;
     [Test]
+    [HandlerFunctions('H_AFerr')]
+    procedure Seq_EA_AFerr()
+    var L: TestPage "P7 Launch";
+    begin
+        Clean(); L.OpenEdit(); L.EdAFerr.Invoke(); S('ret', 'ok');
+        S('text', GetLastErrorText()); S('code', GetLastErrorCode()); S('n1', Cnt.Get()); Host(L);
+        L.EdAFerr.Invoke(); S('ret2', 'ok'); S('n2', Cnt.Get()); Host(L); L.Close(); S('closed', 'ok');
+        Assert.AreEqual('ret=ok;text=You must specify Name in P6 Row No.=''''.;code=NCLCSRTS:TableErrorStr;n1=1;vec=0;x=0;ret2=ok;n2=2;vec=0;x=0;closed=ok;', Log.Get(), 'Seq_EA_AFerr');
+    end;
+    [Test]
+    [HandlerFunctions('H_AList')]
+    procedure Seq_EA_AList()
+    var L: TestPage "P7 Launch";
+    begin
+        Clean(); L.OpenEdit(); L.EdAList.Invoke(); S('ret', 'ok');
+        S('text', GetLastErrorText()); S('code', GetLastErrorCode()); S('n1', Cnt.Get()); Host(L);
+        L.EdAList.Invoke(); S('ret2', 'ok'); S('n2', Cnt.Get()); Host(L); L.Close(); S('closed', 'ok');
+        Assert.AreEqual('ret=ok;text=An invalid argument was passed to a ''List'' data type method.;code=ArgumentOutOfRange:TargetInvocation;n1=1;vec=0;x=0;ret2=ok;n2=2;vec=0;x=0;closed=ok;', Log.Get(), 'Seq_EA_AList');
+    end;
+    [Test]
+    [HandlerFunctions('H_AEval')]
+    procedure Seq_EA_AEval()
+    var L: TestPage "P7 Launch";
+    begin
+        Clean(); L.OpenEdit(); L.EdAEval.Invoke(); S('ret', 'ok');
+        S('text', GetLastErrorText()); S('code', GetLastErrorCode()); S('n1', Cnt.Get()); Host(L);
+        L.EdAEval.Invoke(); S('ret2', 'ok'); S('n2', Cnt.Get()); Host(L); L.Close(); S('closed', 'ok');
+        Assert.AreEqual('ret=ok;text=The value "abc" can''t be evaluated into type Integer.;code=Evaluate:TargetInvocation;n1=1;vec=0;x=0;ret2=ok;n2=2;vec=0;x=0;closed=ok;', Log.Get(), 'Seq_EA_AEval');
+    end;
+    [Test]
+    [HandlerFunctions('H_AInsRead')]
+    procedure Seq_EA_AInsRead()
+    var L: TestPage "P7 Launch";
+    begin
+        Clean(); L.OpenEdit(); L.EdAInsRead.Invoke(); S('ret', 'ok');
+        S('text', GetLastErrorText()); S('code', GetLastErrorCode()); S('n1', Cnt.Get()); Host(L);
+        L.EdAInsRead.Invoke(); S('ret2', 'ok'); S('n2', Cnt.Get()); Host(L); L.Close(); S('closed', 'ok');
+        Assert.AreEqual('ret=ok;text=The record in table P6 Aux already exists. Identification fields and values: No.=''A'';code=DB:RecordExists;n1=1;vec=0;x=0;ret2=ok;n2=2;vec=0;x=0;closed=ok;', Log.Get(), 'Seq_EA_AInsRead');
+    end;
+    [Test]
+    [HandlerFunctions('H_AErr')]
+    procedure Seq_EA_AErr()
+    var L: TestPage "P7 Launch";
+    begin
+        Clean(); L.OpenEdit(); L.EdAErr.Invoke(); S('ret', 'ok');
+        S('text', GetLastErrorText()); S('code', GetLastErrorCode()); S('n1', Cnt.Get()); Host(L);
+        L.EdAErr.Invoke(); S('ret2', 'ok'); S('n2', Cnt.Get()); Host(L); L.Close(); S('closed', 'ok');
+        Assert.AreEqual('h=M;n0=1;pe=Yes;cap=Cap AErr;no=;name=;nameE=No;ret=ok;text=boom;code=Dialog:TargetInvocation;n1=1;vec=0;x=0;h=M;n0=2;pe=Yes;cap=Cap AErr;no=;name=;nameE=No;ret2=ok;n2=2;vec=0;x=0;closed=ok;', Log.Get(), 'Seq_EA_AErr');
+    end;
+    [Test]
+    [HandlerFunctions('H_AFerr')]
+    procedure UnusedHandler_EA_AFerr()
+    var L: TestPage "P7 Launch";
+    begin
+        // the test ends normally: Business Central does not report the handler that never ran
+        Clean(); L.OpenEdit(); L.EdAFerr.Invoke();
+        Assert.AreEqual(1, Cnt.Get(), 'OnNewRecord runs');
+    end;
+    [Test]
+    [HandlerFunctions('H_AList')]
+    procedure UnusedHandler_EA_AList()
+    var L: TestPage "P7 Launch";
+    begin
+        // the test ends normally: Business Central does not report the handler that never ran
+        Clean(); L.OpenEdit(); L.EdAList.Invoke();
+        Assert.AreEqual(1, Cnt.Get(), 'OnNewRecord runs');
+    end;
+    local procedure Host(var L: TestPage "P7 Launch") begin S('vec', L.ValidationErrorCount()); S('x', L.X.Value()); end;
+    [Test]
     procedure Try_ON_AFF()
     var P: TestPage "P7 AFF";
     begin
