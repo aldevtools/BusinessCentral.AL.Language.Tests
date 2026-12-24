@@ -675,7 +675,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('one body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range body', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not body', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -691,7 +699,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -707,7 +719,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -723,7 +739,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -739,7 +759,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -755,7 +779,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -771,7 +799,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -787,7 +819,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -803,7 +839,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -815,7 +855,8 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.Open(1, 9);
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('one', Seen);
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -833,7 +874,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report", true, false, Row);
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -854,7 +899,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Rpt.RunModal();
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -873,7 +922,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('one body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('range body', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Expect('not body', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -891,7 +948,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Saved Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -910,7 +971,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Parameters := Report.RunRequestPage(Report::"RF7 Report", Parameters);
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -929,7 +994,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Parameters := Report.RunRequestPage(Report::"RF7 Report", Parameters);
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -947,7 +1016,11 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('one', '||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('or', '||||');
+        Observer.Expect('or body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -965,7 +1038,11 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('one', '||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('or', '||||');
+        Observer.Expect('or body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -987,7 +1064,11 @@ codeunit 68872 "RF7 Request Filter Tests"
         Rpt.RunModal();
         Observer.Observe('or', Seen);
         Observer.Observe('or body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('one', '||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('or', '||||');
+        Observer.Expect('or body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1008,7 +1089,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.Rep(3);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('or', Seen);
-        Observer.Finish();
+        Observer.Expect('one', '||||');
+        Observer.Expect('or', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1112,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Rpt.SetIt(3);
         Parameters := Rpt.RunRequestPage();
         Observer.Observe('or', Seen);
-        Observer.Finish();
+        Observer.Expect('one', '||||');
+        Observer.Expect('or', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1047,7 +1132,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '|||| then ||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('range', '|||| then ||||');
+        Observer.Expect('range body', '||||');
+        Observer.Expect('or', '|||| then ||||');
+        Observer.Expect('or body', '||||');
+        Observer.Expect('not', '|||| then ||||');
+        Observer.Expect('not body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1065,7 +1158,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1083,7 +1180,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '|||| then ||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('range', '|||| then ||||');
+        Observer.Expect('range body', '||||');
+        Observer.Expect('or', '|||| then ||||');
+        Observer.Expect('or body', '||||');
+        Observer.Expect('not', '|||| then ||||');
+        Observer.Expect('not body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1101,7 +1206,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1119,7 +1228,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '|||| then ||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('range', '|||| then ||||');
+        Observer.Expect('range body', '||||');
+        Observer.Expect('or', '|||| then ||||');
+        Observer.Expect('or body', '||||');
+        Observer.Expect('not', '|||| then ||||');
+        Observer.Expect('not body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1137,7 +1254,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1276,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '|||| then ||||');
+        Observer.Expect('one body', '||||');
+        Observer.Expect('range', '|||| then ||||');
+        Observer.Expect('range body', '||||');
+        Observer.Expect('or', '|||| then ||||');
+        Observer.Expect('or body', '||||');
+        Observer.Expect('not', '|||| then ||||');
+        Observer.Expect('not body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1173,7 +1302,11 @@ codeunit 68872 "RF7 Request Filter Tests"
             Report.RunModal(Report::"RF7 Report");
             Observer.Observe(ShapeName(Shape), Seen);
         end;
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('range', '0..1|0..1|0..1|10..20|0..5 then 0..1|0..1|0..1|10..20|0..5');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>0|<>0|<>0|<>10|<>0 then <>0|<>0|<>0|<>10|<>0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1187,7 +1320,8 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.Val(1, 9);
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('one', Seen);
-        Observer.Finish();
+        Observer.Expect('one', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1230,7 +1364,17 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(4), Seen);
         Observer.Observe(ShapeName(3) + ' then ' + ShapeName(4) + ' body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('one then range', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one then range body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one then or', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one then or body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one then not', '1|1|1|20|5 then 1|1|1|20|5');
+        Observer.Expect('one then not body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('or then one', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or then one body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or then not', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C then {false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or then not body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1247,7 +1391,15 @@ codeunit 68872 "RF7 Request Filter Tests"
             Observer.Observe(ShapeName(Shape), Seen);
             Observer.Observe(ShapeName(Shape) + ' body', Cfg.TakeBody());
         end;
-        Observer.Finish();
+        Observer.Expect('one', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('one body', '{true}|B|Cap B|B|Cap B');
+        Observer.Expect('range', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
+        Observer.Expect('range body', '{false}..{true}|A..B|Cap A..Cap B|A..B|Cap A..Cap B');
+        Observer.Expect('or', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('or body', '{false}|{true}|B|C|Cap B|Cap C|B|C|Cap B|Cap C');
+        Observer.Expect('not', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
+        Observer.Expect('not body', '<>{false}|<>A|<>Cap A|<>A|<>Cap A');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1313,7 +1465,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('boolean true', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('boolean true', ' then ');
+        Observer.Expect('body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1325,7 +1479,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('captioned option name', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('captioned option name', ' then ');
+        Observer.Expect('body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1337,7 +1493,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('option 1', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('option 1', ' then B');
+        Observer.Expect('body', '|B|||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1349,7 +1507,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('boolean 1', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('boolean 1', ' then {true}');
+        Observer.Expect('body', '{true}||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1361,7 +1521,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('enum 1', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('enum 1', ' then ');
+        Observer.Expect('body', '||||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1373,7 +1535,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Report.RunModal(Report::"RF7 Report");
         Observer.Observe('enum ordinal 20', Seen);
         Observer.Observe('body', Cfg.TakeBody());
-        Observer.Finish();
+        Observer.Expect('enum ordinal 20', ' then B');
+        Observer.Expect('body', '|||B|');
+        Observer.Verify();
     end;
 
     local procedure Observe1(Label: Text)
@@ -1400,7 +1564,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then 1');
+        Observer.Expect('Kind body', 'C');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1421,7 +1587,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then B');
+        Observer.Expect('Kind body', 'B');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1442,7 +1610,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then 1');
+        Observer.Expect('Kind body', '<>A');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1463,7 +1633,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B|C');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', 'B|C then <>A');
+        Observer.Expect('Kind body', '<>A');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1484,7 +1656,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'A..B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '0..1 then A|B');
+        Observer.Expect('Kind body', 'A|B');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1505,7 +1679,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then B..B');
+        Observer.Expect('Kind body', 'B..B');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1526,7 +1702,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then 1');
+        Observer.Expect('Kind body', 'B|B');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1547,7 +1725,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then ');
+        Observer.Expect('Kind body', '');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1570,7 +1750,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', '1 then 1 then 1');
+        Observer.Expect('Kind body', 'A|B');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1593,7 +1775,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(3, '');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Kind');
-        Observer.Finish();
+        Observer.Expect('Kind', ' then B then B');
+        Observer.Expect('Kind body', 'C');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1614,7 +1798,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(4, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('KindC');
-        Observer.Finish();
+        Observer.Expect('KindC', '1 then 1');
+        Observer.Expect('KindC body', 'Cap C');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1635,7 +1821,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(2, Format(true));
         Report.RunModal(Report::"RF7 Report");
         Observe1('Flag');
-        Observer.Finish();
+        Observer.Expect('Flag', '1 then 1');
+        Observer.Expect('Flag body', '{false}');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1656,7 +1844,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(2, Format(true));
         Report.RunModal(Report::"RF7 Report");
         Observe1('Flag');
-        Observer.Finish();
+        Observer.Expect('Flag', '1 then {true}');
+        Observer.Expect('Flag body', '{true}');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1677,7 +1867,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(2, Format(true));
         Report.RunModal(Report::"RF7 Report");
         Observe1('Flag');
-        Observer.Finish();
+        Observer.Expect('Flag', '1 then <>{false}');
+        Observer.Expect('Flag body', '<>{false}');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1698,7 +1890,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(5, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Mode');
-        Observer.Finish();
+        Observer.Expect('Mode', '20 then 20');
+        Observer.Expect('Mode body', 'C');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1719,7 +1913,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(6, 'B');
         Report.RunModal(Report::"RF7 Report");
         Observe1('ModeC');
-        Observer.Finish();
+        Observer.Expect('ModeC', '5 then 5');
+        Observer.Expect('ModeC body', 'Cap C');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1740,7 +1936,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(1, '1');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Id');
-        Observer.Finish();
+        Observer.Expect('Id', '1 then 1');
+        Observer.Expect('Id body', '2');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1761,7 +1959,9 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(1, '1..2');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Id');
-        Observer.Finish();
+        Observer.Expect('Id', '1..2 then 1..2');
+        Observer.Expect('Id body', '1|2');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
@@ -1784,6 +1984,8 @@ codeunit 68872 "RF7 Request Filter Tests"
         Cfg.OpenText(1, '');
         Report.RunModal(Report::"RF7 Report");
         Observe1('Id');
-        Observer.Finish();
+        Observer.Expect('Id', ' then 1 then 1');
+        Observer.Expect('Id body', '2');
+        Observer.Verify();
     end;
 }
