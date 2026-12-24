@@ -1,3 +1,6 @@
+// Fixtures of the Field.RelationFieldNo probe of FlowField formulas (al-runner 10396): related tables keyed by Integer, Code,
+// Decimal and Boolean, the line table the formulas read, and a source table with one FlowField per formula, Editable value and
+// related table's app. FieldRelationFieldNoCellsTests.al reads only the Field rows.
 table 50320 "R296 IntKey"
 {
     DataClassification = SystemMetadata;

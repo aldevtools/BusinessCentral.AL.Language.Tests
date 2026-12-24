@@ -1,3 +1,6 @@
+// Fixtures of the Field.RelationFieldNo probe of modify() where() shapes (al-runner 10396): the table extension that gives a
+// TableRelation to fields of XApp A's "R296 XA Host", or adds one to a field that has one. No code uses these fields; only their
+// Field rows are read (FieldRelationFieldNoCellsTests.al).
 tableextension 50326 "R296 Host Ext" extends "R296 XA Host"
 {
     fields
