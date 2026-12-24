@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 70600 and 70601, codeunit 70600 (log), pages 70650 - 70686,
+// Fixtures used: Probe Observer (69160); own objects tables 70600 and 70601, codeunit 70600 (log), pages 70650 - 70688,
 //   test codeunit 70601 (writer OFT)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a
 //   SingleInstance codeunit of its own; the tables carry the FlowFields and the counted key under test
@@ -13,13 +13,15 @@
 //   OnNextRecord logs N:<steps>=<moved>, OnAfterGetRecord R:<No.>/<SystemId>[/<value>]. 'asks' is the log before the first R:,
 //   'reads' the rest, 'current' the row shown. The control cells also record 'shows' (the count control on the current row and
 //   after two Next calls) and 'moves' (the log of those calls).
-//   The test names spell the bodies (letters as in OpenFirstRowCombos.al): FindFalse (C), LastFalse (F), LastTrue (E), NoneTrue
-//   behind a false '=>' (I), NoneFalse (J), SetTrue (G1), FalseFind (B), TrueNone (D); SetFalse (Rec.FindSet(), then false) and
-//   PlusFalse (Rec.Find('+'), then false) are new here.
-// Cells: KeyCount with C, SetFalse, F, PlusFalse, E, I, J on a List and on the ListPart; SysId, SetCount, CalcCount, DateFilter and
-//   KeyCount with SetTrue, LastTrue, FalseFind, NoneTrue on the ListPart; CalcCount and KeyCount with a repeater control bound to
-//   the count (field(CountCtl; Rec.<count>)) or to an expression of it (Format(Rec.<count>)): the ListPart with the body
-//   Rec.Find(Which), the List with TrueNone.
+//   The test names spell the bodies (letters as in OpenFirstRowCombos.al) and then the outcome: FindFalse (C), LastFalse (F),
+//   LastTrue (E), NoneTrue behind a false '=>' (I), NoneFalse (J), SetTrue (G1), FalseFind (B), TrueNone (D), Plain (A: every
+//   Which answered by Rec.Find(Which)); SetFalse (Rec.FindSet(), then false) and PlusFalse (Rec.Find('+'), then false) are new
+//   here. The log alone cannot tell FindFalse from SetFalse (both leave Rec on R1), nor LastFalse from PlusFalse (both on R3).
+// Cells: KeyCount with C, SetFalse, F, PlusFalse, E, I, J on a List and on the ListPart; SysId, SetCount, CalcCount and DateFilter
+//   with SetTrue, LastTrue, FalseFind, NoneTrue and Plain on the ListPart (KeyCount there: SetTrue, FalseFind and Plain are
+//   Part_CalcKey_FindSet, Part_CalcKey_False and Part_CalcKey_Find of OpenFirstRowSecondAsk.al, not repeated); CalcCount and
+//   KeyCount with a repeater control bound to the count (field(CountCtl; Rec.<count>)) or to an expression of it
+//   (Format(Rec.<count>)): the ListPart with the Plain body, the List with TrueNone.
 // Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
 //   true is not followed by a second ask; false is followed by '=><' with Rec on R1 and the changed value as OnOpenPage left it,
 //   also after a find that moved Rec. A Find(Which) or FindSet() answer shows R1 and FindLast() shows R3; Rec and the rows read
@@ -29,10 +31,11 @@
 //   With a field control on the count, Find(Which) leaves R1's own count (2, or 3) on Rec, both reads of R1 hold it and the
 //   control shows it, then 0 and 0; TrueNone reads the same. With an expression control, Find(Which) leaves 0 and every row
 //   shows 0; TrueNone keeps the count on Rec and on the first read of R1 (shown 2, or 3), and the later read of R1 has 0.
-// Not measured: a normal (not temporary) source table; a filtered view; OpenEdit, Page.Run, RunModal; a later part; page types
-//   other than List and a ListPart on a Card; other row counts; OnNextRecord bodies other than Rec.Next(Steps); on the List without
-//   a control, any state but KeyCount, and SetTrue and FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a
-//   control on the count with any other body, with an assigned count, or bound to another changed field.
+// Not measured: a find followed by false on the ListPart in SysId, SetCount, CalcCount and DateFilter; a normal (not temporary)
+//   source table; a filtered view; OpenEdit, Page.Run, RunModal; a later part; page types other than List and a ListPart on a
+//   Card; other row counts; OnNextRecord bodies other than Rec.Next(Steps); on the List without a control, any state but
+//   KeyCount, and SetTrue and FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a control on the count with
+//   any other body, with an assigned count, or bound to another changed field.
 // BC versions: 27, 28, 29
 
 table 70600 "LT OFT Row"
@@ -1806,6 +1809,82 @@ page 70686 "LT OFT List KX TrueNone"
     end;
 }
 
+page 70687 "LT OFT Part Plain"
+{
+    PageType = ListPart;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    // every Which: Rec.Find(Which).
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
+page 70688 "LT OFT Host Plain"
+{
+    PageType = Card;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFT Part Plain") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
 codeunit 70601 "LT OFT Tests"
 {
     Subtype = Test;
@@ -2654,8 +2733,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70675(P, Moved) then
+                if not TryNextP70675(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70675(P, Value) then
                     Shown += Value + '|'
@@ -2729,8 +2810,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70677(P, Moved) then
+                if not TryNextP70677(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70677(P, Value) then
                     Shown += Value + '|'
@@ -2804,8 +2887,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70679(P, Moved) then
+                if not TryNextP70679(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70679(P, Value) then
                     Shown += Value + '|'
@@ -2879,8 +2964,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70681(P, Moved) then
+                if not TryNextP70681(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70681(P, Value) then
                     Shown += Value + '|'
@@ -2954,8 +3041,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70683(P, Moved) then
+                if not TryNextP70683(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70683(P, Value) then
                     Shown += Value + '|'
@@ -3029,8 +3118,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70684(P, Moved) then
+                if not TryNextP70684(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70684(P, Value) then
                     Shown += Value + '|'
@@ -3104,8 +3195,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70685(P, Moved) then
+                if not TryNextP70685(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70685(P, Value) then
                     Shown += Value + '|'
@@ -3179,8 +3272,10 @@ codeunit 70601 "LT OFT Tests"
         for Step := 0 to 2 do begin
             Moved := true;
             if Step > 0 then
-                if not TryNextP70686(P, Moved) then
+                if not TryNextP70686(P, Moved) then begin
                     Observer.ObserveError('next');
+                    Moved := false;
+                end;
             if Moved then
                 if TryShowsP70686(P, Value) then
                     Shown += Value + '|'
@@ -3193,9 +3288,54 @@ codeunit 70601 "LT OFT Tests"
             Observer.ObserveError('close');
     end;
 
+    [TryFunction]
+    local procedure TryOpenP70687(var P: TestPage "LT OFT Host Plain")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70687(var P: TestPage "LT OFT Host Plain"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70687(var P: TestPage "LT OFT Host Plain")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70687()
+    var
+        P: TestPage "LT OFT Host Plain";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70687(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70687(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70687(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70687(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70687(P) then
+            Observer.ObserveError('close');
+    end;
+
     [Test]
-    procedure List_KeyCount_FindFalse()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure List_KeyCount_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3207,8 +3347,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_SetFalse()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindSet(), then false; other Which: Rec.Find(Which).
+    procedure List_KeyCount_SetFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindSet(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3220,8 +3360,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_LastFalse()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure List_KeyCount_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3233,8 +3373,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_PlusFalse()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find('+'), then false; other Which: Rec.Find(Which).
+    procedure List_KeyCount_PlusFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find('+'), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3246,8 +3386,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_LastTrue()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure List_KeyCount_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3259,8 +3399,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_NoneTrue()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure List_KeyCount_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/3.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3272,8 +3412,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_NoneFalse()
-    // CLAIM: On a temporary List opened with OpenView, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': false.
+    procedure List_KeyCount_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3285,8 +3425,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_FindFalse()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure Part_KeyCount_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3298,8 +3438,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_SetFalse()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindSet(), then false; other Which: Rec.Find(Which).
+    procedure Part_KeyCount_SetFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindSet(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3311,8 +3451,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_LastFalse()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure Part_KeyCount_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3324,8 +3464,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_PlusFalse()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find('+'), then false; other Which: Rec.Find(Which).
+    procedure Part_KeyCount_PlusFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find('+'), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3337,8 +3477,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_LastTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure Part_KeyCount_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3350,8 +3490,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_NoneTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure Part_KeyCount_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/3.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3363,8 +3503,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_NoneFalse()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': false.
+    procedure Part_KeyCount_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3376,8 +3516,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SysId_SetTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which).
+    procedure Part_SysId_SetTrue_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
@@ -3389,8 +3529,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SysId_LastTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure Part_SysId_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null.
     begin
         Initialize();
         Arrange('SYSID');
@@ -3402,8 +3542,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SysId_FalseFind()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; other Which: Rec.Find(Which).
+    procedure Part_SysId_FalseFind_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
@@ -3415,8 +3555,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SysId_NoneTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure Part_SysId_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/assigned.
     begin
         Initialize();
         Arrange('SYSID');
@@ -3428,8 +3568,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SetCount_SetTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which).
+    procedure Part_SetCount_SetTrue_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
@@ -3441,8 +3581,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SetCount_LastTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure Part_SetCount_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('SETALT');
@@ -3454,8 +3594,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SetCount_FalseFind()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; other Which: Rec.Find(Which).
+    procedure Part_SetCount_FalseFind_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
@@ -3467,8 +3607,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SetCount_NoneTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure Part_SetCount_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/7.
     begin
         Initialize();
         Arrange('SETALT');
@@ -3480,8 +3620,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_SetTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_SetTrue_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3493,8 +3633,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_LastTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3506,8 +3646,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_FalseFind()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_FalseFind_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3519,8 +3659,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_NoneTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure Part_CalcCount_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/2.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3532,8 +3672,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_DateFilter_SetTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_SetTrue_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
@@ -3545,8 +3685,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_DateFilter_LastTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_LastTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindLast() is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/.
     begin
         Initialize();
         Arrange('DATE');
@@ -3558,8 +3698,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_DateFilter_FalseFind()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_FalseFind_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
@@ -3571,8 +3711,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_DateFilter_NoneTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; '=><': true with no find.
+    procedure Part_DateFilter_NoneTrue_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; '=><': true with no find. BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/2030-01-01.
     begin
         Initialize();
         Arrange('DATE');
@@ -3584,34 +3724,48 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_SetTrue()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.FindSet() is the answer; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_Plain()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
     begin
         Initialize();
-        Arrange('CALCKEY');
-        ObserveP70671();
-        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/0;');
-        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Arrange('CALCALT');
+        ObserveP70687();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure Part_KeyCount_FalseFind()
-    // CLAIM: On the only ListPart of a Card, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': false; other Which: Rec.Find(Which).
+    procedure Part_SysId_Plain()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: every Which: Rec.Find(Which).
     begin
         Initialize();
-        Arrange('CALCKEY');
-        ObserveP70673();
-        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=Yes:R1/null/0;');
-        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Arrange('SYSID');
+        ObserveP70687();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure Part_CalcCount_FieldCtl_Plain()
-    // CLAIM: On the only ListPart of a Card, with a field control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_SetCount_Plain()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70687();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_Plain()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: every Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70687();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_FieldCtl_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, with a field control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2, the count control shows 2, 0, 0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3625,8 +3779,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_CalcCount_FieldCtl_TrueNone()
-    // CLAIM: On a temporary List opened with OpenView, with a field control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure List_CalcCount_FieldCtl_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, with a field control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2, the count control shows 2, 0, 0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3640,8 +3794,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_ExprCtl_Plain()
-    // CLAIM: On the only ListPart of a Card, with an expression control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_CalcCount_ExprCtl_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, with an expression control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0, the count control shows 0, 0, 0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3655,8 +3809,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_CalcCount_ExprCtl_TrueNone()
-    // CLAIM: On a temporary List opened with OpenView, with an expression control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure List_CalcCount_ExprCtl_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, with an expression control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2, the count control shows 2, 0, 0.
     begin
         Initialize();
         Arrange('CALCALT');
@@ -3670,8 +3824,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_FieldCtl_Plain()
-    // CLAIM: On the only ListPart of a Card, with a field control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_KeyCount_FieldCtl_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, with a field control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/3, the count control shows 3, 0, 0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3685,8 +3839,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_FieldCtl_TrueNone()
-    // CLAIM: On a temporary List opened with OpenView, with a field control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure List_KeyCount_FieldCtl_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, with a field control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/3, the count control shows 3, 0, 0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3700,8 +3854,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_KeyCount_ExprCtl_Plain()
-    // CLAIM: On the only ListPart of a Card, with an expression control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_KeyCount_ExprCtl_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, with an expression control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0, the count control shows 0, 0, 0.
     begin
         Initialize();
         Arrange('CALCKEY');
@@ -3715,8 +3869,8 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure List_KeyCount_ExprCtl_TrueNone()
-    // CLAIM: On a temporary List opened with OpenView, with an expression control on the count, temporary and unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure List_KeyCount_ExprCtl_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On a temporary List opened with OpenView, with an expression control on the count, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/3, the count control shows 3, 0, 0.
     begin
         Initialize();
         Arrange('CALCKEY');
