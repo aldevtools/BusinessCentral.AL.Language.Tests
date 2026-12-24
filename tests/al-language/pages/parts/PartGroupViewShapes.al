@@ -9,19 +9,21 @@
 //     filter(..) views ("1" keeps the line, "0" does not) under: an Editable expression that is false (OffX), Editable =
 //       true inside Editable = false (OffN), an Enabled expression that is false (EnX), Enabled = true inside Enabled =
 //       false (EnN).
-//     On the Document also where(.. = const(..)) views (K1, K0) and sorting("No.") (S1) under Editable = false (OffV)
-//       and Enabled = false (EnV).
+//     On the Document also where(.. = const(..)) views under a literal Editable = false (OffV) and Enabled = false
+//       (EnV): a CardPart that keeps the line (CK1) and both part types with none (K0, CK0). The ListPart with const(8)
+//       and both part types with sorting("No.") on a Document are PartUnderGroupRowState.al (codeunit 81132, DOff_* and
+//       DEn_*).
 //   Letters per part, as in PartFilterViewNoRow.al:
 //     <Quantity Editable()><Quantity Enabled()><"No." Editable()><NoteField Editable()><QtyTrue Editable()>
 //     <QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()><NoteField Enabled()>
 //   "<part>.row" is <First() result> and the "No." value, read after all letters.
 // Result (BC 27.5 and 28.5 the same, observe run of this branch's commit 7d1ade6; no read raised):
-//     A false group reads the same whether its property is a literal, an expression or an outer group around a true
-//     inner one, over a filter(..), const(..) or sorting(..) view, on a Card and a Document, with a row and without:
-//     Off*: Quantity, NoteField and QtyTrue Editable() read No. En*: Quantity, QtyEnTrue, TestPart and NoteField
+//     A filter(..) view under a false expression group, or a true group inside a false literal one, on a Card and a
+//     Document, and a const(..) view under a false literal group on a Document, with a row and without: under Editable,
+//     Quantity, NoteField and QtyTrue Editable() read No; under Enabled, Quantity, QtyEnTrue, TestPart and NoteField
 //     Enabled() read No. The rest follows the row state and route, as in PartFilterViewNoRow.al.
-// Not measured: a group expression that is true; three or more levels; ListPlus and hosts without a source table;
-//   OpenNew, Page.Run, New() and a host on no record.
+// Not measured: const(..) and sorting(..) views under an expression or nested group; a group expression that is true;
+//   three or more levels; ListPlus and hosts without a source table; OpenNew, Page.Run, New() and a host on no record.
 // BC versions: 27, 28, 29
 
 page 81143 "LT PGQ Card"
@@ -324,12 +326,6 @@ page 81144 "LT PGQ Doc"
             {
                 Caption = 'OffV';
                 Editable = false;
-                part(OffVK1; "LT PGX Lines")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = where(Quantity = const(8));
-                }
                 part(OffVCK1; "LT PGX Line Card")
                 {
                     ApplicationArea = All;
@@ -348,29 +344,11 @@ page 81144 "LT PGQ Doc"
                     SubPageLink = Head = field("No.");
                     SubPageView = where(Quantity = const(99));
                 }
-                part(OffVS1; "LT PGX Lines")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = sorting("No.");
-                }
-                part(OffVCS1; "LT PGX Line Card")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = sorting("No.");
-                }
             }
             group(EnV)
             {
                 Caption = 'EnV';
                 Enabled = false;
-                part(EnVK1; "LT PGX Lines")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = where(Quantity = const(8));
-                }
                 part(EnVCK1; "LT PGX Line Card")
                 {
                     ApplicationArea = All;
@@ -388,18 +366,6 @@ page 81144 "LT PGQ Doc"
                     ApplicationArea = All;
                     SubPageLink = Head = field("No.");
                     SubPageView = where(Quantity = const(99));
-                }
-                part(EnVS1; "LT PGX Lines")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = sorting("No.");
-                }
-                part(EnVCS1; "LT PGX Line Card")
-                {
-                    ApplicationArea = All;
-                    SubPageLink = Head = field("No.");
-                    SubPageView = sorting("No.");
                 }
             }
         }
@@ -1448,27 +1414,6 @@ codeunit 81145 "LT PGQ Group View Tests"
     end;
 
     [TryFunction]
-    local procedure TryReadDocOffVK1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVK1.Quantity.Editable()) +
-            L(TP.OffVK1.Quantity.Enabled()) +
-            L(TP.OffVK1."No.".Editable()) +
-            L(TP.OffVK1.NoteField.Editable()) +
-            L(TP.OffVK1.QtyTrue.Editable()) +
-            L(TP.OffVK1.QtyEnTrue.Enabled()) +
-            L(TP.OffVK1.Mark.Enabled()) +
-            L(TP.OffVK1.Editable()) +
-            L(TP.OffVK1.Enabled()) +
-            L(TP.OffVK1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocOffVK1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVK1.First()) + ' ' + TP.OffVK1."No.".Value();
-    end;
-
-    [TryFunction]
     local procedure TryReadDocOffVCK1(var TP: TestPage "LT PGQ Doc")
     begin
         Row := L(TP.OffVCK1.Quantity.Editable()) +
@@ -1531,54 +1476,8 @@ codeunit 81145 "LT PGQ Group View Tests"
         Row := L(TP.OffVCK0.First()) + ' ' + TP.OffVCK0."No.".Value();
     end;
 
-    [TryFunction]
-    local procedure TryReadDocOffVS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVS1.Quantity.Editable()) +
-            L(TP.OffVS1.Quantity.Enabled()) +
-            L(TP.OffVS1."No.".Editable()) +
-            L(TP.OffVS1.NoteField.Editable()) +
-            L(TP.OffVS1.QtyTrue.Editable()) +
-            L(TP.OffVS1.QtyEnTrue.Enabled()) +
-            L(TP.OffVS1.Mark.Enabled()) +
-            L(TP.OffVS1.Editable()) +
-            L(TP.OffVS1.Enabled()) +
-            L(TP.OffVS1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocOffVS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVS1.First()) + ' ' + TP.OffVS1."No.".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadDocOffVCS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVCS1.Quantity.Editable()) +
-            L(TP.OffVCS1.Quantity.Enabled()) +
-            L(TP.OffVCS1."No.".Editable()) +
-            L(TP.OffVCS1.NoteField.Editable()) +
-            L(TP.OffVCS1.QtyTrue.Editable()) +
-            L(TP.OffVCS1.QtyEnTrue.Enabled()) +
-            L(TP.OffVCS1.Mark.Enabled()) +
-            L(TP.OffVCS1.Editable()) +
-            L(TP.OffVCS1.Enabled()) +
-            L(TP.OffVCS1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocOffVCS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.OffVCS1.First()) + ' ' + TP.OffVCS1."No.".Value();
-    end;
-
     local procedure ReadDocOffV(var TP: TestPage "LT PGQ Doc")
     begin
-        if TryReadDocOffVK1(TP) then
-            Observer.Observe('OffVK1', Row)
-        else
-            Observer.ObserveError('OffVK1-err');
         if TryReadDocOffVCK1(TP) then
             Observer.Observe('OffVCK1', Row)
         else
@@ -1591,18 +1490,6 @@ codeunit 81145 "LT PGQ Group View Tests"
             Observer.Observe('OffVCK0', Row)
         else
             Observer.ObserveError('OffVCK0-err');
-        if TryReadDocOffVS1(TP) then
-            Observer.Observe('OffVS1', Row)
-        else
-            Observer.ObserveError('OffVS1-err');
-        if TryReadDocOffVCS1(TP) then
-            Observer.Observe('OffVCS1', Row)
-        else
-            Observer.ObserveError('OffVCS1-err');
-        if TryRowDocOffVK1(TP) then
-            Observer.Observe('OffVK1.row', Row)
-        else
-            Observer.ObserveError('OffVK1.row-err');
         if TryRowDocOffVCK1(TP) then
             Observer.Observe('OffVCK1.row', Row)
         else
@@ -1615,35 +1502,6 @@ codeunit 81145 "LT PGQ Group View Tests"
             Observer.Observe('OffVCK0.row', Row)
         else
             Observer.ObserveError('OffVCK0.row-err');
-        if TryRowDocOffVS1(TP) then
-            Observer.Observe('OffVS1.row', Row)
-        else
-            Observer.ObserveError('OffVS1.row-err');
-        if TryRowDocOffVCS1(TP) then
-            Observer.Observe('OffVCS1.row', Row)
-        else
-            Observer.ObserveError('OffVCS1.row-err');
-    end;
-
-    [TryFunction]
-    local procedure TryReadDocEnVK1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVK1.Quantity.Editable()) +
-            L(TP.EnVK1.Quantity.Enabled()) +
-            L(TP.EnVK1."No.".Editable()) +
-            L(TP.EnVK1.NoteField.Editable()) +
-            L(TP.EnVK1.QtyTrue.Editable()) +
-            L(TP.EnVK1.QtyEnTrue.Enabled()) +
-            L(TP.EnVK1.Mark.Enabled()) +
-            L(TP.EnVK1.Editable()) +
-            L(TP.EnVK1.Enabled()) +
-            L(TP.EnVK1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocEnVK1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVK1.First()) + ' ' + TP.EnVK1."No.".Value();
     end;
 
     [TryFunction]
@@ -1709,54 +1567,8 @@ codeunit 81145 "LT PGQ Group View Tests"
         Row := L(TP.EnVCK0.First()) + ' ' + TP.EnVCK0."No.".Value();
     end;
 
-    [TryFunction]
-    local procedure TryReadDocEnVS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVS1.Quantity.Editable()) +
-            L(TP.EnVS1.Quantity.Enabled()) +
-            L(TP.EnVS1."No.".Editable()) +
-            L(TP.EnVS1.NoteField.Editable()) +
-            L(TP.EnVS1.QtyTrue.Editable()) +
-            L(TP.EnVS1.QtyEnTrue.Enabled()) +
-            L(TP.EnVS1.Mark.Enabled()) +
-            L(TP.EnVS1.Editable()) +
-            L(TP.EnVS1.Enabled()) +
-            L(TP.EnVS1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocEnVS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVS1.First()) + ' ' + TP.EnVS1."No.".Value();
-    end;
-
-    [TryFunction]
-    local procedure TryReadDocEnVCS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVCS1.Quantity.Editable()) +
-            L(TP.EnVCS1.Quantity.Enabled()) +
-            L(TP.EnVCS1."No.".Editable()) +
-            L(TP.EnVCS1.NoteField.Editable()) +
-            L(TP.EnVCS1.QtyTrue.Editable()) +
-            L(TP.EnVCS1.QtyEnTrue.Enabled()) +
-            L(TP.EnVCS1.Mark.Enabled()) +
-            L(TP.EnVCS1.Editable()) +
-            L(TP.EnVCS1.Enabled()) +
-            L(TP.EnVCS1.NoteField.Enabled());
-    end;
-
-    [TryFunction]
-    local procedure TryRowDocEnVCS1(var TP: TestPage "LT PGQ Doc")
-    begin
-        Row := L(TP.EnVCS1.First()) + ' ' + TP.EnVCS1."No.".Value();
-    end;
-
     local procedure ReadDocEnV(var TP: TestPage "LT PGQ Doc")
     begin
-        if TryReadDocEnVK1(TP) then
-            Observer.Observe('EnVK1', Row)
-        else
-            Observer.ObserveError('EnVK1-err');
         if TryReadDocEnVCK1(TP) then
             Observer.Observe('EnVCK1', Row)
         else
@@ -1769,18 +1581,6 @@ codeunit 81145 "LT PGQ Group View Tests"
             Observer.Observe('EnVCK0', Row)
         else
             Observer.ObserveError('EnVCK0-err');
-        if TryReadDocEnVS1(TP) then
-            Observer.Observe('EnVS1', Row)
-        else
-            Observer.ObserveError('EnVS1-err');
-        if TryReadDocEnVCS1(TP) then
-            Observer.Observe('EnVCS1', Row)
-        else
-            Observer.ObserveError('EnVCS1-err');
-        if TryRowDocEnVK1(TP) then
-            Observer.Observe('EnVK1.row', Row)
-        else
-            Observer.ObserveError('EnVK1.row-err');
         if TryRowDocEnVCK1(TP) then
             Observer.Observe('EnVCK1.row', Row)
         else
@@ -1793,19 +1593,11 @@ codeunit 81145 "LT PGQ Group View Tests"
             Observer.Observe('EnVCK0.row', Row)
         else
             Observer.ObserveError('EnVCK0.row-err');
-        if TryRowDocEnVS1(TP) then
-            Observer.Observe('EnVS1.row', Row)
-        else
-            Observer.ObserveError('EnVS1.row-err');
-        if TryRowDocEnVCS1(TP) then
-            Observer.Observe('EnVCS1.row', Row)
-        else
-            Observer.ObserveError('EnVCS1.row-err');
     end;
 
     [Test]
     procedure Card_OffX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Card with a source table, after OpenEdit: every part: read NYNNNYYYYY; OffXW1, OffXCW1: First() and "No." Y L1; OffXW0, OffXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1830,7 +1622,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_OffX_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Card with a source table, after OpenView: every part: read NYNNNYYNYY; OffXW1, OffXCW1: First() and "No." Y L1; OffXW0, OffXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1855,7 +1647,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_OffN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Card with a source table, after OpenEdit: every part: read NYNNNYYYYY; OffNW1, OffNCW1: First() and "No." Y L1; OffNW0, OffNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1880,7 +1672,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_OffN_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Card with a source table, after OpenView: every part: read NYNNNYYNYY; OffNW1, OffNCW1: First() and "No." Y L1; OffNW0, OffNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1905,7 +1697,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_EnX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Card with a source table, after OpenEdit: EnXW1, EnXW0, EnXCW1: read YNNYYNYYNN; EnXCW0: read NNNYNNYYNN; EnXW1, EnXCW1: First() and "No." Y L1; EnXW0, EnXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1930,7 +1722,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_EnX_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Card with a source table, after OpenView: every part: read NNNYNNYNNN; EnXW1, EnXCW1: First() and "No." Y L1; EnXW0, EnXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1955,7 +1747,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_EnN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Card with a source table, after OpenEdit: EnNW1, EnNW0, EnNCW1: read YNNYYNYYNN; EnNCW0: read NNNYNNYYNN; EnNW1, EnNCW1: First() and "No." Y L1; EnNW0, EnNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -1980,7 +1772,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Card_EnN_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Card with a source table, after OpenView: every part: read NNNYNNYNNN; EnNW1, EnNCW1: First() and "No." Y L1; EnNW0, EnNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Card";
     begin
@@ -2005,7 +1797,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_OffX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Document with a source table, after OpenEdit: every part: read NYNNNYYYYY; OffXW1, OffXCW1: First() and "No." Y L1; OffXW0, OffXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2030,7 +1822,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_OffX_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Editable expression is false, on a Document with a source table, after OpenView: every part: read NYNNNYYNYY; OffXW1, OffXCW1: First() and "No." Y L1; OffXW0, OffXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2055,7 +1847,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_OffN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Document with a source table, after OpenEdit: every part: read NYNNNYYYYY; OffNW1, OffNCW1: First() and "No." Y L1; OffNW0, OffNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2080,7 +1872,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_OffN_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Editable = true inside one with Editable = false, on a Document with a source table, after OpenView: every part: read NYNNNYYNYY; OffNW1, OffNCW1: First() and "No." Y L1; OffNW0, OffNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2105,7 +1897,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_EnX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Document with a source table, after OpenEdit: EnXW1, EnXW0, EnXCW1: read YNNYYNYYNN; EnXCW0: read NNNYNNYYNN; EnXW1, EnXCW1: First() and "No." Y L1; EnXW0, EnXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2130,7 +1922,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_EnX_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view under a group whose Enabled expression is false, on a Document with a source table, after OpenView: every part: read NNNYNNYNNN; EnXW1, EnXCW1: First() and "No." Y L1; EnXW0, EnXCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2155,7 +1947,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_EnN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Document with a source table, after OpenEdit: EnNW1, EnNW0, EnNCW1: read YNNYYNYYNN; EnNCW0: read NNNYNNYYNN; EnNW1, EnNCW1: First() and "No." Y L1; EnNW0, EnNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2180,7 +1972,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_EnN_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a filter(..) view in a group with Enabled = true inside one with Enabled = false, on a Document with a source table, after OpenView: every part: read NNNYNNYNNN; EnNW1, EnNCW1: First() and "No." Y L1; EnNW0, EnNCW0: First() and "No." N.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2205,7 +1997,7 @@ codeunit 81145 "LT PGQ Group View Tests"
 
     [Test]
     procedure Doc_OffV_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a const(..) or sorting(..) view under a group with Editable = false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a where(..const(..)) view under a group with Editable = false, on a Document with a source table, after OpenEdit: every part: read NYNNNYYYYY; OffVK0, OffVCK0: First() and "No." N; OffVCK1: First() and "No." Y L1.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2217,24 +2009,18 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Expect('OffVK1', 'NYNNNYYYYY');
         Observer.Expect('OffVCK1', 'NYNNNYYYYY');
         Observer.Expect('OffVK0', 'NYNNNYYYYY');
         Observer.Expect('OffVCK0', 'NYNNNYYYYY');
-        Observer.Expect('OffVS1', 'NYNNNYYYYY');
-        Observer.Expect('OffVCS1', 'NYNNNYYYYY');
-        Observer.Expect('OffVK1.row', 'Y L1');
         Observer.Expect('OffVCK1.row', 'Y L1');
         Observer.Expect('OffVK0.row', 'N ');
         Observer.Expect('OffVCK0.row', 'N ');
-        Observer.Expect('OffVS1.row', 'Y L1');
-        Observer.Expect('OffVCS1.row', 'Y L1');
         Observer.Verify();
     end;
 
     [Test]
     procedure Doc_OffV_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a const(..) or sorting(..) view under a group with Editable = false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a where(..const(..)) view under a group with Editable = false, on a Document with a source table, after OpenView: every part: read NYNNNYYNYY; OffVK0, OffVCK0: First() and "No." N; OffVCK1: First() and "No." Y L1.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2246,24 +2032,18 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocOffV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Expect('OffVK1', 'NYNNNYYNYY');
         Observer.Expect('OffVCK1', 'NYNNNYYNYY');
         Observer.Expect('OffVK0', 'NYNNNYYNYY');
         Observer.Expect('OffVCK0', 'NYNNNYYNYY');
-        Observer.Expect('OffVS1', 'NYNNNYYNYY');
-        Observer.Expect('OffVCS1', 'NYNNNYYNYY');
-        Observer.Expect('OffVK1.row', 'Y L1');
         Observer.Expect('OffVCK1.row', 'Y L1');
         Observer.Expect('OffVK0.row', 'N ');
         Observer.Expect('OffVCK0.row', 'N ');
-        Observer.Expect('OffVS1.row', 'Y L1');
-        Observer.Expect('OffVCS1.row', 'Y L1');
         Observer.Verify();
     end;
 
     [Test]
     procedure Doc_EnV_OpenEdit()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a const(..) or sorting(..) view under a group with Enabled = false, on a Document with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a where(..const(..)) view under a group with Enabled = false, on a Document with a source table, after OpenEdit: EnVCK1, EnVK0: read YNNYYNYYNN; EnVCK0: read NNNYNNYYNN; EnVK0, EnVCK0: First() and "No." N; EnVCK1: First() and "No." Y L1.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2275,24 +2055,18 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Expect('EnVK1', 'YNNYYNYYNN');
         Observer.Expect('EnVCK1', 'YNNYYNYYNN');
         Observer.Expect('EnVK0', 'YNNYYNYYNN');
         Observer.Expect('EnVCK0', 'NNNYNNYYNN');
-        Observer.Expect('EnVS1', 'YNNYYNYYNN');
-        Observer.Expect('EnVCS1', 'YNNYYNYYNN');
-        Observer.Expect('EnVK1.row', 'Y L1');
         Observer.Expect('EnVCK1.row', 'Y L1');
         Observer.Expect('EnVK0.row', 'N ');
         Observer.Expect('EnVCK0.row', 'N ');
-        Observer.Expect('EnVS1.row', 'Y L1');
-        Observer.Expect('EnVCS1.row', 'Y L1');
         Observer.Verify();
     end;
 
     [Test]
     procedure Doc_EnV_OpenView()
-    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a const(..) or sorting(..) view under a group with Enabled = false, on a Document with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of fields of field-linked parts with a where(..const(..)) view under a group with Enabled = false, on a Document with a source table, after OpenView: every part: read NNNYNNYNNN; EnVK0, EnVCK0: First() and "No." N; EnVCK1: First() and "No." Y L1.
     var
         TP: TestPage "LT PGQ Doc";
     begin
@@ -2304,18 +2078,12 @@ codeunit 81145 "LT PGQ Group View Tests"
         ReadDocEnV(TP);
         if not TryCloseDoc(TP) then
             Observer.ObserveError('close-err');
-        Observer.Expect('EnVK1', 'NNNYNNYNNN');
         Observer.Expect('EnVCK1', 'NNNYNNYNNN');
         Observer.Expect('EnVK0', 'NNNYNNYNNN');
         Observer.Expect('EnVCK0', 'NNNYNNYNNN');
-        Observer.Expect('EnVS1', 'NNNYNNYNNN');
-        Observer.Expect('EnVCS1', 'NNNYNNYNNN');
-        Observer.Expect('EnVK1.row', 'Y L1');
         Observer.Expect('EnVCK1.row', 'Y L1');
         Observer.Expect('EnVK0.row', 'N ');
         Observer.Expect('EnVCK0.row', 'N ');
-        Observer.Expect('EnVS1.row', 'Y L1');
-        Observer.Expect('EnVCS1.row', 'Y L1');
         Observer.Verify();
     end;
 }
