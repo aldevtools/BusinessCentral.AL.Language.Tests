@@ -53,7 +53,7 @@
 //   Not measured there: a part with page triggers or a page extension, a ListPart chart, a card part without the hidden field or
 //     without the procedures, OpenNew, Page.Run routes, a card part over a filled table, a copy of LoadChart read alone (the
 //     copies are read only among all reads), Editable() of Capacity, of the added columns bound to a variable, of the modified
-//     column and of CardNoActions and CardNormal, a read alone of Lines.Visible() and, with the Flag true, of
+//     column and of CardNoActions and CardNormal, Editable() of the Lines part, a single read or no read with OpenView, a read alone of Lines.Visible() and, with the Flag true, of
 //     Capacity.Visible(), ExtLoad.Editable(), ExtMoney.Visible() and LoadChart.Editable() (read only among all reads), and Enabled(), Caption() or a value of a column.
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
@@ -2150,6 +2150,7 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
         Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
         Observer.Expect('parts at close', '');
         Observer.Verify();
@@ -2278,6 +2279,7 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
         Observer.Expect('parts at set month', 'chart.SetNo(ROW);chart.UpdateChart(No);');
+        Observer.Expect('value month', 'Month');
         Observer.Expect('close', 'ext.OnClosePage;');
         Observer.Expect('parts at close', '');
         Observer.Verify();
