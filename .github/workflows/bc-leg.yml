@@ -80,9 +80,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eb4991911fa1983897eb7aa4160f4c6361011dd2
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@e5eac20228ebff8becf72f0e750b5a6225fd61d1
     with:
-      bc_linux_ref:           "eb4991911fa1983897eb7aa4160f4c6361011dd2"
+      bc_linux_ref:           "e5eac20228ebff8becf72f0e750b5a6225fd61d1"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -217,9 +217,9 @@ jobs:
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
     # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eb4991911fa1983897eb7aa4160f4c6361011dd2
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@e5eac20228ebff8becf72f0e750b5a6225fd61d1
     with:
-      bc_linux_ref:           "eb4991911fa1983897eb7aa4160f4c6361011dd2"
+      bc_linux_ref:           "e5eac20228ebff8becf72f0e750b5a6225fd61d1"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
