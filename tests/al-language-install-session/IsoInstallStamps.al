@@ -123,6 +123,7 @@ codeunit 79270 "LT ISO Work"
         WriteBuffered(Routine);
         WriteChecked(Routine);
         CopyRow(Routine);
+        CopyAllRows(Routine);
         ChangeRows(Routine);
         Sleep(100);
     end;
@@ -193,6 +194,26 @@ codeunit 79270 "LT ISO Work"
         CalledAt := CurrentDateTime();
         Transfer.CopyRows();
         Note(Routine, 'COPYROWS', CalledAt);
+    end;
+
+    // The last routine copies the rows of all three in one call, under a constant Form.
+    local procedure CopyAllRows(Routine: Integer)
+    var
+        Source: Record "LT ISO Checked Row";
+        Target: Record "LT ISO Copied Row";
+        Transfer: DataTransfer;
+        CalledAt: DateTime;
+    begin
+        if Routine <> 3 then
+            exit;
+        Transfer.SetTables(Database::"LT ISO Checked Row", Database::"LT ISO Copied Row");
+        Transfer.AddFieldValue(Source.FieldNo(Routine), Target.FieldNo(Routine));
+        Transfer.AddConstantValue('ALL', Target.FieldNo(Form));
+        Transfer.AddSourceFilter(Source.FieldNo(Routine), '%1..%2', 1, 3);
+        Transfer.AddSourceFilter(Source.FieldNo(Form), '=%1', 'PUBLISH');
+        CalledAt := CurrentDateTime();
+        Transfer.CopyRows();
+        Note(Routine, 'COPYALL', CalledAt);
     end;
 
     // The later routines change rows of the first one.

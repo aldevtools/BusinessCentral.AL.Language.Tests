@@ -58,6 +58,27 @@ codeunit 75437 "LT ISO Install Stamp Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: the rows of one DataTransfer.CopyRows call get one SystemCreatedAt and one SystemModifiedAt.
+    [Test]
+    procedure InstallStamps_CopyRows_RowsOfOneCallShareTheStamps()
+    var
+        Row: Record "LT ISO Copied Row";
+        Observer: Codeunit "Probe Observer";
+        Created: DateTime;
+        Seen: Text;
+    begin
+        Row.SetRange(Form, 'ALL');
+        if Row.FindSet() then begin
+            Created := Row.SystemCreatedAt;
+            repeat
+                Seen += Format(Row.Routine) + ': ' + Format(Row.SystemCreatedAt = Created) + ' ' + Format(Row.SystemModifiedAt = Created) + ';';
+            until Row.Next() = 0;
+        end;
+        Observer.Observe('COPYALL', Seen);
+        Observer.Expect('COPYALL', '1: Yes Yes;2: Yes Yes;3: Yes Yes;');
+        Observer.Verify();
+    end;
+
     // CLAIM: the same for rows an OnCompanyOpenCompleted subscriber writes in the install session.
     [Test]
     procedure InstallStamps_CompanyOpen_InsertWithoutResult_SetAtTheCall()
