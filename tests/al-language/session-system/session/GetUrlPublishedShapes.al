@@ -79,7 +79,7 @@ page 71522 "OC Sh Api Versions"
 
 page 71523 "OC Sh Api Plain"
 {
-    PageType = API; APIVersion = 'v1.0'; EntityName = 'ocPlainsx'; EntitySetName = 'ocPlains'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row"; 
+    PageType = API; APIPublisher = 'OcPub'; APIGroup = 'ocGrp'; APIVersion = 'v1.0'; EntityName = 'ocPlainsx'; EntitySetName = 'ocPlains'; DelayedInsert = true; ODataKeyFields = SystemId; SourceTable = "OC Sh Row"; 
     layout { area(Content) { repeater(R) { field(number; Rec.Id) { } } } }
 }
 
@@ -277,7 +277,7 @@ codeunit 71517 "OC Ws Shape Tests"
         PageForms('NoVersion', 71524, 'OCNoVersion');
         ExpectForms('Api', 'OCApi', ApiUrl('/OcPub/ocGrp/v2.0', 'OcRows'));
         ExpectForms('Versions', 'OCVersions', ApiUrl('/OcPub/ocGrp/v10.0', 'ocVers'));
-        ExpectForms('Plain', 'OCPlain', ApiUrl('/v1.0', 'ocPlains'));
+        ExpectForms('Plain', 'OCPlain', ApiUrl('/OcPub/ocGrp/v1.0', 'ocPlains'));
         ExpectForms('NoVersion', 'OCNoVersion', ApiUrl('/OcPub/ocGrp/beta', 'ocNovers'));
         Observer.Verify();
     end;
