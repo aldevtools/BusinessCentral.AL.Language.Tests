@@ -18,10 +18,11 @@
 // Result (BC 27.5, 28.5 and 29.0 alike): in each of the four cells with no warm open the part's OnOpenPage ran once, the part
 //   showed day 30 and read twice (U(G);F(=>)=Y:30;W30;, then R30;F(=>)=Y:30;W30;), and Close read R30;. Each of the three warm
 //   twins shows the same at its second open and Close, and its warm open and close together log what those two log. The second
-//   OnOpenPage run that PartOpenReadsTwiceOpenPage.al reports for a first open on BC 27.5 does not show in these cells.
+//   OnOpenPage run that PartOpenReadsTwiceOpenPage.al reports for the first open of its first host in the session on BC 27.5 does not show here.
 // Not measured: fixed are the host table's one row, the part's OnOpenPage rows (days 28 to 32) and the day it gets (29), its
 //   OnFindRecord and OnNextRecord over days 1 to 60 starting on day 30, the host's OnAfterGetRecord calling the part's
-//   procedure, no SubPageLink, one part per host. Not measured: whether any of these opens is the first page open of the
+//   procedure (DeleteAll, then CurrPage.Update(false)), a temporary part source, a non-editable part, no SubPageLink, one part per
+//   host. Not measured: the Get part on a ListPlus host; whether any of these opens is the first page open of the
 //   session; the Get part and the ListPlus host as the first host of a codeunit; OpenNew, Trap and RunModal; OpenEdit on the
 //   Card host and OpenView on the ListPlus host; a plain part and a part with an empty OnOpenPage with no warm open; a second
 //   open after the one with no warm open on the same page.
