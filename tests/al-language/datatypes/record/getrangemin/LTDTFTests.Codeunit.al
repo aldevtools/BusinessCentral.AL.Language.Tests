@@ -512,12 +512,23 @@ codeunit 67359 "LT DTF Tests"
         Initialize();
         Rows.SetRange(D, 20390102D, 20491231D);
         Observer.Observe('setrange', Rows.GetFilter(D));
-        Observer.Observe('getfilters', Rows.GetFilters());
         Rows.SetFilter(D, '01/02/39|>=%1', 20500101D);
         Observer.Observe('setfilter', Rows.GetFilter(D));
         Observer.Expect('setrange', '01/02/39..12/31/49');
-        Observer.Expect('getfilters', 'D: 01/02/39..12/31/49, Amount: >0');
         Observer.Expect('setfilter', '01/02/39|>=01/01/2050');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QueryGetFilters_DateIn2039To2049()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rows: Query "LT Y62 DFQ NotZero";
+    begin
+        Initialize();
+        Rows.SetRange(D, 20390102D, 20491231D);
+        Observer.Observe('getfilters', Rows.GetFilters());
+        Observer.Expect('getfilters', 'D: 01/02/39..12/31/49, Amount: >0');
         Observer.Verify();
     end;
 }

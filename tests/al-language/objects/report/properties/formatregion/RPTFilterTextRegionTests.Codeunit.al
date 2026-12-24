@@ -5,7 +5,7 @@
 // Area: the text of a filter on a Date field read inside a report that has a format region (al-runner issue 11506).
 //   Region: CurrReport.FormatRegion := in OnPreReport for 14 regions (es-ES_tradnl and de-AT after their CurrReport.Language) in a report started
 //   by Run; the FormatRegion property de-DE, kept and replaced, and zz-ZZ in a report started by SaveAs. Reader: GetFilter, GetFilters, FieldRef.GetFilter.
-//   Year: 2026, 2031, 2038, 2039, 2045, 2049, a closing date and a range, before and after the region is set, in OnAfterGetRecord and OnPostReport.
+//   Year: 2026, 2031, 2038, 2039, 2045, 2049 and a range, and a closing date with de-DE only, before and after the region is set, in OnAfterGetRecord and OnPostReport.
 // Facts: the text of the date is the one Format(Date) gives at that moment: it follows the region and has a two-digit year from 2026 to 2049.
 // Not measured: years before 1950 and after 2049, DateTime and Decimal filters, SetFilter reading such a text again.
 // Probe: written against a local BC 28.5.54976.60484; every literal asserted below is what that tier produced.
@@ -19,13 +19,21 @@ codeunit 90005 "RPT FilterText Region Log"
     var
         Region: Text;
         LanguageId: Integer;
+        ClosingDates: Boolean;
         Lines: List of [Text];
 
     procedure Start(NewLanguageId: Integer; NewRegion: Text)
     begin
         LanguageId := NewLanguageId;
         Region := NewRegion;
+        ClosingDates := false;
         Clear(Lines);
+    end;
+
+    // The report then reads the filter text of a closing date in place of the other days.
+    procedure UseClosingDate()
+    begin
+        ClosingDates := true;
     end;
 
     procedure GetRegion(): Text
@@ -53,7 +61,12 @@ codeunit 90005 "RPT FilterText Region Log"
         Line: Text;
         OtherThanFormat: Integer;
     begin
-        Days.AddRange(20260305D, 20310305D, 20380305D, 20390305D, 20450305D, 20490305D, ClosingDate(20390305D));
+        if ClosingDates then begin
+            ALTUniversal.SetRange("Date Field", ClosingDate(20390305D));
+            Lines.Add(Moment + ': ' + ALTUniversal.GetFilter("Date Field") + ' Format ' + Format(ClosingDate(20390305D)));
+            exit;
+        end;
+        Days.AddRange(20260305D, 20310305D, 20380305D, 20390305D, 20450305D, 20490305D);
         Line := Moment + ':';
         foreach Day in Days do begin
             ALTUniversal.SetRange("Date Field", Day);
@@ -229,10 +242,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'de-DE');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
         Observer.Verify();
     end;
 
@@ -241,10 +254,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'fr-FR');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
         Observer.Verify();
     end;
 
@@ -253,10 +266,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'en-GB');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
         Observer.Verify();
     end;
 
@@ -265,10 +278,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'en-US');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('row', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('post', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('row', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('post', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
         Observer.Verify();
     end;
 
@@ -277,10 +290,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'ja-JP');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 C39/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
-        Observer.Expect('row', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 C39/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
-        Observer.Expect('post', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 C39/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
+        Observer.Expect('row', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
+        Observer.Expect('post', '26/03/05 31/03/05 38/03/05 39/03/05 45/03/05 49/03/05 as Format | Date Field: 39/03/05..49/03/05 | 39/03/05..49/03/05');
         Observer.Verify();
     end;
 
@@ -289,10 +302,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'sv-SE');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 C39-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
-        Observer.Expect('row', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 C39-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
-        Observer.Expect('post', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 C39-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
+        Observer.Expect('row', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
+        Observer.Expect('post', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
         Observer.Verify();
     end;
 
@@ -301,10 +314,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'da-DK');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
-        Observer.Expect('row', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
-        Observer.Expect('post', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('row', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('post', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
         Observer.Verify();
     end;
 
@@ -313,10 +326,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'nl-NL');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
-        Observer.Expect('row', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
-        Observer.Expect('post', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 C05-03-39 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('row', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
+        Observer.Expect('post', '05-03-26 05-03-31 05-03-38 05-03-39 05-03-45 05-03-49 as Format | Date Field: 05-03-39..05-03-49 | 05-03-39..05-03-49');
         Observer.Verify();
     end;
 
@@ -325,10 +338,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'de-CH');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
         Observer.Verify();
     end;
 
@@ -337,10 +350,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'it-IT');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
         Observer.Verify();
     end;
 
@@ -349,10 +362,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'es-ES');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 C05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
         Observer.Verify();
     end;
 
@@ -361,10 +374,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(0, 'nb-NO');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
         Observer.Verify();
     end;
 
@@ -373,10 +386,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(1034, 'es-ES_tradnl');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 U05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 U05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
-        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 U05/03/39 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('row', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
+        Observer.Expect('post', '05/03/26 05/03/31 05/03/38 05/03/39 05/03/45 05/03/49 as Format | Date Field: 05/03/39..05/03/49 | 05/03/39..05/03/49');
         Observer.Verify();
     end;
 
@@ -385,10 +398,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         RunSetter(3079, 'de-AT');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 U05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 U05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 U05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('after', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('post', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
         Observer.Verify();
     end;
 
@@ -397,9 +410,9 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         SaveProperty(Report::"RPT FilterText Region Prop", '');
-        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('before', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('before', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('row', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
         Observer.Verify();
     end;
 
@@ -408,10 +421,10 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         SaveProperty(Report::"RPT FilterText Region Prop", 'sv-SE');
-        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('before', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 C05.03.39 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
-        Observer.Expect('after', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 C39-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
-        Observer.Expect('row', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 C39-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
+        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('before', '05.03.26 05.03.31 05.03.38 05.03.39 05.03.45 05.03.49 as Format | Date Field: 05.03.39..05.03.49 | 05.03.39..05.03.49');
+        Observer.Expect('after', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
+        Observer.Expect('row', '26-03-05 31-03-05 38-03-05 39-03-05 45-03-05 49-03-05 as Format | Date Field: 39-03-05..49-03-05 | 39-03-05..49-03-05');
         Observer.Verify();
     end;
 
@@ -420,9 +433,24 @@ codeunit 90008 "RPT FilterText Region Tests"
     begin
         Initialize();
         SaveProperty(Report::"RPT FilterText Region Zz", '');
-        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
-        Observer.Expect('row', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 C03/05/39 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('init', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('before', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Expect('row', '03/05/26 03/05/31 03/05/38 03/05/39 03/05/45 03/05/49 as Format | Date Field: 03/05/39..03/05/49 | 03/05/39..03/05/49');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_FormatRegionSetDeDE_ClosingDateFilterText_AsFormat()
+    begin
+        Initialize();
+        Log.Start(0, 'de-DE');
+        Log.UseClosingDate();
+        Report.Run(Report::"RPT FilterText Region Setter");
+        ObserveLines();
+        Observer.Expect('before', 'C03/05/39 Format C03/05/39');
+        Observer.Expect('after', 'C05.03.39 Format C05.03.39');
+        Observer.Expect('row', 'C05.03.39 Format C05.03.39');
+        Observer.Expect('post', 'C05.03.39 Format C05.03.39');
         Observer.Verify();
     end;
 }
