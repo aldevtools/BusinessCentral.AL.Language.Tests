@@ -4857,4 +4857,1129 @@ codeunit 54200 "LT XSM Tests"
         Observer.Expect('stored', 'XPC1|');
         Observer.Verify();
     end;
+
+    // ---- A list part as the caller (al-runner issue 6924) ----
+    // Probe: what xRec holds in the insert triggers of a table extension when a list part inserts the row. The cells above measure a card and a list.
+    //   Pages: XRecPartCallerObjects.al (51636-51651), seven list parts on Location in host pages on Country/Region.
+    // Area (one test per cell):
+    //   part: the seven parts; host: Card, and Document for the parts Plain and Var; the part shows 0 rows, or 2 rows with New() called on the first or on the
+    //   last one; typed: the key only, the key and Name, or two new rows after each other (part Var: Name, or Name and Name 2, because its OnInsertRecord sets
+    //   the key); opened by the test (OpenEdit) or by Page.RunModal.
+    // Observed: the log lines (l1, l2, ...) with a line #new, #key, #name, #name2, #close after each step, so the step that inserts is visible; the stored
+    //   rows (Code|Name|Name 2). PAGE lines: Code|Name|Country/Region Code of Rec and xRec.
+    // Not measured: a part without SubPageLink, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
+    //   part, the chains of Location_Chain_*, Modify, Rename and Delete from a part.
+    // Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+
+    local procedure StartXpt(TwoRows: Boolean)
+    var
+        Country: Record "Country/Region";
+        Loc: Record Location;
+    begin
+        XsmMode.SetMode('');
+        Loc.SetFilter(Code, 'XPT*');
+        Loc.DeleteAll(false);
+        if not Country.Get('XPT') then begin
+            Country.Init();
+            Country.Code := 'XPT';
+            Country.Insert(false);
+        end;
+        if TwoRows then begin
+            SeedXpt('XPT1', 'ONE');
+            SeedXpt('XPT2', 'TWO');
+        end;
+        Log.Reset();
+    end;
+
+    local procedure SeedXpt(CodeValue: Code[10]; NameValue: Text[100])
+    var
+        Loc: Record Location;
+    begin
+        Loc.Init();
+        Loc.Code := CodeValue;
+        Loc.Name := NameValue;
+        Loc."Country/Region Code" := 'XPT';
+        Loc.Insert(false);
+    end;
+
+    local procedure ObserveXpt(var Observer: Codeunit "Probe Observer")
+    var
+        Loc: Record Location;
+        Stored: Text;
+        i: Integer;
+    begin
+        Log.Add('#close');
+        for i := 1 to Log.Count() do
+            Observer.Observe('l' + Format(i), Log.Line(i));
+        Loc.SetFilter(Code, 'XPT*');
+        if Loc.FindSet() then
+            repeat
+                Stored += Loc.Code + '|' + Loc.Name + '|' + Loc."Name 2" + ' ';
+            until Loc.Next() = 0;
+        Observer.Observe('stored', Stored.TrimEnd());
+    end;
+
+    local procedure StepsXptCardPlain(var Host: TestPage "LT XPT Card Plain"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardPlain(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Plain";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardPlain(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardDelayed(var Host: TestPage "LT XPT Card Delayed"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardDelayed(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Delayed";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardDelayed(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardNew(var Host: TestPage "LT XPT Card New"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardNew(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card New";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardNew(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardTrig(var Host: TestPage "LT XPT Card Trig"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardTrig(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Trig";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardTrig(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardUpdate(var Host: TestPage "LT XPT Card Update"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardUpdate(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Update";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardUpdate(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardSave(var Host: TestPage "LT XPT Card Save"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptCardSave(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Save";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardSave(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptCardVar(var Host: TestPage "LT XPT Card Var"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.NameF.SetValue('PAGE');
+        Log.Add('#name');
+        if SecondStep then begin
+            Host.Lines.Name2F.SetValue('PAGE2');
+            Log.Add('#name2');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.NameF.SetValue('NEXT');
+            Log.Add('#name');
+        end;
+    end;
+
+    local procedure RunXptCardVar(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Card Var";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptCardVar(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptDocumentPlain(var Host: TestPage "LT XPT Document Plain"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.CodeF.SetValue('XPT5');
+        Log.Add('#key');
+        if SecondStep then begin
+            Host.Lines.NameF.SetValue('PAGE');
+            Log.Add('#name');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.CodeF.SetValue('XPT6');
+            Log.Add('#key');
+        end;
+    end;
+
+    local procedure RunXptDocumentPlain(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Document Plain";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptDocumentPlain(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    local procedure StepsXptDocumentVar(var Host: TestPage "LT XPT Document Var"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    begin
+        if TwoRows then
+            if AtLast then
+                Host.Lines.Last()
+            else
+                Host.Lines.First();
+        Log.Reset();
+        Host.Lines.New();
+        Log.Add('#new');
+        Host.Lines.NameF.SetValue('PAGE');
+        Log.Add('#name');
+        if SecondStep then begin
+            Host.Lines.Name2F.SetValue('PAGE2');
+            Log.Add('#name2');
+        end;
+        if SecondRow then begin
+            Host.Lines.New();
+            Log.Add('#new');
+            Host.Lines.NameF.SetValue('NEXT');
+            Log.Add('#name');
+        end;
+    end;
+
+    local procedure RunXptDocumentVar(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean; AtLast: Boolean; SecondStep: Boolean; SecondRow: Boolean)
+    var
+        Host: TestPage "LT XPT Document Var";
+    begin
+        StartXpt(TwoRows);
+        Host.OpenEdit();
+        Host.GoToKey('XPT');
+        StepsXptDocumentVar(Host, TwoRows, AtLast, SecondStep, SecondRow);
+        Host.Close();
+        ObserveXpt(Observer);
+    end;
+
+    [ModalPageHandler]
+    procedure HandleXptCardPlain(var Host: TestPage "LT XPT Card Plain")
+    var
+        Loc: Record Location;
+    begin
+        StepsXptCardPlain(Host, Loc.Get('XPT1'), false, true, false);
+    end;
+
+    local procedure RunModalXptCardPlain(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean)
+    var
+        Country: Record "Country/Region";
+    begin
+        StartXpt(TwoRows);
+        Country.Get('XPT');
+        Page.RunModal(Page::"LT XPT Card Plain", Country);
+        ObserveXpt(Observer);
+    end;
+
+    [ModalPageHandler]
+    procedure HandleXptCardDelayed(var Host: TestPage "LT XPT Card Delayed")
+    var
+        Loc: Record Location;
+    begin
+        StepsXptCardDelayed(Host, Loc.Get('XPT1'), false, true, false);
+    end;
+
+    local procedure RunModalXptCardDelayed(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean)
+    var
+        Country: Record "Country/Region";
+    begin
+        StartXpt(TwoRows);
+        Country.Get('XPT');
+        Page.RunModal(Page::"LT XPT Card Delayed", Country);
+        ObserveXpt(Observer);
+    end;
+
+    [ModalPageHandler]
+    procedure HandleXptCardVar(var Host: TestPage "LT XPT Card Var")
+    var
+        Loc: Record Location;
+    begin
+        StepsXptCardVar(Host, Loc.Get('XPT1'), false, true, false);
+    end;
+
+    local procedure RunModalXptCardVar(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean)
+    var
+        Country: Record "Country/Region";
+    begin
+        StartXpt(TwoRows);
+        Country.Get('XPT');
+        Page.RunModal(Page::"LT XPT Card Var", Country);
+        ObserveXpt(Observer);
+    end;
+
+    [ModalPageHandler]
+    procedure HandleXptDocumentVar(var Host: TestPage "LT XPT Document Var")
+    var
+        Loc: Record Location;
+    begin
+        StepsXptDocumentVar(Host, Loc.Get('XPT1'), false, true, false);
+    end;
+
+    local procedure RunModalXptDocumentVar(var Observer: Codeunit "Probe Observer"; TwoRows: Boolean)
+    var
+        Country: Record "Country/Region";
+    begin
+        StartXpt(TwoRows);
+        Country.Get('XPT');
+        Page.RunModal(Page::"LT XPT Document Var", Country);
+        ObserveXpt(Observer);
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyOnly()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_First_KeyOnly()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_First_KeyAndName()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_Last_KeyOnly()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_Last_KeyAndName()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Plain_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardPlain(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_First_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_First_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_Last_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_Last_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Delayed_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardDelayed(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_0Rows_KeyOnly()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_0Rows_KeyAndName()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_First_KeyOnly()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_First_KeyAndName()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_Last_KeyOnly()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_Last_KeyAndName()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_New_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardNew(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_0Rows_KeyOnly()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_0Rows_KeyAndName()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_First_KeyOnly()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_First_KeyAndName()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_Last_KeyOnly()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_Last_KeyAndName()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Trig_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardTrig(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_0Rows_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_0Rows_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_First_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_First_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_Last_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_Last_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Update_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardUpdate(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_0Rows_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_0Rows_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_First_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_First_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_Last_KeyOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_Last_KeyAndName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Save_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardSave(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_0Rows_NameOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_First_NameOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_First_NameAndName2()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_Last_NameOnly()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_Last_NameAndName2()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Card_Var_0Rows_TwoNewRows()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed in two new rows after each other: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptCardVar(Observer, false, false, false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_0Rows_KeyAndName()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_First_KeyAndName()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Plain_Last_KeyAndName()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentPlain(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_0Rows_NameOnly()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, false, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, false, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_First_NameOnly()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, true, false, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_First_NameAndName2()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, true, false, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_Last_NameOnly()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, true, true, false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PartInsertXRec_Document_Var_Last_NameAndName2()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunXptDocumentVar(Observer, true, true, true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardPlain')]
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_RunModal()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardPlain(Observer, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardPlain')]
+    procedure PartInsertXRec_Card_Plain_First_KeyAndName_RunModal()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardPlain(Observer, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardDelayed')]
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName_RunModal()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardDelayed(Observer, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardDelayed')]
+    procedure PartInsertXRec_Card_Delayed_First_KeyAndName_RunModal()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardDelayed(Observer, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardVar')]
+    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2_RunModal()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardVar(Observer, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptCardVar')]
+    procedure PartInsertXRec_Card_Var_First_NameAndName2_RunModal()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptCardVar(Observer, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptDocumentVar')]
+    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2_RunModal()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptDocumentVar(Observer, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleXptDocumentVar')]
+    procedure PartInsertXRec_Document_Var_First_NameAndName2_RunModal()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunModalXptDocumentVar(Observer, true);
+        Observer.Finish();
+    end;
 }
