@@ -203,13 +203,6 @@ codeunit 70099 "WB6 Sum Validate Tests"
             until L.Next() = 0;
     end;
 
-    local procedure Done(var P: Record "WB6 Parent")
-    begin
-        Observer.Observe('src', Rows());
-        Observer.Observe('log', Logs());
-        Observer.Finish();
-    end;
-
     [Test]
     procedure ValidateSum_EmptySource_Positive()
     var
@@ -220,7 +213,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Observer.Observe('value', Format(P.SumDec, 0, 9));
         P.CalcFields(SumDec);
         Observer.Observe('calc', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('calc', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -231,7 +230,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Initialize(P);
         P.Validate(SumDec, 0);
         Observer.Observe('value', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '0');
+        Observer.Expect('src', 'n=0');
+        Observer.Expect('log', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -244,7 +248,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Observer.Observe('value', Format(P.SumDec, 0, 9));
         P.CalcFields(SumDec);
         Observer.Observe('calc', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '-3.5');
+        Observer.Expect('calc', '-3.5');
+        Observer.Expect('src', 'n=1;1|1|-3.5|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=-3.5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -260,7 +270,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         S.DeleteAll(false);
         P.Validate(SumDec, 4);
         Observer.Observe('value', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('two', 'n=2;1|1|7|0|0|0|||init;2|1|3|0|0|0|||init');
+        Observer.Expect('value', '4');
+        Observer.Expect('src', 'n=1;1|1|4|0|0|0|||init');
+        Observer.Expect('log', 'n=3;OnInsert e=1 a=7;OnInsert e=2 a=3;OnInsert e=1 a=4');
+        Observer.Verify();
     end;
 
     [Test]
@@ -273,7 +289,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Observer.Observe('value', Format(P.NegSum, 0, 9));
         P.CalcFields(NegSum);
         Observer.Observe('calc', Format(P.NegSum, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('calc', '7');
+        Observer.Expect('src', 'n=1;1|1|-7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=-7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -286,7 +308,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Observer.Observe('value', Format(P.SumConst, 0, 9));
         P.CalcFields(SumConst);
         Observer.Observe('calc', Format(P.SumConst, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('calc', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0||K|init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -297,7 +325,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Initialize(P);
         P.Validate(SumDate, 7);
         Observer.Observe('value', Format(P.SumDate, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -309,7 +342,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         P.SetRange("Date Filter", 20260401D);
         P.Validate(SumDate, 7);
         Observer.Observe('value', Format(P.SumDate, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0|2026-04-01||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -321,7 +359,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         P.SetRange("Date Filter", 20260101D, 20260131D);
         P.Validate(SumDate, 7);
         Observer.Observe('value', Format(P.SumDate, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0|2026-01-01||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +377,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         P."No." := 5;
         P.Validate(SumDec, 7);
         Observer.Observe('value', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=1;1|5|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -348,7 +396,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         T.Insert();
         T.Validate(SumDec, 7);
         Observer.Observe('value', Format(T.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=0');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -365,7 +418,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         D := 7;
         F.Validate(D);
         Observer.Observe('value', Format(F.Value, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=1;1|1|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -378,7 +436,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         AddSrc(2, 2, 20);
         P.Validate(SumDec, 7);
         Observer.Observe('value', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=3;1|2|10|0|0|0|||init;2|2|20|0|0|0|||init;3|1|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=3 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -392,7 +455,12 @@ codeunit 70099 "WB6 Sum Validate Tests"
         AddSrc(3, 2, 20);
         P.Validate(SumDec, 7);
         Observer.Observe('value', Format(P.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('src', 'n=4;1|1|10|0|0|0|||init;2|1|20|0|0|0|||init;3|2|20|0|0|0|||init;4|1|-23|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=4 a=-23');
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +471,11 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Initialize(P);
         AddSrc(-5, 2, 10);
         P.Validate(SumDec, 7);
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('src', 'n=2;-5|2|10|0|0|0|||init;-4|1|7|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=-4 a=7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -575,7 +647,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Initialize(P);
         asserterror P.Validate(SumBig, 6000000000L);
         Observer.ObserveError('err');
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('err|text', 'The type of the SumBig FlowField in the WB6 Parent table must be Decimal.');
+        Observer.Expect('err|code', 'FlowFieldValidation');
+        Observer.Expect('src', 'n=0');
+        Observer.Expect('log', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -588,7 +666,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Commit();
         asserterror P.Validate(SumInt, 5);
         Observer.ObserveError('err');
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('err|text', 'The type of the SumInt FlowField in the WB6 Parent table must be Decimal.');
+        Observer.Expect('err|code', 'FlowFieldValidation');
+        Observer.Expect('src', 'n=1;1|1|10|0|0|0|||init');
+        Observer.Expect('log', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -601,7 +685,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         D := 90000;
         asserterror P.Validate(SumDur, D);
         Observer.ObserveError('err');
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('err|text', 'The type of the SumDur FlowField in the WB6 Parent table must be Decimal.');
+        Observer.Expect('err|code', 'FlowFieldValidation');
+        Observer.Expect('src', 'n=1;1|1|10|0|0|0|||init');
+        Observer.Expect('log', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -630,7 +720,13 @@ codeunit 70099 "WB6 Sum Validate Tests"
         Observer.Observe('value', Format(T.SumDec, 0, 9));
         T.CalcFields(SumDec);
         Observer.Observe('calc', Format(T.SumDec, 0, 9));
-        Done(P);
+        Observer.Observe('src', Rows());
+        Observer.Observe('log', Logs());
+        Observer.Expect('value', '7');
+        Observer.Expect('calc', '10');
+        Observer.Expect('src', 'n=1;1|5|10|0|0|0|||init');
+        Observer.Expect('log', 'n=1;OnInsert e=1 a=-3');
+        Observer.Verify();
     end;
 
     [Test]

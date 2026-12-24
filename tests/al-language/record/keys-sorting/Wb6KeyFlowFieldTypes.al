@@ -227,12 +227,6 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Observer.Observe(Name, Format(Answer, 0, 9) + ' ' + P.CurrentKey() + ' asc=' + Order(P));
     end;
 
-    local procedure Two(var P: Record "WB6 Row")
-    begin
-        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
-        Observer.Finish();
-    end;
-
     // ---- lookup FlowField first, one per value type ----
     [Test]
     procedure Lookup_Code()
@@ -243,7 +237,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LCode), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LCode, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LCode asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -255,7 +253,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LOption), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LOption, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LOption asc=35142');
+        Observer.Expect('ends', 'f3 l2 back=24153');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,7 +269,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LEnum), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LEnum, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LEnum asc=35142');
+        Observer.Expect('ends', 'f3 l2 back=24153');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -279,7 +285,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LDateTime), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LDateTime, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LDateTime asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -291,7 +301,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LTime), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LTime, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LTime asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -303,7 +317,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LBig), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LBig, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LBig asc=35142');
+        Observer.Expect('ends', 'f3 l2 back=24153');
+        Observer.Expect('desc', '21453 f2 l3 back=35412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -315,7 +333,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LDur), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LDur, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LDur asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -327,7 +349,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LGuid), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LGuid, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LGuid asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -339,7 +365,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LFormula), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LFormula, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LFormula asc=51432');
+        Observer.Expect('ends', 'f5 l2 back=23415');
+        Observer.Expect('desc', '23145 f2 l5 back=54132');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,7 +381,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(LRecId), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(LRecId, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LRecId asc=51423');
+        Observer.Expect('ends', 'f5 l3 back=32415');
+        Observer.Expect('desc', '32145 f3 l5 back=54123');
+        Observer.Verify();
     end;
 
     // ---- aggregate FlowFields first ----
@@ -364,7 +398,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinInt), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinInt, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinInt asc=45312');
+        Observer.Expect('ends', 'f4 l2 back=21354');
+        Observer.Expect('desc', '21345 f2 l5 back=54312');
+        Observer.Verify();
     end;
 
     [Test]
@@ -376,7 +414,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MaxInt), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MaxInt, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MaxInt asc=45231');
+        Observer.Expect('ends', 'f4 l1 back=13254');
+        Observer.Expect('desc', '13245 f1 l5 back=54231');
+        Observer.Verify();
     end;
 
     [Test]
@@ -388,7 +430,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinBig), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinBig, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinBig asc=34512');
+        Observer.Expect('ends', 'f3 l2 back=21543');
+        Observer.Expect('desc', '21453 f2 l3 back=35412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -400,7 +446,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MaxDate), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MaxDate, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MaxDate asc=45213');
+        Observer.Expect('ends', 'f4 l3 back=31254');
+        Observer.Expect('desc', '31245 f3 l5 back=54213');
+        Observer.Verify();
     end;
 
     [Test]
@@ -412,7 +462,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinDateTime), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinDateTime, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinDateTime asc=45312');
+        Observer.Expect('ends', 'f4 l2 back=21354');
+        Observer.Expect('desc', '21345 f2 l5 back=54312');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +478,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MaxTime), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MaxTime, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MaxTime asc=45213');
+        Observer.Expect('ends', 'f4 l3 back=31254');
+        Observer.Expect('desc', '31245 f3 l5 back=54213');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +494,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinDur), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinDur, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinDur asc=45312');
+        Observer.Expect('ends', 'f4 l2 back=21354');
+        Observer.Expect('desc', '21345 f2 l5 back=54312');
+        Observer.Verify();
     end;
 
     [Test]
@@ -448,7 +510,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MaxCode), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MaxCode, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MaxCode asc=45231');
+        Observer.Expect('ends', 'f4 l1 back=13254');
+        Observer.Expect('desc', '13245 f1 l5 back=54231');
+        Observer.Verify();
     end;
 
     [Test]
@@ -460,7 +526,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinOption), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinOption, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinOption asc=34512');
+        Observer.Expect('ends', 'f3 l2 back=21543');
+        Observer.Expect('desc', '21345 f2 l5 back=54312');
+        Observer.Verify();
     end;
 
     [Test]
@@ -472,7 +542,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(MinText), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(MinText, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true MinText asc=45312');
+        Observer.Expect('ends', 'f4 l2 back=21354');
+        Observer.Expect('desc', '21345 f2 l5 back=54312');
+        Observer.Verify();
     end;
 
     // ---- a stored field first, a FlowField after it ----
@@ -491,7 +565,13 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Observer.Observe('grp desc', Order(P));
         P.SetAscending(Grp, true);
         P.Ascending(false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,LInt asc=42531');
+        Observer.Expect('ends', 'f4 l1 back=13524');
+        Observer.Expect('flow desc', '24135 f2 l5 back=53142');
+        Observer.Expect('grp desc', '53142');
+        Observer.Expect('desc', '13524 f1 l4 back=42531');
+        Observer.Verify();
     end;
 
     [Test]
@@ -509,7 +589,13 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Observer.Observe('grp desc', Order(P));
         P.SetAscending(Grp, true);
         P.Ascending(false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,LDateTime asc=42531');
+        Observer.Expect('ends', 'f4 l1 back=13524');
+        Observer.Expect('flow desc', '24135 f2 l5 back=53142');
+        Observer.Expect('grp desc', '53142');
+        Observer.Expect('desc', '13524 f1 l4 back=42531');
+        Observer.Verify();
     end;
 
     [Test]
@@ -521,7 +607,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(Grp, SumDec), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(SumDec, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,SumDec asc=42513');
+        Observer.Expect('ends', 'f4 l3 back=31524');
+        Observer.Expect('desc', '24315 f2 l5 back=51342');
+        Observer.Verify();
     end;
 
     [Test]
@@ -533,7 +623,11 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Rec('k', P.SetCurrentKey(Grp, Cnt), P);
         Observer.Observe('ends', Ends(P));
         P.SetAscending(Cnt, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,Cnt asc=42513');
+        Observer.Expect('ends', 'f4 l3 back=31524');
+        Observer.Expect('desc', '24315 f2 l5 back=51342');
+        Observer.Verify();
     end;
 
     [Test]
@@ -544,7 +638,10 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Initialize(P);
         Rec('k', P.SetCurrentKey(Grp, Has), P);
         P.SetAscending(Has, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,Has asc=42135');
+        Observer.Expect('desc', '24135 f2 l5 back=53142');
+        Observer.Verify();
     end;
 
     [Test]
@@ -555,7 +652,10 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Initialize(P);
         Rec('k', P.SetCurrentKey(Grp, LText), P);
         P.SetAscending(LText, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,LText asc=42531');
+        Observer.Expect('desc', '24135 f2 l5 back=53142');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,7 +670,12 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Observer.Observe('second desc', Order(P));
         P.SetAscending(LDateTime, true);
         P.SetAscending(LInt, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true LInt,LDateTime asc=53142');
+        Observer.Expect('ends', 'f5 l2 back=24135');
+        Observer.Expect('second desc', '53142');
+        Observer.Expect('desc', '21435 f2 l5 back=53412');
+        Observer.Verify();
     end;
 
     [Test]
@@ -584,7 +689,12 @@ codeunit 70100 "WB6 Key FlowField Tests"
         P.SetAscending(SumDec, false);
         Observer.Observe('second desc', Order(P));
         P.Ascending(false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Has,SumDec asc=45123');
+        Observer.Expect('ends', 'f4 l3 back=32154');
+        Observer.Expect('second desc', '43125');
+        Observer.Expect('desc', '32154 f3 l4 back=45123');
+        Observer.Verify();
     end;
 
     [Test]
@@ -595,7 +705,10 @@ codeunit 70100 "WB6 Key FlowField Tests"
         Initialize(P);
         Rec('k', P.SetCurrentKey(Grp, LInt, "Setup Code"), P);
         P.SetAscending(LInt, false);
-        Two(P);
+        Observer.Observe('desc', Order(P) + ' ' + Ends(P));
+        Observer.Expect('k', 'true Grp,LInt,Setup Code asc=42531');
+        Observer.Expect('desc', '24135 f2 l5 back=53142');
+        Observer.Verify();
     end;
 
     [Test]
