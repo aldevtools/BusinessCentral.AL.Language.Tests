@@ -35,7 +35,7 @@ page 77023 "P6H ATf"
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
     var Cnt: Codeunit "P6H Count"; 
 }
-page 77024 "P6H ADiv"
+page 77061 "P6H ADiv"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
