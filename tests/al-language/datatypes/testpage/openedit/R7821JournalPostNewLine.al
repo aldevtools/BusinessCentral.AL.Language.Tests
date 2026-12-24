@@ -137,7 +137,7 @@ codeunit 67141 "TP R7821 Tests"
             Page.Run(Page::"TP R7821 Wks", Line);
         end else
             Worksheet.OpenEdit();
-        Log.Take();
+        Log.Reset();
         Worksheet.Post.Invoke();
         Observer.Observe('after post', Log.Take());
         Observer.Observe('shown line', Worksheet."Line No.".Value());

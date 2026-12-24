@@ -52,7 +52,7 @@ codeunit 79650 "LT AP TestPage Tests"
         Log: Codeunit "SH Trace";
     begin
         Clear(Observer);
-        Log.Take();
+        Log.Reset();
     end;
 
     // ---- item 1: a part page with a group named Page and a part page with a field named Page; CurrPage.Part.Page.Proc() ----

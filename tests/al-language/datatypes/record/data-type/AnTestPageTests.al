@@ -362,7 +362,7 @@ codeunit 79450 "LT AN TestPage Tests"
         Row: Record "LT AN Row";
         P: TestPage "LT AN Find List";
     begin
-        Log.Take();
+        Log.Reset();
         P.OpenEdit();
         Observer.Observe('open', Log.Take());
         P.GoToKey(Target);

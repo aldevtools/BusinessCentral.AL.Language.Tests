@@ -61,7 +61,7 @@ codeunit 74796 "LT DIO Tests"
         N.Id := 1;
         N.Name := 'original';
         N.Insert();
-        Log.Take();
+        Log.Reset();
     end;
 
     local procedure After(var Observer: Codeunit "Probe Observer")

@@ -290,7 +290,7 @@ codeunit 74973 "LT Modify Without Change"
         Row.Id := 2; Row.Qty := 6; Row.Insert();
         Row.Get(1); Stamp1 := Row.SystemModifiedAt; Version1 := Row.SystemRowVersion;
         Row.Get(2); Stamp2 := Row.SystemModifiedAt; Version2 := Row.SystemRowVersion;
-        L.Take();
+        L.Reset();
         Sleep(50);
         Row.Reset();
         Row.ModifyAll(Qty, 5, false);

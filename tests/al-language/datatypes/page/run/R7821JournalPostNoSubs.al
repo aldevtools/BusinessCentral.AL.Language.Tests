@@ -176,7 +176,7 @@ codeunit 67226 "TP R7821N Tests"
         Worksheet: TestPage "TP R7821N Wks";
     begin
         Commit();
-        Log.Take();
+        Log.Reset();
         if WithPageRun then begin
             Worksheet.Trap();
             Page.Run(Page::"TP R7821N Wks", Line);

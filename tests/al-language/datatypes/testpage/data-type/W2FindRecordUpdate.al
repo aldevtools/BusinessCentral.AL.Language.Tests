@@ -215,7 +215,7 @@ codeunit 68735 "W2 Update Tests"
         Row.Id := 30;
         Row.Name := 'thirty';
         Row.Insert();
-        Log.Take();
+        Log.Reset();
     end;
 
     local procedure AfterActionEnd(Trace: Text): Text
@@ -447,7 +447,7 @@ codeunit 68735 "W2 Update Tests"
             Row.Name := 'r' + Format(Index * 10);
             Row.Insert();
         end;
-        Log.Take();
+        Log.Reset();
     end;
 
     // Opens the list on Count rows, moves the cursor to the row with Id CursorId, runs the action that calls CurrPage.Update(false).

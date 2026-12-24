@@ -84,7 +84,7 @@ codeunit 91415 "LT Y8 Record Is Dirty Shapes"
             Row.Name := 'n' + Format(Index);
             Row.Insert();
         end;
-        Log.Take();
+        Log.Reset();
     end;
 
     local procedure ByValue(R: Record "LT Y8 Dirty Row"): Text
