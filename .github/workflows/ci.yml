@@ -570,12 +570,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@eb4991911fa1983897eb7aa4160f4c6361011dd2
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_linux_ref:           "eb4991911fa1983897eb7aa4160f4c6361011dd2"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -622,6 +622,9 @@ jobs:
       codeunit_range:         ""
       backup_database:        true
       backup_retention_days:  14
+      # Compile once (CONTRIBUTING.md): the artifact compiled-apps-base-<bc version> for the jobs that pass `compiled_apps`.
+      upload_compiled_apps:   true
+      start_bc_after_compile: true
       artifact_name_suffix:   ${{ format('base-{0}', matrix.bc_version) }}
       preprocessor_symbols:   ${{ matrix.preprocessor_symbols }}
       al_tool_version:        "30.0.43.45776-beta"
@@ -644,8 +647,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
-    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below carries
-    # the same commit) and merges their JUnit; its job `test` reports this job's check "<name> / test".
+    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below is
+    # the last image whose files changed) and merges their JUnit; its job `test` reports this job's check "<name> / test".
     uses: ./.github/workflows/bc-leg.yml
     # actions: write lets bc-leg.yml's job `test` delete the shards' artifacts once it uploaded the merged one.
     permissions:
@@ -656,6 +659,8 @@ jobs:
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
       # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       # A pull request's slim seeds, else 'per-shard' when the plan gave the shards their own seeds (unit shards, ci-shards.py), else the full app.
@@ -790,14 +795,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
-    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below carries
-    # the same commit) and merges their JUnit; its job `test` reports this job's check "<name> / test".
+    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below is
+    # the last image whose files changed) and merges their JUnit; its job `test` reports this job's check "<name> / test".
     uses: ./.github/workflows/bc-leg.yml
     # actions: write lets bc-leg.yml's job `test` delete the shards' artifacts once it uploaded the merged one.
     permissions:
       contents: read
       actions: write
     with:
+      # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
+      compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-onprem'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
@@ -904,14 +911,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
-    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below carries
-    # the same commit) and merges their JUnit; its job `test` reports this job's check "<name> / test".
+    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below is
+    # the last image whose files changed) and merges their JUnit; its job `test` reports this job's check "<name> / test".
     uses: ./.github/workflows/bc-leg.yml
     # actions: write lets bc-leg.yml's job `test` delete the shards' artifacts once it uploaded the merged one.
     permissions:
       contents: read
       actions: write
     with:
+      # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
+      compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-onprem-dotnet'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:64466f88c8b906301c238e2452dfbf5f8e710cd3"
@@ -999,14 +1008,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
-    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below carries
-    # the same commit) and merges their JUnit; its job `test` reports this job's check "<name> / test".
+    # .github/workflows/bc-leg.yml runs the leg's shards through bc-linux (pinned there; the runner_image below is
+    # the last image whose files changed) and merges their JUnit; its job `test` reports this job's check "<name> / test".
     uses: ./.github/workflows/bc-leg.yml
     # actions: write lets bc-leg.yml's job `test` delete the shards' artifacts once it uploaded the merged one.
     permissions:
       contents: read
       actions: write
     with:
+      # Starts next to the job base, so it compiles al-language itself, before SQL Server and BC start (4.6 GB).
+      compile_first:        true
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-testlibraries'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
@@ -1318,7 +1329,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: 64466f88c8b906301c238e2452dfbf5f8e710cd3
+          ref: eb4991911fa1983897eb7aa4160f4c6361011dd2
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
@@ -1437,6 +1448,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-install-session'] }}
@@ -1517,6 +1530,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-login-session'] }}
@@ -1650,6 +1665,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-implied-app'] }}
@@ -1749,6 +1766,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-narrowed']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-login-narrowed'] }}
@@ -1829,6 +1848,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subord-app']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-subord-app'] }}
@@ -1992,6 +2013,8 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-de-de']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-de-de'] }}
