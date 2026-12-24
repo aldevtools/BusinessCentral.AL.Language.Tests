@@ -107,9 +107,9 @@
 //               or both, the sourceless part added by a page extension. Hosts (Document unless named): HostAGR = logged
 //               OnOpenPage and OnAfterGetRecord; Sub = a linked subform with a logged OnAfterGetRecord; Box = a linked list
 //               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card; P130 = All in the shape
-//               of Posted Sales Shipment: InsertAllowed = false, a subform with several rows (linked on "Boolean Field"), a
-//               factbox with no row (field() and const(true), UpdatePropagation = Both, DelayedInsert), an AutoSplitKey subform and
-//               a Notes system part. Sites: AGCR = the
+//               of Posted Sales Shipment: InsertAllowed = false, a subform with several rows (linked on "Boolean Field", AutoSplitKey,
+//               Editable = false), a factbox with no row (field() and const(true), UpdatePropagation = Both, DelayedInsert,
+//               DeleteAllowed) and a Notes system part. Sites: AGCR = the
 //               extension's OnAfterGetCurrRecord calls the part; Action = the extension's action calls it. Calls: UpdFalse,
 //               UpdTrue, Variant (record in a Variant, Update(false)), Quiet (no Update: the control). Routes: GoTo =
 //               OpenEdit, GoToRecord(row 2), action; View = OpenView, Next, action; Trap = Trap + Page.Run with row 1,
