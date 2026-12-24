@@ -72,6 +72,10 @@ codeunit 97804 "Repro FF Perm Test"
         PurchaseLine: Record "Purchase Line";
         LineNo: Integer;
     begin
+        // A test that raises no error leaves its rows behind.
+        PurchaseLine.SetRange("Document No.", 'REPRO-FF');
+        PurchaseLine.DeleteAll();
+        PurchaseLine.Reset();
         for LineNo := 1 to 2 do begin
             PurchaseLine.Init();
             PurchaseLine."Document Type" := PurchaseLine."Document Type"::Order;
