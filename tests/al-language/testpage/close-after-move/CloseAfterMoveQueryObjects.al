@@ -4,7 +4,7 @@
 // shapes "TPG CAM More Tests" asks only the error on. The table is "TPG CAM Row" (CloseAfterMoveObjects.al).
 // local object: the pages' own trigger sets are under test, and the test commits.
 
-page 65317 "TPG CAM Q EdYes"
+page 65413 "TPG CAM Q EdYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -76,7 +76,7 @@ page 65317 "TPG CAM Q EdYes"
     end;
 }
 
-page 65318 "TPG CAM Q EdNo"
+page 65414 "TPG CAM Q EdNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -148,7 +148,7 @@ page 65318 "TPG CAM Q EdNo"
     end;
 }
 
-page 65319 "TPG CAM Q SwYes"
+page 65415 "TPG CAM Q SwYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -220,7 +220,7 @@ page 65319 "TPG CAM Q SwYes"
     end;
 }
 
-page 65320 "TPG CAM Q SwNo"
+page 65416 "TPG CAM Q SwNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -292,7 +292,7 @@ page 65320 "TPG CAM Q SwNo"
     end;
 }
 
-page 65321 "TPG CAM Q MdYes"
+page 65417 "TPG CAM Q MdYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -365,7 +365,7 @@ page 65321 "TPG CAM Q MdYes"
     end;
 }
 
-page 65322 "TPG CAM Q MdNo"
+page 65418 "TPG CAM Q MdNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -438,7 +438,7 @@ page 65322 "TPG CAM Q MdNo"
     end;
 }
 
-page 65323 "TPG CAM Q TpYes"
+page 65419 "TPG CAM Q TpYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -524,7 +524,7 @@ page 65323 "TPG CAM Q TpYes"
     end;
 }
 
-page 65324 "TPG CAM Q TpNo"
+page 65420 "TPG CAM Q TpNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -610,7 +610,7 @@ page 65324 "TPG CAM Q TpNo"
     end;
 }
 
-page 65325 "TPG CAM Q WsYes"
+page 65421 "TPG CAM Q WsYes"
 {
     PageType = Worksheet;
     SourceTable = "TPG CAM Row";
@@ -682,7 +682,7 @@ page 65325 "TPG CAM Q WsYes"
     end;
 }
 
-page 65326 "TPG CAM Q WsNo"
+page 65422 "TPG CAM Q WsNo"
 {
     PageType = Worksheet;
     SourceTable = "TPG CAM Row";
@@ -754,7 +754,7 @@ page 65326 "TPG CAM Q WsNo"
     end;
 }
 
-page 65327 "TPG CAM Q CrYes"
+page 65423 "TPG CAM Q CrYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -832,7 +832,7 @@ page 65327 "TPG CAM Q CrYes"
     end;
 }
 
-page 65328 "TPG CAM Q CrNo"
+page 65424 "TPG CAM Q CrNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -910,7 +910,7 @@ page 65328 "TPG CAM Q CrNo"
     end;
 }
 
-page 65329 "TPG CAM Q CpYes"
+page 65425 "TPG CAM Q CpYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -988,7 +988,7 @@ page 65329 "TPG CAM Q CpYes"
     end;
 }
 
-page 65330 "TPG CAM Q CpNo"
+page 65426 "TPG CAM Q CpNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1066,7 +1066,7 @@ page 65330 "TPG CAM Q CpNo"
     end;
 }
 
-page 65331 "TPG CAM Q NrYes"
+page 65427 "TPG CAM Q NrYes"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
@@ -1134,7 +1134,7 @@ page 65331 "TPG CAM Q NrYes"
     end;
 }
 
-page 65332 "TPG CAM Q NrNo"
+page 65428 "TPG CAM Q NrNo"
 {
     PageType = List;
     SourceTable = "TPG CAM Row";
