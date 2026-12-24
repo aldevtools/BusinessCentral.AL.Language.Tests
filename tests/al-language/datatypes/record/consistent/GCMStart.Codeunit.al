@@ -11,6 +11,8 @@
 // Reading a value: log = what ran ('in' = OnRun started, 'out' = it ended), what the run returned and whether a Commit after it
 //   still finds a mark ('mark=', CLEAN = none). end = the error that left the cell (END = the cell ran to its end). after =
 //   the same Commit check after that error.
+// BC versions: in the *_tryused cells (a guarded run inside a TryFunction whose result is used) BC 27 and 28 leave no mark
+//   behind the error; BC 29 raises the same error before OnRun and a later Commit still finds the mark.
 
 table 99600 "GCM X"
 {
@@ -1176,7 +1178,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoT_tryused_id_ok();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_id_ok');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_id_ok');
+#endif
     end;
 
     [TryFunction]
@@ -1218,7 +1224,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('err');
         asserterror DoT_tryused_id_err();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_id_err');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_id_err');
+#endif
     end;
 
     [TryFunction]
@@ -1260,7 +1270,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoT_tryused_idrec_ok();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_idrec_ok');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_idrec_ok');
+#endif
     end;
 
     [TryFunction]
@@ -1303,7 +1317,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('err');
         asserterror DoT_tryused_idrec_err();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_idrec_err');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_idrec_err');
+#endif
     end;
 
     [TryFunction]
@@ -1346,7 +1364,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoT_tryused_var_ok();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_var_ok');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_var_ok');
+#endif
     end;
 
     [TryFunction]
@@ -1389,7 +1411,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('err');
         asserterror DoT_tryused_var_err();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_var_err');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_var_err');
+#endif
     end;
 
     [TryFunction]
@@ -1432,7 +1458,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoT_tryused_varrec_ok();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_varrec_ok');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_varrec_ok');
+#endif
     end;
 
     [TryFunction]
@@ -1476,7 +1506,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('err');
         asserterror DoT_tryused_varrec_err();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'T_tryused_varrec_err');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'T_tryused_varrec_err');
+#endif
     end;
 
     [TryFunction]
@@ -2685,7 +2719,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoI_empty_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'I_empty_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'I_empty_tryused');
+#endif
     end;
 
     [TryFunction]
@@ -4345,7 +4383,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoM_ff_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_ff_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'M_ff_tryused');
+#endif
     end;
 
     [TryFunction]
@@ -4443,7 +4485,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoM_xy_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_xy_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'M_xy_tryused');
+#endif
     end;
 
     [TryFunction]
@@ -4540,7 +4586,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoM_tmp_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_tmp_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'M_tmp_tryused');
+#endif
     end;
 
     [TryFunction]
@@ -4637,7 +4687,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoM_rel_other_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_rel_other_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'M_rel_other_tryused');
+#endif
     end;
 
     [TryFunction]
@@ -4735,7 +4789,11 @@ codeunit 99772 "GCM Tests"
     begin
         Initialize('ok');
         asserterror DoM_tmp_rel_db_tryused();
+#if BC29PLUS
+        Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=INC(X); end=Dialog/END after=CLEAN', Seen(), 'M_tmp_rel_db_tryused');
+#else
         Assert.AreEqual('log=try=No;tcode=DB:TableInConsistent ttext=INC(X);mark=CLEAN; end=Dialog/END after=CLEAN', Seen(), 'M_tmp_rel_db_tryused');
+#endif
     end;
 
     [TryFunction]
