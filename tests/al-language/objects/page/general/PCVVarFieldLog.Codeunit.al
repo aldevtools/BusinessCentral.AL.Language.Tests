@@ -12,6 +12,12 @@
 // Facts (CI, BC 27.5, 28.5 and 29.0 the same): the control binds the FIELD, not the page variable: it shows the row values (100.00, rec desc,
 //   RECU, 5) and the field captions, SetValue writes the field (stored row 42/typed desc/TYPU/9), and the bare name in OnValidate,
 //   OnAfterGetRecord, OnClosePage and the CaptionClass expression reads the same value as Rec.
+// More shapes (PageControl_BareName_* tests at the end; objects 63314..63331 in PAGBareVarPages.al): Card, NavigatePage, Document, List and a page
+//   without PageType; controls directly in the area, in a group, in a nested group and in a repeater; a stored and a temporary source table;
+//   15 pairs of a field type and a variable type, a FlowField among them; a protected variable, a Label and an array of the field's name; a
+//   field of a table extension; a page extension's control over its own variable and over a protected variable of the base page; and a
+//   CaptionClass function on the control. Not covered: request pages, Worksheet and part pages, FactBox areas, and a procedure of the same name.
+// Facts of these shapes (local BC 28.5): the control binds the field in every one: value, caption, SetValue and the stored row are the field's.
 // local object: the probe needs a table whose field names are also page variable names
 // BC versions: 27, 28, 29
 
@@ -225,6 +231,941 @@ codeunit 75153 "PCV VarField Tests"
         Observer.Expect('captionclass', 'cc 42');
         Observer.Expect('log', 'V-amount bare=42 rec=42;V-desc bare=typed desc rec=typed desc;V-unit bare=TYPU rec=TYPU;V-qty bare=9 rec=9;close bare=42/typed desc/TYPU/9 rec=42/typed desc/TYPU/9;');
         Observer.Expect('stored', '42/typed desc/TYPU/9');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "PCV VarField Row";
+        ShapeRow: Record "PAG BareVar Row";
+        Trace: Codeunit "SH Trace";
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+        Row.DeleteAll();
+        ShapeRow.DeleteAll();
+        Trace.Reset();
+    end;
+
+    local procedure SeedShapeRow()
+    var
+        ShapeRow: Record "PAG BareVar Row";
+    begin
+        ShapeRow.InsertSample();
+    end;
+
+    local procedure ShapeRowText(): Text
+    var
+        ShapeRow: Record "PAG BareVar Row";
+    begin
+        ShapeRow.Get('R1');
+        exit(ShapeRow.AsText());
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_AreaControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Area";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_AreaControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Area";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_AreaControl_TemporarySource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Area Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_AreaControl_TemporarySource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Area Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '100|rec desc|RECU|5|7|Yes|01/02/26| 3:04:05 AM|01/02/26 03:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_GroupControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_GroupControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_GroupControl_TemporarySource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Group Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_GroupControl_TemporarySource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Group Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '100|rec desc|RECU|5|7|Yes|01/02/26| 3:04:05 AM|01/02/26 03:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_NestedGroupControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Nested";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Card_NestedGroupControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Card Nested";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_AreaControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Area";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_AreaControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Area";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_AreaControl_TemporarySource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Area Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_AreaControl_TemporarySource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Area Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '100|rec desc|RECU|5|7|Yes|01/02/26| 3:04:05 AM|01/02/26 03:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_GroupControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_GroupControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_GroupControl_TemporarySource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Group Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_GroupControl_TemporarySource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Nav Group Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '100|rec desc|RECU|5|7|Yes|01/02/26| 3:04:05 AM|01/02/26 03:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Document_GroupControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Doc Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_Document_GroupControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Doc Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NoPageType_GroupControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar No Type Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_NoPageType_GroupControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar No Type Group";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_List_RepeaterControl_StoredSource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar List Rep";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_List_RepeaterControl_StoredSource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar List Rep";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the controls show the values and captions of the source fields, not those of the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_List_RepeaterControl_TemporarySource_ShowsField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar List Rep Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('values', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value() + '|' + Pg.TotalCtl.Value());
+        Observer.Observe('captions', Pg.AmountCtl.Caption() + '|' + Pg.DescCtl.Caption() + '|' + Pg.UnitCtl.Caption() + '|' + Pg.QtyCtl.Caption() + '|' +
+            Pg.LineCountCtl.Caption() + '|' + Pg.ActiveCtl.Caption() + '|' + Pg.DueDateCtl.Caption() + '|' + Pg.DueTimeCtl.Caption() + '|' +
+            Pg.ChangedCtl.Caption() + '|' + Pg.BigNoCtl.Caption() + '|' + Pg.RefIdCtl.Caption() + '|' + Pg.KindCtl.Caption() + '|' +
+            Pg.StatusCtl.Caption() + '|' + Pg.RateCtl.Caption() + '|' + Pg.TotalCtl.Caption());
+        Pg.Close();
+        Observer.Expect('values', '100.00|rec desc|RECU|5|7|Yes|1/2/2026|3:04:05 AM|1/2/2026 3:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.50|100.00');
+        Observer.Expect('captions', 'Row Amount Cap|Row Desc Cap|Row Unit Cap|Row Qty Cap|Row Count Cap|Row Active Cap|Row Date Cap|Row Time Cap|Row Changed Cap|Row Big Cap|Row Ref Cap|Row Kind Cap|Row Status Cap|Row Rate Cap|Row Total Cap');
+        Observer.Verify();
+    end;
+
+    // CLAIM: values typed into the controls go to the source fields, not to the page variables of the same names.
+    [Test]
+    procedure PageControl_BareName_List_RepeaterControl_TemporarySource_WritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar List Rep Temp";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.UnitCtl.SetValue('TYPU');
+        Pg.QtyCtl.SetValue('9');
+        Pg.LineCountCtl.SetValue('8');
+        Pg.ActiveCtl.SetValue('No');
+        Pg.DueDateCtl.SetValue('02/04/27');
+        Pg.DueTimeCtl.SetValue('5:06:07 PM');
+        Pg.ChangedCtl.SetValue('02/04/27 05:06 PM');
+        Pg.BigNoCtl.SetValue('6000000000');
+        Pg.RefIdCtl.SetValue('{33333333-4444-5555-6666-777777777777}');
+        Pg.KindCtl.SetValue('Small');
+        Pg.StatusCtl.SetValue('Closed');
+        Pg.RateCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.AmountCtl.Value() + '|' + Pg.DescCtl.Value() + '|' + Pg.UnitCtl.Value() + '|' + Pg.QtyCtl.Value() + '|' +
+            Pg.LineCountCtl.Value() + '|' + Pg.ActiveCtl.Value() + '|' + Pg.DueDateCtl.Value() + '|' + Pg.DueTimeCtl.Value() + '|' +
+            Pg.ChangedCtl.Value() + '|' + Pg.BigNoCtl.Value() + '|' + Pg.RefIdCtl.Value() + '|' + Pg.KindCtl.Value() + '|' +
+            Pg.StatusCtl.Value() + '|' + Pg.RateCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Observe('stored', ShapeRowText());
+        Observer.Expect('typed', '42.00|typed desc|TYPU|9|8|No|2/4/2027|5:06:07 PM|2/4/2027 5:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.50');
+        Observer.Expect('trace', 'V 42/42;V 9/9;close 42|typed desc|TYPU|9|8|No|02/04/27| 5:06:07 PM|02/04/27 05:06 PM|6000000000|{33333333-4444-5555-6666-777777777777}|Small|Closed|2.5;');
+        Observer.Expect('stored', '100|rec desc|RECU|5|7|Yes|01/02/26| 3:04:05 AM|01/02/26 03:04 AM|5000000000|{11111111-2222-3333-4444-555555555555}|Large|Draft|1.5');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the page of al-runner issue 7397 (a wizard over a temporary table): the control is the source field, not the variable Amount.
+    [Test]
+    procedure PageControl_BareName_WizardWithCaptionClass_ShowsAndWritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar Reported";
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Observer.Observe('value', Pg.AmountCtl.Value());
+        Observer.Observe('caption', Pg.AmountCtl.Caption());
+        Pg.AmountCtl.SetValue('42');
+        Observer.Observe('typed', Pg.AmountCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Expect('value', '100.00');
+        Observer.Expect('caption', 'Row Amount Cap Excl. VAT');
+        Observer.Expect('typed', '42.00');
+        Observer.Expect('trace', 'V 42/42;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: the source field wins over a protected variable, a Label and an array of its name, also when a table extension declares the field,
+    //   and in a page extension over its own variable and over a protected variable of the base page.
+    [Test]
+    procedure PageControl_BareName_OtherDeclarations_ShowAndWriteField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "PAG BareVar Row";
+        Pg: TestPage "PAG BareVar Kinds";
+    begin
+        Initialize();
+        SeedShapeRow();
+        Pg.OpenEdit();
+        Pg.First();
+        Observer.Observe('protected variable', Pg.AmountCtl.Value() + '|' + Pg.AmountCtl.Caption());
+        Observer.Observe('label', Pg.DescCtl.Value() + '|' + Pg.DescCtl.Caption());
+        Observer.Observe('array', Pg.CountCtl.Value() + '|' + Pg.CountCtl.Caption());
+        Observer.Observe('table extension field', Pg.ExtAmountCtl.Value() + '|' + Pg.ExtAmountCtl.Caption());
+        Observer.Observe('variable of the page extension', Pg.ExtUnitCtl.Value() + '|' + Pg.ExtUnitCtl.Caption());
+        Observer.Observe('protected variable of the base page', Pg.ExtBaseAmountCtl.Value() + '|' + Pg.ExtBaseAmountCtl.Caption());
+        Pg.AmountCtl.SetValue('42');
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.CountCtl.SetValue('8');
+        Pg.ExtAmountCtl.SetValue('4');
+        Pg.ExtUnitCtl.SetValue('TYPU');
+        Observer.Observe('typed, read by the page extension', Pg.ExtBaseAmountCtl.Value());
+        Pg.Close();
+        Row.Get('R1');
+        Observer.Observe('stored', Format(Row.Amount) + '|' + Row.Description + '|' + Format(Row."Line Count") + '|' + Format(Row."Ext Amount") + '|' + Row."Unit Code");
+        Observer.Expect('protected variable', '100.00|Row Amount Cap');
+        Observer.Expect('label', 'rec desc|Row Desc Cap');
+        Observer.Expect('array', '7|Row Count Cap');
+        Observer.Expect('table extension field', '3.00|Ext Amount Cap');
+        Observer.Expect('variable of the page extension', 'RECU|Row Unit Cap');
+        Observer.Expect('protected variable of the base page', '100.00|Row Amount Cap');
+        Observer.Expect('typed, read by the page extension', '42.00');
+        Observer.Expect('stored', '42|typed desc|8|4|TYPU');
         Observer.Verify();
     end;
 }
