@@ -5,7 +5,7 @@
 // BC versions: 27, 28, 29
 // Measured (BC 28.5 standalone, 528 cells; this file holds 74 of them, the CI run of its pull request measures 27.5 and 29.0).
 
-table 85163 "LT SQI Row"
+table 63300 "LT SQI Row"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +26,7 @@ table 85163 "LT SQI Row"
     }
 }
 
-table 85164 "LT SQI Cfg"
+table 63301 "LT SQI Cfg"
 {
     DataClassification = SystemMetadata;
 
@@ -42,7 +42,7 @@ table 85164 "LT SQI Cfg"
     }
 }
 
-codeunit 85163 "LT SQI Log"
+codeunit 63301 "LT SQI Log"
 {
     SingleInstance = true;
 
@@ -102,7 +102,7 @@ codeunit 85163 "LT SQI Log"
     end;
 }
 
-page 85163 "LT SQI List"
+page 63300 "LT SQI List"
 {
     PageType = List;
     SourceTable = "LT SQI Row";
@@ -195,7 +195,7 @@ page 85163 "LT SQI List"
     end;
 }
 
-page 85164 "LT SQI Card"
+page 63302 "LT SQI Card"
 {
     PageType = Card;
     SourceTable = "LT SQI Row";
@@ -288,7 +288,7 @@ page 85164 "LT SQI Card"
     end;
 }
 
-codeunit 85131 "LT SQI Init Route Tests"
+codeunit 63303 "LT SQI Init Route Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
