@@ -641,6 +641,7 @@ codeunit 79176 "TP DateTime Other Texts"
         NotValid('2027/2/4 17:06');
         NotValid('2027 02 04');
         NotValid('2027 2 4');
+        NotValid('2027-02-04 T17:06');
     end;
 
     [Test]
@@ -813,6 +814,7 @@ codeunit 79176 "TP DateTime Other Texts"
         Reads('mo', CreateDateTime(WeekDay(1), 000000T));
         Reads('montag', CreateDateTime(WeekDay(1), 000000T));
         Reads('monta', CreateDateTime(WeekDay(1), 000000T));
+        Reads('d1', CreateDateTime(DWY2Date(2, 1, Date2DMY(WorkDate(), 3)), 000000T));
         Reads('di', CreateDateTime(WeekDay(2), 000000T));
         Reads('die', CreateDateTime(WeekDay(2), 000000T));
         Reads('dienstag', CreateDateTime(WeekDay(2), 000000T));
@@ -914,6 +916,26 @@ codeunit 79176 "TP DateTime Other Texts"
         NotEvaluated('2/29');
         NotEvaluated('0229');
         WorkDate(Before);
+    end;
+
+    [Test]
+    procedure DateTimeControl_SetValue_FormsOfOneText_Read()
+    begin
+        Initialize();
+        // The Tuesday of week 1.
+        Reads('t1', CreateDateTime(DWY2Date(2, 1, Date2DMY(WorkDate(), 3)), 000000T));
+        Reads('t-1', CreateDateTime(DWY2Date(2, 1, Date2DMY(WorkDate(), 3)), 000000T));
+        Reads('t/1', CreateDateTime(DWY2Date(2, 1, Date2DMY(WorkDate(), 3)), 000000T));
+        Reads('02/04/27 -5', CreateDateTime(DMY2Date(4, 2, 2027), 050000T));
+        Reads('02/04/27 +5', CreateDateTime(DMY2Date(3, 2, 2027), 190000T));
+        Reads('2027-02-04Z', CreateDateTime(DMY2Date(4, 2, 2027), 000000T));
+        Reads('2027-02-04T17:06:00Z', CreateDateTime(DMY2Date(4, 2, 2027), 170600T));
+        Reads('2027-02-04-05', CreateDateTime(DMY2Date(4, 2, 2027), 050000T));
+        Reads('1304 5', CreateDateTime(DMY2Date(1, 5, 1304), 000000T));
+        Reads('1304 5 6', CreateDateTime(DMY2Date(6, 5, 1304), 000000T));
+        Reads('0230 5 6', CreateDateTime(DMY2Date(6, 5, 230), 000000T));
+        Reads('02/04/27 17:06 z', CreateDateTime(DMY2Date(4, 2, 2027), 170600T));
+        Reads('02/04/27 5:06 PM z', CreateDateTime(DMY2Date(4, 2, 2027), 170600T));
     end;
 
     local procedure Initialize()
