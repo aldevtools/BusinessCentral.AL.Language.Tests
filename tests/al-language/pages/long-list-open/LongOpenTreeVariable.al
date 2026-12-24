@@ -5,7 +5,7 @@
 // local object: the row count against the client's window of rows, the tree repeater indented by a page variable, the row trigger and
 //   the part are what is under test
 // Area: a List with ShowAsTree = true, TreeInitialState = CollapseAll and IndentationColumn = a page variable that OnAfterGetRecord
-//   sets, over 49, 50, 51, 53, 60 and 200 rows, with a CardPart linked by SubPageLink. Steps: OpenView, Filter.SetFilter on each of the two
+//   sets, over 49, 50, 51, 53, 60, 61 and 200 rows, with a CardPart linked by SubPageLink. Steps: OpenView, Filter.SetFilter on each of the two
 //   key fields, GoToRecord of the last parent that has a child, GoToRecord of its first child while the parent is collapsed,
 //   GoToRecord of the parent, Expand(true), GoToRecord of the child, GoToRecord of the parent. One further test opens 70 rows in two
 //   groups and filters to each group.
@@ -20,11 +20,11 @@
 //   - over 70 rows in two groups OpenView reads 1..20, 1, 20..60, 1001..1010; a filter to the group of 10 rows then reads those 10 once,
 //     and a filter to the group of 60 reads 1..20, 1, 20..60;
 //   - GoToRecord (of a row the tree shows, of a row under a collapsed parent, of a child after Expand) and Expand(true) read no row;
-//   - a GoToRecord that answers false leaves the page on the parent it stood on. On 51 rows the part then shows row 51, which is both the last row
-//     the tree shows and the last row of the table; on 49, 50, 60 and 200 rows the last row the tree shows is that parent, and the part
-//     shows it.
-// Derived, not measured: Rows53_Rows. On 53 rows the last row the tree shows is 51 and the last row of the table is 53; it is read
-//   here that the part shows 51, the last row the tree shows, as the 51-row reading suggests.
+//   - a GoToRecord that answers false leaves the page on the parent it stood on. On 51 and on 53 rows the part then shows row 51, which is the
+//     next row the tree shows after that parent and also the last one (rows 52 and 53 are hidden children). On 49, 50, 60 and 200 rows the
+//     tree shows no row after that parent, and the part shows the parent. These readings do not tell "the next shown row" from "the last one".
+// Not measured, a guess the next CI run decides: Rows61_Rows. The tree shows rows 51, 56 and 61 after parent 46; the part is read as showing
+//   the last of them, 61.
 // BC versions: 27, 28, 29
 
 table 59410 "VTL Row"
@@ -306,6 +306,14 @@ codeunit 59414 "VTL Tree Variable Long"
     begin
         Run(53, 46);
         Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N51 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
+    end;
+
+    [Test]
+    procedure Rows61_Rows()
+    begin
+        Run(61, 46);
+        // guess: the part shows the last row the tree shows (61), not the next one (51)
+        Check('rows', Shown, 'open=1 filtered=1 parent=Yes/46/N46 hidden=No/46/N61 again=Yes/46/N46 child=Yes/47/N47 back=Yes/46/N46 ');
     end;
 
     [Test]
