@@ -42,7 +42,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `../objects/page/properties/modifyallowed/`: pages where modify is not allowed (1 AL file).
 - `../objects/page/properties/subpagelink/`: entering the key of a new host row (1 AL file).
 - `newrecord-blank-row/`: the blank row a page creates when it opens over an empty view (OnNewRecord, OnFindRecord, Editable, raise modes, subscribers), for Card, Document, List, ListPlus and Worksheet pages (161 AL files).
-- `onopenpage-moves-rec/`: OnOpenPage moving the record (17 AL files).
+- `onopenpage-moves-rec/`: OnOpenPage moving the record (18 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (8 AL files).
 - `../objects/page/triggers/onopenpage/`: OR filter groups on the record of a page (1 AL file).
 - `../objects/pagecustomization/general/`: page customizations (1 AL file).
@@ -50,7 +50,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
 - `../objects/page/properties/pagetype/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
-- `parts/`: page parts and subpages (46 AL files).
+- `parts/`: page parts and subpages (16 AL files).
 - `../datatypes/testpage/new/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `../datatypes/testpage/next/`: read-only repeaters (1 AL file).
