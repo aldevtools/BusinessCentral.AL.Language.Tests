@@ -105,7 +105,7 @@ codeunit 72994 "LT IH Media"
         Observer.Expect('jpeg8x4 exported same bytes as input', 'Yes');
         Observer.Expect('jpeg8x4 exported starts with', '/9j/4AAQ');
 #else
-        // Windows BC 28.4 (nightly run 51026542949): the export is not the input's bytes and is still a JPEG.
+        // Windows BC 28.4 (Windows nightly on master of 2026-12-22, commit 2338c5d05b): the export is not the input's bytes and is still a JPEG.
         Observer.Expect('jpeg8x4 exported same bytes as input', 'No');
         Observer.Expect('jpeg8x4 exported starts with', '/9j/4AAQ');
 #endif
