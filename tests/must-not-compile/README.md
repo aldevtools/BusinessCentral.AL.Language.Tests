@@ -819,6 +819,17 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 5428 | AL0247 | The properties on a key, a field and a `modify` of a table extension whose base table does not exist: no AL0404 and no AL0246. |
 | 5429 | AL0246 | `AutoIncrement` in a `modify` of a field that a third app (XApp B, a dependency) adds to a table of XApp A. |
 | 5430 | AL0295 | As 5429, with XApp B reached only through XApp C: the field is not found, no AL0246. |
+| 5431, 5433 | AL0124 | `AutoIncrement` in quotes in a `modify` of the fields of 5427 and 5430: only the AL0124, no error of the field and no AL0404 of an added key. |
+| 5432 | AL0295, AL0356, AL0404, AL0433, AL0699, AL0797 | The same fields with the plain name: the errors of the fields and the AL0404 of an added key stand together. |
+| 5434 | AL0124 | A quoted name in one table extension between others with plain names: only the AL0124. |
+| 5435 | AL0404 | `Unique` on an added key in one table extension between two with `AutoIncrement` in a `modify`: only the AL0404. |
+| 5436 | AL0104, AL0198 | Plain names in table extensions before and after a table with a property after its keys section: only the errors of that property. |
+| 5437 | AL0104, AL0124, AL0198 | Quoted names next to a property after the keys section: AL0124 too, except for the name the compiler skips. |
+| 5438, 5439 | AL0926; AL0104 and AL0198 on BC 27 and 28 | Plain names next to a table extension with its keys section twice: only the error of the section. |
+| 5440, 5441 | AL0124 with AL0926; with AL0104 and AL0198 on BC 27 and 28 | The same with quoted names: AL0124 too, except in the second keys section. |
+| 5442, 5444 | AL0246 | `AutoIncrement` in a `modify` of a field that is reached through an app with `propagateDependencies`: added by that app's dependency (5442), or of a table of it (5444). |
+| 5443 | AL0247 | The base table itself is not propagated: no AL0246. |
+| 5445, 5446 | AL0246, AL0844 | `AutoIncrement` in a `modify` of a field that one app declares as Moved and another as live (5445), and of fields the app sees only through the application version of app.json (5446). |
 | 5450 to 5458 | AL0104, AL0107, AL0198 (and others) | A name with a period (`No.`), a percent sign (`Qty%`) or a hyphen (`Unit-Price`) written without double quotes where an identifier is expected: table field (5450, 5457, 5458), local variable (5451), procedure parameter (5452), key name (5453), page field control (5454), enum value (5455), action (5456). Found by PR 2186's CI; al-runner compiles 5450, 5453 to 5458 and refuses 5451 and 5452. |
 | 5500 to 5504 | AL0162 | A trigger the object type does not have, one case per type: OnInit in a table (5500) and in a table extension (5501); OnRun in a report extension (5502), a query (5503) and an xmlport (5504). The AL0162 cases of the other types: 0004, 0017, 0018 and 1241 (page extension), 0316 to 0321, 0948, 0949 and 1672 (al-runner 10941). |
 | 5505, 5506, 5508 and 5509 | AL0104 and AL0198 | A trigger in an object type that has none: an enum (5505), an enum extension (5506), a permission set (5508) and a permission set extension (5509) stop the parser (AL0104, then AL0198). An interface with a trigger is 1776 (AL0612). No AL0162 for these types (al-runner 10941). |
