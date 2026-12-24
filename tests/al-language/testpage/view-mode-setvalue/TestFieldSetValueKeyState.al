@@ -468,7 +468,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet1(P, 'K'));
@@ -493,7 +493,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenView();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet1(P, 'ABCDEFGHIJK'));
@@ -518,7 +518,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.FillThree(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet2(P, 'K'));
@@ -543,7 +543,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet3(P, 'K'));
@@ -568,7 +568,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenView();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet3(P, 'ABCDEFGHIJK'));
@@ -593,7 +593,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet4(P, 'K'));
@@ -618,7 +618,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet5(P, 'K'));
@@ -643,7 +643,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet5(P, 'ABCDEFGHIJK'));
@@ -668,7 +668,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet6(P, 'K'));
@@ -693,7 +693,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet7(P, 'K'));
@@ -719,7 +719,7 @@ codeunit 85144 "TVS Tests"
         Log.Fill(Row);
         P.OpenEdit();
         P.Lock.Invoke();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet8(P, 'K'));
@@ -744,7 +744,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet9(P, 'K'));
@@ -769,7 +769,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet10(P, 'K'));
@@ -794,7 +794,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet11(P, 'K'));
@@ -819,7 +819,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet12(P, 'K'));
@@ -846,7 +846,7 @@ codeunit 85144 "TVS Tests"
         Row.Name := 'setup';
         Row.Insert();
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -872,7 +872,7 @@ codeunit 85144 "TVS Tests"
         Log.Fill(Row);
         P.OpenEdit();
         P.IdCtl.SetValue('J');
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -899,7 +899,7 @@ codeunit 85144 "TVS Tests"
         P.OpenEdit();
         P.View().Invoke();
         P.Edit().Invoke();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -925,7 +925,7 @@ codeunit 85144 "TVS Tests"
         Log.Fill(Row);
         P.OpenView();
         P.Edit().Invoke();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -951,15 +951,14 @@ codeunit 85144 "TVS Tests"
         Log.Fill(Row);
         P.OpenEdit();
         P.NameCtl.SetValue('typed');
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
         Log.Clear();
-        ClearLastError();
-        Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
+        P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
@@ -977,15 +976,14 @@ codeunit 85144 "TVS Tests"
         Log.Fill(Row);
         P.OpenEdit();
         P.NameCtl.SetValue('typed');
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'ABCDEFGHIJK'));
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
         Log.Clear();
-        ClearLastError();
-        Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
+        P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
@@ -1010,8 +1008,7 @@ codeunit 85144 "TVS Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
         Log.Clear();
-        ClearLastError();
-        Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
+        P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
@@ -1028,9 +1025,9 @@ codeunit 85144 "TVS Tests"
         Initialize();
         P.OpenNew();
         P.IdCtl.SetValue('N');
-        P.Close();
-        P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        P.New();
+        P.Previous();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -1058,7 +1055,7 @@ codeunit 85144 "TVS Tests"
         P.New();
         P.IdCtl.SetValue('N');
         P.First();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet13(P, 'K'));
@@ -1083,7 +1080,7 @@ codeunit 85144 "TVS Tests"
         Initialize();
         Log.Fill(Row);
         P.OpenEdit();
-        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value();
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
         Log.Clear();
         ClearLastError();
         Seen += ';ok=' + Format(TrySet15(P, 'K'));
@@ -1326,12 +1323,11 @@ codeunit 85144 "TVS Tests"
         Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.Lines.IdCtl.Value();
         Log.Clear();
         ClearLastError();
-        Seen += ';ok=' + Format(TrySet16(P, 'K'));
-        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
+        P.Lines.IdCtl.SetValue('K');
+        Seen += ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
         Log.Clear();
-        ClearLastError();
-        Seen += ';close=' + Format(TryClose15(P)) + '/' + GetLastErrorText();
+        P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
@@ -1356,8 +1352,7 @@ codeunit 85144 "TVS Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
         Log.Clear();
-        ClearLastError();
-        Seen += ';close=' + Format(TryClose15(P)) + '/' + GetLastErrorText();
+        P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
