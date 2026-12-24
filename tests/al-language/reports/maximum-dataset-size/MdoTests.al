@@ -1675,10 +1675,10 @@ codeunit 61979 "LT MDO Tests"
         SaveStatement(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'Post', 'Run', false, 'Run statement');
         SaveUsed(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'Post', 'Err', false, 'Error used');
         SaveStatement(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'Post', 'Err', false, 'Error statement');
-        Observer.Expect('Run used', 'answer=0 error=limit content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
-        Observer.Expect('Run statement', 'answer=raised error=limit content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
-        Observer.Expect('Error used', 'answer=0 error=plain content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
-        Observer.Expect('Error statement', 'answer=raised error=plain content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Run used', 'answer=0 error=limit content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run statement', 'answer=raised error=limit content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
+        Observer.Expect('Error statement', 'answer=raised error=plain content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post ');
         Observer.Verify();
     end;
 
@@ -1689,10 +1689,10 @@ codeunit 61979 "LT MDO Tests"
         SaveStatement(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'xPost', 'Run', false, 'Run statement');
         SaveUsed(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'xPost', 'Err', false, 'Error used');
         SaveStatement(Report::"LT MDO Outer WordExt", ReportFormat::Word, 'xPost', 'Err', false, 'Error statement');
-        Observer.Expect('Run used', 'answer=0 error=limit content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
-        Observer.Expect('Run statement', 'answer=raised error=limit content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
-        Observer.Expect('Error used', 'answer=0 error=plain content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post xPost ');
-        Observer.Expect('Error statement', 'answer=raised error=plain content=value side=0 log=Init Pre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Run used', 'answer=0 error=limit content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Run statement', 'answer=raised error=limit content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost iInit iPre iPreDI iAG1 iAG2 iAG3 ');
+        Observer.Expect('Error used', 'answer=0 error=plain content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
+        Observer.Expect('Error statement', 'answer=raised error=plain content=value side=0 log=Init Pre xPre PreDI AG1 AG2 AG3 PostDI Post xPost ');
         Observer.Verify();
     end;
 
