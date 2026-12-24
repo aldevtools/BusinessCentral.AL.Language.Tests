@@ -1,0 +1,330 @@
+// Fixtures of codeunits 87778 and 87779: reports with SaveValues = true on the request page, and report extensions that add request page fields bound to
+// extension globals.
+// local object: the reports and their extensions are under test, and the stored values are kept per report.
+codeunit 87770 "RPT SVX Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+enum 87771 "RPT SVX Color"
+{
+    Extensible = true;
+
+    value(0; Red) { Caption = 'Red'; }
+    value(1; Green) { Caption = 'Green'; }
+    value(2; Blue) { Caption = 'Blue'; }
+}
+
+report 87772 "RPT SVX Types"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Options)
+                {
+                    field(BaseInt; BaseIntVal) { ApplicationArea = All; Caption = 'Base int'; }
+                }
+            }
+        }
+    }
+
+    var
+        BaseIntVal: Integer;
+}
+
+reportextension 87773 "RPT SVX Types Ext" extends "RPT SVX Types"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Options)
+            {
+                field(ExtInt; ExtIntVal) { ApplicationArea = All; Caption = 'Ext int'; }
+                field(ExtDec; ExtDecVal) { ApplicationArea = All; Caption = 'Ext dec'; }
+                field(ExtDate; ExtDateVal) { ApplicationArea = All; Caption = 'Ext date'; }
+                field(ExtOpt; ExtOptVal) { ApplicationArea = All; Caption = 'Ext opt'; }
+                field(ExtEnum; ExtEnumVal) { ApplicationArea = All; Caption = 'Ext enum'; }
+                field(ExtCode; ExtCodeVal) { ApplicationArea = All; Caption = 'Ext code'; }
+                field(ExtGuid; ExtGuidVal) { ApplicationArea = All; Caption = 'Ext guid'; }
+                field(ExtDateTime; ExtDateTimeVal) { ApplicationArea = All; Caption = 'Ext datetime'; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('ext OnPreReport int=' + Format(ExtIntVal, 0, 9) + ' dec=' + Format(ExtDecVal, 0, 9) + ' date=' + Format(ExtDateVal, 0, 9) +
+          ' opt=' + Format(ExtOptVal, 0, 9) + ' enum=' + Format(ExtEnumVal, 0, 9) + ' code=' + ExtCodeVal + ' guid=' + Format(ExtGuidVal, 0, 9) +
+          ' datetime=' + Format(ExtDateTimeVal, 0, 9));
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        ExtIntVal: Integer;
+        ExtDecVal: Decimal;
+        ExtDateVal: Date;
+        ExtOptVal: Option First,Second,Third;
+        ExtEnumVal: Enum "RPT SVX Color";
+        ExtCodeVal: Code[20];
+        ExtGuidVal: Guid;
+        ExtDateTimeVal: DateTime;
+}
+
+report 87774 "RPT SVX Close"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Options)
+                {
+                    field(BaseText; BaseTextVal) { ApplicationArea = All; Caption = 'Base text'; }
+                }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('base OnPreReport text=' + BaseTextVal);
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        BaseTextVal: Text[30];
+}
+
+reportextension 87775 "RPT SVX Close Ext" extends "RPT SVX Close"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Options)
+            {
+                field(ExtText; ExtTextVal) { ApplicationArea = All; Caption = 'Ext text'; }
+                field(ExtInt; ExtIntVal) { ApplicationArea = All; Caption = 'Ext int'; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('ext OnPreReport text=' + ExtTextVal + ' int=' + Format(ExtIntVal, 0, 9));
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        ExtTextVal: Text[30];
+        ExtIntVal: Integer;
+}
+
+report 87776 "RPT SVX Data"
+{
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            column(BaseTextCol; BaseTextVal) { }
+            column(BaseFlagCol; BaseFlagVal) { }
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Options)
+                {
+                    field(BaseText; BaseTextVal) { ApplicationArea = All; Caption = 'Base text'; }
+                    field(BaseFlag; BaseFlagVal) { ApplicationArea = All; Caption = 'Base flag'; }
+                }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('base OnPreReport text=' + BaseTextVal + ' flag=' + Format(BaseFlagVal, 0, 9));
+    end;
+
+    procedure SetBase(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        BaseTextVal := NewText;
+        BaseFlagVal := NewFlag;
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        BaseTextVal: Text[30];
+        BaseFlagVal: Boolean;
+}
+
+reportextension 87777 "RPT SVX Data Ext" extends "RPT SVX Data"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtTextCol; ExtTextVal) { }
+            column(ExtFlagCol; ExtFlagVal) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            addlast(Options)
+            {
+                field(ExtText; ExtTextVal) { ApplicationArea = All; Caption = 'Ext text'; }
+                field(ExtFlag; ExtFlagVal) { ApplicationArea = All; Caption = 'Ext flag'; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('ext OnPreReport text=' + ExtTextVal + ' flag=' + Format(ExtFlagVal, 0, 9));
+    end;
+
+    procedure SetExt(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        ExtTextVal := NewText;
+        ExtFlagVal := NewFlag;
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        ExtTextVal: Text[30];
+        ExtFlagVal: Boolean;
+}
+
+// The same report as 87776, but ProcessingOnly: only such a request page has the OK action.
+report 87780 "RPT SVX Caller"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            column(BaseTextCol; BaseTextVal) { }
+            column(BaseFlagCol; BaseFlagVal) { }
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                group(Options)
+                {
+                    field(BaseText; BaseTextVal) { ApplicationArea = All; Caption = 'Base text'; }
+                    field(BaseFlag; BaseFlagVal) { ApplicationArea = All; Caption = 'Base flag'; }
+                }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('base OnPreReport text=' + BaseTextVal + ' flag=' + Format(BaseFlagVal, 0, 9));
+    end;
+
+    procedure SetBase(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        BaseTextVal := NewText;
+        BaseFlagVal := NewFlag;
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        BaseTextVal: Text[30];
+        BaseFlagVal: Boolean;
+}
+
+reportextension 87781 "RPT SVX Caller Ext" extends "RPT SVX Caller"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtTextCol; ExtTextVal) { }
+            column(ExtFlagCol; ExtFlagVal) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            addlast(Options)
+            {
+                field(ExtText; ExtTextVal) { ApplicationArea = All; Caption = 'Ext text'; }
+                field(ExtFlag; ExtFlagVal) { ApplicationArea = All; Caption = 'Ext flag'; }
+            }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('ext OnPreReport text=' + ExtTextVal + ' flag=' + Format(ExtFlagVal, 0, 9));
+    end;
+
+    procedure SetExt(NewText: Text[30]; NewFlag: Boolean)
+    begin
+        ExtTextVal := NewText;
+        ExtFlagVal := NewFlag;
+    end;
+
+    var
+        Log: Codeunit "RPT SVX Log";
+        ExtTextVal: Text[30];
+        ExtFlagVal: Boolean;
+}
