@@ -93,6 +93,7 @@ table 70020 "WB6 Row"
         field(45; NegLook; Decimal) { FieldClass = FlowField; CalcFormula = - lookup("WB6 Setup".FDec where("Code" = field("Setup Code"))); }
         field(46; LBool; Boolean) { FieldClass = FlowField; CalcFormula = lookup("WB6 Setup".FBool where("Code" = field("Setup Code"))); }
         field(44; NegSum; Decimal) { FieldClass = FlowField; CalcFormula = - sum("WB6 Amt".ADec where("Row Id" = field(Id))); }
+        field(47; NegLInt; Integer) { FieldClass = FlowField; CalcFormula = - lookup("WB6 Setup".FInt where("Code" = field("Setup Code"))); }
         field(50; SCode; Code[10]) { }
         field(51; SOption; Option) { OptionMembers = Zed,Mid,Alpha; }
         field(52; SGuid; Guid) { }
@@ -1223,6 +1224,138 @@ codeunit 70100 "WB6 Key FlowField Tests"
         T += ' | ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
         Observer.Observe('all', T);
         Observer.Expect('all', 'false Id 12345 | Sorting cannot be done based on the LText field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_CodeLookupThenId_Used()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LCode, Id);
+        Rec('k', Ok, Tmp);
+        Observer.Expect('k', 'false Id asc=12345');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_CodeLookupThenId_Statement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LCode, Id);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        Observer.Observe('k', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        ClearLastError();
+        Observer.Expect('k', 'Sorting cannot be done based on the LCode field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_NegatedIntegerLookupThenId_Used()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(NegLInt, Id);
+        Rec('k', Ok, Tmp);
+        Observer.Expect('k', 'false Id asc=12345');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_NegatedIntegerLookupThenId_Statement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(NegLInt, Id);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        Observer.Observe('k', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        ClearLastError();
+        Observer.Expect('k', 'Sorting cannot be done based on the NegLInt field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_BooleanLookupThenId_Used()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LBool, Id);
+        Rec('k', Ok, Tmp);
+        Observer.Expect('k', 'false Id asc=12345');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_BooleanLookupThenId_Statement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LBool, Id);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        Observer.Observe('k', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        ClearLastError();
+        Observer.Expect('k', 'Sorting cannot be done based on the LBool field(s) in the WB6 Row table. | DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_TextLookupThenId_Used()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+        Ok: Boolean;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        Ok := Tmp.SetCurrentKey(LText, Id);
+        Rec('k', Ok, Tmp);
+        Observer.Expect('k', 'false Id asc=12345');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Temporary_TextLookupThenId_Statement()
+    var
+        P: Record "WB6 Row";
+        Tmp: Record "WB6 Row" temporary;
+    begin
+        Initialize(P);
+        CopyToTemp(P, Tmp);
+        asserterror begin
+            Tmp.SetCurrentKey(LText, Id);
+            Error('NOERR %1 %2', Tmp.CurrentKey(), Order(Tmp));
+        end;
+        Observer.Observe('k', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        ClearLastError();
+        Observer.Expect('k', 'Sorting cannot be done based on the LText field(s) in the WB6 Row table. | DB:Ok');
         Observer.Verify();
     end;
 }
