@@ -96,6 +96,36 @@ codeunit 53668 "LAL Held View GCPl_View"
         Shape: Codeunit "LAL Log Shape";
 
     [Test]
+    procedure GCPl_View_1R_Open_LastR1()
+    begin
+        Run(1, '', 'Last', 'Last Yes @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_View_1R_Gk_GkSame()
+    begin
+        Run(1, 'Gk:1', 'Gk:1', 'Gk:1 Yes @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_View_1R_Open_MissFf()
+    begin
+        Run(1, '', 'Ff', 'Ff No @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_View_1R_Open_MissFn()
+    begin
+        Run(1, '', 'Fn', 'Fn No @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_View_1R_Open_MissFp()
+    begin
+        Run(1, '', 'Fp', 'Fp No @1 0:');
+    end;
+
+    [Test]
     procedure GCPl_View_3R_Open_MissFf()
     begin
         Run(3, '', 'Ff', 'Ff No @1 9:R2;R2;C2;R3;R3;C3;R1;R1;C1');
@@ -696,6 +726,36 @@ codeunit 53675 "LAL Held View GCPl_Edit"
         Shape: Codeunit "LAL Log Shape";
 
     [Test]
+    procedure GCPl_Edit_1R_Open_LastR1()
+    begin
+        Run(1, '', 'Last', 'Last Yes @1 4:C0;R1;R1;C1');
+    end;
+
+    [Test]
+    procedure GCPl_Edit_1R_Gk_GkSame()
+    begin
+        Run(1, 'Gk:1', 'Gk:1', 'Gk:1 Yes @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_Edit_1R_Open_MissFf()
+    begin
+        Run(1, '', 'Ff', 'Ff No @1 4:C0;R1;R1;C1');
+    end;
+
+    [Test]
+    procedure GCPl_Edit_1R_Open_MissFn()
+    begin
+        Run(1, '', 'Fn', 'Fn No @1 4:C0;R1;R1;C1');
+    end;
+
+    [Test]
+    procedure GCPl_Edit_1R_Open_MissFp()
+    begin
+        Run(1, '', 'Fp', 'Fp No @1 0:');
+    end;
+
+    [Test]
     procedure GCPl_Edit_20R_Open_LastR1()
     begin
         Run(20, '', 'Last', 'Last Yes @20 4:C0;R20;R20;C20');
@@ -900,6 +960,36 @@ codeunit 53677 "LAL Held View GCPl_Find"
         Log: Codeunit "LAL Log";
         Observer: Codeunit "Probe Observer";
         Shape: Codeunit "LAL Log Shape";
+
+    [Test]
+    procedure GCPl_Find_1R_Open_LastR1()
+    begin
+        Run(1, '', 'Last', 'Last Yes @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_Find_1R_Gk_GkSame()
+    begin
+        Run(1, 'Gk:1', 'Gk:1', 'Gk:1 Yes @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_Find_1R_Open_MissFf()
+    begin
+        Run(1, '', 'Ff', 'Ff No @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_Find_1R_Open_MissFn()
+    begin
+        Run(1, '', 'Fn', 'Fn No @1 0:');
+    end;
+
+    [Test]
+    procedure GCPl_Find_1R_Open_MissFp()
+    begin
+        Run(1, '', 'Fp', 'Fp No @1 0:');
+    end;
 
     [Test]
     procedure GCPl_Find_3R_Open_Prev1()
