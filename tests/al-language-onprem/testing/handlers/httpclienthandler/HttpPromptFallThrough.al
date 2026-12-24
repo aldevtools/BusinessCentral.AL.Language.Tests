@@ -77,8 +77,8 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
-        Observer.Expect('n10', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
         Observer.Expect('inv handler calls', '1');
+        Observer.Expect('n10', 'prompted=0 status=200 blocked=No code=MissingUIHandler');
         Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;
@@ -95,8 +95,8 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=1 status=0 blocked=No code=HttpRequest:Socket');
-        Observer.Expect('n10', 'prompted=1 status=0 blocked=No code=HttpRequest:Security');
         Observer.Expect('inv handler calls', '1');
+        Observer.Expect('n10', 'prompted=1 status=0 blocked=No code=HttpRequest:Security');
         Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;
@@ -113,8 +113,8 @@ codeunit 98713 "LT Http Prompt Fall Through"
         Send(Observer, 'inv', 'https://lt-sq.invalid');
         Send(Observer, 'n10', 'https://10.0.0.1:1');
         Observer.Expect('inv', 'prompted=1 status=400 blocked=Yes code=');
-        Observer.Expect('n10', 'prompted=1 status=400 blocked=Yes code=');
         Observer.Expect('inv handler calls', '1');
+        Observer.Expect('n10', 'prompted=1 status=400 blocked=Yes code=');
         Observer.Expect('n10 handler calls', '1');
         Observer.Verify();
     end;

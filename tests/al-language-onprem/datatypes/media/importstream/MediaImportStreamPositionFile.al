@@ -73,7 +73,7 @@ codeunit 61231 "LT MSPF Position"
         Skipped: Byte;
         B: Byte;
         Got: Integer;
-        Position: Integer;
+        Position: BigInteger;
         I: Integer;
         Id: Guid;
     begin
@@ -181,7 +181,7 @@ codeunit 61231 "LT MSPF Position"
     end;
 
     // Position and EOS are what they were, and the next read gets the byte there.
-    local procedure AssertNotMoved(var InS: InStream; Position: Integer; FirstByte: Integer; Cell: Text)
+    local procedure AssertNotMoved(var InS: InStream; Position: BigInteger; FirstByte: Integer; Cell: Text)
     var
         B: Byte;
         Got: Integer;

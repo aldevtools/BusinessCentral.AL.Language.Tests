@@ -113,7 +113,7 @@ codeunit 77655 "LT MSP Position"
     end;
 
     // Position and EOS are what they were, and the next read gets the byte there.
-    local procedure AssertNotMoved(var InS: InStream; Position: Integer; FirstByte: Integer; Cell: Text)
+    local procedure AssertNotMoved(var InS: InStream; Position: BigInteger; FirstByte: Integer; Cell: Text)
     var
         B: Byte;
         Got: Integer;
@@ -361,7 +361,7 @@ codeunit 77655 "LT MSP Position"
             Assert.IsFalse(IsNullGuid(Row.Pics.ImportStream(InS, '')), 'imported')
         else
             Assert.IsFalse(IsNullGuid(Row.Pic.ImportStream(InS, '')), 'imported');
-        Assert.AreEqual(Skip + 1, InS.Position, 'position');
+        Assert.AreEqual(Skip + 1L, InS.Position, 'position');
         Assert.IsFalse(InS.EOS, 'EOS');
         Target.Src.CreateOutStream(OutS);
         CopyStream(OutS, InS);
@@ -404,7 +404,7 @@ codeunit 77655 "LT MSP Position"
         StreamOf(TempBlob, InS, NoPicture, true);
         asserterror Row.Pic.ImportStream(InS, 'd', 'image/png');
         Assert.AreEqual('ImageLoadError:Argument', GetLastErrorCode(), 'error code');
-        Assert.AreEqual(4, InS.Position, 'position after asserterror');
+        Assert.AreEqual(4L, InS.Position, 'position after asserterror');
         Row.Pic2.ImportStream(InS, 'd2', 'text/plain');
         Exported.CreateOutStream(OutS);
         Row.Pic2.ExportStream(OutS);
