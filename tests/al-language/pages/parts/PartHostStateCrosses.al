@@ -14,11 +14,14 @@
 //     field, sorting view), after OpenEdit, OpenView and, for the literal group, Page.Run without SetRecord: Quantity,
 //     "No.", NoteField and QtyTrue Editable() read No. The same forms with Enabled: Quantity, QtyEnTrue, TestPart and
 //     NoteField Enabled() read No, Mark Enabled() reads Yes, and Editable() reads as the field and route give it.
-//     A part control whose Enabled expression is false under an Editable = false group reads Enabled() No as well; a part
-//     control whose Editable expression is false under an Enabled = false group reads Editable() No as well.
-//     On a Card and a ListPlus without a source table that say Editable = false, and on a Card with a source table that
-//     says it after OpenView and a Caption(), Visible() or Enabled() read or a Filter set on the host, the fields read
-//     Editable() No, on a row and on no row; a part control whose Enabled expression is false also reads Enabled() No.
+//     A part control whose Enabled expression is false under an Editable = false group reads Enabled() No as well. Under an
+//     Enabled = false group, the fields of a part control whose Editable expression is false read Editable() No; the part's
+//     own Editable() reads Yes after OpenEdit and No after OpenView.
+//     On a Card without a source table that says Editable = false the fields read Editable() No, on a row and on no row,
+//     and a part control whose Enabled expression is false also reads Enabled() No. On a ListPlus without a source table
+//     that says Editable = false, with the line table empty, the fields read Editable() No. On a Card with a source table
+//     that says it, on a row, after OpenView and a Caption(), Visible() or Enabled() read or a Filter set on the host, the
+//     fields read Editable() No.
 // Not measured: three or more nested groups; a group expression that is true; groups on a Document, a ListPlus or a host
 //   without a source table; OpenNew, New() and Page.RunModal; a part control with Editable or Enabled = false literal.
 // BC versions: 27, 28, 29
@@ -5324,7 +5327,7 @@ codeunit 81146 "LT PGC Cross Tests"
 
     [Test]
     procedure Ro_Caption_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Caption read or set on the host: Lines read NYNNNYYNYY; the host reads No.. First() and No.: all parts 'Y L1'.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Caption() read on the host: Lines read NYNNNYYNYY; the host reads No.. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -5348,7 +5351,7 @@ codeunit 81146 "LT PGC Cross Tests"
 
     [Test]
     procedure Ro_Visible_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Visible read or set on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Visible() read on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -5372,7 +5375,7 @@ codeunit 81146 "LT PGC Cross Tests"
 
     [Test]
     procedure Ro_Enabled_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Enabled read or set on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and an Enabled() read on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -5396,7 +5399,7 @@ codeunit 81146 "LT PGC Cross Tests"
 
     [Test]
     procedure Ro_Filter_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Filter read or set on the host: Lines read NYNNNYYNYY. First() and No.: all parts 'Y L2'.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Filter set on the host: Lines read NYNNNYYNYY. First() and No.: all parts 'Y L2'.
     var
         TP: TestPage "LT PGC Ro";
     begin
