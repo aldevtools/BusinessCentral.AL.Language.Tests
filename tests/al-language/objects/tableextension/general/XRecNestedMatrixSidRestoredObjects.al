@@ -1,4 +1,4 @@
-table 80690 "LT XN7P Row"
+table 80690 "LT XN7Z Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -10,20 +10,20 @@ table 80690 "LT XN7P Row"
 
     trigger OnModify()
     var
-        Arm: Codeunit "LT XN7P Arm";
+        Arm: Codeunit "LT XN7Z Arm";
     begin
         Arm.Hit('T', Rec);
     end;
 
     trigger OnRename()
     var
-        Arm: Codeunit "LT XN7P Arm";
+        Arm: Codeunit "LT XN7Z Arm";
     begin
         Arm.Hit('T', Rec);
     end;
 }
 
-codeunit 80690 "LT XN7P Arm"
+codeunit 80690 "LT XN7Z Arm"
 {
     SingleInstance = true;
 
@@ -53,7 +53,7 @@ codeunit 80690 "LT XN7P Arm"
         exit(Trace);
     end;
 
-    procedure Hit(From: Text; var Rec: Record "LT XN7P Row")
+    procedure Hit(From: Text; var Rec: Record "LT XN7Z Row")
     var
         NewKey: Code[20];
         NewVal: Text[30];
@@ -80,20 +80,20 @@ codeunit 80690 "LT XN7P Arm"
         end;
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XN7P Row", 'OnBeforeModifyEvent', '', false, false)]
-    local procedure BeforeModify(var Rec: Record "LT XN7P Row")
+    [EventSubscriber(ObjectType::Table, Database::"LT XN7Z Row", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure BeforeModify(var Rec: Record "LT XN7Z Row")
     begin
         Hit('S', Rec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XN7P Row", 'OnBeforeRenameEvent', '', false, false)]
-    local procedure BeforeRename(var Rec: Record "LT XN7P Row")
+    [EventSubscriber(ObjectType::Table, Database::"LT XN7Z Row", 'OnBeforeRenameEvent', '', false, false)]
+    local procedure BeforeRename(var Rec: Record "LT XN7Z Row")
     begin
         Hit('S', Rec);
     end;
 }
 
-codeunit 80691 "LT XN7P Worker"
+codeunit 80691 "LT XN7Z Worker"
 {
     var
         Op: Text;
@@ -111,9 +111,9 @@ codeunit 80691 "LT XN7P Worker"
 
     trigger OnRun()
     var
-        Row: Record "LT XN7P Row";
-        Other: Record "LT XN7P Row";
-        Arm: Codeunit "LT XN7P Arm";
+        Row: Record "LT XN7Z Row";
+        Other: Record "LT XN7Z Row";
+        Arm: Codeunit "LT XN7Z Arm";
     begin
         Row.Get('A');
         if Stale then begin
