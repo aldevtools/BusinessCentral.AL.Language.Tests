@@ -653,6 +653,73 @@ page 72702 "LT CNR H Trigs"
     }
 }
 
+// T_: parts that show the key and the quantity only, as the measured pages did.
+page 72709 "LT CNR P KeyL"
+{
+    ApplicationArea = All;
+    PageType = ListPart;
+    SourceTable = "LT CNH Line";
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rep)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 72710 "LT CNR P KeyC"
+{
+    ApplicationArea = All;
+    PageType = CardPart;
+    SourceTable = "LT CNH Line";
+    layout
+    {
+        area(Content)
+        {
+            group(Rep)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 72711 "LT CNR H KeyL"
+{
+    ApplicationArea = All;
+    PageType = Card;
+    SourceTable = "LT CNH Head";
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Cst; "LT CNR P KeyL") { ApplicationArea = All; SubPageLink = Head = const('H1'); }
+        }
+    }
+}
+
+page 72712 "LT CNR H KeyC"
+{
+    ApplicationArea = All;
+    PageType = Card;
+    SourceTable = "LT CNH Head";
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            part(Cst; "LT CNR P KeyC") { ApplicationArea = All; SubPageLink = Head = const('H1'); }
+        }
+    }
+}
+
 // R6 to R8: hosts for Editable().
 page 72703 "LT CNR H SrcCEdt"
 {
@@ -934,7 +1001,7 @@ codeunit 72684 "LT CNR Tests"
         S += ' First=' + Format(TP.Cst.First()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
         S += ' Next=' + Format(TP.Cst.Next()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
         S += ' Last=' + Format(TP.Cst.Last()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
-        Check(S + ' tbl=' + Dump(), '?');
+        Check(S + ' tbl=' + Dump(), 'Set v=//5.00/ First=No v=//5.00/ Next=Yes v=//0.00/ Last=No v=//0.00/ tbl=H1/L1/8/K,H2/M1/4/X,');
     end;
 
     [Test]
@@ -950,7 +1017,7 @@ codeunit 72684 "LT CNR Tests"
         S += ' First=' + Format(TP.Cst.First()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
         S += ' Next=' + Format(TP.Cst.Next()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
         S += ' Last=' + Format(TP.Cst.Last()) + ' v=' + Row(TP.Cst.Head.Value, TP.Cst."No.".Value, TP.Cst.Qty.Value, TP.Cst.Kind.Value);
-        Check(S + ' tbl=' + Dump(), '?');
+        Check(S + ' tbl=' + Dump(), 'Set v=//5.00/ First=Yes v=//5.00/ Next=Yes v=//0.00/ Last=No v=//0.00/ tbl=H1/L1/8/K,H2/M1/4/X,');
     end;
 
     // R2: Last() after a typed line, by who listens to OnAfterGetCurrRecordEvent.
@@ -1304,7 +1371,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_ListPart_New_First()
     var
-        TP: TestPage "LT CNH KL1 Plain";
+        TP: TestPage "LT CNR H KeyL";
         S: Text;
     begin
         InitKeyLine();
@@ -1320,7 +1387,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_ListPart_New_Next()
     var
-        TP: TestPage "LT CNH KL1 Plain";
+        TP: TestPage "LT CNR H KeyL";
         S: Text;
     begin
         InitKeyLine();
@@ -1336,7 +1403,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_ListPart_New_Last()
     var
-        TP: TestPage "LT CNH KL1 Plain";
+        TP: TestPage "LT CNR H KeyL";
         S: Text;
     begin
         InitKeyLine();
@@ -1352,7 +1419,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_CardPart_New_First()
     var
-        TP: TestPage "LT CNH KC1 Plain";
+        TP: TestPage "LT CNR H KeyC";
         S: Text;
     begin
         InitKeyLine();
@@ -1368,7 +1435,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_CardPart_New_Next()
     var
-        TP: TestPage "LT CNH KC1 Plain";
+        TP: TestPage "LT CNR H KeyC";
         S: Text;
     begin
         InitKeyLine();
@@ -1384,7 +1451,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_CardPart_New_Last()
     var
-        TP: TestPage "LT CNH KC1 Plain";
+        TP: TestPage "LT CNR H KeyC";
         S: Text;
     begin
         InitKeyLine();
@@ -1400,7 +1467,7 @@ codeunit 72684 "LT CNR Tests"
     [Test]
     procedure T_ListPart_NoNew_First()
     var
-        TP: TestPage "LT CNH KL1 Plain";
+        TP: TestPage "LT CNR H KeyL";
         S: Text;
     begin
         InitKeyLine();
