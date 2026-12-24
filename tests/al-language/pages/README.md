@@ -50,7 +50,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-property-metadata/`: page properties read as metadata (search terms, captions, prompt modes) (2 AL files).
 - `../objects/page/properties/pagetype/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
-- `parts/`: page parts and subpages (16 AL files).
+- `parts/`: page parts and subpages (48 AL files).
 - `../datatypes/testpage/new/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `../datatypes/testpage/next/`: read-only repeaters (1 AL file).
