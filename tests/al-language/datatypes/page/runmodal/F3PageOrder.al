@@ -229,6 +229,10 @@ codeunit 67131 "LT F3 Ord Page Run"
         Row.FilterGroup(0);
         Page.Run(Page::"LT F3 Ord List", Row);
         Observer.Observe('log', Log.Dump());
+        // A filter in group 1 stays on every record of the table for the rest of the session: clear it for the tests that run later.
+        Row.FilterGroup(1);
+        Row.SetRange(Qty);
+        Row.FilterGroup(0);
         Observer.Expect('log', 'open: group-at-open=0 g0=[] g1=[Qty: >=3] g2=[Qty: >=2] g3=[] | key=Grp,Qty asc=No view=[VERSION(1) SORTING(Grp,Qty) ORDER(Descending)] | rows=R5,R4,R6,R1,, | ');
         Observer.Verify();
     end;
