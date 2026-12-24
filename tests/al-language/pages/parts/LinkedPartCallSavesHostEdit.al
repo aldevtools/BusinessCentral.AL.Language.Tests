@@ -17,9 +17,13 @@
 //   - the rows of the part table: none (the cells without a rows name); *_OtherRows_*: two rows (10000, 20000) of another
 //     document, none matching the link; *_MatchRow_*: one row (30000) that matches the link (Doc No. = the host's "No.":
 //     blank on OpenNew, H1 on OpenEdit); *_OtherAndMatchRow_*: that row and two rows (10000, 20000) of document A, which sorts
-//     before the linked value (the *_OtherRows_* document, OTHER, sorts after it).
+//     before the linked value (the *_OtherRows_* document, OTHER, sorts after it); *_Match2_*: two matching rows (30000, 40000);
+//     *_MatchMany_*: 60 matching rows (10000, 20000, ... 600000) and two rows of document OTHER (9000001, 9000002); on OpenEdit
+//     also two rows of document A (1, 2) (no Code sorts before the blank value of OpenNew).
 //   Each cell records the log of the host table's triggers and the host rows after the SetValue, after the call and after Close;
-//   a cell with rows in the part table also records that table's rows after Close.
+//   a cell with rows in the part table also records that table's rows after Close (*_MatchMany_*: their count, first row, last row
+//   and the sum of "Line No."). Some cells then read which row the part shows after the call (`shown`) and the log after that
+//   read (`shown_log`).
 // Result: asserted; the values of three observe runs, each the same on 27.5, 28.5 and 29.0; no call raised.
 //   Empty part table (run 49207483073, head 3e861f50b); rows in the part table (observe rounds of corpus PR 2508, head 07f33f4ee,
 //   and of corpus PR 2723, head 962a2f9d5).
@@ -35,13 +39,14 @@
 //   - The SetValue of Name inserts the new row with Name blank after OpenNew and after OpenNew + New() (`typed_log` =
 //     `[H.OnInsert:/;]`); after OpenEdit on the stored host it runs nothing (`[]`).
 //   - The answers: Visible() and Editable() true. Empty table and OtherRows: First() and Last() false and the field Value() `0`
-//     (no row shown). MatchRow: First() and Last() true on the row `30000`, Value() `30000`. Match2: First() on `30000`, Last()
-//     on `40000`, Value() `30000`. MatchMany: First() on `10000`, Last() on `600000` (the linked rows only), Value() `10000`.
-//     OtherAndMatchRow: Value() `30000`. After New() with a matching row the part stands on a row with "Line No." `0`, and
-//     reading it logs nothing (`shown_log` = `[]`).
+//     (no row shown). MatchRow: First() and Last() true, Value() `30000`; the row is `30000` after Last() (all routes) and after
+//     First() on OpenNew + New(). Match2: First() on `30000`, Last() on `40000`, Value() `30000`. MatchMany: First() on `10000`,
+//     Last() on `600000` (the linked rows only), Value() `10000`. OtherAndMatchRow: Value() `30000`. After New(), where read
+//     (Match2 and MatchMany on all routes, MatchRow on OpenNew + New()), the part stands on a row with "Line No." `0`, and reading
+//     it logs nothing (`shown_log` = `[]`).
 //   - With rows in the part table, it holds the same rows after Close; New() of the part with no SetValue in it adds none.
 // Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; other row counts or keys (of
-//   matching rows, other than 1, 2 and 60; 60 matching rows only together with non-matching ones; with no matching row,
+//   matching rows, other than 1, 2 and 60; 2 matching rows only without non-matching ones; 60 only together with them; with no matching row,
 //   non-matching rows that sort before the linked value); with rows in the part table, Close with no part call; with other rows
 //   and one matching row, anything but Value() after OpenEdit; in the FactBoxes, calls other than Visible(), and with rows in the
 //   table a matching row and the OpenNew + New() route; host or part page triggers; a host opened in another way (OpenView,
