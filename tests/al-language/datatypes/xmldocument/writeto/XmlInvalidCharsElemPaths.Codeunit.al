@@ -4,10 +4,11 @@
 // Probe: measured on local BC 27.5, 28.5 and 29.0 service tiers (al-runner issue 10199); every literal asserted below is what those tiers produced. The corpus CI matrix checks the same versions.
 // Facts: element text with each character class, written on every path of Xml Invalid Chars Paths. Every WriteTo path raises Argument for every forbidden character and writes every allowed one. InnerXml writes the forbidden characters below U+D800 and U+FFFE/U+FFFF as character references (&#x1; ...). Not asserted: InnerXml of element text with a lone surrogate (U+D800 or U+DC00) fails the test with "Unexpected CLR exception thrown.: System.ArgumentException" that neither asserterror nor a TryFunction catches.
 // Area of the XmlElement_InnerXml_* tests, written against a local BC 28.5.54976.60419 service tier: InnerXml of an element with more than one child or with a child element that
-//   holds the character (33 content shapes, U+0001, U+001F, U+FFFE, TAB, LF and CR each). Facts: the character is written by the kind of node that holds it, whatever stands beside it
+//   holds the character (43 content shapes, U+0001, U+001F, U+FFFE, TAB, LF and CR each). Facts: the character is written by the kind of node that holds it, whatever stands beside it
 //   and however deep it is: a text writes U+0001, U+001F and U+FFFE as character references (&#x1;) and keeps TAB, LF and CR; a comment, CDATA or processing instruction
 //   keeps every one of them raw; an attribute of a child or grandchild element, in a namespace or not, writes all of them as character references except TAB, which it keeps;
 //   a namespace that InnerXml has to declare on that element (xmlns="urn:n", xmlns="") stands after the attribute.
+//   The attribute writes the same beside a comment, CDATA, processing instruction or element, on two children, twice on one child, and on a child whose text holds the character too (these shapes: 28.5.54976.60484).
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 96923 "Xml Invalid Chars Elem Paths"
@@ -687,6 +688,78 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
                     Child.Add(GrandChild);
                     Root.Add(Child);
                 end;
+            'comment then child attribute':
+                begin
+                    Root.Add(XmlComment.Create('c'));
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'child attribute then comment':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Root.Add(XmlComment.Create('c'));
+                end;
+            'CDATA then child attribute':
+                begin
+                    Root.Add(XmlCData.Create('d'));
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'child attribute then CDATA':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Root.Add(XmlCData.Create('d'));
+                end;
+            'PI then child attribute':
+                begin
+                    Root.Add(XmlProcessingInstruction.Create('t', 'p'));
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'child attribute then PI':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Root.Add(XmlProcessingInstruction.Create('t', 'p'));
+                end;
+            'child attribute then element':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Root.Add(XmlElement.Create('e'));
+                end;
+            'two child attributes':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Root.Add(Child);
+                end;
+            'two attributes of a child':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Child.SetAttribute('m', Value);
+                    Root.Add(Child);
+                end;
+            'child attribute and text':
+                begin
+                    Child := XmlElement.Create('b');
+                    Child.SetAttribute('k', Value);
+                    Child.Add(XmlText.Create(Value));
+                    Root.Add(Child);
+                end;
             else
                 Error('unknown shape %1', Shape);
         end;
@@ -1200,6 +1273,158 @@ codeunit 96923 "Xml Invalid Chars Elem Paths"
         Observer.Expect('grandchild without namespace attribute u0009', 'ok <b xmlns="urn:n"><c k="x\u0009y" xmlns="" /></b>');
         Observer.Expect('grandchild without namespace attribute u000A', 'ok <b xmlns="urn:n"><c k="x&#xA;y" xmlns="" /></b>');
         Observer.Expect('grandchild without namespace attribute u000D', 'ok <b xmlns="urn:n"><c k="x&#xD;y" xmlns="" /></b>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeBesideCommentCDataPI_WritesForbiddenCharAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('comment then child attribute u0001', ShapeInnerXml('comment then child attribute', 1));
+        Observer.Observe('comment then child attribute u001F', ShapeInnerXml('comment then child attribute', 31));
+        Observer.Observe('comment then child attribute uFFFE', ShapeInnerXml('comment then child attribute', 65534));
+        Observer.Observe('child attribute then comment u0001', ShapeInnerXml('child attribute then comment', 1));
+        Observer.Observe('child attribute then comment u001F', ShapeInnerXml('child attribute then comment', 31));
+        Observer.Observe('child attribute then comment uFFFE', ShapeInnerXml('child attribute then comment', 65534));
+        Observer.Observe('CDATA then child attribute u0001', ShapeInnerXml('CDATA then child attribute', 1));
+        Observer.Observe('CDATA then child attribute u001F', ShapeInnerXml('CDATA then child attribute', 31));
+        Observer.Observe('CDATA then child attribute uFFFE', ShapeInnerXml('CDATA then child attribute', 65534));
+        Observer.Observe('child attribute then CDATA u0001', ShapeInnerXml('child attribute then CDATA', 1));
+        Observer.Observe('child attribute then CDATA u001F', ShapeInnerXml('child attribute then CDATA', 31));
+        Observer.Observe('child attribute then CDATA uFFFE', ShapeInnerXml('child attribute then CDATA', 65534));
+        Observer.Observe('PI then child attribute u0001', ShapeInnerXml('PI then child attribute', 1));
+        Observer.Observe('PI then child attribute u001F', ShapeInnerXml('PI then child attribute', 31));
+        Observer.Observe('PI then child attribute uFFFE', ShapeInnerXml('PI then child attribute', 65534));
+        Observer.Observe('child attribute then PI u0001', ShapeInnerXml('child attribute then PI', 1));
+        Observer.Observe('child attribute then PI u001F', ShapeInnerXml('child attribute then PI', 31));
+        Observer.Observe('child attribute then PI uFFFE', ShapeInnerXml('child attribute then PI', 65534));
+        Observer.Expect('comment then child attribute u0001', 'ok <!--c--><b k="x&#x1;y" />');
+        Observer.Expect('comment then child attribute u001F', 'ok <!--c--><b k="x&#x1F;y" />');
+        Observer.Expect('comment then child attribute uFFFE', 'ok <!--c--><b k="x&#xFFFE;y" />');
+        Observer.Expect('child attribute then comment u0001', 'ok <b k="x&#x1;y" /><!--c-->');
+        Observer.Expect('child attribute then comment u001F', 'ok <b k="x&#x1F;y" /><!--c-->');
+        Observer.Expect('child attribute then comment uFFFE', 'ok <b k="x&#xFFFE;y" /><!--c-->');
+        Observer.Expect('CDATA then child attribute u0001', 'ok <![CDATA[d]]><b k="x&#x1;y" />');
+        Observer.Expect('CDATA then child attribute u001F', 'ok <![CDATA[d]]><b k="x&#x1F;y" />');
+        Observer.Expect('CDATA then child attribute uFFFE', 'ok <![CDATA[d]]><b k="x&#xFFFE;y" />');
+        Observer.Expect('child attribute then CDATA u0001', 'ok <b k="x&#x1;y" /><![CDATA[d]]>');
+        Observer.Expect('child attribute then CDATA u001F', 'ok <b k="x&#x1F;y" /><![CDATA[d]]>');
+        Observer.Expect('child attribute then CDATA uFFFE', 'ok <b k="x&#xFFFE;y" /><![CDATA[d]]>');
+        Observer.Expect('PI then child attribute u0001', 'ok <?t p?><b k="x&#x1;y" />');
+        Observer.Expect('PI then child attribute u001F', 'ok <?t p?><b k="x&#x1F;y" />');
+        Observer.Expect('PI then child attribute uFFFE', 'ok <?t p?><b k="x&#xFFFE;y" />');
+        Observer.Expect('child attribute then PI u0001', 'ok <b k="x&#x1;y" /><?t p?>');
+        Observer.Expect('child attribute then PI u001F', 'ok <b k="x&#x1F;y" /><?t p?>');
+        Observer.Expect('child attribute then PI uFFFE', 'ok <b k="x&#xFFFE;y" /><?t p?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeBesideCommentCDataPI_KeepsTabWritesLineEndAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('comment then child attribute u0009', ShapeInnerXml('comment then child attribute', 9));
+        Observer.Observe('comment then child attribute u000A', ShapeInnerXml('comment then child attribute', 10));
+        Observer.Observe('comment then child attribute u000D', ShapeInnerXml('comment then child attribute', 13));
+        Observer.Observe('child attribute then comment u0009', ShapeInnerXml('child attribute then comment', 9));
+        Observer.Observe('child attribute then comment u000A', ShapeInnerXml('child attribute then comment', 10));
+        Observer.Observe('child attribute then comment u000D', ShapeInnerXml('child attribute then comment', 13));
+        Observer.Observe('CDATA then child attribute u0009', ShapeInnerXml('CDATA then child attribute', 9));
+        Observer.Observe('CDATA then child attribute u000A', ShapeInnerXml('CDATA then child attribute', 10));
+        Observer.Observe('CDATA then child attribute u000D', ShapeInnerXml('CDATA then child attribute', 13));
+        Observer.Observe('child attribute then CDATA u0009', ShapeInnerXml('child attribute then CDATA', 9));
+        Observer.Observe('child attribute then CDATA u000A', ShapeInnerXml('child attribute then CDATA', 10));
+        Observer.Observe('child attribute then CDATA u000D', ShapeInnerXml('child attribute then CDATA', 13));
+        Observer.Observe('PI then child attribute u0009', ShapeInnerXml('PI then child attribute', 9));
+        Observer.Observe('PI then child attribute u000A', ShapeInnerXml('PI then child attribute', 10));
+        Observer.Observe('PI then child attribute u000D', ShapeInnerXml('PI then child attribute', 13));
+        Observer.Observe('child attribute then PI u0009', ShapeInnerXml('child attribute then PI', 9));
+        Observer.Observe('child attribute then PI u000A', ShapeInnerXml('child attribute then PI', 10));
+        Observer.Observe('child attribute then PI u000D', ShapeInnerXml('child attribute then PI', 13));
+        Observer.Expect('comment then child attribute u0009', 'ok <!--c--><b k="x\u0009y" />');
+        Observer.Expect('comment then child attribute u000A', 'ok <!--c--><b k="x&#xA;y" />');
+        Observer.Expect('comment then child attribute u000D', 'ok <!--c--><b k="x&#xD;y" />');
+        Observer.Expect('child attribute then comment u0009', 'ok <b k="x\u0009y" /><!--c-->');
+        Observer.Expect('child attribute then comment u000A', 'ok <b k="x&#xA;y" /><!--c-->');
+        Observer.Expect('child attribute then comment u000D', 'ok <b k="x&#xD;y" /><!--c-->');
+        Observer.Expect('CDATA then child attribute u0009', 'ok <![CDATA[d]]><b k="x\u0009y" />');
+        Observer.Expect('CDATA then child attribute u000A', 'ok <![CDATA[d]]><b k="x&#xA;y" />');
+        Observer.Expect('CDATA then child attribute u000D', 'ok <![CDATA[d]]><b k="x&#xD;y" />');
+        Observer.Expect('child attribute then CDATA u0009', 'ok <b k="x\u0009y" /><![CDATA[d]]>');
+        Observer.Expect('child attribute then CDATA u000A', 'ok <b k="x&#xA;y" /><![CDATA[d]]>');
+        Observer.Expect('child attribute then CDATA u000D', 'ok <b k="x&#xD;y" /><![CDATA[d]]>');
+        Observer.Expect('PI then child attribute u0009', 'ok <?t p?><b k="x\u0009y" />');
+        Observer.Expect('PI then child attribute u000A', 'ok <?t p?><b k="x&#xA;y" />');
+        Observer.Expect('PI then child attribute u000D', 'ok <?t p?><b k="x&#xD;y" />');
+        Observer.Expect('child attribute then PI u0009', 'ok <b k="x\u0009y" /><?t p?>');
+        Observer.Expect('child attribute then PI u000A', 'ok <b k="x&#xA;y" /><?t p?>');
+        Observer.Expect('child attribute then PI u000D', 'ok <b k="x&#xD;y" /><?t p?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeBesideElementAttributeText_WritesForbiddenCharAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('child attribute then element u0001', ShapeInnerXml('child attribute then element', 1));
+        Observer.Observe('child attribute then element u001F', ShapeInnerXml('child attribute then element', 31));
+        Observer.Observe('child attribute then element uFFFE', ShapeInnerXml('child attribute then element', 65534));
+        Observer.Observe('two child attributes u0001', ShapeInnerXml('two child attributes', 1));
+        Observer.Observe('two child attributes u001F', ShapeInnerXml('two child attributes', 31));
+        Observer.Observe('two child attributes uFFFE', ShapeInnerXml('two child attributes', 65534));
+        Observer.Observe('two attributes of a child u0001', ShapeInnerXml('two attributes of a child', 1));
+        Observer.Observe('two attributes of a child u001F', ShapeInnerXml('two attributes of a child', 31));
+        Observer.Observe('two attributes of a child uFFFE', ShapeInnerXml('two attributes of a child', 65534));
+        Observer.Observe('child attribute and text u0001', ShapeInnerXml('child attribute and text', 1));
+        Observer.Observe('child attribute and text u001F', ShapeInnerXml('child attribute and text', 31));
+        Observer.Observe('child attribute and text uFFFE', ShapeInnerXml('child attribute and text', 65534));
+        Observer.Expect('child attribute then element u0001', 'ok <b k="x&#x1;y" /><e />');
+        Observer.Expect('child attribute then element u001F', 'ok <b k="x&#x1F;y" /><e />');
+        Observer.Expect('child attribute then element uFFFE', 'ok <b k="x&#xFFFE;y" /><e />');
+        Observer.Expect('two child attributes u0001', 'ok <b k="x&#x1;y" /><b k="x&#x1;y" />');
+        Observer.Expect('two child attributes u001F', 'ok <b k="x&#x1F;y" /><b k="x&#x1F;y" />');
+        Observer.Expect('two child attributes uFFFE', 'ok <b k="x&#xFFFE;y" /><b k="x&#xFFFE;y" />');
+        Observer.Expect('two attributes of a child u0001', 'ok <b k="x&#x1;y" m="x&#x1;y" />');
+        Observer.Expect('two attributes of a child u001F', 'ok <b k="x&#x1F;y" m="x&#x1F;y" />');
+        Observer.Expect('two attributes of a child uFFFE', 'ok <b k="x&#xFFFE;y" m="x&#xFFFE;y" />');
+        Observer.Expect('child attribute and text u0001', 'ok <b k="x&#x1;y">x&#x1;y</b>');
+        Observer.Expect('child attribute and text u001F', 'ok <b k="x&#x1F;y">x&#x1F;y</b>');
+        Observer.Expect('child attribute and text uFFFE', 'ok <b k="x&#xFFFE;y">x&#xFFFE;y</b>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_InnerXml_AttributeBesideElementAttributeText_KeepsTabWritesLineEndAsReference()
+    begin
+        Initialize();
+
+        Observer.Observe('child attribute then element u0009', ShapeInnerXml('child attribute then element', 9));
+        Observer.Observe('child attribute then element u000A', ShapeInnerXml('child attribute then element', 10));
+        Observer.Observe('child attribute then element u000D', ShapeInnerXml('child attribute then element', 13));
+        Observer.Observe('two child attributes u0009', ShapeInnerXml('two child attributes', 9));
+        Observer.Observe('two child attributes u000A', ShapeInnerXml('two child attributes', 10));
+        Observer.Observe('two child attributes u000D', ShapeInnerXml('two child attributes', 13));
+        Observer.Observe('two attributes of a child u0009', ShapeInnerXml('two attributes of a child', 9));
+        Observer.Observe('two attributes of a child u000A', ShapeInnerXml('two attributes of a child', 10));
+        Observer.Observe('two attributes of a child u000D', ShapeInnerXml('two attributes of a child', 13));
+        Observer.Observe('child attribute and text u0009', ShapeInnerXml('child attribute and text', 9));
+        Observer.Observe('child attribute and text u000A', ShapeInnerXml('child attribute and text', 10));
+        Observer.Observe('child attribute and text u000D', ShapeInnerXml('child attribute and text', 13));
+        Observer.Expect('child attribute then element u0009', 'ok <b k="x\u0009y" /><e />');
+        Observer.Expect('child attribute then element u000A', 'ok <b k="x&#xA;y" /><e />');
+        Observer.Expect('child attribute then element u000D', 'ok <b k="x&#xD;y" /><e />');
+        Observer.Expect('two child attributes u0009', 'ok <b k="x\u0009y" /><b k="x\u0009y" />');
+        Observer.Expect('two child attributes u000A', 'ok <b k="x&#xA;y" /><b k="x&#xA;y" />');
+        Observer.Expect('two child attributes u000D', 'ok <b k="x&#xD;y" /><b k="x&#xD;y" />');
+        Observer.Expect('two attributes of a child u0009', 'ok <b k="x\u0009y" m="x\u0009y" />');
+        Observer.Expect('two attributes of a child u000A', 'ok <b k="x&#xA;y" m="x&#xA;y" />');
+        Observer.Expect('two attributes of a child u000D', 'ok <b k="x&#xD;y" m="x&#xD;y" />');
+        Observer.Expect('child attribute and text u0009', 'ok <b k="x\u0009y">x\u0009y</b>');
+        Observer.Expect('child attribute and text u000A', 'ok <b k="x&#xA;y">x\u000Ay</b>');
+        Observer.Expect('child attribute and text u000D', 'ok <b k="x&#xD;y">x\u000Dy</b>');
         Observer.Verify();
     end;
 }
