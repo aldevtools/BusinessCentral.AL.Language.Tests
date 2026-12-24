@@ -11,7 +11,11 @@
 //   QN_Default_NewPartRow_PartUpdate_HostRowUnchanged (Document), QN_Card_NewPartRow_PartUpdate_HostRowUnchanged (Card).
 // The host table has a Blob field that no code writes: an empty Blob must not make the host row look changed.
 // Not measured: UpdatePropagation = SubPart, DelayedInsert = false, a host with an unsaved edit, a List or Worksheet host.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results: the asserted values were measured on a Business Central 28.5 container, all 81 cells; the CI run of the branch checks 27.5 and 29.0.
+//   Update(true) inserts the row at once and stays on it. Update(false) on a host with UpdatePropagation = Both stores nothing and keeps the
+//   typed values; the row is inserted when it is left. Update(false) without Both drops the typed row: the part reads its stored rows again and
+//   ends on a new blank line. The host reads its row again with Both always and before the part, without Both only when its stored row changed
+//   and after the part.
 // BC versions: 27, 28, 29
 
 codeunit 86930 "NPR Tests"
@@ -605,739 +609,2367 @@ codeunit 86930 "NPR Tests"
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Plain_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Plain_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Card host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Plain_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_1Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(1, false, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_2Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 2 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_2Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part without OnNewRecord, 2 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(2, true, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1 20000:R2:2');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(15000 NEW q=0) T.INS(15000 NEW q=0) L.V.end(15000 NEW) L.AGR(15000 NEW q=0 x=0) L.AGR(20000 R2 q=2 x=15000) L.AGR(15000 NEW q=0 x=20000) L.AGR(10000 R1 q=1 x=15000) L.AGR(15000 NEW q=0 x=10000) L.AGR(15000 NEW q=0 x=15000) L.AGCR(15000 NEW q=0 x=15000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('item shown', 'line=15000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('qty shown', 'line=15000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(15000 NEW q=7) T.MOD(15000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 15000:NEW:7 20000:R2:2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Plain_2Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part without OnNewRecord, 2 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Plain_2Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part without OnNewRecord, 2 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(2, false, true);
         RunCardPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1 20000:R2:2');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(20000 R2 q=2 x=10000) L.AGR(10000 R1 q=1 x=20000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(30000  q=7) T.INS(30000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:R2:2 30000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_New_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_New_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Card host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_New_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_1Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(1, false, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_1Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_New_1Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Card host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(1, false, false);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_2Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 2 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_2Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part with OnNewRecord, 2 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(2, true, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=20000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1 20000:R2:2');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(15000 NEW q=0) T.INS(15000 NEW q=0) L.V.end(15000 NEW) L.AGR(15000 NEW q=0 x=0) L.AGR(20000 R2 q=2 x=15000) L.AGR(15000 NEW q=0 x=20000) L.AGR(10000 R1 q=1 x=15000) L.AGR(15000 NEW q=0 x=10000) L.AGR(15000 NEW q=0 x=15000) L.AGCR(15000 NEW q=0 x=15000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('item shown', 'line=15000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 15000:NEW:0 20000:R2:2');
+        Observer.Expect('qty shown', 'line=15000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(15000 NEW q=7) T.MOD(15000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 15000:NEW:7 20000:R2:2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_New_2Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host, a part with OnNewRecord, 2 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_New_2Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Card host, a part with OnNewRecord, 2 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(2, false, true);
         RunCardNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=20000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1 20000:R2:2');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(20000 R2 q=2 x=10000) L.AGR(10000 R1 q=1 x=20000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=20000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:R2:2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(30000  q=7) T.INS(30000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:R2:2 30000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateFalse_HostChanged_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is kept and stored later.
     begin
         Initialize(0, false, true);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_Plain_0Rows_UpdateFalse_HostSame_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is kept and stored later.
     begin
         Initialize(0, false, false);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateFalse_HostChanged_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is kept and stored later.
     begin
         Initialize(1, false, true);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_Plain_1Rows_UpdateFalse_HostSame_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is kept and stored later.
     begin
         Initialize(1, false, false);
         RunCardBothPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_New_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_New_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_New_0Rows_UpdateFalse_HostChanged_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is kept and stored later.
     begin
         Initialize(0, false, true);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_New_0Rows_UpdateFalse_HostSame_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is kept and stored later.
     begin
         Initialize(0, false, false);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_New_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_New_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_CardBoth_New_1Rows_UpdateFalse_HostChanged_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is kept and stored later.
     begin
         Initialize(1, false, true);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_CardBoth_New_1Rows_UpdateFalse_HostSame()
-    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_CardBoth_New_1Rows_UpdateFalse_HostSame_StoredLater()
+    // CLAIM: Card host with UpdatePropagation Both, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is kept and stored later.
     begin
         Initialize(1, false, false);
         RunCardBothNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) H.AGR(t=1 x.t=1) H.AGCR(t=1 x.t=1)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000 NEW q=7) T.INS(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Plain_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Plain_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Plain_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Plain_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Document host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Document host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Plain_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Plain_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Document host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Plain_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunDocumentPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_New_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_0Rows_UpdateTrue_HostSame()
-    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_New_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_New_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_0Rows_UpdateFalse_HostSame()
-    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_New_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Document host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_New_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_1Rows_UpdateTrue_HostSame()
-    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_New_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_New_1Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(1, false, true);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_New_1Rows_UpdateFalse_HostSame()
-    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_New_1Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: Document host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(1, false, false);
         RunDocumentNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateTrue_HostSame()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateFalse_HostSame()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_Plain_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateTrue_HostSame()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(1, false, true);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateFalse_HostSame()
-    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_Plain_1Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: ListPlus host, a part without OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(1, false, false);
         RunListPlusPlain();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_0Rows_UpdateTrue_HostChanged()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_New_0Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_0Rows_UpdateTrue_HostSame()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_New_0Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_0Rows_UpdateFalse_HostChanged()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_New_0Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(0, false, true);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=2 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_0Rows_UpdateFalse_HostSame()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_New_0Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 0 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(0, false, false);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0) L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(10000  q=7) T.INS(10000  q=7)');
+        Observer.Expect('close stored', 't=1 10000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_1Rows_UpdateTrue_HostChanged()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_New_1Rows_UpdateTrue_HostChanged_StoredAtOnce()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_1Rows_UpdateTrue_HostSame()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_New_1Rows_UpdateTrue_HostSame_StoredAtOnce()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.INSR(20000 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_1Rows_UpdateFalse_HostChanged()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row.
+    procedure NewPartRow_ListPlus_New_1Rows_UpdateFalse_HostChanged_Dropped()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row after its code changed the stored host row: the typed row is dropped and never stored.
     begin
         Initialize(1, false, true);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=2 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_ListPlus_New_1Rows_UpdateFalse_HostSame()
-    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged.
+    procedure NewPartRow_ListPlus_New_1Rows_UpdateFalse_HostSame_Dropped()
+    // CLAIM: ListPlus host, a part with OnNewRecord, 1 stored rows, CurrPage.Update(false) on the new row with the host row unchanged: the typed row is dropped and never stored.
     begin
         Initialize(1, false, false);
         RunListPlusNew();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW x=) L.V.end(0 NEW) L.AGR(10000 R1 q=1 x=0) L.AGR(10000 R1 q=1 x=10000) L.AGR(10000 R1 q=1 x=10000) L.AGCR(10000 R1 q=1 x=10000) L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('item stored', 't=1 10000:R1:1');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1');
+        Observer.Expect('item shown', 'line=0 item= qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', '');
+        Observer.Expect('qty stored', 't=1 10000:R1:1');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1');
+        Observer.Expect('qty shown', 'line=0 item= qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', 'L.INSR(20000  q=7) T.INS(20000  q=7)');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000::7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Var_0Rows_OpenEdit_HostChanged()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Var_0Rows_OpenEdit_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Var_0Rows_OpenEdit_HostSame()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Var_0Rows_OpenEdit_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000)');
+        Observer.Expect('item stored', 't=1 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCardVar')]
-    procedure NewPartRow_Card_Var_0Rows_RunModal_HostChanged()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Var_0Rows_RunModal_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunModalCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=0)');
+        Observer.Expect('item stored', 't=2 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=2');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCardVar')]
-    procedure NewPartRow_Card_Var_0Rows_RunModal_HostSame()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Var_0Rows_RunModal_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunModalCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000)');
+        Observer.Expect('item stored', 't=1 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=1');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Var_1Rows_OpenEdit_HostChanged()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Var_1Rows_OpenEdit_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Card_Var_1Rows_OpenEdit_HostSame()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Var_1Rows_OpenEdit_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCardVar')]
-    procedure NewPartRow_Card_Var_1Rows_RunModal_HostChanged()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Card_Var_1Rows_RunModal_HostChanged_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunModalCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=0)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCardVar')]
-    procedure NewPartRow_Card_Var_1Rows_RunModal_HostSame()
-    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Card_Var_1Rows_RunModal_HostSame_StoredAtOnce()
+    // CLAIM: Card host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunModalCardVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Var_0Rows_OpenEdit_HostChanged()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Var_0Rows_OpenEdit_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Var_0Rows_OpenEdit_HostSame()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Var_0Rows_OpenEdit_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000)');
+        Observer.Expect('item stored', 't=1 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocumentVar')]
-    procedure NewPartRow_Document_Var_0Rows_RunModal_HostChanged()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Var_0Rows_RunModal_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, true);
         RunModalDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=0)');
+        Observer.Expect('item stored', 't=2 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=2');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocumentVar')]
-    procedure NewPartRow_Document_Var_0Rows_RunModal_HostSame()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Var_0Rows_RunModal_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 0 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(0, true, false);
         RunModalDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=0) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(10000 NEW q=0) L.V.end(10000 NEW) L.AGR(10000 NEW q=0 x=0) L.AGR(10000 NEW q=0 x=10000) L.AGCR(10000 NEW q=0 x=10000)');
+        Observer.Expect('item stored', 't=1 10000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:NEW:0');
+        Observer.Expect('item shown', 'line=10000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(10000 NEW 7) L.MODR(10000 NEW q=7) T.MOD(10000 NEW q=7) L.Q.end(10000 NEW) L.AGR(10000 NEW q=7 x=10000) L.AGR(10000 NEW q=7 x=10000) L.AGCR(10000 NEW q=7 x=10000)');
+        Observer.Expect('qty stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:NEW:7');
+        Observer.Expect('qty shown', 'line=10000 item=NEW qty=7 total=1');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Var_1Rows_OpenEdit_HostChanged()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Var_1Rows_OpenEdit_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=1)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewPartRow_Document_Var_1Rows_OpenEdit_HostSame()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Var_1Rows_OpenEdit_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, OpenEdit, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocumentVar')]
-    procedure NewPartRow_Document_Var_1Rows_RunModal_HostChanged()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row.
+    procedure NewPartRow_Document_Var_1Rows_RunModal_HostChanged_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row after its code changed the stored host row: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, true);
         RunModalDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000) H.AGR(t=2 x.t=1) H.AGCR(t=2 x.t=0)');
+        Observer.Expect('item stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=2 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=2');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=2');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=2 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocumentVar')]
-    procedure NewPartRow_Document_Var_1Rows_RunModal_HostSame()
-    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged.
+    procedure NewPartRow_Document_Var_1Rows_RunModal_HostSame_StoredAtOnce()
+    // CLAIM: Document host, a part whose controls are page variables, with OnNewRecord and OnInsertRecord, 1 stored rows, Page.RunModal, CurrPage.Update(true) on the new row with the host row unchanged: the typed row is stored by the SetValue.
     begin
         Initialize(1, true, false);
         RunModalDocumentVar();
-        Observer.Finish();
+        Observer.Expect('new ok', 'true');
+        Observer.Expect('new log', 'L.NEW(below=true x=10000) L.AGCR(0  q=0 x=0)');
+        Observer.Expect('new stored', 't=1 10000:R1:1');
+        Observer.Expect('item ok', 'true');
+        Observer.Expect('item log', 'L.V(0 NEW) L.INSR(0 NEW q=0) T.INS(20000 NEW q=0) L.V.end(20000 NEW) L.AGR(20000 NEW q=0 x=0) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=0 x=10000) L.AGR(20000 NEW q=0 x=20000) L.AGCR(20000 NEW q=0 x=20000)');
+        Observer.Expect('item stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item read ok', 'true');
+        Observer.Expect('item read log', '');
+        Observer.Expect('item read stored', 't=1 10000:R1:1 20000:NEW:0');
+        Observer.Expect('item shown', 'line=20000 item=NEW qty=0 total=1');
+        Observer.Expect('qty ok', 'true');
+        Observer.Expect('qty log', 'L.Q(20000 NEW 7) L.MODR(20000 NEW q=7) T.MOD(20000 NEW q=7) L.Q.end(20000 NEW) L.AGR(20000 NEW q=7 x=20000) L.AGR(10000 R1 q=1 x=20000) L.AGR(20000 NEW q=7 x=10000) L.AGR(20000 NEW q=7 x=20000) L.AGCR(20000 NEW q=7 x=20000)');
+        Observer.Expect('qty stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty read ok', 'true');
+        Observer.Expect('qty read log', '');
+        Observer.Expect('qty read stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Expect('qty shown', 'line=20000 item=NEW qty=7 total=1');
+        Observer.Expect('answer', 'LookupCancel');
+        Observer.Expect('close ok', 'true');
+        Observer.Expect('close log', '');
+        Observer.Expect('close stored', 't=1 10000:R1:1 20000:NEW:7');
+        Observer.Verify();
     end;
 }
