@@ -83,7 +83,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -106,7 +117,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -129,7 +151,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -152,7 +185,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -175,7 +219,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.after x=A.a f= k=No. Yes);R(A.after);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.after B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -198,7 +253,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -221,7 +287,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f=No.: <>A k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -245,7 +322,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke|text', 'after close');
+        Observer.Expect('invoke|code', 'TestWrapped:Dialog');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -268,7 +358,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -291,7 +392,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +426,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -337,7 +460,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -360,7 +494,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(A.after x=A.a f= k=No. Yes);R(A.after);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.after B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -383,7 +528,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,7 +562,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f=No.: <>A k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -430,7 +597,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('invoke|text', 'after close');
+        Observer.Expect('invoke|code', 'TestWrapped:Dialog');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -453,7 +633,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -476,7 +667,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,7 +701,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -522,7 +735,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(C.c x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -545,7 +769,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(A.after x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.after B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -568,7 +803,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -591,7 +837,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);F(B.b x=A.a f=No.: <>A k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -615,7 +872,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('invoke|text', 'after close');
+        Observer.Expect('invoke|code', 'TestWrapped:Dialog');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -631,7 +901,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrWalk(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -641,7 +910,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,7 +939,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrSameChanged(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -667,7 +948,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +977,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrCloseOnly(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErr(List, Observer)));
@@ -693,7 +986,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -709,7 +1015,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadWalk(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -719,7 +1024,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -735,7 +1053,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadSameChanged(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -745,7 +1062,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +1091,6 @@ codeunit 65271 "TPG CAM More Tests"
         List.OpenView();
         Observer.Observe('open', Log.Take());
         Observer.Observe('invoke-ok', Format(TryInvokeMoreErrNoReadCloseOnly(List)));
-        Observer.ObserveError('invoke');
         Observer.Observe('action', Log.Take());
         Log.SetAnswer('Close', true);
         Observer.Observe('shown-ok', Format(TryShownMoreErrNoRead(List, Observer)));
@@ -771,7 +1100,20 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('action', 'Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -796,7 +1138,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -821,7 +1174,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -846,7 +1210,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(C.c);R(B.b);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -870,7 +1245,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,7 +1271,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreAgr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -909,7 +1297,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,7 +1323,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreAgr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -949,7 +1350,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(C.c x=C.c f= k=Name No);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -974,7 +1386,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(C.c x=C.c f= k=Name No);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -999,7 +1422,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(C.c x=C.c f= k=Name No);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1023,7 +1457,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1038,7 +1483,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreNoRead");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'H.in;E(A.a x=A.a f= k=No. Yes);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1062,7 +1509,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('action', 'E(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1077,7 +1535,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreNoRead");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'H.in;E(A.a x=A.a f= k=No. Yes);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1101,7 +1561,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1116,7 +1587,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreBothCl");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);H.in;R(A.a);R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1140,7 +1613,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1639,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.Run(Page::"TPG CAM MoreBothCl");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);H.in;R(A.a);Q(A.a x=A.a a=OK);X(A.a x=A.a);E(A.a x=A.a f= k=No. Yes);R(A.a);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1178,7 +1664,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1201,7 +1698,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1224,7 +1732,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1247,7 +1766,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1270,7 +1800,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1293,7 +1834,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1316,7 +1868,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(C.c);R(B.b);R(A.a);R(C.c);');
+        Observer.Expect('action', 'R(C.c);E(C.c x=C.c f= k=Name No);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1339,7 +1902,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', StoredFlow());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a n=0);R(B.b n=0);R(C.c n=0);R(A.a n=0);');
+        Observer.Expect('action', 'R(A.a n=0);E(A.a n=0 xn=0);R(A.a n=1);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.1 B.0 C.0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1362,7 +1936,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', StoredFlow());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a n=0);R(B.b n=0);R(C.c n=0);R(A.a n=0);');
+        Observer.Expect('action', 'R(A.a n=0);R(A.a n=1);E(A.a n=0 xn=0);R(A.a n=1);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.1 B.0 C.0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1385,7 +1970,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', StoredFlow());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a n=0);R(B.b n=0);R(C.c n=0);R(A.a n=0);');
+        Observer.Expect('action', 'R(A.a n=0);E(A.a n=0 xn=0);R(A.a n=1);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.1 B.0 C.0 ');
+        Observer.Verify();
     end;
 
     [TryFunction]
