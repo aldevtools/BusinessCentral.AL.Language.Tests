@@ -11,7 +11,7 @@
 // from the other's, t TransferFields from the other, b the field written back to itself, o CreateOutStream without a
 // write, w CreateOutStream and a write of 'Q', m Modify, z Clear of the field. A cell reads, per variable, the Blob
 // against row 2 ('wxyz') unread, row 3 ('abc') unread and row 3 loaded, then the content of both: SSS/TTT:s|t.
-page 92951"LT Y49 Blob Shared Card"
+page 92951 "LT Y49 Blob Shared Card"
 {
     SourceTable = "LT Y49 Blob Move Row";
     PageType = Card;
@@ -26,7 +26,7 @@ page 92951"LT Y49 Blob Shared Card"
     end;
 }
 
-codeunit 92951"LT Y49 Blob Shared Lib"
+codeunit 92951 "LT Y49 Blob Shared Lib"
 {
     procedure Letter(Equal: Boolean): Text
     begin
