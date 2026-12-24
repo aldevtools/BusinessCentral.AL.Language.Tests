@@ -49,252 +49,7 @@ page 70212 "LT PRX List C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
-}
-
-codeunit 70213 "LT PRX T List C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
-
-    [Test]
-    procedure Edit_prev_1()
-    begin
-        Check('H1:1,H2:1,H3:1', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_1',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
-            '|rval=H1,row1:' +
-            '|first=Yes:' +
-            '|rval=H1,row1:' +
-            '|pprev=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure Edit_first_1()
-    begin
-        Check('H1:1,H2:1,H3:1', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_1',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
-            '|rval=H1,row1:' +
-            '|pnext=Yes:N(H1.0<H1.1) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure Edit_prev_2()
-    begin
-        Check('H1:2,H2:2,H3:2', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_2',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|first=Yes:' +
-            '|rval=H1,row2:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure Edit_first_2()
-    begin
-        Check('H1:2,H2:2,H3:2', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_2',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|pnext=Yes:N(H1.0<H1.2) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure Edit_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure Edit_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_prev_1()
-    begin
-        Check('H1:1,H2:1,H3:1', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_1',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
-            '|rval=H1,row1:' +
-            '|first=Yes:' +
-            '|rval=H1,row1:' +
-            '|pprev=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure View_first_1()
-    begin
-        Check('H1:1,H2:1,H3:1', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_1',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
-            '|rval=H1,row1:' +
-            '|pnext=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure View_prev_2()
-    begin
-        Check('H1:2,H2:2,H3:2', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_2',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|first=Yes:' +
-            '|rval=H1,row2:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure View_first_2()
-    begin
-        Check('H1:2,H2:2,H3:2', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_2',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|pnext=No:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure View_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=No:' +
-            '|rval=H1,row3:' +
-            '|close:g(H1.3<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
-    var
-        Rows: Codeunit "LT PRX Rows";
-        P: TestPage "LT PRX List C";
-        What: Text;
-        Result: Text;
-    begin
-        Rows.Seed(Hosts);
-        Log.Reset();
-        if ViewMode then
-            P.OpenView()
-        else
-            P.OpenEdit();
-        Log.Note('open');
-        foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
-            Log.Note(What + '=' + Result);
-        end;
-        P.Close();
-        Log.Note('close');
-        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
-    end;
-
-    local procedure Act(var P: TestPage "LT PRX List C"; What: Text) R: Text
-    begin
-        case true of
-            What = 'first':
-                R := Format(P.First());
-            What = 'last':
-                R := Format(P.Last());
-            What = 'next':
-                R := Format(P.Next());
-            What = 'prev':
-                R := Format(P.Previous());
-            What = 'pnext':
-                R := Format(P.Lines.Next());
-            What = 'pprev':
-                R := Format(P.Lines.Previous());
-            What = 'rval':
-                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
-        end;
-    end;
+        Log: Codeunit "LT PRX Log C";
 }
 
 page 70213 "LT PRX Card C"
@@ -333,252 +88,7 @@ page 70213 "LT PRX Card C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
-}
-
-codeunit 70214 "LT PRX T Card C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
-
-    [Test]
-    procedure Edit_prev_1()
-    begin
-        Check('H1:1,H2:1,H3:1', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_1',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
-            '|rval=H1,row1:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row1:' +
-            '|pprev=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure Edit_first_1()
-    begin
-        Check('H1:1,H2:1,H3:1', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_1',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
-            '|rval=H1,row1:' +
-            '|pnext=Yes:N(H1.0<H1.1) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure Edit_prev_2()
-    begin
-        Check('H1:2,H2:2,H3:2', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_2',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row2:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure Edit_first_2()
-    begin
-        Check('H1:2,H2:2,H3:2', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_2',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|pnext=Yes:N(H1.0<H1.2) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure Edit_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure Edit_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_prev_1()
-    begin
-        Check('H1:1,H2:1,H3:1', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_1',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
-            '|rval=H1,row1:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row1:' +
-            '|pprev=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure View_first_1()
-    begin
-        Check('H1:1,H2:1,H3:1', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_1',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
-            '|rval=H1,row1:' +
-            '|pnext=No:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/3');
-    end;
-
-    [Test]
-    procedure View_prev_2()
-    begin
-        Check('H1:2,H2:2,H3:2', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_2',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row2:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row1:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure View_first_2()
-    begin
-        Check('H1:2,H2:2,H3:2', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_2',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
-            '|rval=H1,row2:' +
-            '|pnext=No:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/6');
-    end;
-
-    [Test]
-    procedure View_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=No:' +
-            '|rval=H1,row3:' +
-            '|close:g(H1.3<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
-    var
-        Rows: Codeunit "LT PRX Rows";
-        P: TestPage "LT PRX Card C";
-        What: Text;
-        Result: Text;
-    begin
-        Rows.Seed(Hosts);
-        Log.Reset();
-        if ViewMode then
-            P.OpenView()
-        else
-            P.OpenEdit();
-        Log.Note('open');
-        foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
-            Log.Note(What + '=' + Result);
-        end;
-        P.Close();
-        Log.Note('close');
-        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
-    end;
-
-    local procedure Act(var P: TestPage "LT PRX Card C"; What: Text) R: Text
-    begin
-        case true of
-            What = 'first':
-                R := Format(P.First());
-            What = 'last':
-                R := Format(P.Last());
-            What = 'next':
-                R := Format(P.Next());
-            What = 'prev':
-                R := Format(P.Previous());
-            What = 'pnext':
-                R := Format(P.Lines.Next());
-            What = 'pprev':
-                R := Format(P.Lines.Previous());
-            What = 'rval':
-                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
-        end;
-    end;
+        Log: Codeunit "LT PRX Log C";
 }
 
 page 70214 "LT PRX Doc C"
@@ -617,124 +127,7 @@ page 70214 "LT PRX Doc C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
-}
-
-codeunit 70215 "LT PRX T Doc C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
-
-    [Test]
-    procedure Edit_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Doc host, part C, Edit_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure Edit_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Doc host, part C, Edit_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Doc host, part C, View_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Doc host, part C, View_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=No:' +
-            '|rval=H1,row3:' +
-            '|close:g(H1.3<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
-    var
-        Rows: Codeunit "LT PRX Rows";
-        P: TestPage "LT PRX Doc C";
-        What: Text;
-        Result: Text;
-    begin
-        Rows.Seed(Hosts);
-        Log.Reset();
-        if ViewMode then
-            P.OpenView()
-        else
-            P.OpenEdit();
-        Log.Note('open');
-        foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
-            Log.Note(What + '=' + Result);
-        end;
-        P.Close();
-        Log.Note('close');
-        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
-    end;
-
-    local procedure Act(var P: TestPage "LT PRX Doc C"; What: Text) R: Text
-    begin
-        case true of
-            What = 'first':
-                R := Format(P.First());
-            What = 'last':
-                R := Format(P.Last());
-            What = 'next':
-                R := Format(P.Next());
-            What = 'prev':
-                R := Format(P.Previous());
-            What = 'pnext':
-                R := Format(P.Lines.Next());
-            What = 'pprev':
-                R := Format(P.Lines.Previous());
-            What = 'rval':
-                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
-        end;
-    end;
+        Log: Codeunit "LT PRX Log C";
 }
 
 page 70215 "LT PRX Wksh C"
@@ -776,124 +169,7 @@ page 70215 "LT PRX Wksh C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
-}
-
-codeunit 70216 "LT PRX T Wksh C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
-
-    [Test]
-    procedure Edit_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Wksh host, part C, Edit_prev_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure Edit_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Wksh host, part C, Edit_first_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Wksh host, part C, View_prev_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Wksh host, part C, View_first_3',
-            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
-    var
-        Rows: Codeunit "LT PRX Rows";
-        P: TestPage "LT PRX Wksh C";
-        What: Text;
-        Result: Text;
-    begin
-        Rows.Seed(Hosts);
-        Log.Reset();
-        if ViewMode then
-            P.OpenView()
-        else
-            P.OpenEdit();
-        Log.Note('open');
-        foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
-            Log.Note(What + '=' + Result);
-        end;
-        P.Close();
-        Log.Note('close');
-        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
-    end;
-
-    local procedure Act(var P: TestPage "LT PRX Wksh C"; What: Text) R: Text
-    begin
-        case true of
-            What = 'first':
-                R := Format(P.First());
-            What = 'last':
-                R := Format(P.Last());
-            What = 'next':
-                R := Format(P.Next());
-            What = 'prev':
-                R := Format(P.Previous());
-            What = 'pnext':
-                R := Format(P.Lines.Next());
-            What = 'pprev':
-                R := Format(P.Lines.Previous());
-            What = 'rval':
-                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
-        end;
-    end;
+        Log: Codeunit "LT PRX Log C";
 }
 
 page 70216 "LT PRX ListPlus C"
@@ -932,124 +208,7 @@ page 70216 "LT PRX ListPlus C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
-}
-
-codeunit 70217 "LT PRX T ListPlus C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
-
-    [Test]
-    procedure Edit_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'ListPlus host, part C, Edit_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure Edit_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'ListPlus host, part C, Edit_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=Yes:N(H1.0<H1.3) n' +
-            '|rval=H1,:' +
-            '|close:' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_prev_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'ListPlus host, part C, View_prev_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
-            '|rval=H2,row1:' +
-            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
-            '|rval=H1,row3:' +
-            '|pprev=Yes:' +
-            '|rval=H1,row2:' +
-            '|close:g(H1.2<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    [Test]
-    procedure View_first_3()
-    begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'ListPlus host, part C, View_first_3',
-            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
-            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
-            '|rval=H3,row1:' +
-            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
-            '|rval=H1,row3:' +
-            '|pnext=No:' +
-            '|rval=H1,row3:' +
-            '|close:g(H1.3<H1.1)' +
-            '|rows:[H1,nm][H2,nm][H3,nm]/9');
-    end;
-
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
-    var
-        Rows: Codeunit "LT PRX Rows";
-        P: TestPage "LT PRX ListPlus C";
-        What: Text;
-        Result: Text;
-    begin
-        Rows.Seed(Hosts);
-        Log.Reset();
-        if ViewMode then
-            P.OpenView()
-        else
-            P.OpenEdit();
-        Log.Note('open');
-        foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
-            Log.Note(What + '=' + Result);
-        end;
-        P.Close();
-        Log.Note('close');
-        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
-    end;
-
-    local procedure Act(var P: TestPage "LT PRX ListPlus C"; What: Text) R: Text
-    begin
-        case true of
-            What = 'first':
-                R := Format(P.First());
-            What = 'last':
-                R := Format(P.Last());
-            What = 'next':
-                R := Format(P.Next());
-            What = 'prev':
-                R := Format(P.Previous());
-            What = 'pnext':
-                R := Format(P.Lines.Next());
-            What = 'pprev':
-                R := Format(P.Lines.Previous());
-            What = 'rval':
-                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
-        end;
-    end;
+        Log: Codeunit "LT PRX Log C";
 }
 
 page 70217 "LT PRX NoType C"
@@ -1087,22 +246,278 @@ page 70217 "LT PRX NoType C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
+        Log: Codeunit "LT PRX Log C";
 }
 
-codeunit 70218 "LT PRX T NoType C"
+codeunit 70210 "LT PRX T Part C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT PRX Log";
+        Log: Codeunit "LT PRX Log C";
 
     [Test]
-    procedure Edit_prev_3()
+    procedure List_Edit_prev_1()
     begin
-        Check('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'NoType host, part C, Edit_prev_3',
+        CheckList('H1:1,H2:1,H3:1', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_1',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
+            '|rval=H1,row1:' +
+            '|first=Yes:' +
+            '|rval=H1,row1:' +
+            '|pprev=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure List_Edit_first_1()
+    begin
+        CheckList('H1:1,H2:1,H3:1', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_1',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
+            '|rval=H1,row1:' +
+            '|pnext=Yes:N(H1.0<H1.1) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure List_Edit_prev_2()
+    begin
+        CheckList('H1:2,H2:2,H3:2', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_2',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|first=Yes:' +
+            '|rval=H1,row2:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure List_Edit_first_2()
+    begin
+        CheckList('H1:2,H2:2,H3:2', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_2',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|pnext=Yes:N(H1.0<H1.2) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure List_Edit_prev_3()
+    begin
+        CheckList('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, Edit_prev_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure List_Edit_first_3()
+    begin
+        CheckList('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'List host, part C, Edit_first_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure List_View_prev_1()
+    begin
+        CheckList('H1:1,H2:1,H3:1', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_1',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
+            '|rval=H1,row1:' +
+            '|first=Yes:' +
+            '|rval=H1,row1:' +
+            '|pprev=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure List_View_first_1()
+    begin
+        CheckList('H1:1,H2:1,H3:1', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_1',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
+            '|rval=H1,row1:' +
+            '|pnext=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure List_View_prev_2()
+    begin
+        CheckList('H1:2,H2:2,H3:2', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_2',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|first=Yes:' +
+            '|rval=H1,row2:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure List_View_first_2()
+    begin
+        CheckList('H1:2,H2:2,H3:2', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_2',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|pnext=No:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure List_View_prev_3()
+    begin
+        CheckList('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'List host, part C, View_prev_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure List_View_first_3()
+    begin
+        CheckList('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'List host, part C, View_first_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=No:' +
+            '|rval=H1,row3:' +
+            '|close:g(H1.3<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Card_Edit_prev_1()
+    begin
+        CheckCard('H1:1,H2:1,H3:1', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_1',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
+            '|rval=H1,row1:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row1:' +
+            '|pprev=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure Card_Edit_first_1()
+    begin
+        CheckCard('H1:1,H2:1,H3:1', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_1',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
+            '|rval=H1,row1:' +
+            '|pnext=Yes:N(H1.0<H1.1) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure Card_Edit_prev_2()
+    begin
+        CheckCard('H1:2,H2:2,H3:2', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_2',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row2:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure Card_Edit_first_2()
+    begin
+        CheckCard('H1:2,H2:2,H3:2', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_2',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|pnext=Yes:N(H1.0<H1.2) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure Card_Edit_prev_3()
+    begin
+        CheckCard('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, Edit_prev_3',
             '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
             '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
             '|rval=H2,row1:' +
@@ -1117,9 +532,9 @@ codeunit 70218 "LT PRX T NoType C"
     end;
 
     [Test]
-    procedure Edit_first_3()
+    procedure Card_Edit_first_3()
     begin
-        Check('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'NoType host, part C, Edit_first_3',
+        CheckCard('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Card host, part C, Edit_first_3',
             '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
             '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
             '|rval=H3,row1:' +
@@ -1132,9 +547,73 @@ codeunit 70218 "LT PRX T NoType C"
     end;
 
     [Test]
-    procedure View_prev_3()
+    procedure Card_View_prev_1()
     begin
-        Check('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'NoType host, part C, View_prev_3',
+        CheckCard('H1:1,H2:1,H3:1', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_1',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.1<H2.1)' +
+            '|rval=H1,row1:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row1:' +
+            '|pprev=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure Card_View_first_1()
+    begin
+        CheckCard('H1:1,H2:1,H3:1', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_1',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.1<H3.1)' +
+            '|rval=H1,row1:' +
+            '|pnext=No:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/3');
+    end;
+
+    [Test]
+    procedure Card_View_prev_2()
+    begin
+        CheckCard('H1:2,H2:2,H3:2', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_2',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.1<H2.2)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.2<H2.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row2:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row1:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure Card_View_first_2()
+    begin
+        CheckCard('H1:2,H2:2,H3:2', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_2',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.1<H1.2)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.1<H3.2)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.2<H3.1) g(H1.1<H1.2)' +
+            '|rval=H1,row2:' +
+            '|pnext=No:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/6');
+    end;
+
+    [Test]
+    procedure Card_View_prev_3()
+    begin
+        CheckCard('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Card host, part C, View_prev_3',
             '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
             '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
             '|rval=H2,row1:' +
@@ -1149,9 +628,9 @@ codeunit 70218 "LT PRX T NoType C"
     end;
 
     [Test]
-    procedure View_first_3()
+    procedure Card_View_first_3()
     begin
-        Check('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'NoType host, part C, View_first_3',
+        CheckCard('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Card host, part C, View_first_3',
             '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
             '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
             '|rval=H3,row1:' +
@@ -1163,7 +642,478 @@ codeunit 70218 "LT PRX T NoType C"
             '|rows:[H1,nm][H2,nm][H3,nm]/9');
     end;
 
-    local procedure Check(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    [Test]
+    procedure Doc_Edit_prev_3()
+    begin
+        CheckDoc('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Doc host, part C, Edit_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Doc_Edit_first_3()
+    begin
+        CheckDoc('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Doc host, part C, Edit_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Doc_View_prev_3()
+    begin
+        CheckDoc('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Doc host, part C, View_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Doc_View_first_3()
+    begin
+        CheckDoc('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Doc host, part C, View_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=No:' +
+            '|rval=H1,row3:' +
+            '|close:g(H1.3<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Wksh_Edit_prev_3()
+    begin
+        CheckWksh('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'Wksh host, part C, Edit_prev_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Wksh_Edit_first_3()
+    begin
+        CheckWksh('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'Wksh host, part C, Edit_first_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Wksh_View_prev_3()
+    begin
+        CheckWksh('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'Wksh host, part C, View_prev_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hg(H2.0<H2.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hg(H1.0<H1.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure Wksh_View_first_3()
+    begin
+        CheckWksh('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'Wksh host, part C, View_first_3',
+            '|open:hg(H1.0<.0) hg(H2.0<H1.0) hg(H3.0<H2.0) hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hN(.0<H3.0) hc(.0<.0) hg(H3.0<.0) hg(H3.0<H3.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hg(H1.0<H1.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure ListPlus_Edit_prev_3()
+    begin
+        CheckListPlus('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'ListPlus host, part C, Edit_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure ListPlus_Edit_first_3()
+    begin
+        CheckListPlus('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'ListPlus host, part C, Edit_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure ListPlus_View_prev_3()
+    begin
+        CheckListPlus('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'ListPlus host, part C, View_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure ListPlus_View_first_3()
+    begin
+        CheckListPlus('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'ListPlus host, part C, View_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=No:' +
+            '|rval=H1,row3:' +
+            '|close:g(H1.3<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure NoType_Edit_prev_3()
+    begin
+        CheckNoType('H1:3,H2:3,H3:3', false, 'next;rval;prev;rval;first;rval;pprev;rval', 'NoType host, part C, Edit_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure NoType_Edit_first_3()
+    begin
+        CheckNoType('H1:3,H2:3,H3:3', false, 'last;rval;first;rval;pnext;rval', 'NoType host, part C, Edit_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=Yes:N(H1.0<H1.3) n' +
+            '|rval=H1,:' +
+            '|close:' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure NoType_View_prev_3()
+    begin
+        CheckNoType('H1:3,H2:3,H3:3', true, 'next;rval;prev;rval;first;rval;pprev;rval', 'NoType host, part C, View_prev_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|next=Yes:hg(H2.0<H1.0) hc(H2.0<H1.0) g(H2.1<H1.1) g(H2.2<H2.1) g(H2.3<H2.2) g(H2.1<H2.3)' +
+            '|rval=H2,row1:' +
+            '|prev=Yes:hg(H1.0<H2.0) hc(H1.0<H2.0) g(H1.3<H2.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|first=Yes:hg(H1.0<H1.0) hc(H1.0<H1.0)' +
+            '|rval=H1,row3:' +
+            '|pprev=Yes:' +
+            '|rval=H1,row2:' +
+            '|close:g(H1.2<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    [Test]
+    procedure NoType_View_first_3()
+    begin
+        CheckNoType('H1:3,H2:3,H3:3', true, 'last;rval;first;rval;pnext;rval', 'NoType host, part C, View_first_3',
+            '|open:hg(H1.0<.0) hc(H1.0<.0) g(H1.1<.0) g(H1.2<H1.1) g(H1.3<H1.2) g(H1.1<H1.3)' +
+            '|last=Yes:hg(H3.0<H1.0) hc(H3.0<H1.0) g(H3.1<H1.1) g(H3.2<H3.1) g(H3.3<H3.2) g(H3.1<H3.3)' +
+            '|rval=H3,row1:' +
+            '|first=Yes:hg(H1.0<H3.0) hc(H1.0<H3.0) g(H1.3<H3.1) g(H1.2<H1.3) g(H1.1<H1.2)' +
+            '|rval=H1,row3:' +
+            '|pnext=No:' +
+            '|rval=H1,row3:' +
+            '|close:g(H1.3<H1.1)' +
+            '|rows:[H1,nm][H2,nm][H3,nm]/9');
+    end;
+
+    local procedure CheckList(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    var
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX List C";
+        What: Text;
+        Result: Text;
+    begin
+        Rows.Seed(Hosts);
+        Log.Reset();
+        if ViewMode then
+            P.OpenView()
+        else
+            P.OpenEdit();
+        Log.Note('open');
+        foreach What in Steps.Split(';') do begin
+            Result := ActList(P, What);
+            Log.Note(What + '=' + Result);
+        end;
+        P.Close();
+        Log.Note('close');
+        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
+    end;
+
+    local procedure ActList(var P: TestPage "LT PRX List C"; What: Text) R: Text
+    begin
+        case true of
+            What = 'first':
+                R := Format(P.First());
+            What = 'last':
+                R := Format(P.Last());
+            What = 'next':
+                R := Format(P.Next());
+            What = 'prev':
+                R := Format(P.Previous());
+            What = 'pnext':
+                R := Format(P.Lines.Next());
+            What = 'pprev':
+                R := Format(P.Lines.Previous());
+            What = 'rval':
+                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
+        end;
+    end;
+
+    local procedure CheckCard(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    var
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Card C";
+        What: Text;
+        Result: Text;
+    begin
+        Rows.Seed(Hosts);
+        Log.Reset();
+        if ViewMode then
+            P.OpenView()
+        else
+            P.OpenEdit();
+        Log.Note('open');
+        foreach What in Steps.Split(';') do begin
+            Result := ActCard(P, What);
+            Log.Note(What + '=' + Result);
+        end;
+        P.Close();
+        Log.Note('close');
+        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
+    end;
+
+    local procedure ActCard(var P: TestPage "LT PRX Card C"; What: Text) R: Text
+    begin
+        case true of
+            What = 'first':
+                R := Format(P.First());
+            What = 'last':
+                R := Format(P.Last());
+            What = 'next':
+                R := Format(P.Next());
+            What = 'prev':
+                R := Format(P.Previous());
+            What = 'pnext':
+                R := Format(P.Lines.Next());
+            What = 'pprev':
+                R := Format(P.Lines.Previous());
+            What = 'rval':
+                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
+        end;
+    end;
+
+    local procedure CheckDoc(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    var
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Doc C";
+        What: Text;
+        Result: Text;
+    begin
+        Rows.Seed(Hosts);
+        Log.Reset();
+        if ViewMode then
+            P.OpenView()
+        else
+            P.OpenEdit();
+        Log.Note('open');
+        foreach What in Steps.Split(';') do begin
+            Result := ActDoc(P, What);
+            Log.Note(What + '=' + Result);
+        end;
+        P.Close();
+        Log.Note('close');
+        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
+    end;
+
+    local procedure ActDoc(var P: TestPage "LT PRX Doc C"; What: Text) R: Text
+    begin
+        case true of
+            What = 'first':
+                R := Format(P.First());
+            What = 'last':
+                R := Format(P.Last());
+            What = 'next':
+                R := Format(P.Next());
+            What = 'prev':
+                R := Format(P.Previous());
+            What = 'pnext':
+                R := Format(P.Lines.Next());
+            What = 'pprev':
+                R := Format(P.Lines.Previous());
+            What = 'rval':
+                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
+        end;
+    end;
+
+    local procedure CheckWksh(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    var
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX Wksh C";
+        What: Text;
+        Result: Text;
+    begin
+        Rows.Seed(Hosts);
+        Log.Reset();
+        if ViewMode then
+            P.OpenView()
+        else
+            P.OpenEdit();
+        Log.Note('open');
+        foreach What in Steps.Split(';') do begin
+            Result := ActWksh(P, What);
+            Log.Note(What + '=' + Result);
+        end;
+        P.Close();
+        Log.Note('close');
+        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
+    end;
+
+    local procedure ActWksh(var P: TestPage "LT PRX Wksh C"; What: Text) R: Text
+    begin
+        case true of
+            What = 'first':
+                R := Format(P.First());
+            What = 'last':
+                R := Format(P.Last());
+            What = 'next':
+                R := Format(P.Next());
+            What = 'prev':
+                R := Format(P.Previous());
+            What = 'pnext':
+                R := Format(P.Lines.Next());
+            What = 'pprev':
+                R := Format(P.Lines.Previous());
+            What = 'rval':
+                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
+        end;
+    end;
+
+    local procedure CheckListPlus(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
+    var
+        Rows: Codeunit "LT PRX Rows";
+        P: TestPage "LT PRX ListPlus C";
+        What: Text;
+        Result: Text;
+    begin
+        Rows.Seed(Hosts);
+        Log.Reset();
+        if ViewMode then
+            P.OpenView()
+        else
+            P.OpenEdit();
+        Log.Note('open');
+        foreach What in Steps.Split(';') do begin
+            Result := ActListPlus(P, What);
+            Log.Note(What + '=' + Result);
+        end;
+        P.Close();
+        Log.Note('close');
+        Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
+    end;
+
+    local procedure ActListPlus(var P: TestPage "LT PRX ListPlus C"; What: Text) R: Text
+    begin
+        case true of
+            What = 'first':
+                R := Format(P.First());
+            What = 'last':
+                R := Format(P.Last());
+            What = 'next':
+                R := Format(P.Next());
+            What = 'prev':
+                R := Format(P.Previous());
+            What = 'pnext':
+                R := Format(P.Lines.Next());
+            What = 'pprev':
+                R := Format(P.Lines.Previous());
+            What = 'rval':
+                R := P.Lines.HC.Value() + ',' + P.Lines.Descr.Value();
+        end;
+    end;
+
+    local procedure CheckNoType(Hosts: Text; ViewMode: Boolean; Steps: Text; Cell: Text; Expected: Text)
     var
         Rows: Codeunit "LT PRX Rows";
         P: TestPage "LT PRX NoType C";
@@ -1178,7 +1128,7 @@ codeunit 70218 "LT PRX T NoType C"
             P.OpenEdit();
         Log.Note('open');
         foreach What in Steps.Split(';') do begin
-            Result := Act(P, What);
+            Result := ActNoType(P, What);
             Log.Note(What + '=' + Result);
         end;
         P.Close();
@@ -1186,7 +1136,7 @@ codeunit 70218 "LT PRX T NoType C"
         Assert.AreEqual(Expected, Log.All() + '|rows:' + Rows.Stored(), Cell);
     end;
 
-    local procedure Act(var P: TestPage "LT PRX NoType C"; What: Text) R: Text
+    local procedure ActNoType(var P: TestPage "LT PRX NoType C"; What: Text) R: Text
     begin
         case true of
             What = 'first':

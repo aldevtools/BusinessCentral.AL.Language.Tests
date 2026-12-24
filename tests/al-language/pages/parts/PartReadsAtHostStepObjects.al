@@ -30,43 +30,7 @@ table 70201 "LT PRX Line"
     keys { key(PK; "Header Code", "Line No.") { Clustered = true; } }
 }
 
-codeunit 70203 "LT PRX Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-        Steps: Text;
-
-    procedure Add(Tag: Text; Hdr: Text; No: Integer; XHdr: Text; XNo: Integer)
-    begin
-        Buffer += Tag + '(' + Hdr + '.' + Format(No) + '<' + XHdr + '.' + Format(XNo) + ') ';
-    end;
-
-    procedure Plain(T: Text)
-    begin
-        Buffer += T + ' ';
-    end;
-
-    procedure Note(Name: Text)
-    begin
-        Steps += '|' + Name + ':' + DelChr(Buffer, '>', ' ');
-        Buffer := '';
-    end;
-
-    procedure All(): Text
-    begin
-        exit(Steps);
-    end;
-
-    procedure Reset()
-    begin
-        Steps := '';
-        Buffer := '';
-    end;
-}
-
-codeunit 70204 "LT PRX Rows"
+codeunit 70207 "LT PRX Rows"
 {
     // Hosts is a list like 'H1:2,H2:1': header code and number of lines.
     procedure Seed(Hosts: Text)
@@ -129,6 +93,154 @@ codeunit 70204 "LT PRX Rows"
     end;
 }
 
+codeunit 70203 "LT PRX Log A"
+{
+    SingleInstance = true;
+
+    var
+        Buffer: Text;
+        Steps: Text;
+
+    procedure Add(Tag: Text; Hdr: Text; No: Integer; XHdr: Text; XNo: Integer)
+    begin
+        Buffer += Tag + '(' + Hdr + '.' + Format(No) + '<' + XHdr + '.' + Format(XNo) + ') ';
+    end;
+
+    procedure Plain(T: Text)
+    begin
+        Buffer += T + ' ';
+    end;
+
+    procedure Note(Name: Text)
+    begin
+        Steps += '|' + Name + ':' + DelChr(Buffer, '>', ' ');
+        Buffer := '';
+    end;
+
+    procedure All(): Text
+    begin
+        exit(Steps);
+    end;
+
+    procedure Reset()
+    begin
+        Steps := '';
+        Buffer := '';
+    end;
+}
+
+
+codeunit 70204 "LT PRX Log C"
+{
+    SingleInstance = true;
+
+    var
+        Buffer: Text;
+        Steps: Text;
+
+    procedure Add(Tag: Text; Hdr: Text; No: Integer; XHdr: Text; XNo: Integer)
+    begin
+        Buffer += Tag + '(' + Hdr + '.' + Format(No) + '<' + XHdr + '.' + Format(XNo) + ') ';
+    end;
+
+    procedure Plain(T: Text)
+    begin
+        Buffer += T + ' ';
+    end;
+
+    procedure Note(Name: Text)
+    begin
+        Steps += '|' + Name + ':' + DelChr(Buffer, '>', ' ');
+        Buffer := '';
+    end;
+
+    procedure All(): Text
+    begin
+        exit(Steps);
+    end;
+
+    procedure Reset()
+    begin
+        Steps := '';
+        Buffer := '';
+    end;
+}
+
+
+codeunit 70205 "LT PRX Log Q"
+{
+    SingleInstance = true;
+
+    var
+        Buffer: Text;
+        Steps: Text;
+
+    procedure Add(Tag: Text; Hdr: Text; No: Integer; XHdr: Text; XNo: Integer)
+    begin
+        Buffer += Tag + '(' + Hdr + '.' + Format(No) + '<' + XHdr + '.' + Format(XNo) + ') ';
+    end;
+
+    procedure Plain(T: Text)
+    begin
+        Buffer += T + ' ';
+    end;
+
+    procedure Note(Name: Text)
+    begin
+        Steps += '|' + Name + ':' + DelChr(Buffer, '>', ' ');
+        Buffer := '';
+    end;
+
+    procedure All(): Text
+    begin
+        exit(Steps);
+    end;
+
+    procedure Reset()
+    begin
+        Steps := '';
+        Buffer := '';
+    end;
+}
+
+
+codeunit 70206 "LT PRX Log N"
+{
+    SingleInstance = true;
+
+    var
+        Buffer: Text;
+        Steps: Text;
+
+    procedure Add(Tag: Text; Hdr: Text; No: Integer; XHdr: Text; XNo: Integer)
+    begin
+        Buffer += Tag + '(' + Hdr + '.' + Format(No) + '<' + XHdr + '.' + Format(XNo) + ') ';
+    end;
+
+    procedure Plain(T: Text)
+    begin
+        Buffer += T + ' ';
+    end;
+
+    procedure Note(Name: Text)
+    begin
+        Steps += '|' + Name + ':' + DelChr(Buffer, '>', ' ');
+        Buffer := '';
+    end;
+
+    procedure All(): Text
+    begin
+        exit(Steps);
+    end;
+
+    procedure Reset()
+    begin
+        Steps := '';
+        Buffer := '';
+    end;
+}
+
+
 // Its triggers write the log: OnNewRecord, OnAfterGetRecord, OnAfterGetCurrRecord.
 page 70200 "LT PRX Part A"
 {
@@ -166,7 +278,7 @@ page 70200 "LT PRX Part A"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
+        Log: Codeunit "LT PRX Log A";
 }
 
 // Its triggers write the log: OnNewRecord and OnAfterGetRecord, no OnAfterGetCurrRecord.
@@ -201,7 +313,7 @@ page 70201 "LT PRX Part C"
     end;
 
     var
-        Log: Codeunit "LT PRX Log";
+        Log: Codeunit "LT PRX Log C";
 }
 
 // It has triggers that leave no trace.
