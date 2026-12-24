@@ -4,6 +4,7 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XmlPort (Format Xml) triggers OnInitXmlPort, OnPreXmlItem, OnBeforePassField, OnAfterAssignField on export and import: order, effect of changing the record in them, and of currXMLport.Skip / Break / BreakUnbound / Quit in them on the exported text and the imported rows
 // BC versions: 29 (27 and 28 by CI)
+// When OnInitXmlPort runs on an XmlPort variable (the cells with xmlport 69821): these values come from BC 27.5.54899.60106 and 28.5.54976.59776 service tiers.
 
 codeunit 71835 "LT P112 Xml Ctl"
 {
@@ -256,6 +257,61 @@ xmlport 71838 "LT P112 Xml Nested"
     trigger OnInitXmlPort()
     begin
         Ctl.Add('init');
+    end;
+}
+
+// local object: the triggers, global variable and procedures of this XmlPort are what the tests check
+xmlport 69821 "LT P112 Xml State"
+{
+    Direction = Both;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            textelement(V)
+            {
+                trigger OnBeforePassVariable()
+                begin
+                    V := Kept;
+                end;
+            }
+            tableelement(Item; "LT P112 Item")
+            {
+                MinOccurs = Zero;
+
+                fieldattribute(Id; Item.Id) { }
+            }
+        }
+    }
+
+    var
+        Ctl: Codeunit "LT P112 Xml Ctl";
+        Kept: Text;
+
+    trigger OnInitXmlPort()
+    begin
+        Ctl.Add('init');
+        Kept := '';
+    end;
+
+    trigger OnPreXmlPort()
+    begin
+        Ctl.Add('pre ' + Kept);
+    end;
+
+    procedure SetKept(NewValue: Text)
+    begin
+        Ctl.Add('SetKept');
+        Kept := NewValue;
+    end;
+
+    procedure GetKept(): Text
+    begin
+        exit(Kept);
     end;
 }
 
@@ -867,6 +923,176 @@ codeunit 71839 "LT P112 Xml Tests"
         Observer.Expect('init skip rows', '[1=Alpha/0;2=Beta/0;3=Gamma/0;]');
         Observer.Expect('init quit log', 'init 1 quit;');
         Observer.Expect('init quit rows', '[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_Variable_Unused_DoesNotRunOnInitXmlPort()
+    // CLAIM: declaring an XmlPort variable and never using it does not run OnInitXmlPort.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        DeclareStateXmlPortOnly();
+        Observer.Observe('log', Ctl.Take());
+        Observer.Expect('log', 'body;');
+        Observer.Verify();
+    end;
+
+    local procedure DeclareStateXmlPortOnly()
+    var
+        Xp: XmlPort "LT P112 Xml State";
+    begin
+        Ctl.Add('body');
+    end;
+
+    [Test]
+    procedure P112_Variable_PassedByVar_DoesNotRunOnInitXmlPort()
+    // CLAIM: passing an unused XmlPort variable as a var parameter does not run OnInitXmlPort; a call of a procedure that sets a global, made after it, does.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        ReceiveStateXmlPort(Xp);
+        Ctl.Add('returned');
+        Xp.SetKept('x');
+        Observer.Observe('log', Ctl.Take());
+        Observer.Expect('log', 'received;returned;init;SetKept;');
+        Observer.Verify();
+    end;
+
+    local procedure ReceiveStateXmlPort(var Xp: XmlPort "LT P112 Xml State")
+    begin
+        Ctl.Add('received');
+    end;
+
+    [Test]
+    procedure P112_Export_GlobalSetByProcedureBeforeIt_IsKept()
+    // CLAIM: OnInitXmlPort runs when a procedure that sets a global is the first use of the variable, before the body of that procedure, and Export() does not run it again, so a global the procedure set is still there.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+        Row: Record "LT P112 Blob" temporary;
+        OutS: OutStream;
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Row.Data.CreateOutStream(OutS);
+        Ctl.Add('start');
+        Xp.SetKept('x');
+        Ctl.Add('set');
+        Xp.SetDestination(OutS);
+        Xp.Export();
+        Observer.Observe('log', Ctl.Take());
+        Observer.Observe('kept', Xp.GetKept());
+        Observer.Observe('has V=x', Format(StrPos(Helper.ReadBlob(Row), '<V>x</V>') > 0, 0, 9));
+        Observer.Expect('log', 'start;init;SetKept;set;pre x;');
+        Observer.Expect('kept', 'x');
+        Observer.Expect('has V=x', 'true');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_Import_GlobalSetByProcedureBeforeIt_IsKept()
+    // CLAIM: Import() does not run OnInitXmlPort again after a procedure call ran it, so a global the procedure set is still there.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+        Row: Record "LT P112 Blob" temporary;
+        InS: InStream;
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Helper.Source(Row, '<Root><V>y</V></Root>', InS);
+        Xp.SetKept('x');
+        Xp.SetSource(InS);
+        Xp.Import();
+        Observer.Observe('log', Ctl.Take());
+        Observer.Observe('kept', Xp.GetKept());
+        Observer.Expect('log', 'init;SetKept;pre x;');
+        Observer.Expect('kept', 'x');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_SetDestination_FirstUseOfVariable_RunsOnInitXmlPort()
+    // CLAIM: SetDestination() as the first use of the variable runs OnInitXmlPort, before Export() is called.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+        Row: Record "LT P112 Blob" temporary;
+        OutS: OutStream;
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Row.Data.CreateOutStream(OutS);
+        Ctl.Add('before');
+        Xp.SetDestination(OutS);
+        Ctl.Add('after');
+        Observer.Observe('log', Ctl.Take());
+        Observer.Expect('log', 'before;init;after;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_SetSource_FirstUseOfVariable_RunsOnInitXmlPort()
+    // CLAIM: SetSource() as the first use of the variable runs OnInitXmlPort, before Import() is called.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+        Row: Record "LT P112 Blob" temporary;
+        InS: InStream;
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Helper.Source(Row, '<Root><V>y</V></Root>', InS);
+        Ctl.Add('before');
+        Xp.SetSource(InS);
+        Ctl.Add('after');
+        Observer.Observe('log', Ctl.Take());
+        Observer.Expect('log', 'before;init;after;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_SetTableView_FirstUseOfVariable_RunsOnInitXmlPort()
+    // CLAIM: SetTableView() as the first use of the variable runs OnInitXmlPort.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+        Item: Record "LT P112 Item";
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Ctl.Add('before');
+        Xp.SetTableView(Item);
+        Ctl.Add('after');
+        Observer.Observe('log', Ctl.Take());
+        Observer.Expect('log', 'before;init;after;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure P112_Clear_Variable_NextProcedureCallRunsOnInitXmlPortAgain()
+    // CLAIM: Clear() of an XmlPort variable does not run OnInitXmlPort; the next procedure call on it runs OnInitXmlPort again.
+    var
+        Observer: Codeunit "Probe Observer";
+        Xp: XmlPort "LT P112 Xml State";
+    begin
+        Helper.Wipe();
+        Ctl.Reset();
+        Xp.SetKept('x');
+        Ctl.Add('set');
+        Clear(Xp);
+        Ctl.Add('cleared');
+        Xp.SetKept('y');
+        Observer.Observe('log', Ctl.Take());
+        Observer.Observe('kept', Xp.GetKept());
+        Observer.Expect('log', 'init;SetKept;set;cleared;init;SetKept;');
+        Observer.Expect('kept', 'y');
         Observer.Verify();
     end;
 }
