@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; own pages, pageextension and codeunits 85123 - 85145)
+// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; own pages, pageextension and codeunits 80722 - 80744)
 //   (writer TVS)
 // local object: the pages' own triggers, properties and parts are under test
 // Probe: al-runner issue 11491: whether SetValue on the key of a row the page holds is still ignored when the page is left in
@@ -8,7 +8,7 @@
 //   CurrPage.Editable, other page types, pending edits, parts, routes).
 // Observe round: the expected strings are placeholders.
 
-page 85123 "TVS Plain Card"
+page 80722 "TVS Plain Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -25,7 +25,7 @@ page 85123 "TVS Plain Card"
     }
 }
 
-page 85124 "TVS Filtering Card"
+page 80723 "TVS Filtering Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -47,7 +47,7 @@ page 85124 "TVS Filtering Card"
     end;
 }
 
-page 85125 "TVS Descending Card"
+page 80724 "TVS Descending Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -70,7 +70,7 @@ page 85125 "TVS Descending Card"
     end;
 }
 
-page 85126 "TVS Changing Card"
+page 80725 "TVS Changing Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -95,7 +95,7 @@ page 85126 "TVS Changing Card"
     end;
 }
 
-page 85127 "TVS Subscribed Card"
+page 80726 "TVS Subscribed Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -112,7 +112,7 @@ page 85127 "TVS Subscribed Card"
     }
 }
 
-page 85128 "TVS No Modify Card"
+page 80727 "TVS No Modify Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -130,7 +130,7 @@ page 85128 "TVS No Modify Card"
     }
 }
 
-page 85129 "TVS Read Only Card"
+page 80728 "TVS Read Only Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -148,7 +148,7 @@ page 85129 "TVS Read Only Card"
     }
 }
 
-page 85130 "TVS Extended Card"
+page 80729 "TVS Extended Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -165,7 +165,7 @@ page 85130 "TVS Extended Card"
     }
 }
 
-page 85131 "TVS Locking Card"
+page 80730 "TVS Locking Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -197,7 +197,7 @@ page 85131 "TVS Locking Card"
     }
 }
 
-page 85132 "TVS Twice Editable Card"
+page 80731 "TVS Twice Editable Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -225,7 +225,7 @@ page 85132 "TVS Twice Editable Card"
     end;
 }
 
-page 85133 "TVS Row Editable Card"
+page 80732 "TVS Row Editable Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -247,7 +247,7 @@ page 85133 "TVS Row Editable Card"
     end;
 }
 
-page 85134 "TVS Document"
+page 80733 "TVS Document"
 {
     PageType = Document;
     SourceTable = "TVM Row";
@@ -264,7 +264,7 @@ page 85134 "TVS Document"
     }
 }
 
-page 85135 "TVS Worksheet"
+page 80734 "TVS Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "TVM Row";
@@ -284,7 +284,7 @@ page 85135 "TVS Worksheet"
     }
 }
 
-page 85136 "TVS New Trigger Card"
+page 80735 "TVS New Trigger Card"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -323,7 +323,7 @@ page 85136 "TVS New Trigger Card"
     end;
 }
 
-page 85137 "TVS Stored Part"
+page 80736 "TVS Stored Part"
 {
     PageType = ListPart;
     SourceTable = "TVM Row";
@@ -343,7 +343,7 @@ page 85137 "TVS Stored Part"
     }
 }
 
-page 85138 "TVS Temp Card Part"
+page 80737 "TVS Temp Card Part"
 {
     PageType = CardPart;
     SourceTable = "TVM Row";
@@ -369,7 +369,7 @@ page 85138 "TVS Temp Card Part"
     end;
 }
 
-page 85139 "TVS Stored Part Host"
+page 80738 "TVS Stored Part Host"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -387,7 +387,7 @@ page 85139 "TVS Stored Part Host"
     }
 }
 
-page 85140 "TVS Linked Part Host"
+page 80739 "TVS Linked Part Host"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -405,7 +405,7 @@ page 85140 "TVS Linked Part Host"
     }
 }
 
-page 85141 "TVS Card Part Host"
+page 80740 "TVS Card Part Host"
 {
     PageType = Card;
     SourceTable = "TVM Row";
@@ -423,12 +423,12 @@ page 85141 "TVS Card Part Host"
     }
 }
 
-pageextension 85142 "TVS Extended Card Ext" extends "TVS Extended Card"
+pageextension 80741 "TVS Extended Card Ext" extends "TVS Extended Card"
 {
     ModifyAllowed = false;
 }
 
-codeunit 85145 "TVS Log"
+codeunit 80744 "TVS Log"
 {
     SingleInstance = true;
 
@@ -471,7 +471,7 @@ codeunit 85145 "TVS Log"
     end;
 }
 
-codeunit 85143 "TVS Subscriber"
+codeunit 80742 "TVS Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"TVS Subscribed Card", 'OnOpenPageEvent', '', false, false)]
     local procedure OnOpen(var Rec: Record "TVM Row")
@@ -490,7 +490,7 @@ codeunit 85143 "TVS Subscriber"
     end;
 }
 
-codeunit 85144 "TVS Tests"
+codeunit 80743 "TVS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
