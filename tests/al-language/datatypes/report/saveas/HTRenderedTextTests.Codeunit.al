@@ -687,6 +687,46 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Verify();
     end;
 
+    // A plain control (not MultiLine) over a page variable shows each run of adjacent CR (13) and LF (10) characters as
+    // one space: in the middle, at the start and at the end. A tab stays. A MultiLine control shows the text unchanged.
+    local procedure BreakFacts(var Observer: Codeunit "Probe Observer"; Name: Text; Value: Text; Shown: Text)
+    var
+        BodyPage: TestPage "HT Body Page";
+    begin
+        HtLog.SetPageText(Value);
+        BodyPage.OpenEdit();
+        Observer.Observe(Name + ' plain shown', Format(BodyPage.PlainField.Value() = Shown));
+        Observer.Observe(Name + ' multiline unchanged', Format(BodyPage.MultiField.Value() = Value));
+        BodyPage.Close();
+        HtLog.SetPageText('');
+        Observer.Expect(Name + ' plain shown', 'Yes');
+        Observer.Expect(Name + ' multiline unchanged', 'Yes');
+    end;
+
+    local procedure Chr(Code: Integer): Text
+    var
+        C: Text[1];
+    begin
+        C := '.';
+        C[1] := Code;
+        exit(C);
+    end;
+
+    [Test]
+    procedure FieldValue_LineBreakRunsInPlainField()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        BreakFacts(Observer, 'LF', 'abc' + Chr(10) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'CR', 'abc' + Chr(13) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'CRLF CRLF', 'abc' + Chr(13) + Chr(10) + Chr(13) + Chr(10) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'LF CR', 'abc' + Chr(10) + Chr(13) + 'zz', 'abc zz');
+        BreakFacts(Observer, 'start CRLF', Chr(13) + Chr(10) + 'abc', ' abc');
+        BreakFacts(Observer, 'end CRLF', 'abc' + Chr(13) + Chr(10), 'abc ');
+        BreakFacts(Observer, 'tab', 'abc' + Chr(9) + 'zz', 'abc' + Chr(9) + 'zz');
+        Observer.Verify();
+    end;
+
     [Test]
     procedure FieldValue_HtmlBody()
     var
