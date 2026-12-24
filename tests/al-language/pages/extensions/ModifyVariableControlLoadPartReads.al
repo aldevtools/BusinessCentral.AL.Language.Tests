@@ -44,9 +44,9 @@
 //   PartTriggersAtOpenAndClose cells and in every AfterChartPartReads cell; the other read cells take them and do not assert them (they are the open's, not the read's).
 //   - AfterChartPartReads_* (al-runner issue 10470, the remaining part reads): "XA ModVarCP ListPlus" (78827), a copy of the
 //     ListPlus page, where the lines' extension adds columns that declare AutoFormatType (0 and 2), and the host's extension adds
-//     two actions as 78830 has, an OnClosePage that only logs while the Flag is true (78830's sets ViewAs back), and five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, an action, a hidden field over a page
+//     two actions as 78830 has, an OnClosePage that only logs while the Flag is true (78830's sets ViewAs back), and five CardParts with `Visible = Flag`: LoadChart, with a chart control add-in, three actions and a separator, a hidden field over a page
 //     variable, procedures and a temporary table, as the reported extension's chart, and one copy per fact without it (add-in,
-//     action, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
+//     all actions, temporary table, Editable = false). With the Flag true the host's extension calls LoadChart's procedures.
 //     Result: a read runs no trigger and no procedure, and the SetValue and Close after it run what they run without a read
 //     (the NoRead cells). Editable() of a chart card that declares Editable = false answers false; of the copy without it, true
 //     with OpenEdit and false with OpenView.
@@ -417,7 +417,7 @@ codeunit 78836 "PAG ModVarLP Way"
 // Cells for al-runner issue 10470's remaining part reads: the reported extensions of the load pages add line columns that declare
 // AutoFormatType = 0, and a CardPart with a chart control add-in over a temporary table. Pages "XA ModVarCP ListPlus" and
 // "XA ModVarCP Lines" are copies of "XA ModVarLP ListPlus" and its lines (a page takes one pageextension per app). The chart
-// parts differ from the reported one (LoadChart) by one fact each: no control add-in, no action, a normal table, no
+// parts differ from the reported one (LoadChart) by one fact each: no control add-in, no actions, a normal table, no
 // Editable = false.
 controladdin "PAG ModVarLP AddIn"
 {
@@ -450,11 +450,13 @@ table 78838 "PAG ModVarLP Chart Buffer"
 
 page 78839 "PAG ModVarLP Chart Card"
 {
+    ApplicationArea = All;
     Caption = 'PAG ModVarLP Chart Card';
     Editable = false;
+    Extensible = true;
     PageType = CardPart;
     SourceTable = "PAG ModVarLP Chart Buffer";
-    UsageCategory = None;
+    UsageCategory = Tasks;
 
     layout
     {
@@ -489,10 +491,36 @@ page 78839 "PAG ModVarLP Chart Card"
     {
         area(Processing)
         {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('chart.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('chart.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
             action(Refresh)
             {
                 ApplicationArea = All;
                 Caption = 'Refresh';
+                Image = Refresh;
 
                 trigger OnAction()
                 begin
