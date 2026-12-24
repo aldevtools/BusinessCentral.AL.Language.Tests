@@ -659,7 +659,17 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -678,7 +688,17 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +717,19 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -716,7 +748,19 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -735,7 +779,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'NUT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'SEAT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -754,7 +812,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'NUT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'SEAT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -773,7 +845,27 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'BOLT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'SADDLE');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'SEAT');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', '');
+        Observer.Expect('measured next 6', 'No');
+        Observer.Expect('measured after next 6', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -792,7 +884,27 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'key');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'BOLT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'SADDLE');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'SEAT');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', '');
+        Observer.Expect('measured next 6', 'No');
+        Observer.Expect('measured after next 6', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -811,7 +923,17 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -830,7 +952,17 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -849,7 +981,19 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -868,7 +1012,19 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', '');
+        Observer.Expect('measured next 2', 'No');
+        Observer.Expect('measured after next 2', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -887,7 +1043,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'NUT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'SEAT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -906,7 +1076,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'NUT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'SEAT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -925,7 +1109,27 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'SEAT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'BOLT');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'SADDLE');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', '');
+        Observer.Expect('measured next 6', 'No');
+        Observer.Expect('measured after next 6', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -944,7 +1148,27 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 5', 'descending');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'SEAT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'BOLT');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'SADDLE');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', '');
+        Observer.Expect('measured next 6', 'No');
+        Observer.Expect('measured after next 6', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -962,19 +1186,97 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure EditHost_ValueFilterFortyRows_WalkedUntilNo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure EditHost_ValueFilterFortyRows_WalkedUntilNo_More2()
-    begin
-        Observer.More();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'WHEEL');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'WHEEL');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'WHEEL');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', 'WHEEL');
+        Observer.Expect('measured next 6', 'Yes');
+        Observer.Expect('measured after next 6', 'WHEEL');
+        Observer.Expect('measured next 7', 'Yes');
+        Observer.Expect('measured after next 7', 'WHEEL');
+        Observer.Expect('measured next 8', 'Yes');
+        Observer.Expect('measured after next 8', 'WHEEL');
+        Observer.Expect('measured next 9', 'Yes');
+        Observer.Expect('measured after next 9', 'WHEEL');
+        Observer.Expect('measured next 10', 'Yes');
+        Observer.Expect('measured after next 10', 'WHEEL');
+        Observer.Expect('measured next 11', 'Yes');
+        Observer.Expect('measured after next 11', 'WHEEL');
+        Observer.Expect('measured next 12', 'Yes');
+        Observer.Expect('measured after next 12', 'WHEEL');
+        Observer.Expect('measured next 13', 'Yes');
+        Observer.Expect('measured after next 13', 'WHEEL');
+        Observer.Expect('measured next 14', 'Yes');
+        Observer.Expect('measured after next 14', 'WHEEL');
+        Observer.Expect('measured next 15', 'Yes');
+        Observer.Expect('measured after next 15', 'WHEEL');
+        Observer.Expect('measured next 16', 'Yes');
+        Observer.Expect('measured after next 16', 'WHEEL');
+        Observer.Expect('measured next 17', 'Yes');
+        Observer.Expect('measured after next 17', 'WHEEL');
+        Observer.Expect('measured next 18', 'Yes');
+        Observer.Expect('measured after next 18', 'WHEEL');
+        Observer.Expect('measured next 19', 'Yes');
+        Observer.Expect('measured after next 19', 'WHEEL');
+        Observer.Expect('measured next 20', 'Yes');
+        Observer.Expect('measured after next 20', 'WHEEL');
+        Observer.Expect('measured next 21', 'Yes');
+        Observer.Expect('measured after next 21', 'WHEEL');
+        Observer.Expect('measured next 22', 'Yes');
+        Observer.Expect('measured after next 22', 'WHEEL');
+        Observer.Expect('measured next 23', 'Yes');
+        Observer.Expect('measured after next 23', 'WHEEL');
+        Observer.Expect('measured next 24', 'Yes');
+        Observer.Expect('measured after next 24', 'WHEEL');
+        Observer.Expect('measured next 25', 'Yes');
+        Observer.Expect('measured after next 25', 'WHEEL');
+        Observer.Expect('measured next 26', 'Yes');
+        Observer.Expect('measured after next 26', 'WHEEL');
+        Observer.Expect('measured next 27', 'Yes');
+        Observer.Expect('measured after next 27', 'WHEEL');
+        Observer.Expect('measured next 28', 'Yes');
+        Observer.Expect('measured after next 28', 'WHEEL');
+        Observer.Expect('measured next 29', 'Yes');
+        Observer.Expect('measured after next 29', 'WHEEL');
+        Observer.Expect('measured next 30', 'Yes');
+        Observer.Expect('measured after next 30', 'WHEEL');
+        Observer.Expect('measured next 31', 'Yes');
+        Observer.Expect('measured after next 31', 'WHEEL');
+        Observer.Expect('measured next 32', 'Yes');
+        Observer.Expect('measured after next 32', 'WHEEL');
+        Observer.Expect('measured next 33', 'Yes');
+        Observer.Expect('measured after next 33', 'WHEEL');
+        Observer.Expect('measured next 34', 'Yes');
+        Observer.Expect('measured after next 34', 'WHEEL');
+        Observer.Expect('measured next 35', 'Yes');
+        Observer.Expect('measured after next 35', 'WHEEL');
+        Observer.Expect('measured next 36', 'Yes');
+        Observer.Expect('measured after next 36', 'WHEEL');
+        Observer.Expect('measured next 37', 'Yes');
+        Observer.Expect('measured after next 37', 'WHEEL');
+        Observer.Expect('measured next 38', 'Yes');
+        Observer.Expect('measured after next 38', 'WHEEL');
+        Observer.Expect('measured next 39', 'Yes');
+        Observer.Expect('measured after next 39', 'WHEEL');
+        Observer.Expect('measured next 40', 'Yes');
+        Observer.Expect('measured after next 40', '');
+        Observer.Expect('measured next 41', 'No');
+        Observer.Expect('measured after next 41', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -992,19 +1294,97 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'wheel');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ViewHost_ValueFilterFortyRows_WalkedUntilNo_More2()
-    begin
-        Observer.More();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'WHEEL');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'WHEEL');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', 'WHEEL');
+        Observer.Expect('measured next 3', 'Yes');
+        Observer.Expect('measured after next 3', 'WHEEL');
+        Observer.Expect('measured next 4', 'Yes');
+        Observer.Expect('measured after next 4', 'WHEEL');
+        Observer.Expect('measured next 5', 'Yes');
+        Observer.Expect('measured after next 5', 'WHEEL');
+        Observer.Expect('measured next 6', 'Yes');
+        Observer.Expect('measured after next 6', 'WHEEL');
+        Observer.Expect('measured next 7', 'Yes');
+        Observer.Expect('measured after next 7', 'WHEEL');
+        Observer.Expect('measured next 8', 'Yes');
+        Observer.Expect('measured after next 8', 'WHEEL');
+        Observer.Expect('measured next 9', 'Yes');
+        Observer.Expect('measured after next 9', 'WHEEL');
+        Observer.Expect('measured next 10', 'Yes');
+        Observer.Expect('measured after next 10', 'WHEEL');
+        Observer.Expect('measured next 11', 'Yes');
+        Observer.Expect('measured after next 11', 'WHEEL');
+        Observer.Expect('measured next 12', 'Yes');
+        Observer.Expect('measured after next 12', 'WHEEL');
+        Observer.Expect('measured next 13', 'Yes');
+        Observer.Expect('measured after next 13', 'WHEEL');
+        Observer.Expect('measured next 14', 'Yes');
+        Observer.Expect('measured after next 14', 'WHEEL');
+        Observer.Expect('measured next 15', 'Yes');
+        Observer.Expect('measured after next 15', 'WHEEL');
+        Observer.Expect('measured next 16', 'Yes');
+        Observer.Expect('measured after next 16', 'WHEEL');
+        Observer.Expect('measured next 17', 'Yes');
+        Observer.Expect('measured after next 17', 'WHEEL');
+        Observer.Expect('measured next 18', 'Yes');
+        Observer.Expect('measured after next 18', 'WHEEL');
+        Observer.Expect('measured next 19', 'Yes');
+        Observer.Expect('measured after next 19', 'WHEEL');
+        Observer.Expect('measured next 20', 'Yes');
+        Observer.Expect('measured after next 20', 'WHEEL');
+        Observer.Expect('measured next 21', 'Yes');
+        Observer.Expect('measured after next 21', 'WHEEL');
+        Observer.Expect('measured next 22', 'Yes');
+        Observer.Expect('measured after next 22', 'WHEEL');
+        Observer.Expect('measured next 23', 'Yes');
+        Observer.Expect('measured after next 23', 'WHEEL');
+        Observer.Expect('measured next 24', 'Yes');
+        Observer.Expect('measured after next 24', 'WHEEL');
+        Observer.Expect('measured next 25', 'Yes');
+        Observer.Expect('measured after next 25', 'WHEEL');
+        Observer.Expect('measured next 26', 'Yes');
+        Observer.Expect('measured after next 26', 'WHEEL');
+        Observer.Expect('measured next 27', 'Yes');
+        Observer.Expect('measured after next 27', 'WHEEL');
+        Observer.Expect('measured next 28', 'Yes');
+        Observer.Expect('measured after next 28', 'WHEEL');
+        Observer.Expect('measured next 29', 'Yes');
+        Observer.Expect('measured after next 29', 'WHEEL');
+        Observer.Expect('measured next 30', 'Yes');
+        Observer.Expect('measured after next 30', 'WHEEL');
+        Observer.Expect('measured next 31', 'Yes');
+        Observer.Expect('measured after next 31', 'WHEEL');
+        Observer.Expect('measured next 32', 'Yes');
+        Observer.Expect('measured after next 32', 'WHEEL');
+        Observer.Expect('measured next 33', 'Yes');
+        Observer.Expect('measured after next 33', 'WHEEL');
+        Observer.Expect('measured next 34', 'Yes');
+        Observer.Expect('measured after next 34', 'WHEEL');
+        Observer.Expect('measured next 35', 'Yes');
+        Observer.Expect('measured after next 35', 'WHEEL');
+        Observer.Expect('measured next 36', 'Yes');
+        Observer.Expect('measured after next 36', 'WHEEL');
+        Observer.Expect('measured next 37', 'Yes');
+        Observer.Expect('measured after next 37', 'WHEEL');
+        Observer.Expect('measured next 38', 'Yes');
+        Observer.Expect('measured after next 38', 'WHEEL');
+        Observer.Expect('measured next 39', 'Yes');
+        Observer.Expect('measured after next 39', 'WHEEL');
+        Observer.Expect('measured next 40', 'Yes');
+        Observer.Expect('measured after next 40', '');
+        Observer.Expect('measured next 41', 'No');
+        Observer.Expect('measured after next 41', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1022,7 +1402,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'clear');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'SEAT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1040,7 +1434,21 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'clear');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'Yes');
+        Observer.Expect('measured value', 'SEAT');
+        Observer.Expect('measured next 1', 'Yes');
+        Observer.Expect('measured after next 1', 'NUT');
+        Observer.Expect('measured next 2', 'Yes');
+        Observer.Expect('measured after next 2', '');
+        Observer.Expect('measured next 3', 'No');
+        Observer.Expect('measured after next 3', '');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "LT NSPR Host"; Name: Text; What: Text)
