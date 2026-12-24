@@ -132,7 +132,7 @@ codeunit 70600 "LT OFT Log"
         end;
     end;
 
-    procedure Seen(var Row: Record "LT OFT Row"; Which: Text)
+    procedure Seen(var Row: Record "LT OFT Row")
     begin
         Add('V:' + Shape(Row));
     end;
@@ -188,7 +188,7 @@ page 70650 "LT OFT List FindFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.Find(Which);
             exit(Log.Answered(Rec, Which, false));
@@ -243,7 +243,7 @@ page 70651 "LT OFT List SetFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.FindSet();
             exit(Log.Answered(Rec, Which, false));
@@ -298,7 +298,7 @@ page 70652 "LT OFT List LastFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.FindLast();
             exit(Log.Answered(Rec, Which, false));
@@ -353,7 +353,7 @@ page 70653 "LT OFT List PlusFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.Find('+');
             exit(Log.Answered(Rec, Which, false));
@@ -408,7 +408,7 @@ page 70654 "LT OFT List LastTrue"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, Rec.FindLast()));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -461,7 +461,7 @@ page 70655 "LT OFT List NoneTrue"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, false));
         if Which = '=><' then
@@ -516,7 +516,7 @@ page 70656 "LT OFT List NoneFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, false));
         if Which = '=><' then
@@ -571,7 +571,7 @@ page 70657 "LT OFT Part FindFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.Find(Which);
             exit(Log.Answered(Rec, Which, false));
@@ -651,7 +651,7 @@ page 70659 "LT OFT Part SetFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.FindSet();
             exit(Log.Answered(Rec, Which, false));
@@ -731,7 +731,7 @@ page 70661 "LT OFT Part LastFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.FindLast();
             exit(Log.Answered(Rec, Which, false));
@@ -811,7 +811,7 @@ page 70663 "LT OFT Part PlusFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then begin
             Rec.Find('+');
             exit(Log.Answered(Rec, Which, false));
@@ -891,7 +891,7 @@ page 70665 "LT OFT Part LastTrue"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, Rec.FindLast()));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -969,7 +969,7 @@ page 70667 "LT OFT Part NoneTrue"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, false));
         if Which = '=><' then
@@ -1049,7 +1049,7 @@ page 70669 "LT OFT Part NoneFalse"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, false));
         if Which = '=><' then
@@ -1129,7 +1129,7 @@ page 70671 "LT OFT Part SetTrue"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, Rec.FindSet()));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -1207,7 +1207,7 @@ page 70673 "LT OFT Part FalseFind"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, false));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -1286,7 +1286,7 @@ page 70675 "LT OFT Part AF Plain"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
     end;
 
@@ -1363,7 +1363,7 @@ page 70677 "LT OFT Part AX Plain"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
     end;
 
@@ -1440,7 +1440,7 @@ page 70679 "LT OFT Part KF Plain"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
     end;
 
@@ -1517,7 +1517,7 @@ page 70681 "LT OFT Part KX Plain"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
     end;
 
@@ -1594,7 +1594,7 @@ page 70683 "LT OFT List AF TrueNone"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, true));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -1648,7 +1648,7 @@ page 70684 "LT OFT List AX TrueNone"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, true));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -1702,7 +1702,7 @@ page 70685 "LT OFT List KF TrueNone"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, true));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
@@ -1756,7 +1756,7 @@ page 70686 "LT OFT List KX TrueNone"
     var
         Log: Codeunit "LT OFT Log";
     begin
-        Log.Seen(Rec, Which);
+        Log.Seen(Rec);
         if Which = '=>' then
             exit(Log.Answered(Rec, Which, true));
         exit(Log.Answered(Rec, Which, Rec.Find(Which)));
