@@ -119,6 +119,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     TestPermissions = Disabled;
 
     var
+        SibObserver: Codeunit "Probe Observer";
         Log: Codeunit "TP NSU Log";
         ModalPartText: Text;
         ModalHostRow: Text;
@@ -3870,6 +3871,14 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     // ---- al-runner issue 10372: cells Sib_*, see the header.
 
+    local procedure SibSee(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean; Value: Text)
+    begin
+        if not Ok then
+            Value := GetLastErrorCode() + ': ' + GetLastErrorText() + ' ' + Value;
+        ClearLastError();
+        Observer.Observe(Name, Value);
+    end;
+
     [TryFunction]
     local procedure TryOpenEditSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc")
     begin
@@ -4129,1464 +4138,1500 @@ codeunit 62470 "TP NSU Own Update Tests"
     [Test]
     procedure Sib_HostAGR_AGCR_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Agr Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibHostAGR(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibHostAGR(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibHostAGR(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibHostAGR(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibHostAGR(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_HostAGR_AGCR_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Agr Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibHostAGR(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibHostAGR(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibHostAGR(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibHostAGR(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibHostAGR(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Sub_AGCR_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Sub Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibSub(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibSub(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibSub(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibSub(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibSub(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Sub_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Sub_AGCR_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Sub Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibSub(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibSub(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibSub(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibSub(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibSub(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibSub(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibSub(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Sub_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Box_AGCR_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Box Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibBox(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('box ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibBox(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('box next ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibBox(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibBox(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibBox(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Box_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Box_AGCR_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Box Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibBox(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('box ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibBox(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('box next ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibBox(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibBox(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibBox(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibBox(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibBox(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Box_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Card_AGCR_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Card";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibCard(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibCard(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibCard(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibCard(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibCard(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Card_AGCR_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Card_AGCR_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Card_AGCR_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Card";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibCard(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibCard(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibCard(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibCard(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibCard(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Card_AGCR_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Card_AGCR_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_UpdFalse_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_Quiet_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Sub_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_UpdFalse_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_Quiet_GoTo()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Box_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_Variant_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 4, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Variant_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Variant_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_UpdTrue_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 2, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdTrue_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdTrue_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_HostAGR_Action_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Agr Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibHostAGR(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibHostAGR(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibHostAGR(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibHostAGR(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibHostAGR(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_HostAGR_Action_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib Agr Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibHostAGR(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibHostAGR(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibHostAGR(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibHostAGR(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibHostAGR(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibHostAGR(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_HostAGR_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_Action_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_Action_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Card_Action_UpdFalse_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Card";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibCard(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibCard(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibCard(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibCard(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibCard(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Card_Action_UpdFalse_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Card_Action_UpdFalse_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_Card_Action_Quiet_GoTo()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Card";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
-        Observer.Observe('open ok', Format(TryOpenEditSibCard(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibCard(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibCard(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibCard(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibCard(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibCard(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibCard(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibCard(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_Card_Action_Quiet_GoTo_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_Card_Action_Quiet_GoTo_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_UpdFalse_View()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
-        Observer.Observe('open ok', Format(TryOpenViewSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
-        Observer.Observe('next ok', Format(TryNextSibAll(Host, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_View_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_View_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_Quiet_View()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
-        Observer.Observe('open ok', Format(TryOpenViewSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
-        Observer.Observe('next ok', Format(TryNextSibAll(Host, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_View_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_View_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_UpdFalse_Trap()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
         Row.Get(1);
         Host.Trap();
-        Observer.Observe('open ok', Format(TryRunSibAll(Row)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryRunSibAll(Row);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_Trap_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_Trap_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_AGCR_Quiet_Trap()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 3, true);
         Row.Get(1);
         Host.Trap();
-        Observer.Observe('open ok', Format(TryRunSibAll(Row)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
+        Ok := TryRunSibAll(Row);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
         Row.Get(2);
-        Observer.Observe('next ok', Format(TryGoToSibAll(Host, Row, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_Trap_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_AGCR_Quiet_Trap_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_Action_UpdFalse_View()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 1, true);
-        Observer.Observe('open ok', Format(TryOpenViewSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
-        Observer.Observe('next ok', Format(TryNextSibAll(Host, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_UpdFalse_View_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_UpdFalse_View_More2()
+    begin
+        SibObserver.More();
     end;
 
     [Test]
     procedure Sib_All_Action_Quiet_View()
     var
-        Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Sib All Doc";
         PartText: Text;
         Found: Boolean;
+        Ok: Boolean;
     begin
         Initialize();
         SeedRows();
         Mode.Set(6, 3, true);
-        Observer.Observe('open ok', Format(TryOpenViewSibAll(Host)));
-        Observer.ObserveError('open');
-        Observer.Observe('log open', Log.Take());
-        Observer.Observe('part ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part');
-        Observer.Observe('part', PartText);
-        Observer.Observe('log read', Log.Take());
-        Observer.Observe('lines ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines');
-        Observer.Observe('lines', PartText);
-        Observer.Observe('box ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box');
-        Observer.Observe('box', PartText);
-        Observer.Observe('log sib', Log.Take());
-        Observer.Observe('next ok', Format(TryNextSibAll(Host, Found)));
-        Observer.ObserveError('next');
-        Observer.Observe('found', Format(Found));
-        Observer.Observe('log next', Log.Take());
-        Observer.Observe('part next ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part next');
-        Observer.Observe('part next', PartText);
-        Observer.Observe('log read next', Log.Take());
-        Observer.Observe('lines next ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines next');
-        Observer.Observe('lines next', PartText);
-        Observer.Observe('box next ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box next');
-        Observer.Observe('box next', PartText);
-        Observer.Observe('log sib next', Log.Take());
-        Observer.Observe('invoke ok', Format(TryInvokeSibAll(Host)));
-        Observer.ObserveError('invoke');
-        Observer.Observe('log invoke', Log.Take());
-        Observer.Observe('part invoke ok', Format(TryReadPartSibAll(Host, PartText)));
-        Observer.ObserveError('part invoke');
-        Observer.Observe('part invoke', PartText);
-        Observer.Observe('log read invoke', Log.Take());
-        Observer.Observe('lines invoke ok', Format(TryReadLinesSibAll(Host, PartText)));
-        Observer.ObserveError('lines invoke');
-        Observer.Observe('lines invoke', PartText);
-        Observer.Observe('box invoke ok', Format(TryReadBoxSibAll(Host, PartText)));
-        Observer.ObserveError('box invoke');
-        Observer.Observe('box invoke', PartText);
-        Observer.Observe('log sib invoke', Log.Take());
-        Observer.Observe('row ok', Format(TryRowSibAll(Host, PartText)));
-        Observer.ObserveError('row');
-        Observer.Observe('host row', PartText);
-        Observer.Observe('close ok', Format(TryCloseSibAll(Host)));
-        Observer.ObserveError('close');
-        Observer.Observe('log close', Log.Take());
-        Observer.Verify();
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(SibObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(SibObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(SibObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(SibObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(SibObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(SibObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(SibObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(SibObserver, 'close', Ok, Log.Take());
+        SibObserver.Finish();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_Quiet_View_More1()
+    begin
+        SibObserver.More();
+    end;
+
+    [Test]
+    procedure Sib_All_Action_Quiet_View_More2()
+    begin
+        SibObserver.More();
     end;
 }
