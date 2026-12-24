@@ -18,20 +18,17 @@
 //   (D1 and D2 together). E2: StyleExpr on Name. E3: AccessByPermission on Name. E4: the six more columns, plain.
 // A reading is the log of one step, in order: r<ids of OnAfterGetRecord>, c<ids of OnAfterGetCurrRecord>, p<ids the part's procedure got>,
 //   with runs of consecutive ids as a..b; then the current row and the row the part shows. One test per step, each running the steps before it.
-// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0: the readings of A, B, C, D1, D2 and the walk, those that differed from the guess as of commit f42f12c85.
-//   One exception: of CellA2_Walk_RowReads the run printed only the first 290 characters, so the test asserts that prefix; the rest of the
-//   reading is not measured. The other three readings of the walk are whole.
-// Guesses, the next CI run decides (marked "// guess"):
-//   - E1 to E4: each reads as D1 does.
-//   - CellA2_Walk_RowReads_From291 and _From581: the rest of that reading, continued in the pattern of the measured part (each step reads the
-//     row it leaves and the next; rows 73 to 75 in one run, as row 74 is a hidden child).
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0: every reading below (A to D2 and the walk as of commit f42f12c85, E1 to E4 and the
+//   rest of the walk's row reads as of commit 4aa484127). CellA2_Walk_RowReads is one reading in three tests (characters 1 to 290, 291 to 580,
+//   581 to the end), because a failure message does not print it whole. Around the hidden child the walk reads r72..73, r73, r75, r75..76:
+//   row 74 is not read.
 // What differs between the cells at the open:
 //   - C and D2 (no OnAfterGetCurrRecord): r1..20,r1.
-//   - D1 (OnAfterGetCurrRecord and the unlinked part): r1..20,r1,r1,c1,p1.
-//   - A and B: as D1, then r20..103. Only they read on after the first 20 rows, at the open and (r58..74) after the enum filter.
+//   - D1, E1, E3 and E4 (OnAfterGetCurrRecord and the unlinked part): r1..20,r1,r1,c1,p1.
+//   - A, B and E2: as D1, then r20..103. Only they read on after the first 20 rows, at the open and (r58..74) after the enum filter.
 //   A level-1 row inside the first 20 rows (B) changes nothing on this page.
-// Not separated: D1 and D2 each alone do not read on, and A has all of this that both lack: StyleExpr on a column, AccessByPermission on a
-//   column, six more columns, and the combination of D1 and D2 on one page. E1 to E4 ask which of these makes BC read on.
+//   So StyleExpr on one column makes BC read on, together with OnAfterGetCurrRecord and the unlinked part (E2). StyleExpr without those two
+//   is not measured.
 // BC versions: 27, 28, 29
 
 enum 59415 "VPF Kind"
@@ -1131,49 +1128,49 @@ codeunit 59422 "VPF Tree Page Facts Tests"
     [Test]
     procedure CellE1_1_Open()
     begin
-        Check(RunE1(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunE1(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellE1_2_FilterEnum()
     begin
-        Check(RunE1(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunE1(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellE2_1_Open()
     begin
-        Check(RunE2(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunE2(1), 'r1..20,r1,r1,c1,p1,r20..103 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellE2_2_FilterEnum()
     begin
-        Check(RunE2(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunE2(2), 'r39..58,r39,r39,c39,p39,r58..74 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellE3_1_Open()
     begin
-        Check(RunE3(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunE3(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellE3_2_FilterEnum()
     begin
-        Check(RunE3(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunE3(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39');
     end;
 
     [Test]
     procedure CellE4_1_Open()
     begin
-        Check(RunE4(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+        Check(RunE4(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1');
     end;
 
     [Test]
     procedure CellE4_2_FilterEnum()
     begin
-        Check(RunE4(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+        Check(RunE4(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39');
     end;
 
     [Test]
@@ -1182,7 +1179,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(CopyStr(Log.Only('r'), 291, 290), '0,r40..41,r41..42,r42..43,r43..44,r44..45,r45..46,r46..47,r47..48,r48..49,r49..50,r50..51,r51..52,r52..53,r53..54,r54..55,r55..56,r56..57,r57..58,r58..59,r59..60,r60..61,r61..62,r62..63,r63..64,r64..65,r65..66,r66..67,r67..68,r68..69,r69..70,r70..71,r71..72,r72..73,r73..75,r75..76,r76..77,'); // guess
+        Check(CopyStr(Log.Only('r'), 291, 290), '0,r40..41,r41..42,r42..43,r43..44,r44..45,r45..46,r46..47,r47..48,r48..49,r49..50,r50..51,r51..52,r52..53,r53..54,r54..55,r55..56,r56..57,r57..58,r58..59,r59..60,r60..61,r61..62,r62..63,r63..64,r64..65,r65..66,r66..67,r67..68,r68..69,r69..70,r70..71,r71..72,r72..73,r73,r75,r75..76,r76..77,');
     end;
 
     [Test]
@@ -1191,7 +1188,7 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Shown: Text;
     begin
         Shown := WalkA();
-        Check(CopyStr(Log.Only('r'), 581), 'r77..78,r78..79,r79..80,r80..81,r81..82,r82..83,r83..84,r84..85,r85..86,r86..87,r87..88,r88..89,r89..90,r90..91,r91..92,r92..93,r93..94,r94..95,r95..96,r96..97,r97..98,r98..99,r99..100,r100..101,r101..102,r102..103'); // guess
+        Check(CopyStr(Log.Only('r'), 581), 'r77..78,r78..79,r79..80,r80..81,r81..82,r82..83,r83..84,r84..85,r85..86,r86..87,r87..88,r88..89,r89..90,r90..91,r91..92,r92..93,r93..94,r94..95,r95..96,r96..97,r97..98,r98..99,r99..100,r100..101,r101..102,r102..103,r103');
     end;
 
     // Open the page of cell A, forget what the open read, then First and Next to the end. Returns the rows the walk stands on, as runs.
