@@ -60,6 +60,7 @@ codeunit 95904 "LT RLP Layout List Tests"
 
     var
         Helper: Codeunit "LT RLP Layout Helper";
+        Routes: Codeunit "LT RLP List Routes";
 
     // CLAIM: BaseWithoutLayoutAndNoExtension, NoRows: the Report Layout List of the base report has 0 row(s).
     [Test]
@@ -368,6 +369,202 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B ExcelXW"));
         Observer.Expect('rows', 'count=2 [LtRlpBExcelXWBase.xlsx caption=LtRlpBExcelXWBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBExcelXWX1.docx caption=LtRlpBExcelXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingRdlc: a base report with a rendering section (rdlc) and extension layout properties lists 2 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingRdlcAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H Rdlc"));
+        Observer.Expect('rows', 'count=2 [LtRlpHRdlcX1Rdlc.rdlc caption=LtRlpHRdlcX1Rdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHRdlcRendRdlc caption=LtRlpHRdlcRendRdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingRdlcXW: a base report with a rendering section (rdlc) and extension layout properties lists 2 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingRdlcXWAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H RdlcXW"));
+        Observer.Expect('rows', 'count=2 [LtRlpHRdlcXWX1Word.docx caption=LtRlpHRdlcXWX1Word.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHRdlcXWRendRdlc caption=LtRlpHRdlcXWRendRdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingWord: a base report with a rendering section (word) and extension layout properties lists 2 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingWordAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H Word"));
+        Observer.Expect('rows', 'count=2 [LtRlpHWordX1Word.docx caption=LtRlpHWordX1Word.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHWordRendWord caption=LtRlpHWordRendWord Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingExcel: a base report with a rendering section (excel) and extension layout properties lists 2 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingExcelAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H Excel"));
+        Observer.Expect('rows', 'count=2 [LtRlpHExcelX1Excel.xlsx caption=LtRlpHExcelX1Excel.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHExcelRendExcel caption=LtRlpHExcelRendExcel Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingAll: a base report with a rendering section (rdlc, word, excel, custom) and extension layout properties lists 7 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingAllAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H All"));
+        Observer.Expect('rows', 'count=7 [LtRlpHAllX1Excel.xlsx caption=LtRlpHAllX1Excel.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllX1Rdlc.rdlc caption=LtRlpHAllX1Rdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllX1Word.docx caption=LtRlpHAllX1Word.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllRendCustom caption=LtRlpHAllRendCustom External multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllRendExcel caption=LtRlpHAllRendExcel Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllRendRdlc caption=LtRlpHAllRendRdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHAllRendWord caption=LtRlpHAllRendWord Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingTwoMixed: a base report with a rendering section (word) and extension layout properties lists 3 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingTwoMixedAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H TwoMixed"));
+        Observer.Expect('rows', 'count=3 [LtRlpHTwoMixedX1Rdlc.rdlc caption=LtRlpHTwoMixedX1Rdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHTwoMixedX2Excel.xlsx caption=LtRlpHTwoMixedX2Excel.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHTwoMixedRendWord caption=LtRlpHTwoMixedRendWord Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RenderingTwoRdlc: a base report with a rendering section (rdlc) and extension layout properties lists 3 rows.
+    [Test]
+    procedure ReportLayoutList_RenderingTwoRdlcAndExtensionProperties_OneRowPerLayout()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP H TwoRdlc"));
+        Observer.Expect('rows', 'count=3 [LtRlpHTwoRdlcX1Rdlc.rdlc caption=LtRlpHTwoRdlcX1Rdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHTwoRdlcX2Rdlc.rdlc caption=LtRlpHTwoRdlcX2Rdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpHTwoRdlcRendRdlc caption=LtRlpHTwoRdlcRendRdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile BaseRdlc: RDLCLayout of the report names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_BaseRdlcProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss BaseRdlc"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss BaseRdlc", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss BaseRdlc", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss BaseRdlc", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingBaseRdlc.rdlc caption=LtRlpMissingBaseRdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'ok log=Pre,Row,Row');
+        Observer.Expect('pdf', 'ok size>0=Yes log=Pre,Row,Row');
+        Observer.Expect('word', 'ok size>0=Yes log=Pre,Row,Row');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile ExtRdlc: RDLCLayout of the report extension names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_ExtRdlcProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss ExtRdlc"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss ExtRdlc", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss ExtRdlc", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss ExtRdlc", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingExtRdlc.rdlc caption=LtRlpMissingExtRdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'ok log=Pre,X,Row,Row');
+        Observer.Expect('pdf', 'ok size>0=Yes log=Pre,X,Row,Row');
+        Observer.Expect('word', 'ok size>0=Yes log=Pre,X,Row,Row');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile BaseWord: WordLayout of the report names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_BaseWordProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss BaseWord"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss BaseWord", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss BaseWord", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss BaseWord", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingBaseWord.docx caption=LtRlpMissingBaseWord.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('pdf', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('word', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile ExtWord: WordLayout of the report extension names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_ExtWordProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss ExtWord"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss ExtWord", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss ExtWord", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss ExtWord", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingExtWord.docx caption=LtRlpMissingExtWord.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('pdf', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('word', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile BaseExcel: ExcelLayout of the report names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_BaseExcelProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss BaseExcel"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss BaseExcel", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss BaseExcel", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss BaseExcel", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingBaseExcel.xlsx caption=LtRlpMissingBaseExcel.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('pdf', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('word', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile ExtExcel: ExcelLayout of the report extension names a file that does not exist; the app compiles, the layout list has the row.
+    [Test]
+    procedure MissingLayoutFile_ExtExcelProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss ExtExcel"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss ExtExcel", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss ExtExcel", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss ExtExcel", 6));
+        Observer.Expect('rows', 'count=1 [LtRlpMissingExtExcel.xlsx caption=LtRlpMissingExtExcel.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('pdf', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Expect('word', 'error:Report <id> does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.|ReportNoLayout log=');
+        Observer.Verify();
+    end;
+
+    // CLAIM: MissingFile BothRdlc: RDLCLayout of the report and of its report extension name files that do not exist; two rows, run and save as with files.
+    [Test]
+    procedure MissingLayoutFile_BaseAndExtensionRdlcProperty_SameAsExistingFile()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Helper.Rows(Report::"LT RLP Miss BothRdlc"));
+        Observer.Observe('runmodal', Routes.One(Report::"LT RLP Miss BothRdlc", 2));
+        Observer.Observe('pdf', Routes.One(Report::"LT RLP Miss BothRdlc", 5));
+        Observer.Observe('word', Routes.One(Report::"LT RLP Miss BothRdlc", 6));
+        Observer.Expect('rows', 'count=2 [LtRlpMissingBothBaseRdlc.rdlc caption=LtRlpMissingBothBaseRdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpMissingBothXRdlc.rdlc caption=LtRlpMissingBothXRdlc.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('runmodal', 'ok log=Pre,X,Row,Row');
+        Observer.Expect('pdf', 'ok size>0=Yes log=Pre,X,Row,Row');
+        Observer.Expect('word', 'ok size>0=Yes log=Pre,X,Row,Row');
         Observer.Verify();
     end;
 }
