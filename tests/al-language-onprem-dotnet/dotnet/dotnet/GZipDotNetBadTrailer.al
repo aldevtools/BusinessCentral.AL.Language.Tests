@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/application/system-application/codeunit-system-data-compression-data-compression
 // Scope: in-scope (OnPrem DotNet app: System.IO.Compression.GZipStream CopyTo and Read next to Data Compression)
-// Fixtures used: Probe Observer (69160); GZip Wrap Helper (75308, tests/al-language); own dotnet aliases LtGzb*; own codeunit 95301
+// Fixtures used: Probe Observer (69160); GZip Wrap Helper (75308, tests/al-language); ALT Blob; own dotnet aliases LtGzb*; own codeunit 95301
 // Probe: measured first in a standalone extension (same helper and tests, own app) on local BC on Linux service tiers with the corpus CI
 //   setup of each leg: 27.5, 28.5 and 29.0. Every literal asserted below is what BC produced; the three versions gave the same values.
 //   The corpus CI matrix confirms it.
@@ -47,7 +47,9 @@
 //     GZipStream or GZipDecompress decodes everything again, and a second CopyTo of the same GZipStream gives nothing unless AL used the InStream
 //     in between. Of two GZipStreams made one after the other the second finds what the first left. Position := n sets the .NET one
 //     to where AL stood before it, and AL's next use (EOS) to n.
-//   - BC keeps the .NET position with the Blob: a read by another InStream on the same Blob moves it, and after a write to the Blob CopyTo gives nothing.
+//   - BC keeps the .NET position with the Blob: a read by another InStream on the same Blob moves it to where
+//     that InStream stands after it, and the next call on the first one moves it back. ResetPosition works as Position := 1. A write to the Blob puts it
+//     at the end of the written bytes: CopyTo then gives nothing, or raises when older bytes follow. CreateOutStream alone, Modify and CalcFields leave it.
 //     A CopyTo that raises has read whole buffers of 131072 bytes up to the one it raised in; a second GZipStream goes on after them.
 //   - CreateInStream into the same variable, on the same or another Blob, does not change what the GZipStream reads.
 //   - CopyTo(OutStream) writes at the OutStream's position, over what is there, and leaves that position: the next copy or WriteText on the same
@@ -2283,21 +2285,21 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         Plain: Codeunit "Temp Blob";
         Wrapped: Codeunit "Temp Blob";
         Good: Codeunit "Temp Blob";
-        Short: Codeunit "Temp Blob";
+        Long: Codeunit "Temp Blob";
         Unzip: DotNet LtGzbGZipStream;
         InS: InStream;
         OutS: OutStream;
         Copied: Boolean;
     begin
         Initialize();
-        Member(12, 'gz', 'valid', Plain, Short);
+        Member(40, 'stored16384', 'valid', Plain, Long);
         foreach Copied in FalseTrue() do begin
             // Another member over the start of the Blob.
             Opened(30, 'valid', Wrapped, InS, Unzip);
             if Copied then
                 Call(Unzip, 'outstream');
             Wrapped.CreateOutStream(OutS);
-            Append(Short, 0, OutS);
+            Append(Long, 0, OutS);
             Observer.Observe(Format(Copied) + ' start written', Call(Unzip, 'outstream'));
             // A member after the end.
             Opened(30, 'valid', Wrapped, InS, Unzip);
@@ -2307,7 +2309,7 @@ codeunit 95301 "GZip DotNet Bad Trailer"
             Member(30, 'gz', 'valid', Plain, Good);
             Wrapped.CreateOutStream(OutS);
             Append(Good, 0, OutS);
-            Append(Short, 0, OutS);
+            Append(Long, 0, OutS);
             Observer.Observe(Format(Copied) + ' member appended', Call(Unzip, 'outstream'));
             Observer.Observe(Format(Copied) + ' member appended, again', Call(Unzip, 'outstream'));
         end;
@@ -2485,4 +2487,442 @@ codeunit 95301 "GZip DotNet Bad Trailer"
         Observer.Expect('variable [<<] [>>>>>>>>>>>>] then a write', '<<>>>>>>>>>>>>!YZ');
         Observer.Verify();
     end;
+
+    // 'other ...' is a call on another InStream of the Blob, made in the call unless it goes on with the one of the call before.
+    local procedure Touch2(var InS: InStream; var InS2: InStream; var Wrapped: Codeunit "Temp Blob"; What: Text)
+    var
+        Encoding: DotNet LtGzbEncoding;
+        Memory: DotNet LtGzbMemoryStream;
+        Value: Text;
+        Step: Text;
+    begin
+        foreach Step in What.Split(' then ') do
+            case true of
+                Step = 'text':
+                    InS.ReadText(Value);
+                Step = 'to memory':
+                    begin
+                        Memory := Memory.MemoryStream();
+                        CopyStream(Memory, InS);
+                    end;
+                Step.StartsWith('other '):
+                    begin
+                        Wrapped.CreateInStream(InS2);
+                        if Step <> 'other create' then
+                            Touch2(InS2, InS2, Wrapped, CopyStr(Step, 7));
+                    end;
+                Step.StartsWith('same other '):
+                    Touch2(InS2, InS2, Wrapped, CopyStr(Step, 12));
+                else
+                    Touch(InS, Wrapped, Step);
+            end;
+    end;
+
+    // CopyTo(OutStream) as the first call and after another one, with calls on the InStreams of the Blob before it.
+    local procedure Calls(var Observer: Codeunit "Probe Observer"; Whats: Text)
+    var
+        Wrapped: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        InS2: InStream;
+        Copied: Boolean;
+        What: Text;
+    begin
+        foreach Copied in FalseTrue() do
+            foreach What in Whats.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                Touch2(InS, InS2, Wrapped, What);
+                Observer.Observe(Format(Copied) + ' ' + What, Call(Unzip, 'outstream'));
+                Observer.Observe(Format(Copied) + ' ' + What + ', again', Call(Unzip, 'outstream'));
+            end;
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AfterResetPosition()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Calls(Observer, 'byte then byte then reset,byte then byte then reset then eos,byte then byte then reset then reset,byte then byte then position 1 then reset,position 8 then reset,position 8 then position 1,position 8 then position 8,end then reset');
+        Observer.Expect('No byte then byte then reset', 'InvalidData []');
+        Observer.Expect('No byte then byte then reset, again', 'InvalidData []');
+        Observer.Expect('No byte then byte then reset then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No byte then byte then reset then eos, again', 'ok []');
+        Observer.Expect('No byte then byte then reset then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No byte then byte then reset then reset, again', 'ok []');
+        Observer.Expect('No byte then byte then position 1 then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No byte then byte then position 1 then reset, again', 'ok []');
+        Observer.Expect('No position 8 then reset', 'InvalidData []');
+        Observer.Expect('No position 8 then reset, again', 'InvalidData []');
+        Observer.Expect('No position 8 then position 1', 'InvalidData []');
+        Observer.Expect('No position 8 then position 1, again', 'InvalidData []');
+        Observer.Expect('No position 8 then position 8', 'InvalidData []');
+        Observer.Expect('No position 8 then position 8, again', 'InvalidData []');
+        Observer.Expect('No end then reset', 'ok []');
+        Observer.Expect('No end then reset, again', 'ok []');
+        Observer.Expect('Yes byte then byte then reset', 'ok []');
+        Observer.Expect('Yes byte then byte then reset, again', 'ok []');
+        Observer.Expect('Yes byte then byte then reset then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes byte then byte then reset then eos, again', 'ok []');
+        Observer.Expect('Yes byte then byte then reset then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes byte then byte then reset then reset, again', 'ok []');
+        Observer.Expect('Yes byte then byte then position 1 then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes byte then byte then position 1 then reset, again', 'ok []');
+        Observer.Expect('Yes position 8 then reset', 'ok []');
+        Observer.Expect('Yes position 8 then reset, again', 'ok []');
+        Observer.Expect('Yes position 8 then position 1', 'ok []');
+        Observer.Expect('Yes position 8 then position 1, again', 'ok []');
+        Observer.Expect('Yes position 8 then position 8', 'ok []');
+        Observer.Expect('Yes position 8 then position 8, again', 'ok []');
+        Observer.Expect('Yes end then reset', 'ok []');
+        Observer.Expect('Yes end then reset, again', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AnotherInStreamUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Calls(Observer, 'other create,other eos,other length,other position,other reset,other position 1,other position 8,other byte,other end,other text,other to memory');
+        Observer.Expect('No other create', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other create, again', 'ok []');
+        Observer.Expect('No other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other eos, again', 'ok []');
+        Observer.Expect('No other length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other length, again', 'ok []');
+        Observer.Expect('No other position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other position, again', 'ok []');
+        Observer.Expect('No other reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other reset, again', 'ok []');
+        Observer.Expect('No other position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other position 1, again', 'ok []');
+        Observer.Expect('No other position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other position 8, again', 'ok []');
+        Observer.Expect('No other byte', 'InvalidData []');
+        Observer.Expect('No other byte, again', 'InvalidData []');
+        Observer.Expect('No other end', 'ok []');
+        Observer.Expect('No other end, again', 'ok []');
+        Observer.Expect('No other text', 'InvalidData []');
+        Observer.Expect('No other text, again', 'InvalidData []');
+        Observer.Expect('No other to memory', 'ok []');
+        Observer.Expect('No other to memory, again', 'ok []');
+        Observer.Expect('Yes other create', 'ok []');
+        Observer.Expect('Yes other create, again', 'ok []');
+        Observer.Expect('Yes other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other eos, again', 'ok []');
+        Observer.Expect('Yes other length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other length, again', 'ok []');
+        Observer.Expect('Yes other position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other position, again', 'ok []');
+        Observer.Expect('Yes other reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other reset, again', 'ok []');
+        Observer.Expect('Yes other position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other position 1, again', 'ok []');
+        Observer.Expect('Yes other position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other position 8, again', 'ok []');
+        Observer.Expect('Yes other byte', 'ok []');
+        Observer.Expect('Yes other byte, again', 'ok []');
+        Observer.Expect('Yes other end', 'ok []');
+        Observer.Expect('Yes other end, again', 'ok []');
+        Observer.Expect('Yes other text', 'ok []');
+        Observer.Expect('Yes other text, again', 'ok []');
+        Observer.Expect('Yes other to memory', 'ok []');
+        Observer.Expect('Yes other to memory, again', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AnotherInStreamUsedTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Calls(Observer, 'other position 8 then same other eos,other byte then same other reset,other byte then same other reset then same other eos,other byte then other eos');
+        Observer.Expect('No other position 8 then same other eos', 'InvalidData []');
+        Observer.Expect('No other position 8 then same other eos, again', 'InvalidData []');
+        Observer.Expect('No other byte then same other reset', 'InvalidData []');
+        Observer.Expect('No other byte then same other reset, again', 'InvalidData []');
+        Observer.Expect('No other byte then same other reset then same other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then same other reset then same other eos, again', 'ok []');
+        Observer.Expect('No other byte then other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then other eos, again', 'ok []');
+        Observer.Expect('Yes other position 8 then same other eos', 'ok []');
+        Observer.Expect('Yes other position 8 then same other eos, again', 'ok []');
+        Observer.Expect('Yes other byte then same other reset', 'ok []');
+        Observer.Expect('Yes other byte then same other reset, again', 'ok []');
+        Observer.Expect('Yes other byte then same other reset then same other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then same other reset then same other eos, again', 'ok []');
+        Observer.Expect('Yes other byte then other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then other eos, again', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AnotherInStreamThenTheFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Calls(Observer, 'other byte then eos,other byte then length,other byte then position,other byte then position 8,other byte then reset,other byte then byte,byte then other eos,byte then other byte then eos');
+        Observer.Expect('No other byte then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then eos, again', 'ok []');
+        Observer.Expect('No other byte then length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then length, again', 'ok []');
+        Observer.Expect('No other byte then position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then position, again', 'ok []');
+        Observer.Expect('No other byte then position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then position 8, again', 'ok []');
+        Observer.Expect('No other byte then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No other byte then reset, again', 'ok []');
+        Observer.Expect('No other byte then byte', 'InvalidData []');
+        Observer.Expect('No other byte then byte, again', 'InvalidData []');
+        Observer.Expect('No byte then other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No byte then other eos, again', 'ok []');
+        Observer.Expect('No byte then other byte then eos', 'InvalidData []');
+        Observer.Expect('No byte then other byte then eos, again', 'InvalidData []');
+        Observer.Expect('Yes other byte then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then eos, again', 'ok []');
+        Observer.Expect('Yes other byte then length', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then length, again', 'ok []');
+        Observer.Expect('Yes other byte then position', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then position, again', 'ok []');
+        Observer.Expect('Yes other byte then position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then position 8, again', 'ok []');
+        Observer.Expect('Yes other byte then reset', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes other byte then reset, again', 'ok []');
+        Observer.Expect('Yes other byte then byte', 'ok []');
+        Observer.Expect('Yes other byte then byte, again', 'ok []');
+        Observer.Expect('Yes byte then other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes byte then other eos, again', 'ok []');
+        Observer.Expect('Yes byte then other byte then eos', 'ok []');
+        Observer.Expect('Yes byte then other byte then eos, again', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_BlobWrittenThenAUse()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Long: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        InS2: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        What: Text;
+    begin
+        Initialize();
+        Member(40, 'stored16384', 'valid', Plain, Long);
+        foreach Copied in FalseTrue() do begin
+            foreach What in ',eos,length,position,byte,reset,position 1,position 8,position 1 then eos,create,create then eos,other create,other eos,other byte,other byte then eos'.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                Wrapped.CreateOutStream(OutS);
+                Append(Long, 0, OutS);
+                if What <> '' then
+                    Touch2(InS, InS2, Wrapped, What);
+                Observer.Observe(Format(Copied) + ' ' + What, Call(Unzip, 'outstream'));
+            end;
+        end;
+        Observer.Expect('No ', 'ok []');
+        Observer.Expect('No eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No length', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No position', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No byte', 'InvalidData []');
+        Observer.Expect('No reset', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No position 1 then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No create', 'ok []');
+        Observer.Expect('No create then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No other create', 'ok []');
+        Observer.Expect('No other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No other byte', 'InvalidData []');
+        Observer.Expect('No other byte then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes ', 'ok []');
+        Observer.Expect('Yes eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes length', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes position', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes byte', 'ok []');
+        Observer.Expect('Yes reset', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes position 1', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes position 8', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes position 1 then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes create', 'ok []');
+        Observer.Expect('Yes create then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes other create', 'ok []');
+        Observer.Expect('Yes other eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes other byte', 'ok []');
+        Observer.Expect('Yes other byte then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_AUseThenBlobWritten()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Long: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        InS: InStream;
+        InS2: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        What: Text;
+    begin
+        Initialize();
+        Member(40, 'stored16384', 'valid', Plain, Long);
+        foreach Copied in FalseTrue() do begin
+            foreach What in 'eos,byte,position 8,other eos,other byte'.Split(',') do begin
+                Opened(30, 'valid', Wrapped, InS, Unzip);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                Touch2(InS, InS2, Wrapped, What);
+                Wrapped.CreateOutStream(OutS);
+                Append(Long, 0, OutS);
+                Observer.Observe(Format(Copied) + ' ' + What + ' before the write', Call(Unzip, 'outstream'));
+                if InS.EOS then;
+                Observer.Observe(Format(Copied) + ' ' + What + ' before the write, eos after', Call(Unzip, 'outstream'));
+            end;
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            if Copied then
+                Call(Unzip, 'outstream');
+            Wrapped.CreateOutStream(OutS);
+            Observer.Observe(Format(Copied) + ' only created', Call(Unzip, 'outstream'));
+            Opened(30, 'valid', Wrapped, InS, Unzip);
+            if Copied then
+                Call(Unzip, 'outstream');
+            Wrapped.CreateOutStream(OutS);
+            OutS.WriteText('no');
+            Observer.Observe(Format(Copied) + ' a text written', Call(Unzip, 'outstream'));
+        end;
+        Observer.Expect('No eos before the write', 'ok []');
+        Observer.Expect('No eos before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No byte before the write', 'ok []');
+        Observer.Expect('No byte before the write, eos after', 'InvalidData []');
+        Observer.Expect('No position 8 before the write', 'ok []');
+        Observer.Expect('No position 8 before the write, eos after', 'InvalidData []');
+        Observer.Expect('No other eos before the write', 'ok []');
+        Observer.Expect('No other eos before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No other byte before the write', 'ok []');
+        Observer.Expect('No other byte before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No only created', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No a text written', 'InvalidData []');
+        Observer.Expect('Yes eos before the write', 'ok []');
+        Observer.Expect('Yes eos before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes byte before the write', 'ok []');
+        Observer.Expect('Yes byte before the write, eos after', 'ok []');
+        Observer.Expect('Yes position 8 before the write', 'ok []');
+        Observer.Expect('Yes position 8 before the write, eos after', 'ok []');
+        Observer.Expect('Yes other eos before the write', 'ok []');
+        Observer.Expect('Yes other eos before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes other byte before the write', 'ok []');
+        Observer.Expect('Yes other byte before the write, eos after', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes only created', 'ok []');
+        Observer.Expect('Yes a text written', 'ok []');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GZipDotNet_CopyToOutStream_BlobFieldStoredAndLoaded()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Blob";
+        Plain: Codeunit "Temp Blob";
+        Wrapped: Codeunit "Temp Blob";
+        Long: Codeunit "Temp Blob";
+        Unzip: DotNet LtGzbGZipStream;
+        Mode: DotNet LtGzbCompressionMode;
+        InS: InStream;
+        OutS: OutStream;
+        Copied: Boolean;
+        What: Text;
+        N: Integer;
+    begin
+        Initialize();
+        Member(40, 'stored16384', 'valid', Plain, Long);
+        foreach Copied in FalseTrue() do
+            foreach What in 'modify,calcfields,modify then calcfields,get then calcfields,write,write then modify,write then modify then calcfields,write then calcfields'.Split(',') do begin
+                N += 1;
+                Clear(Row);
+                Row.Code := Format(N);
+                Clear(Plain);
+                Clear(Wrapped);
+                Member(30, 'gz', 'valid', Plain, Wrapped);
+                Row.Data.CreateOutStream(OutS);
+                Append(Wrapped, 0, OutS);
+                Row.Insert(false);
+                Row.Data.CreateInStream(InS);
+                Unzip := Unzip.GZipStream(InS, Mode.Decompress);
+                if Copied then
+                    Call(Unzip, 'outstream');
+                RowSteps(Row, Long, What);
+                Observer.Observe(Format(Copied) + ' ' + What, Call(Unzip, 'outstream'));
+                if InS.EOS then;
+                Observer.Observe(Format(Copied) + ' ' + What + ', then eos', Call(Unzip, 'outstream'));
+            end;
+        Observer.Expect('No modify', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No modify, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No calcfields', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No modify then calcfields', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No modify then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No get then calcfields', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No get then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('No write', 'ok []');
+        Observer.Expect('No write, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No write then modify', 'ok []');
+        Observer.Expect('No write then modify, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No write then modify then calcfields', 'ok []');
+        Observer.Expect('No write then modify then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('No write then calcfields', 'ok []');
+        Observer.Expect('No write then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes modify', 'ok []');
+        Observer.Expect('Yes modify, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes calcfields', 'ok []');
+        Observer.Expect('Yes calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes modify then calcfields', 'ok []');
+        Observer.Expect('Yes modify then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes get then calcfields', 'ok []');
+        Observer.Expect('Yes get then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Expect('Yes write', 'ok []');
+        Observer.Expect('Yes write, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes write then modify', 'ok []');
+        Observer.Expect('Yes write then modify, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes write then modify then calcfields', 'ok []');
+        Observer.Expect('Yes write then modify then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcdefghijklmn]');
+        Observer.Expect('Yes write then calcfields', 'ok []');
+        Observer.Expect('Yes write then calcfields, then eos', 'ok [abcdefghijklmnopqrstuvwxyzabcd]');
+        Observer.Verify();
+    end;
+
+    local procedure RowSteps(var Row: Record "ALT Blob"; Long: Codeunit "Temp Blob"; What: Text)
+    var
+        OutS: OutStream;
+        Step: Text;
+    begin
+        foreach Step in What.Split(' then ') do
+            case Step of
+                'modify':
+                    Row.Modify(false);
+                'calcfields':
+                    Row.CalcFields(Data);
+                'get':
+                    Row.Get(Row.Code);
+                'write':
+                    begin
+                        Row.Data.CreateOutStream(OutS);
+                        Append(Long, 0, OutS);
+                    end;
+            end;
+    end;
+
 }
