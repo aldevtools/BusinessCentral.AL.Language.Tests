@@ -6,39 +6,47 @@
 //   SingleInstance codeunit of its own; the tables carry the FlowFields and the counted key under test
 // Probe: al-runner issue 11156 (PR 11346, review round 2).
 // Facts: the pages are unfiltered, hold R1 to R3 and are opened with OpenView (the ListPart as the only part of a Card). They are
-//   temporary, except the one of RealList_Stored_GetNone, over a normal table. On the temporary pages OnOpenPage leaves Rec on R1 and then changes one thing (SysId: an assigned SystemId; SetCount: LinesAlt := 7;
+//   temporary, except the one of RealList_Stored_GetNone, over a normal table. On the temporary pages OnOpenPage leaves Rec on
+//   R1 and then changes one thing (SysId: an assigned SystemId; SetCount: LinesAlt := 7;
 //   CalcCount: CalcFields(LinesAlt), 2; DateFilter: a "Date Filter" of 2030-01-01; KeyCount: CalcFields(LinesKey), 3, a count whose
 //   condition column is the counted table's first key field). Each page holds one literal OnFindRecord body (the comment above it).
 //   It logs V:<No.>/<SystemId>[/<value>] before and F:<Which>=<answer>:<No.>/<SystemId>[/<value>] after each answer;
 //   OnNextRecord logs N:<steps>=<moved>, OnAfterGetRecord R:<No.>/<SystemId>[/<value>]. 'asks' is the log before the first R:,
 //   'reads' the rest, 'current' the row shown. The control cells also record 'shows' (the count control on the current row and
 //   after two Next calls) and 'moves' (the log of those calls).
-//   The test names spell the bodies (letters as in OpenFirstRowCombos.al) and then the outcome: FindFalse (C), LastFalse (F),
-//   LastTrue (E), NoneTrue behind a false '=>' (I), NoneFalse (J), SetTrue (G1), FalseFind (B), TrueNone (D), Plain (A: every
-//   Which answered by Rec.Find(Which)); SetFalse (Rec.FindSet(), then false) and PlusFalse (Rec.Find('+'), then false) are new
-//   here. The log alone cannot tell FindFalse from SetFalse (both leave Rec on R1), nor LastFalse from PlusFalse (both on R3).
-// Cells: KeyCount with C, SetFalse, F, PlusFalse, E, I, J on a List and on the ListPart; SysId, SetCount, CalcCount and DateFilter
-//   with SetTrue, LastTrue, FalseFind, NoneTrue and Plain on the ListPart (KeyCount there: SetTrue, FalseFind and Plain are
-//   Part_CalcKey_FindSet, Part_CalcKey_False and Part_CalcKey_Find of OpenFirstRowSecondAsk.al, not repeated); CalcCount and
-//   KeyCount with a repeater control bound to the count (field(CountCtl; Rec.<count>)) or to an expression of it
-//   (Format(Rec.<count>)): the ListPart with the Plain body, the List with TrueNone.
-// Observe form (not yet asserted, ending in Observer.Finish()): on the ListPart in SysId, SetCount, CalcCount and DateFilter the
-//   bodies FindFalse, TrueNone, LastFalse, PlusTrue (Rec.Find('+') is the answer), CompareR1, CompareR2 and NoneFalse; and
-//   RealList_Stored_GetNone (a List over a normal table, no change: '=>' false, '=><' a Get that finds no row, then true).
-// Result of the asserted cells (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in each.
-//   An answer of true is not followed by a second ask; false is followed by '=><' with Rec on R1 and the changed value as OnOpenPage left it,
-//   also after a find that moved Rec. A Find(Which) or FindSet() answer shows R1 and FindLast() shows R3; Rec and the rows read
-//   then hold a null SystemId, count 0 or a blank Date Filter (without a control on the count). True with no find to '=><' keeps
-//   the changed value on Rec and on the first read of R1; the later read of R1 has the assigned SystemId and the Date Filter
-//   again, but count 0. False to both asks reads no row and 'current' is blank.
-//   With a field control on the count, Find(Which) leaves R1's own count (2, or 3) on Rec, both reads of R1 hold it and the
-//   control shows it, then 0 and 0; TrueNone reads the same. With an expression control, Find(Which) leaves 0 and every row
-//   shows 0; TrueNone keeps the count on Rec and on the first read of R1 (shown 2, or 3), and the later read of R1 has 0.
-// Not measured (asserted or observed): a normal (not temporary) source table beyond the one cell above; a filtered view;
-//   OpenEdit, Page.Run, RunModal; a later part; page types other than List and a ListPart on a Card; other row counts;
-//   OnNextRecord bodies other than Rec.Next(Steps); on the List without a control, any state but KeyCount, and SetTrue and
-//   FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a control on the count with any other body, with an
-//   assigned count, or bound to another changed field.
+//   The test names spell the bodies and then the outcome. Letters as in OpenFirstRowCombos.al: FindFalse (C), TrueNone (D),
+//   LastTrue (E), LastFalse (F), SetTrue (G1), PlusTrue (G2), CompareR1 (H1), CompareR2 (H2), NoneTrue (I), NoneFalse (J),
+//   FalseFind (B), Plain (A: each Which answered by Rec.Find(Which)). New here: SetFalse (Rec.FindSet(), then false), PlusFalse
+//   (Rec.Find('+'), then false) and GetNone ('=>' false; '=><' a Rec.Get that finds no row, then true).
+// Cells: KeyCount with FindFalse, SetFalse, LastFalse, PlusFalse, LastTrue, NoneTrue, NoneFalse on a List and on the ListPart;
+//   SysId, SetCount, CalcCount and DateFilter on the ListPart with Plain, SetTrue, LastTrue, PlusTrue, TrueNone, CompareR1,
+//   FalseFind, CompareR2, FindFalse, LastFalse, NoneTrue, NoneFalse; CalcCount and KeyCount with a repeater control bound to the
+//   count (field(CountCtl; Rec.<count>)) or to an expression of it (Format(Rec.<count>)), on the ListPart with Plain and on the
+//   List with TrueNone; RealList_Stored_GetNone, a List over a normal table with no change. KeyCount on the ListPart with
+//   SetTrue, FalseFind and Plain is in OpenFirstRowSecondAsk.al (Part_CalcKey_FindSet, _False, _Find) and not repeated.
+// Result (27.5, 28.5 and 29.0 gave the same values), for the cells above:
+//   The first OnFindRecord of the open gets '=>'. An answer of true is not followed by a second ask; an answer of false to '=>' is
+//   followed by '=><', and at that ask Rec is on R1 with the changed value as OnOpenPage left it, also when the '=>' body moved
+//   Rec. LastTrue and PlusTrue show R3 and read downwards from it; NoneFalse (false to both asks) reads no row and 'current' is
+//   blank; each other cell shows R1, also LastFalse and PlusFalse.
+//   On the temporary pages without a control on the count: where the answer that ends the asks follows a find, Rec and the rows
+//   read hold a null SystemId, count 0 or a blank Date Filter. Where it is true with no find (TrueNone, CompareR1, NoneTrue),
+//   Rec keeps the changed value and so does the first read of R1; R2 and R3 do not; the second read of R1 has the assigned
+//   SystemId and the Date Filter again, but count 0. After NoneFalse, Rec keeps the changed value.
+//   With a field control on the count: Rec holds R1's own count (2, or 3) after the answer, both reads of R1 hold it, R2 and R3
+//   read 0, and the control shows 2 (or 3), 0, 0; ListPart with Plain and List with TrueNone alike.
+//   With an expression control: on the ListPart with Plain the count is 0 after the answer and in each read and shown value; on
+//   the List with TrueNone Rec keeps 2 (or 3), the first read of R1 holds it and the current row shows it, the second read of R1
+//   has 0, and R2 and R3 read and show 0.
+//   GetNone asks '=>' and '=><' and reads R1 to R3 and shows R1.
+//   These pairs log the same in each of the four states, so the log alone cannot tell them apart: SetTrue and Plain, LastTrue and
+//   PlusTrue, TrueNone and CompareR1, FalseFind and CompareR2. For KeyCount the same holds for FindFalse and SetFalse, and for
+//   LastFalse and PlusFalse.
+// Not measured: rows other than R1 to R3, or a count above 0 on R2 or R3; a start row other than R1; a filtered view; OpenEdit,
+//   OpenNew, Page.Run, RunModal; a later part; page types other than List and a ListPart on a Card; OnNextRecord bodies other
+//   than Rec.Next(Steps); a normal (not temporary) table beyond GetNone, and GetNone on a ListPart (a Get that finds no row over
+//   a temporary table is in OpenFirstRowSecondAsk.al); on the List without a control, states other than KeyCount; a control on
+//   the count with other bodies, with an assigned count, or bound to another changed field; other OnFindRecord bodies.
 // BC versions: 27, 28, 29
 
 table 70600 "LT OFT Row"
@@ -4384,294 +4392,381 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_SysId_FindFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure Part_SysId_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70657();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/null;V:R1/assigned;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_TrueNone()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure Part_SysId_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/assigned.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70689();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R1/assigned;');
+        Observer.Expect('reads', 'R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_LastFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure Part_SysId_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70661();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R3/null;V:R1/assigned;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_PlusTrue()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    procedure Part_SysId_PlusTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70691();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R3/null;');
+        Observer.Expect('reads', 'R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_CompareR1()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    procedure Part_SysId_CompareR1_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/assigned.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70693();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R1/assigned;');
+        Observer.Expect('reads', 'R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_CompareR2()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    procedure Part_SysId_CompareR2_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70695();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_NoneFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; '=><': false.
+    procedure Part_SysId_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70669();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=No:R1/assigned;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_FindFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure Part_SetCount_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70657();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R1/null/0;V:R1/null/7;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_TrueNone()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure Part_SetCount_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/7.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70689();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R1/null/7;');
+        Observer.Expect('reads', 'R:R1/null/7;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_LastFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure Part_SetCount_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70661();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R3/null/0;V:R1/null/7;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_PlusTrue()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    procedure Part_SetCount_PlusTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70691();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_CompareR1()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    procedure Part_SetCount_CompareR1_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/7.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70693();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R1/null/7;');
+        Observer.Expect('reads', 'R:R1/null/7;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_CompareR2()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    procedure Part_SetCount_CompareR2_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70695();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R1/null/7;V:R1/null/7;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_NoneFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; '=><': false.
+    procedure Part_SetCount_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70669();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R1/null/7;V:R1/null/7;F:=><=No:R1/null/7;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_FindFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70657();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R1/null/0;V:R1/null/2;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_TrueNone()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70689();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_LastFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70661();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R3/null/0;V:R1/null/2;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_PlusTrue()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_PlusTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70691();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_CompareR1()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_CompareR1_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70693();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_CompareR2()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    procedure Part_CalcCount_CompareR2_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70695();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R1/null/2;V:R1/null/2;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_CalcCount_NoneFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; '=><': false.
+    procedure Part_CalcCount_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70669();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R1/null/2;V:R1/null/2;F:=><=No:R1/null/2;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_FindFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_FindFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70657();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R1/null/;V:R1/null/2030-01-01;F:=><=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_TrueNone()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_TrueNone_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2030-01-01.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70689();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R1/null/2030-01-01;');
+        Observer.Expect('reads', 'R:R1/null/2030-01-01;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/2030-01-01;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_LastFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_LastFalse_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70661();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R3/null/;V:R1/null/2030-01-01;F:=><=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_PlusTrue()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_PlusTrue_OneAskShowsLastRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which). BC asks once with '=>', shows the last row, first row read R3/null/.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70691();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R3/null/;');
+        Observer.Expect('reads', 'R:R3/null/;N:1=0;N:-1=-1;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_CompareR1()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_CompareR1_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/2030-01-01.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70693();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R1/null/2030-01-01;');
+        Observer.Expect('reads', 'R:R1/null/2030-01-01;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/2030-01-01;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_CompareR2()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    procedure Part_DateFilter_CompareR2_AsksAgainShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70695();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null/2030-01-01;F:=><=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_NoneFalse()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; '=><': false.
+    procedure Part_DateFilter_NoneFalse_AsksAgainShowsNoRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; '=><': false. BC asks with '=>' and again with '=><', shows no row, reads no row.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70669();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null/2030-01-01;F:=><=No:R1/null/2030-01-01;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_Stored_GetNone()
-    // CLAIM: On a List over a normal table opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row as stored; OnFindRecord: '=>': false; '=><': Rec.Get of a row that does not exist, then true.
+    procedure RealList_Stored_GetNone_AsksAgainShowsFirstRow()
+    // CLAIM: On a List over a normal table opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row as stored; OnFindRecord: '=>': false; '=><': Rec.Get of a row that does not exist, then true. BC asks with '=>' and again with '=><', shows the first row, first row read R1/other.
     begin
         Initialize();
         Arrange('PLAIN');
         InsertRows();
         ObserveP70697();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/other;F:=>=No:R1/other;V:R1/other;F:=><=Yes:R1/other;');
+        Observer.Expect('reads', 'R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
