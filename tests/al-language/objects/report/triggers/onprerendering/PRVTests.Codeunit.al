@@ -1068,9 +1068,26 @@ codeunit 69604 "PRV Value Tests"
                 Answer := 'done'
             else
                 Answer := 'raised';
-        Answer += ' data=' + Format(Blob.HasValue(), 0, 9) + ' text=' + GetLastErrorText() + ' code=' + GetLastErrorCode();
+        Answer += ' data=' + Format(Blob.HasValue(), 0, 9) + ' text=' + WithoutServerPath(GetLastErrorText()) + ' code=' + GetLastErrorCode();
         ClearLastError();
         exit(Answer);
+    end;
+
+    // The folder in this one text differs per server: only the file name of the payload is compared.
+    local procedure WithoutServerPath(ErrorText: Text): Text
+    var
+        FileStart: Label 'Could not find file ''', Locked = true;
+        LastSlash: Integer;
+        Position: Integer;
+    begin
+        if not ErrorText.StartsWith(FileStart) then
+            exit(ErrorText);
+        for Position := StrLen(FileStart) + 1 to StrLen(ErrorText) do
+            if ErrorText[Position] in ['/', '\'] then
+                LastSlash := Position;
+        if LastSlash = 0 then
+            exit(ErrorText);
+        exit(FileStart + '<server path>' + CopyStr(ErrorText, LastSlash + 1));
     end;
 
     [TryFunction]
