@@ -218,18 +218,45 @@ check('always: an extension of a Base Application object', APP + '/g/BaseExt.al'
 check('always: an extension of an object of this app is not always', APP + '/a/ExtA.al' not in t.always)
 check('kept in every slim app: the extension of a Base Application object', 'g/BaseExt.al' in rel(kept(['b/TestB.al'])))
 
-# --- the slim run must have run tests (finding 5)
+# --- the slim run must have run tests (finding 5); a re-run lists the earlier attempt's files too, oldest first
 with tempfile.TemporaryDirectory() as d:
-    def junit(name, tests):
+    def junit(name, *suites):
+        """suites: (codeunit id, tests, failures, errors)."""
         f = Path(d) / name
-        f.write_text('<testsuites><testsuite name="x" tests="%d"/></testsuites>' % tests, encoding='utf-8')
+        f.write_text('<testsuites>%s</testsuites>' % ''.join(
+            '<testsuite name="Codeunit %d" tests="%d" failures="%d" errors="%d"/>' % x for x in suites), encoding='utf-8')
         return str(f)
-    check('check: one shard with tests', sa.check_results([junit('a.xml', 3)], 1)[0])
-    check('check: a shard with zero tests fails', not sa.check_results([junit('b.xml', 0)], 1)[0])
-    check('check: a missing shard file fails', not sa.check_results([junit('c.xml', 3)], 2)[0])
-    check('check: an unreadable file fails', not sa.check_results([str(Path(d) / 'none.xml')], 1)[0])
-    check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
-          and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
+    one, two = ['100..199'], ['100..199', '200|205..299']
+    ok = lambda files, ranges: sa.check_results(files, ranges)[0]
+    a = junit('a.xml', (100, 3, 0, 0))
+    b = junit('b.xml', (200, 2, 0, 0))
+    red_a = junit('red_a.xml', (100, 3, 1, 0))
+    err_a = junit('err_a.xml', (100, 3, 0, 1))
+    none = junit('none.xml', (100, 0, 0, 0))
+    check('check: one attempt, one shard with tests', ok([a], one))
+    check('check: one attempt, two shards', ok([a, b], two))
+    check('check: one attempt, a shard with zero tests', not ok([none], one))
+    check('check: one attempt, a shard without a file', not ok([a], two))
+    check('check: no file at all', not ok([], one))
+    check('check: one attempt, a failure', not ok([red_a], one))
+    check('check: one attempt, an error', not ok([err_a], one))
+    check('check: two attempts both green', ok([a, a], one))
+    check('check: two attempts, attempt 1 red, attempt 2 green', ok([red_a, a], one))
+    check('check: two attempts, attempt 1 green, attempt 2 red', not ok([a, red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 red stays red', not ok([red_a], one))
+    check('check: attempt 2 without a result file, attempt 1 green stays', ok([a], one))
+    check('check: two shards, only the red one ran again', ok([red_a, b, a], two))
+    check('check: two shards, only the green one ran again, the red one stays', not ok([red_a, b, b], two))
+    check('check: two shards, one never left a result, the other one twice', not ok([a, a], two))
+    check('check: an old red result of another codeunit of the range stays', not ok([junit('r.xml', (150, 1, 1, 0)), a], one))
+    check('check: ranges with commas, single ids and |', ok([a, b], ['100,101', '200|205..299']))
+    check('check: no range given, any codeunit', ok([a], ['']))
+    check('check: an unreadable file fails', not ok([str(Path(d) / 'missing.xml')], one))
+    shards = json.dumps([{'n': '1 of 2', 'range': two[0]}, {'n': '2 of 2', 'range': two[1]}])
+    check('check: command line, shards as JSON', sa.main(['check', '--shards', shards, a, b]) == 0
+          and sa.main(['check', '--shards', shards, a]) == 1)
+    check('check: command line, no shard list: the leg range', sa.main(['check', '--shards', 'null', '--range', '100', a]) == 0
+          and sa.main(['check', '--shards', 'null', '--range', '101', a]) == 1)
 
 
 # --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names

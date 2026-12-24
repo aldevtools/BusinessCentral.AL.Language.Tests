@@ -108,7 +108,9 @@ jobs:
       pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
-  # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
+  # Output ok is 'true' only when every slim shard succeeded and the run's results, newest per codeunit, hold a test for
+  # every planned shard and no failure or error (slim-app.py check). Not a count of files: a re-run lists the artifacts of
+  # the earlier attempts too.
   slim_check:
     needs: shard_slim
     if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
@@ -131,15 +133,15 @@ jobs:
           NAME: junit-test-results-${{ inputs.bc_version }}
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
           SHARDS: ${{ inputs.shards }}
+          RANGE: ${{ inputs.codeunit_range }}
         run: |
           echo "ok=false" >> "$GITHUB_OUTPUT"
           if [ "$SLIM_RESULT" != "success" ]; then echo "slim run: $SLIM_RESULT" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
-          n=$(python3 -c 'import json,sys; s=sys.argv[1]; print(1 if s == "null" else len(json.loads(s)))' "$SHARDS")
           bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
           files=(); while read -r f; do files+=("slim/$f/$xml"); done < folders.txt
-          if python3 .github/scripts/slim-app.py check --expected "$n" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
+          if python3 .github/scripts/slim-app.py check --shards "$SHARDS" --range "$RANGE" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"   # the last value of a key wins
           fi
 

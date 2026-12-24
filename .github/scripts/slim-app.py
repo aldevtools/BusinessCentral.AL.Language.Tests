@@ -5,7 +5,7 @@ instead of about 24,000 (the publish step is most of a leg's time).
     slim-app.py plan  [--repo DIR] --selection FILE [--base REV] [--config FILE] [--json FILE] [--github]
     slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
     slim-app.py side  [--repo DIR] --apps DIR[,DIR...] [--config FILE] [--json FILE] [--github]
-    slim-app.py check --expected N JUNIT_FILE...
+    slim-app.py check --shards JSON [--range R] JUNIT_FILE...
     slim-app.py tests [--repo DIR] --apps DIR --ranges R [--symbols A,B] JUNIT_FILE
 
 It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
@@ -401,22 +401,36 @@ def apply(root, config, seeds):
     return len(kept), len(dropped)
 
 
-def check_results(files, expected):
-    """(ok, text): every one of `expected` slim shards left a JUnit file, and each holds at least one test. A shard that
-    exits 0 without running a test must not decide the leg."""
+def _ci_shards():
+    spec = importlib.util.spec_from_file_location('ci_shards', os.path.join(HERE, 'ci-shards.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_results(files, ranges):
+    """(ok, text): the slim shards passed their jobs; do their results count? `files` are this run's JUnit files of the
+    leg, oldest first, `ranges` the id range of each planned shard. A re-run lists the files of earlier attempts too, so
+    per codeunit the newest result wins (ci-shards.py merge). ok: every shard's range has a test among these results (a
+    shard that ran none must not decide the leg), and none of them has a failure or an error."""
     import xml.etree.ElementTree as ET
-    if len(files) != expected:
-        return False, 'slim run left %d JUnit files, %d shards planned' % (len(files), expected)
+    shards = _ci_shards()
     for f in files:
         try:
-            root = ET.parse(f).getroot()
+            ET.parse(f)
         except (OSError, ET.ParseError) as e:
             return False, 'slim JUnit %s cannot be read: %s' % (f, e)
-        suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
-        tests = sum(int(x.get('tests') or 0) for x in suites)
-        if tests == 0:
-            return False, 'slim JUnit %s holds no test' % f
-    return True, 'slim run: %d JUnit files, every one with tests' % len(files)
+    _, suites = shards.newest_suites(files)
+    bad = [s.get('name') for s in suites if int(s.get('failures') or 0) + int(s.get('errors') or 0) > 0]
+    if bad:
+        return False, 'slim run: the newest results have failures or errors: %s' % ', '.join(bad)
+    ran = [int(m.group()) for s in suites if int(s.get('tests') or 0) > 0
+           for m in [re.search(r'\d+', s.get('name') or '')] if m]
+    for r in ranges:
+        spans = shards.spans(r)
+        if not any(not spans or any(lo <= i <= hi for lo, hi in spans) for i in ran):
+            return False, 'slim run left no test result for the shard %s' % (r or '(all codeunits)')
+    return True, 'slim run: %d JUnit files, every one of %d shards has a test result, no failure' % (len(files), len(ranges))
 
 
 def encode_seeds(seeds):
@@ -488,13 +502,15 @@ def main(argv=None):
     ap.add_argument('--github', action='store_true')
     ap.add_argument('--seeds-b64')
     ap.add_argument('--apps', help='side: test app folders, comma separated')
-    ap.add_argument('--expected', type=int)
+    ap.add_argument('--shards', help="check: the leg's shard list as JSON ('null': one shard of --range)")
+    ap.add_argument('--range', default='', help="check: the leg's codeunit ids when --shards is 'null'")
     ap.add_argument('--ranges', help='tests: codeunit ids, "a..b|c"')
     ap.add_argument('--symbols', default='', help='tests: preprocessor symbols of the leg')
     ap.add_argument('files', nargs='*')
     a = ap.parse_args(argv)
     if a.cmd == 'check':
-        ok, text = check_results(a.files, a.expected)
+        shards = json.loads(a.shards)
+        ok, text = check_results(a.files, [a.range] if shards is None else [x['range'] for x in shards])
         print(text)
         return 0 if ok else 1
     if a.cmd == 'tests':
