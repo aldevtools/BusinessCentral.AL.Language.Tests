@@ -6,7 +6,13 @@
 // Probe: al-runner issue 11491: whether SetValue on the key of a row the page holds is still ignored when the page is left in
 //   another state (filter or key order set by the page, Rec changed without a store, subscribers, page properties, extension,
 //   CurrPage.Editable, other page types, pending edits, parts, routes).
-// Observe round: the expected strings are placeholders.
+// Result (27.5, 28.5 and 29.0 alike): on a row the page holds that is stored, SetValue on the key changes nothing and raises
+//   nothing, also overlong, whatever state the page is in: a filter or descending key set by OnOpenPage, Rec changed and not
+//   stored, page event subscribers, ModifyAllowed or Editable false (also from a page extension), CurrPage.Editable calls, a
+//   Document or Worksheet page, a blank key, a second write, the View and Edit actions, a pending edit on the page or a part,
+//   after New() and First(), a stored, linked or temporary part row, a trapped and a modal page. On a blank new line it takes the key.
+// Not measured: a composite key or a key of another type than Code, a validate trigger or TableRelation on the key, a row
+//   deleted after the page read it, a request page.
 
 page 80722 "TVS Plain Card"
 {
@@ -501,8 +507,8 @@ codeunit 80743 "TVS Tests"
         ModalValue: Text;
 
     [Test]
-    procedure TestField_SetValue_FilteringOnOpen_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after OnOpenPage set a filter.
+    procedure TestField_SetValue_FilteringOnOpen_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after OnOpenPage set a filter: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Filtering Card";
@@ -521,13 +527,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose1(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_FilteringOnOpen_OpenView_Key_TooLong()
-    // CLAIM: Overlong SetValue on the key after OnOpenPage set a filter.
+    procedure TestField_SetValue_FilteringOnOpen_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key after OnOpenPage set a filter: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Filtering Card";
@@ -546,13 +552,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose1(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_DescendingOnOpen_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after OnOpenPage turned the key descending.
+    procedure TestField_SetValue_DescendingOnOpen_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after OnOpenPage turned the key descending: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Descending Card";
@@ -571,13 +577,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose2(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=R3;openlog=;ok=Yes;err=;value=R3;log=;rows=R1/,R2/,R3/,;close=Yes/;closed=R1/,R2/,R3/,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ChangingOnRead_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after OnAfterGetRecord changed Rec without storing it.
+    procedure TestField_SetValue_ChangingOnRead_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after OnAfterGetRecord changed Rec without storing it: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Changing Card";
@@ -596,13 +602,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=g;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ChangingOnRead_OpenView_Key_TooLong()
-    // CLAIM: Overlong SetValue on the key after OnAfterGetRecord changed Rec.
+    procedure TestField_SetValue_ChangingOnRead_OpenView_Key_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key after OnAfterGetRecord changed Rec: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Changing Card";
@@ -621,13 +627,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;openlog=g;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_Subscribed_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a page with page event subscribers.
+    procedure TestField_SetValue_Subscribed_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a page with page event subscribers: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Subscribed Card";
@@ -646,13 +652,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose4(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=og;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ModifyNotAllowed_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a page with ModifyAllowed = false.
+    procedure TestField_SetValue_ModifyNotAllowed_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a page with ModifyAllowed = false: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS No Modify Card";
@@ -671,13 +677,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ModifyNotAllowed_OpenEdit_Key_TooLong()
-    // CLAIM: Overlong SetValue on the key of a page with ModifyAllowed = false.
+    procedure TestField_SetValue_ModifyNotAllowed_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key of a page with ModifyAllowed = false: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS No Modify Card";
@@ -696,13 +702,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_PageNotEditable_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a stored page with Editable = false.
+    procedure TestField_SetValue_PageNotEditable_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a stored page with Editable = false: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Read Only Card";
@@ -721,13 +727,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ExtensionModifyNotAllowed_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a page whose extension sets ModifyAllowed = false.
+    procedure TestField_SetValue_ExtensionModifyNotAllowed_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a page whose extension sets ModifyAllowed = false: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Extended Card";
@@ -746,13 +752,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_LockedByAction_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after an action called CurrPage.Editable(false).
+    procedure TestField_SetValue_LockedByAction_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after an action called CurrPage.Editable(false): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Locking Card";
@@ -772,13 +778,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose8(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_EditableTwice_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after repeated CurrPage.Editable calls.
+    procedure TestField_SetValue_EditableTwice_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after repeated CurrPage.Editable calls: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Twice Editable Card";
@@ -797,13 +803,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose9(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_EditableOnCurrRecord_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after OnAfterGetCurrRecord called CurrPage.Editable(false).
+    procedure TestField_SetValue_EditableOnCurrRecord_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after OnAfterGetCurrRecord called CurrPage.Editable(false): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Row Editable Card";
@@ -822,13 +828,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose10(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_Document_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a Document page.
+    procedure TestField_SetValue_Document_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a Document page: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Document";
@@ -847,13 +853,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose11(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_Worksheet_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a Worksheet page.
+    procedure TestField_SetValue_Worksheet_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a Worksheet page: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Worksheet";
@@ -872,13 +878,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose12(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKeyRow_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a loaded row whose key is blank.
+    procedure TestField_SetValue_BlankKeyRow_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a loaded row whose key is blank: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -899,13 +905,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=;openlog=;ok=Yes;err=;value=;log=;rows=/setup,;close=Yes/;closed=/setup,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_Twice_OpenEdit_Key_Other()
-    // CLAIM: A second SetValue on the key.
+    procedure TestField_SetValue_Twice_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: A second SetValue on the key: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -925,13 +931,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ViewThenEdit_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after the View and Edit actions of the page.
+    procedure TestField_SetValue_ViewThenEdit_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after the View and Edit actions of the page: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -952,13 +958,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_EditFromOpenView_Key_Other()
-    // CLAIM: SetValue on the key after OpenView and the Edit action.
+    procedure TestField_SetValue_EditFromOpenView_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after OpenView and the Edit action: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -978,13 +984,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_AfterFieldWrite_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key while an edit of another field is pending.
+    procedure TestField_SetValue_AfterFieldWrite_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key while an edit of another field is pending: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1003,13 +1009,13 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;closed=H/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_AfterFieldWrite_OpenEdit_Key_TooLong()
-    // CLAIM: Overlong SetValue on the key while an edit of another field is pending.
+    procedure TestField_SetValue_AfterFieldWrite_OpenEdit_Key_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key while an edit of another field is pending: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1028,13 +1034,13 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;closed=H/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_ThenFieldWrite_OpenEdit_Name_Other()
-    // CLAIM: A field write after an ignored key write.
+    procedure TestField_SetValue_ThenFieldWrite_OpenEdit_Name_Other_TakesValue()
+    // CLAIM: After an ignored key write, SetValue on another field is saved to the row.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1053,13 +1059,13 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'at=H;ok=Yes;err=;value=typed;log=;rows=H/name,;closed=H/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_AfterSavedNewRow_Key_Other()
-    // CLAIM: SetValue on the key of a row the page inserted and then moved back to.
+    procedure TestField_SetValue_NewLineAfterNew_Key_Other_TakesValue()
+    // CLAIM: After OpenNew, a typed key, New() and Previous() the page still stands on a blank new line, and SetValue on its key takes the value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1080,13 +1086,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=;openlog=;ok=Yes;err=;value=K;log=;rows=N/,;close=Yes/;closed=K/,N/,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_NewThenFirst_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key after New(), a saved row and First().
+    procedure TestField_SetValue_NewThenFirst_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key after New(), a saved row and First(): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1108,13 +1114,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,N/,;close=Yes/;closed=H/name,N/,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_NewTriggers_OpenEdit_Key_Other()
-    // CLAIM: SetValue on the key of a loaded row of a page with new-row triggers.
+    procedure TestField_SetValue_NewTriggers_OpenEdit_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a loaded row of a page with new-row triggers: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS New Trigger Card";
@@ -1133,13 +1139,65 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose14(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'ed=Yes;at=H;openlog=;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=z' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_SavedNewRow_Key_Other()
+    // CLAIM: SetValue on the key of a new row the page has inserted and still stands on.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Plain Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenNew();
+        P.IdCtl.SetValue('N');
+        P.NameCtl.SetValue('typed');
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySet13(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> 'observe' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_Trap_Key_Other()
-    // CLAIM: SetValue on the key of a trapped page run.
+    procedure TestField_SetValue_NewCallSavedRow_Key_Other()
+    // CLAIM: SetValue on the key of a row inserted after New() that the page still stands on.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Plain Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        P.New();
+        P.IdCtl.SetValue('N');
+        P.NameCtl.SetValue('typed');
+        Seen := 'ed=' + Format(P.Editable()) + ';at=' + P.IdCtl.Value() + ';openlog=' + Log.Dump();
+        Log.Clear();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySet13(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.IdCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        Log.Clear();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> 'observe' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Trap_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a trapped page run: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1159,14 +1217,14 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose13(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     [HandlerFunctions('PlainModalHandler')]
-    procedure TestField_SetValue_Modal_Key_Other()
-    // CLAIM: SetValue on the key of a modal page.
+    procedure TestField_SetValue_Modal_Key_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a modal page: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1178,14 +1236,14 @@ codeunit 80743 "TVS Tests"
         ModalValue := 'K';
         Page.RunModal(Page::"TVS Plain Card", Row);
         Seen := Modal + ';closed=' + Rows();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;rows=H/name,;closed=H/name,' then
             Error('%1', Seen);
     end;
 
     [Test]
     [HandlerFunctions('PlainModalHandler')]
-    procedure TestField_SetValue_Modal_Key_TooLong()
-    // CLAIM: Overlong SetValue on the key of a modal page.
+    procedure TestField_SetValue_Modal_Key_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key of a modal page: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Plain Card";
@@ -1197,13 +1255,13 @@ codeunit 80743 "TVS Tests"
         ModalValue := 'ABCDEFGHIJK';
         Page.RunModal(Page::"TVS Plain Card", Row);
         Seen := Modal + ';closed=' + Rows();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;rows=H/name,;closed=H/name,' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_StoredPart_OpenEdit_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row (StoredPart).
+    procedure TestField_SetValue_StoredPart_OpenEdit_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a part row (StoredPart): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Stored Part Host";
@@ -1222,13 +1280,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose15(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_StoredPart_OpenView_PartKey_TooLong()
-    // CLAIM: Overlong SetValue on the key of a part row (StoredPart).
+    procedure TestField_SetValue_StoredPart_OpenView_PartKey_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key of a part row (StoredPart): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Stored Part Host";
@@ -1247,13 +1305,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose15(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_LinkedPart_OpenEdit_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row (LinkedPart).
+    procedure TestField_SetValue_LinkedPart_OpenEdit_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a part row (LinkedPart): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Linked Part Host";
@@ -1272,13 +1330,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose16(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_LinkedPart_OpenView_PartKey_TooLong()
-    // CLAIM: Overlong SetValue on the key of a part row (LinkedPart).
+    procedure TestField_SetValue_LinkedPart_OpenView_PartKey_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key of a part row (LinkedPart): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Linked Part Host";
@@ -1297,13 +1355,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose16(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_TempCardPartPage_OpenEdit_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row (TempCardPartPage).
+    procedure TestField_SetValue_TempCardPartPage_OpenEdit_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue on the key of a part row (TempCardPartPage): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Card Part Host";
@@ -1322,13 +1380,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose17(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_TempCardPartPage_OpenView_PartKey_TooLong()
-    // CLAIM: Overlong SetValue on the key of a part row (TempCardPartPage).
+    procedure TestField_SetValue_TempCardPartPage_OpenView_PartKey_TooLong_KeepsValue()
+    // CLAIM: Overlong SetValue on the key of a part row (TempCardPartPage): nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Card Part Host";
@@ -1347,13 +1405,13 @@ codeunit 80743 "TVS Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryClose17(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=No;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_StoredPart_AfterHostWrite_PartKey_Other()
-    // CLAIM: SetValue on a part key while the host has a pending edit.
+    procedure TestField_SetValue_StoredPart_AfterHostWrite_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue on a part key while the host has a pending edit: the part key keeps its value and the host edit is saved.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Stored Part Host";
@@ -1372,13 +1430,13 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;value=H;log=;rows=H/typed,;closed=H/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
-    procedure TestField_SetValue_StoredPart_AfterPartWrite_PartKey_Other()
-    // CLAIM: SetValue on a part key while the part has a pending edit.
+    procedure TestField_SetValue_StoredPart_AfterPartWrite_PartKey_Other_KeepsValue()
+    // CLAIM: SetValue on a part key while the part has a pending edit: nothing is raised and the key keeps its value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Stored Part Host";
@@ -1397,7 +1455,7 @@ codeunit 80743 "TVS Tests"
         Log.Clear();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'observe' then
+        if Seen <> 'ed=Yes;at=H;ok=Yes;err=;value=H;log=;rows=H/name,;closed=H/typed,;endlog=' then
             Error('%1', Seen);
     end;
 
