@@ -2866,3 +2866,9 @@ stem	area
 6098-modifyall-pairs-field-of-function-result	record
 6099-modifyall-pairs-bare-field-of-enclosing-table	record
 6096-modifyall-pairs-up-to-29	record
+3294-subscriber-report-kind-id-literal	events
+3295-subscriber-xmlport-kind-id-literal	events
+3296-subscriber-query-kind-id-literal	events
+3297-subscriber-codeunit-kind-page-id-literal	events
+3298-subscriber-codeunit-kind-database-id-literal	events
+3299-subscriber-codeunit-kind-missing-id-literal	events
