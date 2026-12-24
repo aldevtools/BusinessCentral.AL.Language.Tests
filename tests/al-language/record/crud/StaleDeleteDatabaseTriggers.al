@@ -6,8 +6,8 @@
 // local object: the tests commit, and the database delete trigger of a table that nothing else touches is what is under test
 // Area: the stale Delete of StaleDeleteTriggers.al (own Insert, own Modify, another variable's committed Modify, one Commit) in a table for which
 //   "Global Triggers".GetDatabaseTableTriggerSetup sets database triggers, as Base Application does for many tables. "SDD Row": OnDatabaseDelete
-//   on, and a subscriber of OnDatabaseDelete logs. "SDD Quiet Row": OnDatabaseDelete on, no subscriber of this app acts on it (Base
-//   Application's GlobalTriggerManagement always subscribes, so an event without any subscriber cannot be arranged). "SDD Other Row": insert,
+//   on, and a subscriber of OnDatabaseDelete logs. "SDD Quiet Row": OnDatabaseDelete on, the subscriber writes no log entry and only
+//   counts its calls (dbcalls= in the reading), so the order of the log is the one without database triggers. "SDD Other Row": insert,
 //   modify and rename on, delete not. Each table has an OnDelete trigger and subscribers of OnBeforeDeleteEvent and OnAfterDeleteEvent.
 // The setup is asked once per session and table and only by a write with RunTrigger true (TableTriggerSetupCalls.al), so each test first inserts
 //   and deletes another row with RunTrigger true.
@@ -20,7 +20,7 @@
 //   then OnDatabaseDelete with the buffer of the deleting variable (Value 1), and is refused with DB:RecordChanged and the same text as without
 //   database triggers, without OnAfterDeleteEvent; an error of the OnDelete trigger comes first, and OnDatabaseDelete does not run.
 // The other seven readings are still guesses, not measured (those tests raised in their own setup): Delete(false) of a stale buffer, the two
-//   fresh deletes, "SDD Quiet Row" and "SDD Other Row".
+//   fresh deletes, "SDD Quiet Row" (also that OnDatabaseDelete is called once, dbcalls=1) and "SDD Other Row".
 // The "SDD Other Row" readings assume an environment where nothing else switches the delete trigger on for every table (Microsoft's
 //   Tests-TestLibraries does; the main test legs do not install it).
 // BC versions: 27, 28, 29
@@ -107,11 +107,23 @@ codeunit 86559 "SDD Log"
     var
         Entries: Text;
         Mode: Text;
+        QuietCalls: Integer;
 
     procedure Reset(NewMode: Text)
     begin
+        QuietCalls := 0;
         Entries := '';
         Mode := NewMode;
+    end;
+
+    procedure CountQuiet()
+    begin
+        QuietCalls += 1;
+    end;
+
+    procedure GetQuietCalls(): Integer
+    begin
+        exit(QuietCalls);
     end;
 
     procedure GetMode(): Text
@@ -152,6 +164,8 @@ codeunit 86560 "SDD Subscribers"
         if (RecRef.Number() = Database::"SDD Row") or (RecRef.Number() = Database::"SDD Other Row") then
             if not RecRef.IsTemporary() then
                 Log.Add('db(' + Format(RecRef.Field(2).Value()) + ')');
+        if (RecRef.Number() = Database::"SDD Quiet Row") and not RecRef.IsTemporary() then
+            Log.CountQuiet();
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"SDD Row", 'OnBeforeDeleteEvent', '', false, false)]
@@ -328,7 +342,7 @@ codeunit 86562 "SDD Stale Delete"
         Stored := 'none';
         if Row.Get('X') then
             Stored := Format(Row.Value);
-        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' row=' + Stored);
+        Observer.Observe('reading', 'log=' + Log.Get() + ' code=' + GetLastErrorCode() + ' row=' + Stored + ' dbcalls=' + Format(Log.GetQuietCalls()));
         Observer.Observe('text', ErrorText);
         Observer.Expect('reading', Expected);
         Observer.Expect('text', ExpectedText);
@@ -440,7 +454,7 @@ codeunit 86562 "SDD Stale Delete"
             Log.Add('deleted');
             Error('SDD marker');
         end;
-        CheckQuietRow('log=before(Yes);trigger; code=DB:RecordChanged row=2', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+        CheckQuietRow('log=before(Yes);trigger; code=DB:RecordChanged row=2 dbcalls=1', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
     end;
 
     [Test]
@@ -455,7 +469,7 @@ codeunit 86562 "SDD Stale Delete"
             Log.Add('deleted');
             Error('SDD marker');
         end;
-        CheckQuietRow('log=before(No); code=DB:RecordChanged row=2', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
+        CheckQuietRow('log=before(No); code=DB:RecordChanged row=2 dbcalls=1', 'The changes to the SDD Quiet Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\No.=''X''');
     end;
 
     [Test]
