@@ -1,6 +1,6 @@
 // MaxOccurs = Once on the table elements of VariableText and FixedText exports.
 // Tables: "ALT Shape 01" and "LT XTM Child" (XPXTMTests.Codeunit.al).
-codeunit 98150 "LT XTM Once Tests"
+codeunit 98154 "LT XTM Once Tests"
 {
     Subtype = Test;
 
