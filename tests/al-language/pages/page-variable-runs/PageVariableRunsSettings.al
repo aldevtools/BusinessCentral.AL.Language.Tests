@@ -9,7 +9,7 @@
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
 // singleinstance-shared-on-purpose: every test resets all fields of the log before it uses it.
 
-codeunit 77020 "PVT Log"
+codeunit 77312 "PVT Log"
 {
     SingleInstance = true;
 
@@ -51,7 +51,7 @@ codeunit 77020 "PVT Log"
     end;
 }
 
-codeunit 77021 "PVT Held"
+codeunit 77313 "PVT Held"
 {
     var
         Kept: Integer;
@@ -674,7 +674,7 @@ page 77034 "PVT LR"
         Counter: Integer;
 }
 
-codeunit 77036 "PVT T D"
+codeunit 77314 "PVT T D"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -844,7 +844,7 @@ codeunit 77036 "PVT T D"
     end;
 }
 
-codeunit 77037 "PVT T C"
+codeunit 77315 "PVT T C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1013,7 +1013,7 @@ codeunit 77037 "PVT T C"
     end;
 }
 
-codeunit 77038 "PVT T L"
+codeunit 77316 "PVT T L"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1181,7 +1181,7 @@ codeunit 77038 "PVT T L"
     end;
 }
 
-codeunit 77039 "PVT T CI"
+codeunit 77317 "PVT T CI"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1350,7 +1350,7 @@ codeunit 77039 "PVT T CI"
     end;
 }
 
-codeunit 77042 "PVT T CR"
+codeunit 77318 "PVT T CR"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1538,7 +1538,7 @@ codeunit 77042 "PVT T CR"
     end;
 }
 
-codeunit 77043 "PVT T LR"
+codeunit 77319 "PVT T LR"
 {
     Subtype = Test;
     TestPermissions = Disabled;

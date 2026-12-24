@@ -158,7 +158,7 @@ page 76919 "PVS DR"
         Counter: Integer;
 }
 
-page 77014 "PVS CR"
+page 77062 "PVS CR"
 {
     PageType = Card;
     SourceTable = "PVS Row";
@@ -314,7 +314,7 @@ page 77016 "PVS LR"
         Counter: Integer;
 }
 
-codeunit 77017 "PVS T DR"
+codeunit 77309 "PVS T DR"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -495,7 +495,7 @@ codeunit 77017 "PVS T DR"
     end;
 }
 
-codeunit 77018 "PVS T CR"
+codeunit 77310 "PVS T CR"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -708,7 +708,7 @@ codeunit 77018 "PVS T CR"
     end;
 }
 
-codeunit 77019 "PVS T LR"
+codeunit 77311 "PVS T LR"
 {
     Subtype = Test;
     TestPermissions = Disabled;
