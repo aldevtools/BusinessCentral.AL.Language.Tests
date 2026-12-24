@@ -1,7 +1,7 @@
 // Fixtures of the Field.RelationFieldNo probe of FlowField formulas and modify() where() shapes (al-runner 10396): related tables for
 // TableRelations declared in the main test app, and a host table whose fields the main app's table extension modifies.
 // No code uses these tables; only their Field rows are read.
-table 50306 "R296 XA IntKey"
+table 50602 "R296 XA IntKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -12,7 +12,7 @@ table 50306 "R296 XA IntKey"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 50307 "R296 XA Code20Key"
+table 50603 "R296 XA Code20Key"
 {
     DataClassification = SystemMetadata;
     fields
@@ -25,7 +25,7 @@ table 50307 "R296 XA Code20Key"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 50308 "R296 XA DecKey"
+table 50604 "R296 XA DecKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -36,7 +36,7 @@ table 50308 "R296 XA DecKey"
     keys { key(PK; Amount) { Clustered = true; } }
 }
 
-table 50309 "R296 XA BoolKey"
+table 50605 "R296 XA BoolKey"
 {
     DataClassification = SystemMetadata;
     fields
@@ -48,7 +48,7 @@ table 50309 "R296 XA BoolKey"
 }
 
 // Related table of the relation that the main app's modify() adds or gives (pattern aaab).
-table 50305 "R296 XA Other"
+table 50601 "R296 XA Other"
 {
     DataClassification = SystemMetadata;
     fields
@@ -61,7 +61,7 @@ table 50305 "R296 XA Other"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 50304 "R296 XA Host"
+table 50600 "R296 XA Host"
 {
     DataClassification = SystemMetadata;
     fields

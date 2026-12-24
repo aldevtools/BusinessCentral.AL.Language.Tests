@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); "R296 XA *" tables (50304..50309, XApp A, RelationCellsXa.al). Own
-//   objects: tables 50320..50325 (FieldRelationFieldNoFlowFormulas.al), tableextension 50326 (FieldRelationFieldNoModifyWhere.al) and
-//   this codeunit 50327.
+// Fixtures used: Probe Observer (codeunit 69160, support app); "R296 XA *" tables (50600..50605, XApp A, RelationCellsXa.al). Own
+//   objects: tables 50606..50609 and 50614, 50615 (FieldRelationFieldNoFlowFormulas.al), tableextension 50600
+//   (FieldRelationFieldNoModifyWhere.al) and this codeunit 50600.
 // local object: the source fields, their CalcFormula, Editable and TableRelation, and the table extension's modify() are what is measured.
 // Probe (AL Runner issue 10396): Field.RelationTableNo/RelationFieldNo, given as "table/field", of
 //   - a FlowField with a TableRelation that names a table and no field: count, -count, sum, -sum, exist, -exist, average, min, max,
@@ -16,7 +16,7 @@
 //   (FieldRelationFieldNoFlowFields.al measures lookup); modify() by a third app; a base relation with a where() or `if`; else branches.
 // BC versions: 27, 28, 29
 
-codeunit 50327 "R296 Cells Tests"
+codeunit 50600 "R296 Cells Tests"
 {
     Subtype = Test;
 
@@ -41,11 +41,11 @@ codeunit 50327 "R296 Cells Tests"
         Observer.Observe('xaintkey', Format(Database::"R296 XA IntKey"));
         Observer.Observe('xacode20key', Format(Database::"R296 XA Code20Key"));
         Observer.Observe('xaother', Format(Database::"R296 XA Other"));
-        Observer.Expect('intkey', '50320');
-        Observer.Expect('code20key', '50321');
-        Observer.Expect('xaintkey', '50306');
-        Observer.Expect('xacode20key', '50307');
-        Observer.Expect('xaother', '50305');
+        Observer.Expect('intkey', '50606');
+        Observer.Expect('code20key', '50607');
+        Observer.Expect('xaintkey', '50602');
+        Observer.Expect('xacode20key', '50603');
+        Observer.Expect('xaother', '50601');
         Observer.Verify();
     end;
 
@@ -70,22 +70,22 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'negsumint_ownfalse', Database::"R296 Flow Source", 41);
         ObserveRelation(Observer, 'negsumint_basetrue', Database::"R296 Flow Source", 42);
         ObserveRelation(Observer, 'negsumint_basefalse', Database::"R296 Flow Source", 43);
-        Observer.Expect('count_owntrue', '50320/0');
-        Observer.Expect('count_ownfalse', '50320/0');
-        Observer.Expect('count_basetrue', '50306/0');
-        Observer.Expect('count_basefalse', '50306/0');
-        Observer.Expect('negcount_owntrue', '50320/0');
-        Observer.Expect('negcount_ownfalse', '50320/0');
-        Observer.Expect('negcount_basetrue', '50306/0');
-        Observer.Expect('negcount_basefalse', '50306/0');
-        Observer.Expect('sumint_owntrue', '50320/0');
-        Observer.Expect('sumint_ownfalse', '50320/0');
-        Observer.Expect('sumint_basetrue', '50306/0');
-        Observer.Expect('sumint_basefalse', '50306/0');
-        Observer.Expect('negsumint_owntrue', '50320/0');
-        Observer.Expect('negsumint_ownfalse', '50320/0');
-        Observer.Expect('negsumint_basetrue', '50306/0');
-        Observer.Expect('negsumint_basefalse', '50306/0');
+        Observer.Expect('count_owntrue', '50606/0');
+        Observer.Expect('count_ownfalse', '50606/0');
+        Observer.Expect('count_basetrue', '50602/0');
+        Observer.Expect('count_basefalse', '50602/0');
+        Observer.Expect('negcount_owntrue', '50606/0');
+        Observer.Expect('negcount_ownfalse', '50606/0');
+        Observer.Expect('negcount_basetrue', '50602/0');
+        Observer.Expect('negcount_basefalse', '50602/0');
+        Observer.Expect('sumint_owntrue', '50606/0');
+        Observer.Expect('sumint_ownfalse', '50606/0');
+        Observer.Expect('sumint_basetrue', '50602/0');
+        Observer.Expect('sumint_basefalse', '50602/0');
+        Observer.Expect('negsumint_owntrue', '50606/0');
+        Observer.Expect('negsumint_ownfalse', '50606/0');
+        Observer.Expect('negsumint_basetrue', '50602/0');
+        Observer.Expect('negsumint_basefalse', '50602/0');
         Observer.Verify();
     end;
 
@@ -110,22 +110,22 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'avgdec_ownfalse', Database::"R296 Flow Source", 81);
         ObserveRelation(Observer, 'avgdec_basetrue', Database::"R296 Flow Source", 82);
         ObserveRelation(Observer, 'avgdec_basefalse', Database::"R296 Flow Source", 83);
-        Observer.Expect('sumdec_owntrue', '50322/0');
-        Observer.Expect('sumdec_ownfalse', '50322/0');
-        Observer.Expect('sumdec_basetrue', '50308/0');
-        Observer.Expect('sumdec_basefalse', '50308/0');
-        Observer.Expect('exist_owntrue', '50323/0');
-        Observer.Expect('exist_ownfalse', '50323/0');
-        Observer.Expect('exist_basetrue', '50309/0');
-        Observer.Expect('exist_basefalse', '50309/0');
-        Observer.Expect('negexist_owntrue', '50323/0');
-        Observer.Expect('negexist_ownfalse', '50323/0');
-        Observer.Expect('negexist_basetrue', '50309/0');
-        Observer.Expect('negexist_basefalse', '50309/0');
-        Observer.Expect('avgdec_owntrue', '50322/0');
-        Observer.Expect('avgdec_ownfalse', '50322/0');
-        Observer.Expect('avgdec_basetrue', '50308/0');
-        Observer.Expect('avgdec_basefalse', '50308/0');
+        Observer.Expect('sumdec_owntrue', '50608/0');
+        Observer.Expect('sumdec_ownfalse', '50608/0');
+        Observer.Expect('sumdec_basetrue', '50604/0');
+        Observer.Expect('sumdec_basefalse', '50604/0');
+        Observer.Expect('exist_owntrue', '50609/0');
+        Observer.Expect('exist_ownfalse', '50609/0');
+        Observer.Expect('exist_basetrue', '50605/0');
+        Observer.Expect('exist_basefalse', '50605/0');
+        Observer.Expect('negexist_owntrue', '50609/0');
+        Observer.Expect('negexist_ownfalse', '50609/0');
+        Observer.Expect('negexist_basetrue', '50605/0');
+        Observer.Expect('negexist_basefalse', '50605/0');
+        Observer.Expect('avgdec_owntrue', '50608/0');
+        Observer.Expect('avgdec_ownfalse', '50608/0');
+        Observer.Expect('avgdec_basetrue', '50604/0');
+        Observer.Expect('avgdec_basefalse', '50604/0');
         Observer.Verify();
     end;
 
@@ -150,22 +150,22 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'maxcode_ownfalse', Database::"R296 Flow Source", 121);
         ObserveRelation(Observer, 'maxcode_basetrue', Database::"R296 Flow Source", 122);
         ObserveRelation(Observer, 'maxcode_basefalse', Database::"R296 Flow Source", 123);
-        Observer.Expect('minint_owntrue', '50320/0');
-        Observer.Expect('minint_ownfalse', '50320/0');
-        Observer.Expect('minint_basetrue', '50306/0');
-        Observer.Expect('minint_basefalse', '50306/0');
-        Observer.Expect('maxint_owntrue', '50320/0');
-        Observer.Expect('maxint_ownfalse', '50320/0');
-        Observer.Expect('maxint_basetrue', '50306/0');
-        Observer.Expect('maxint_basefalse', '50306/0');
-        Observer.Expect('mincode_owntrue', '50321/0');
-        Observer.Expect('mincode_ownfalse', '50321/0');
-        Observer.Expect('mincode_basetrue', '50307/0');
-        Observer.Expect('mincode_basefalse', '50307/0');
-        Observer.Expect('maxcode_owntrue', '50321/0');
-        Observer.Expect('maxcode_ownfalse', '50321/0');
-        Observer.Expect('maxcode_basetrue', '50307/0');
-        Observer.Expect('maxcode_basefalse', '50307/0');
+        Observer.Expect('minint_owntrue', '50606/0');
+        Observer.Expect('minint_ownfalse', '50606/0');
+        Observer.Expect('minint_basetrue', '50602/0');
+        Observer.Expect('minint_basefalse', '50602/0');
+        Observer.Expect('maxint_owntrue', '50606/0');
+        Observer.Expect('maxint_ownfalse', '50606/0');
+        Observer.Expect('maxint_basetrue', '50602/0');
+        Observer.Expect('maxint_basefalse', '50602/0');
+        Observer.Expect('mincode_owntrue', '50607/0');
+        Observer.Expect('mincode_ownfalse', '50607/0');
+        Observer.Expect('mincode_basetrue', '50603/0');
+        Observer.Expect('mincode_basefalse', '50603/0');
+        Observer.Expect('maxcode_owntrue', '50607/0');
+        Observer.Expect('maxcode_ownfalse', '50607/0');
+        Observer.Expect('maxcode_basetrue', '50603/0');
+        Observer.Expect('maxcode_basefalse', '50603/0');
         Observer.Verify();
     end;
 
@@ -190,22 +190,22 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'nonecode_ownfalse', Database::"R296 Flow Source", 161);
         ObserveRelation(Observer, 'nonecode_basetrue', Database::"R296 Flow Source", 162);
         ObserveRelation(Observer, 'nonecode_basefalse', Database::"R296 Flow Source", 163);
-        Observer.Expect('lookupint_owntrue', '50320/0');
-        Observer.Expect('lookupint_ownfalse', '50320/0');
-        Observer.Expect('lookupint_basetrue', '50306/0');
-        Observer.Expect('lookupint_basefalse', '50306/0');
-        Observer.Expect('lookupcode_owntrue', '50321/0');
-        Observer.Expect('lookupcode_ownfalse', '50321/0');
-        Observer.Expect('lookupcode_basetrue', '50307/0');
-        Observer.Expect('lookupcode_basefalse', '50307/0');
-        Observer.Expect('noneint_owntrue', '50320/0');
-        Observer.Expect('noneint_ownfalse', '50320/0');
-        Observer.Expect('noneint_basetrue', '50306/0');
-        Observer.Expect('noneint_basefalse', '50306/0');
-        Observer.Expect('nonecode_owntrue', '50321/0');
-        Observer.Expect('nonecode_ownfalse', '50321/0');
-        Observer.Expect('nonecode_basetrue', '50307/0');
-        Observer.Expect('nonecode_basefalse', '50307/0');
+        Observer.Expect('lookupint_owntrue', '50606/0');
+        Observer.Expect('lookupint_ownfalse', '50606/0');
+        Observer.Expect('lookupint_basetrue', '50602/0');
+        Observer.Expect('lookupint_basefalse', '50602/0');
+        Observer.Expect('lookupcode_owntrue', '50607/0');
+        Observer.Expect('lookupcode_ownfalse', '50607/0');
+        Observer.Expect('lookupcode_basetrue', '50603/0');
+        Observer.Expect('lookupcode_basefalse', '50603/0');
+        Observer.Expect('noneint_owntrue', '50606/0');
+        Observer.Expect('noneint_ownfalse', '50606/0');
+        Observer.Expect('noneint_basetrue', '50602/0');
+        Observer.Expect('noneint_basefalse', '50602/0');
+        Observer.Expect('nonecode_owntrue', '50607/0');
+        Observer.Expect('nonecode_ownfalse', '50607/0');
+        Observer.Expect('nonecode_basetrue', '50603/0');
+        Observer.Expect('nonecode_basefalse', '50603/0');
         Observer.Verify();
     end;
 
@@ -227,17 +227,17 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'gives_abab_constfieldfilter', Database::"R296 XA Host", 20);
         ObserveRelation(Observer, 'gives_abab_if', Database::"R296 XA Host", 21);
         ObserveRelation(Observer, 'gives_abab_ifconst', Database::"R296 XA Host", 22);
-        Observer.Expect('gives_abab_none', '50321/0');
-        Observer.Expect('gives_abab_const', '50321/0');
-        Observer.Expect('gives_abab_field', '50321/0');
-        Observer.Expect('gives_abab_filter', '50321/0');
-        Observer.Expect('gives_abab_constconst', '50321/0');
-        Observer.Expect('gives_abab_fieldfield', '50321/0');
-        Observer.Expect('gives_abab_filterfilter', '50321/0');
-        Observer.Expect('gives_abab_constfield', '50321/0');
-        Observer.Expect('gives_abab_constfilter', '50321/0');
-        Observer.Expect('gives_abab_fieldfilter', '50321/0');
-        Observer.Expect('gives_abab_constfieldfilter', '50321/0');
+        Observer.Expect('gives_abab_none', '50607/0');
+        Observer.Expect('gives_abab_const', '50607/0');
+        Observer.Expect('gives_abab_field', '50607/0');
+        Observer.Expect('gives_abab_filter', '50607/0');
+        Observer.Expect('gives_abab_constconst', '50607/0');
+        Observer.Expect('gives_abab_fieldfield', '50607/0');
+        Observer.Expect('gives_abab_filterfilter', '50607/0');
+        Observer.Expect('gives_abab_constfield', '50607/0');
+        Observer.Expect('gives_abab_constfilter', '50607/0');
+        Observer.Expect('gives_abab_fieldfilter', '50607/0');
+        Observer.Expect('gives_abab_constfieldfilter', '50607/0');
         Observer.Expect('gives_abab_if', '0/0');
         Observer.Expect('gives_abab_ifconst', '0/0');
         Observer.Verify();
@@ -261,17 +261,17 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'gives_aaab_constfieldfilter', Database::"R296 XA Host", 40);
         ObserveRelation(Observer, 'gives_aaab_if', Database::"R296 XA Host", 41);
         ObserveRelation(Observer, 'gives_aaab_ifconst', Database::"R296 XA Host", 42);
-        Observer.Expect('gives_aaab_none', '50305/0');
-        Observer.Expect('gives_aaab_const', '50305/0');
-        Observer.Expect('gives_aaab_field', '50305/0');
-        Observer.Expect('gives_aaab_filter', '50305/0');
-        Observer.Expect('gives_aaab_constconst', '50305/0');
-        Observer.Expect('gives_aaab_fieldfield', '50305/0');
-        Observer.Expect('gives_aaab_filterfilter', '50305/0');
-        Observer.Expect('gives_aaab_constfield', '50305/0');
-        Observer.Expect('gives_aaab_constfilter', '50305/0');
-        Observer.Expect('gives_aaab_fieldfilter', '50305/0');
-        Observer.Expect('gives_aaab_constfieldfilter', '50305/0');
+        Observer.Expect('gives_aaab_none', '50601/0');
+        Observer.Expect('gives_aaab_const', '50601/0');
+        Observer.Expect('gives_aaab_field', '50601/0');
+        Observer.Expect('gives_aaab_filter', '50601/0');
+        Observer.Expect('gives_aaab_constconst', '50601/0');
+        Observer.Expect('gives_aaab_fieldfield', '50601/0');
+        Observer.Expect('gives_aaab_filterfilter', '50601/0');
+        Observer.Expect('gives_aaab_constfield', '50601/0');
+        Observer.Expect('gives_aaab_constfilter', '50601/0');
+        Observer.Expect('gives_aaab_fieldfilter', '50601/0');
+        Observer.Expect('gives_aaab_constfieldfilter', '50601/0');
         Observer.Expect('gives_aaab_if', '0/0');
         Observer.Expect('gives_aaab_ifconst', '0/0');
         Observer.Verify();
@@ -295,19 +295,19 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'adds_abab_constfieldfilter', Database::"R296 XA Host", 60);
         ObserveRelation(Observer, 'adds_abab_if', Database::"R296 XA Host", 61);
         ObserveRelation(Observer, 'adds_abab_ifconst', Database::"R296 XA Host", 62);
-        Observer.Expect('adds_abab_none', '50307/0');
-        Observer.Expect('adds_abab_const', '50307/0');
-        Observer.Expect('adds_abab_field', '50307/0');
-        Observer.Expect('adds_abab_filter', '50307/0');
-        Observer.Expect('adds_abab_constconst', '50307/0');
-        Observer.Expect('adds_abab_fieldfield', '50307/0');
-        Observer.Expect('adds_abab_filterfilter', '50307/0');
-        Observer.Expect('adds_abab_constfield', '50307/0');
-        Observer.Expect('adds_abab_constfilter', '50307/0');
-        Observer.Expect('adds_abab_fieldfilter', '50307/0');
-        Observer.Expect('adds_abab_constfieldfilter', '50307/0');
-        Observer.Expect('adds_abab_if', '50307/0');
-        Observer.Expect('adds_abab_ifconst', '50307/0');
+        Observer.Expect('adds_abab_none', '50603/0');
+        Observer.Expect('adds_abab_const', '50603/0');
+        Observer.Expect('adds_abab_field', '50603/0');
+        Observer.Expect('adds_abab_filter', '50603/0');
+        Observer.Expect('adds_abab_constconst', '50603/0');
+        Observer.Expect('adds_abab_fieldfield', '50603/0');
+        Observer.Expect('adds_abab_filterfilter', '50603/0');
+        Observer.Expect('adds_abab_constfield', '50603/0');
+        Observer.Expect('adds_abab_constfilter', '50603/0');
+        Observer.Expect('adds_abab_fieldfilter', '50603/0');
+        Observer.Expect('adds_abab_constfieldfilter', '50603/0');
+        Observer.Expect('adds_abab_if', '50603/0');
+        Observer.Expect('adds_abab_ifconst', '50603/0');
         Observer.Verify();
     end;
 
@@ -329,19 +329,19 @@ codeunit 50327 "R296 Cells Tests"
         ObserveRelation(Observer, 'adds_aaab_constfieldfilter', Database::"R296 XA Host", 80);
         ObserveRelation(Observer, 'adds_aaab_if', Database::"R296 XA Host", 81);
         ObserveRelation(Observer, 'adds_aaab_ifconst', Database::"R296 XA Host", 82);
-        Observer.Expect('adds_aaab_none', '50307/0');
-        Observer.Expect('adds_aaab_const', '50307/0');
-        Observer.Expect('adds_aaab_field', '50307/0');
-        Observer.Expect('adds_aaab_filter', '50307/0');
-        Observer.Expect('adds_aaab_constconst', '50307/0');
-        Observer.Expect('adds_aaab_fieldfield', '50307/0');
-        Observer.Expect('adds_aaab_filterfilter', '50307/0');
-        Observer.Expect('adds_aaab_constfield', '50307/0');
-        Observer.Expect('adds_aaab_constfilter', '50307/0');
-        Observer.Expect('adds_aaab_fieldfilter', '50307/0');
-        Observer.Expect('adds_aaab_constfieldfilter', '50307/0');
-        Observer.Expect('adds_aaab_if', '50307/0');
-        Observer.Expect('adds_aaab_ifconst', '50307/0');
+        Observer.Expect('adds_aaab_none', '50603/0');
+        Observer.Expect('adds_aaab_const', '50603/0');
+        Observer.Expect('adds_aaab_field', '50603/0');
+        Observer.Expect('adds_aaab_filter', '50603/0');
+        Observer.Expect('adds_aaab_constconst', '50603/0');
+        Observer.Expect('adds_aaab_fieldfield', '50603/0');
+        Observer.Expect('adds_aaab_filterfilter', '50603/0');
+        Observer.Expect('adds_aaab_constfield', '50603/0');
+        Observer.Expect('adds_aaab_constfilter', '50603/0');
+        Observer.Expect('adds_aaab_fieldfilter', '50603/0');
+        Observer.Expect('adds_aaab_constfieldfilter', '50603/0');
+        Observer.Expect('adds_aaab_if', '50603/0');
+        Observer.Expect('adds_aaab_ifconst', '50603/0');
         Observer.Verify();
     end;
 }
