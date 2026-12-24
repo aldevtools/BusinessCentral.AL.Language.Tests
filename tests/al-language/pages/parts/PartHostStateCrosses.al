@@ -4,7 +4,23 @@
 //   PartUnderGroupNeighbours.al; own pages 81146 to 81149, test codeunit 81146
 // local object: the host's page type and properties, its groups' properties and nesting, and the part controls' links and
 //   properties are what the tests measure.
-// Probe (al-runner pull request 11646, review round 1): observe round; no result stated yet.
+// Probe (al-runner pull request 11646, review round 1).
+// Result (BC 27.5, 28.5 and 29.0 the same):
+//     Letters per part: <Quantity Editable()><Quantity Enabled()><"No." Editable()><NoteField Editable()>
+//     <QtyTrue Editable()><QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()><NoteField Enabled()>;
+//     "<part>.row" is <First() result> and "No.", read after all letters.
+//     Under a group of the host that says Editable = false (a literal, an expression that is false, Editable = true inside
+//     false, false inside or around a group without the property, false inside false), every part link measured (const,
+//     field, sorting view), after OpenEdit, OpenView and, for the literal group, Page.Run without SetRecord: Quantity,
+//     "No.", NoteField and QtyTrue Editable() read No. The same forms with Enabled: Quantity, QtyEnTrue, TestPart and
+//     NoteField Enabled() read No, Mark Enabled() reads Yes, and Editable() reads as the field and route give it.
+//     A part control whose Enabled expression is false under an Editable = false group reads Enabled() No as well; a part
+//     control whose Editable expression is false under an Enabled = false group reads Editable() No as well.
+//     On a Card and a ListPlus without a source table that say Editable = false, and on a Card with a source table that
+//     says it after OpenView and a Caption(), Visible() or Enabled() read or a Filter set on the host, the fields read
+//     Editable() No, on a row and on no row; a part control whose Enabled expression is false also reads Enabled() No.
+// Not measured: three or more nested groups; a group expression that is true; groups on a Document, a ListPlus or a host
+//   without a source table; OpenNew, New() and Page.RunModal; a part control with Editable or Enabled = false literal.
 // BC versions: 27, 28, 29
 
 page 81146 "LT PGC Card"
@@ -2724,7 +2740,7 @@ codeunit 81146 "LT PGC Cross Tests"
 
     [Test]
     procedure Card_EdL_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after OpenEdit: EdLCL, EdLFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2747,12 +2763,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdLCL', 'NYNNNYYYYY');
+        Observer.Expect('EdLFL', 'NYNNNYYYYY');
+        Observer.Expect('EdLCL.row', 'Y L1');
+        Observer.Expect('EdLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdL_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after OpenView: EdLCL, EdLFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2775,12 +2795,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdLCL', 'NYNNNYYNYY');
+        Observer.Expect('EdLFL', 'NYNNNYYNYY');
+        Observer.Expect('EdLCL.row', 'Y L1');
+        Observer.Expect('EdLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdL_Run()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after Page.Run without SetRecord.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Editable) on a Card with a source table, after Page.Run without SetRecord: EdLCL, EdLFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
         HostPage: Page "LT PGC Card";
@@ -2805,12 +2829,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdLCL', 'NYNNNYYYYY');
+        Observer.Expect('EdLFL', 'NYNNNYYYYY');
+        Observer.Expect('EdLCL.row', 'Y L1');
+        Observer.Expect('EdLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Editable) on a Card with a source table, after OpenEdit: EdXCL, EdXCC, EdXSL, EdXFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2849,12 +2877,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdXCL', 'NYNNNYYYYY');
+        Observer.Expect('EdXCC', 'NYNNNYYYYY');
+        Observer.Expect('EdXSL', 'NYNNNYYYYY');
+        Observer.Expect('EdXFL', 'NYNNNYYYYY');
+        Observer.Expect('EdXCL.row', 'Y L1');
+        Observer.Expect('EdXCC.row', 'Y L1');
+        Observer.Expect('EdXSL.row', 'Y L1');
+        Observer.Expect('EdXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdX_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Editable) on a Card with a source table, after OpenView: EdXCL, EdXCC, EdXSL, EdXFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2893,12 +2929,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdXCL', 'NYNNNYYNYY');
+        Observer.Expect('EdXCC', 'NYNNNYYNYY');
+        Observer.Expect('EdXSL', 'NYNNNYYNYY');
+        Observer.Expect('EdXFL', 'NYNNNYYNYY');
+        Observer.Expect('EdXCL.row', 'Y L1');
+        Observer.Expect('EdXCC.row', 'Y L1');
+        Observer.Expect('EdXSL.row', 'Y L1');
+        Observer.Expect('EdXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Editable) on a Card with a source table, after OpenEdit: EdNCL, EdNCC, EdNSL, EdNFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2937,12 +2981,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdNFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdNCL', 'NYNNNYYYYY');
+        Observer.Expect('EdNCC', 'NYNNNYYYYY');
+        Observer.Expect('EdNSL', 'NYNNNYYYYY');
+        Observer.Expect('EdNFL', 'NYNNNYYYYY');
+        Observer.Expect('EdNCL.row', 'Y L1');
+        Observer.Expect('EdNCC.row', 'Y L1');
+        Observer.Expect('EdNSL.row', 'Y L1');
+        Observer.Expect('EdNFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdN_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Editable) on a Card with a source table, after OpenView: EdNCL, EdNCC, EdNSL, EdNFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -2981,12 +3033,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdNFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdNCL', 'NYNNNYYNYY');
+        Observer.Expect('EdNCC', 'NYNNNYYNYY');
+        Observer.Expect('EdNSL', 'NYNNNYYNYY');
+        Observer.Expect('EdNFL', 'NYNNNYYNYY');
+        Observer.Expect('EdNCL.row', 'Y L1');
+        Observer.Expect('EdNCC.row', 'Y L1');
+        Observer.Expect('EdNSL.row', 'Y L1');
+        Observer.Expect('EdNFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdW_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Editable) on a Card with a source table, after OpenEdit: EdWCL, EdWCC, EdWSL, EdWFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3025,12 +3085,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWCL', 'NYNNNYYYYY');
+        Observer.Expect('EdWCC', 'NYNNNYYYYY');
+        Observer.Expect('EdWSL', 'NYNNNYYYYY');
+        Observer.Expect('EdWFL', 'NYNNNYYYYY');
+        Observer.Expect('EdWCL.row', 'Y L1');
+        Observer.Expect('EdWCC.row', 'Y L1');
+        Observer.Expect('EdWSL.row', 'Y L1');
+        Observer.Expect('EdWFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdW_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Editable) on a Card with a source table, after OpenView: EdWCL, EdWCC, EdWSL, EdWFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3069,12 +3137,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWCL', 'NYNNNYYNYY');
+        Observer.Expect('EdWCC', 'NYNNNYYNYY');
+        Observer.Expect('EdWSL', 'NYNNNYYNYY');
+        Observer.Expect('EdWFL', 'NYNNNYYNYY');
+        Observer.Expect('EdWCL.row', 'Y L1');
+        Observer.Expect('EdWCC.row', 'Y L1');
+        Observer.Expect('EdWSL.row', 'Y L1');
+        Observer.Expect('EdWFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdWI_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenEdit: EdWICL, EdWICC, EdWISL, EdWIFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3113,12 +3189,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWIFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWICL', 'NYNNNYYYYY');
+        Observer.Expect('EdWICC', 'NYNNNYYYYY');
+        Observer.Expect('EdWISL', 'NYNNNYYYYY');
+        Observer.Expect('EdWIFL', 'NYNNNYYYYY');
+        Observer.Expect('EdWICL.row', 'Y L1');
+        Observer.Expect('EdWICC.row', 'Y L1');
+        Observer.Expect('EdWISL.row', 'Y L1');
+        Observer.Expect('EdWIFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdWI_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Editable) on a Card with a source table, after OpenView: EdWICL, EdWICC, EdWISL, EdWIFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3157,12 +3241,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWIFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWICL', 'NYNNNYYNYY');
+        Observer.Expect('EdWICC', 'NYNNNYYNYY');
+        Observer.Expect('EdWISL', 'NYNNNYYNYY');
+        Observer.Expect('EdWIFL', 'NYNNNYYNYY');
+        Observer.Expect('EdWICL.row', 'Y L1');
+        Observer.Expect('EdWICC.row', 'Y L1');
+        Observer.Expect('EdWISL.row', 'Y L1');
+        Observer.Expect('EdWIFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdK_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Editable) on a Card with a source table, after OpenEdit: EdKCL, EdKCC, EdKSL, EdKFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3201,12 +3293,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdKFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdKCL', 'NYNNNYYYYY');
+        Observer.Expect('EdKCC', 'NYNNNYYYYY');
+        Observer.Expect('EdKSL', 'NYNNNYYYYY');
+        Observer.Expect('EdKFL', 'NYNNNYYYYY');
+        Observer.Expect('EdKCL.row', 'Y L1');
+        Observer.Expect('EdKCC.row', 'Y L1');
+        Observer.Expect('EdKSL.row', 'Y L1');
+        Observer.Expect('EdKFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdK_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Editable) on a Card with a source table, after OpenView: EdKCL, EdKCC, EdKSL, EdKFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3245,12 +3345,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdKFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdKCL', 'NYNNNYYNYY');
+        Observer.Expect('EdKCC', 'NYNNNYYNYY');
+        Observer.Expect('EdKSL', 'NYNNNYYNYY');
+        Observer.Expect('EdKFL', 'NYNNNYYNYY');
+        Observer.Expect('EdKCL.row', 'Y L1');
+        Observer.Expect('EdKCC.row', 'Y L1');
+        Observer.Expect('EdKSL.row', 'Y L1');
+        Observer.Expect('EdKFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdWX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Editable) on a Card with a source table, after OpenEdit: EdWXCL, EdWXCC, EdWXSL, EdWXFL read NYNNNYYYYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3289,12 +3397,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWXCL', 'NYNNNYYYYY');
+        Observer.Expect('EdWXCC', 'NYNNNYYYYY');
+        Observer.Expect('EdWXSL', 'NYNNNYYYYY');
+        Observer.Expect('EdWXFL', 'NYNNNYYYYY');
+        Observer.Expect('EdWXCL.row', 'Y L1');
+        Observer.Expect('EdWXCC.row', 'Y L1');
+        Observer.Expect('EdWXSL.row', 'Y L1');
+        Observer.Expect('EdWXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdWX_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Editable) on a Card with a source table, after OpenView: EdWXCL, EdWXCC, EdWXSL, EdWXFL read NYNNNYYNYY. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3333,12 +3449,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdWXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdWXCL', 'NYNNNYYNYY');
+        Observer.Expect('EdWXCC', 'NYNNNYYNYY');
+        Observer.Expect('EdWXSL', 'NYNNNYYNYY');
+        Observer.Expect('EdWXFL', 'NYNNNYYNYY');
+        Observer.Expect('EdWXCL.row', 'Y L1');
+        Observer.Expect('EdWXCC.row', 'Y L1');
+        Observer.Expect('EdWXSL.row', 'Y L1');
+        Observer.Expect('EdWXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdP_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Editable) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Editable) on a Card with a source table, after OpenEdit: EdPCLT, EdPCCT, EdPCLE1, EdPCLD1, EdPCLD0, EdPSLT, EdPFLE1, EdPFLT, EdPSLE1 read NYNNNYYYYY; EdPCLE0, EdPFLE0, EdPSLE0 read NNNNNNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3441,12 +3565,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdPSLE0.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdPCLT', 'NYNNNYYYYY');
+        Observer.Expect('EdPCCT', 'NYNNNYYYYY');
+        Observer.Expect('EdPCLE1', 'NYNNNYYYYY');
+        Observer.Expect('EdPCLE0', 'NNNNNNYYNN');
+        Observer.Expect('EdPCLD1', 'NYNNNYYYYY');
+        Observer.Expect('EdPCLD0', 'NYNNNYYYYY');
+        Observer.Expect('EdPSLT', 'NYNNNYYYYY');
+        Observer.Expect('EdPFLE1', 'NYNNNYYYYY');
+        Observer.Expect('EdPFLE0', 'NNNNNNYYNN');
+        Observer.Expect('EdPFLT', 'NYNNNYYYYY');
+        Observer.Expect('EdPSLE1', 'NYNNNYYYYY');
+        Observer.Expect('EdPSLE0', 'NNNNNNYYNN');
+        Observer.Expect('EdPCLT.row', 'Y L1');
+        Observer.Expect('EdPCCT.row', 'Y L1');
+        Observer.Expect('EdPCLE1.row', 'Y L1');
+        Observer.Expect('EdPCLE0.row', 'Y L1');
+        Observer.Expect('EdPCLD1.row', 'Y L1');
+        Observer.Expect('EdPCLD0.row', 'Y L1');
+        Observer.Expect('EdPSLT.row', 'Y L1');
+        Observer.Expect('EdPFLE1.row', 'Y L1');
+        Observer.Expect('EdPFLE0.row', 'Y L1');
+        Observer.Expect('EdPFLT.row', 'Y L1');
+        Observer.Expect('EdPSLE1.row', 'Y L1');
+        Observer.Expect('EdPSLE0.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EdP_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Editable) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Editable) on a Card with a source table, after OpenView: EdPCLT, EdPCCT, EdPCLE1, EdPCLD1, EdPCLD0, EdPSLT, EdPFLE1, EdPFLT, EdPSLE1 read NYNNNYYNYY; EdPCLE0, EdPFLE0, EdPSLE0 read NNNNNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3549,12 +3697,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EdPSLE0.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EdPCLT', 'NYNNNYYNYY');
+        Observer.Expect('EdPCCT', 'NYNNNYYNYY');
+        Observer.Expect('EdPCLE1', 'NYNNNYYNYY');
+        Observer.Expect('EdPCLE0', 'NNNNNNYNNN');
+        Observer.Expect('EdPCLD1', 'NYNNNYYNYY');
+        Observer.Expect('EdPCLD0', 'NYNNNYYNYY');
+        Observer.Expect('EdPSLT', 'NYNNNYYNYY');
+        Observer.Expect('EdPFLE1', 'NYNNNYYNYY');
+        Observer.Expect('EdPFLE0', 'NNNNNNYNNN');
+        Observer.Expect('EdPFLT', 'NYNNNYYNYY');
+        Observer.Expect('EdPSLE1', 'NYNNNYYNYY');
+        Observer.Expect('EdPSLE0', 'NNNNNNYNNN');
+        Observer.Expect('EdPCLT.row', 'Y L1');
+        Observer.Expect('EdPCCT.row', 'Y L1');
+        Observer.Expect('EdPCLE1.row', 'Y L1');
+        Observer.Expect('EdPCLE0.row', 'Y L1');
+        Observer.Expect('EdPCLD1.row', 'Y L1');
+        Observer.Expect('EdPCLD0.row', 'Y L1');
+        Observer.Expect('EdPSLT.row', 'Y L1');
+        Observer.Expect('EdPFLE1.row', 'Y L1');
+        Observer.Expect('EdPFLE0.row', 'Y L1');
+        Observer.Expect('EdPFLT.row', 'Y L1');
+        Observer.Expect('EdPSLE1.row', 'Y L1');
+        Observer.Expect('EdPSLE0.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnL_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after OpenEdit: EnLCL, EnLFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3577,12 +3749,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnLCL', 'YNNYYNYYNN');
+        Observer.Expect('EnLFL', 'YNNYYNYYNN');
+        Observer.Expect('EnLCL.row', 'Y L1');
+        Observer.Expect('EnLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnL_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after OpenView: EnLCL, EnLFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3605,12 +3781,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnLCL', 'NNNYNNYNNN');
+        Observer.Expect('EnLFL', 'NNNYNNYNNN');
+        Observer.Expect('EnLCL.row', 'Y L1');
+        Observer.Expect('EnLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnL_Run()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after Page.Run without SetRecord.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group with a literal false (Enabled) on a Card with a source table, after Page.Run without SetRecord: EnLCL, EnLFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
         HostPage: Page "LT PGC Card";
@@ -3635,12 +3815,16 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnLFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnLCL', 'YNNYYNYYNN');
+        Observer.Expect('EnLFL', 'YNNYYNYYNN');
+        Observer.Expect('EnLCL.row', 'Y L1');
+        Observer.Expect('EnLFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Enabled) on a Card with a source table, after OpenEdit: EnXCL, EnXCC, EnXSL, EnXFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3679,12 +3863,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnXCL', 'YNNYYNYYNN');
+        Observer.Expect('EnXCC', 'YNNYYNYYNN');
+        Observer.Expect('EnXSL', 'YNNYYNYYNN');
+        Observer.Expect('EnXFL', 'YNNYYNYYNN');
+        Observer.Expect('EnXCL.row', 'Y L1');
+        Observer.Expect('EnXCC.row', 'Y L1');
+        Observer.Expect('EnXSL.row', 'Y L1');
+        Observer.Expect('EnXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnX_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts under a group whose expression is false (Enabled) on a Card with a source table, after OpenView: EnXCL, EnXCC, EnXSL, EnXFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3723,12 +3915,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnXCL', 'NNNYNNYNNN');
+        Observer.Expect('EnXCC', 'NNNYNNYNNN');
+        Observer.Expect('EnXSL', 'NNNYNNYNNN');
+        Observer.Expect('EnXFL', 'NNNYNNYNNN');
+        Observer.Expect('EnXCL.row', 'Y L1');
+        Observer.Expect('EnXCC.row', 'Y L1');
+        Observer.Expect('EnXSL.row', 'Y L1');
+        Observer.Expect('EnXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnN_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Enabled) on a Card with a source table, after OpenEdit: EnNCL, EnNCC, EnNSL, EnNFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3767,12 +3967,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnNFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnNCL', 'YNNYYNYYNN');
+        Observer.Expect('EnNCC', 'YNNYYNYYNN');
+        Observer.Expect('EnNSL', 'YNNYYNYYNN');
+        Observer.Expect('EnNFL', 'YNNYYNYYNN');
+        Observer.Expect('EnNCL.row', 'Y L1');
+        Observer.Expect('EnNCC.row', 'Y L1');
+        Observer.Expect('EnNSL.row', 'Y L1');
+        Observer.Expect('EnNFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnN_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says true inside one that says false (Enabled) on a Card with a source table, after OpenView: EnNCL, EnNCC, EnNSL, EnNFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3811,12 +4019,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnNFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnNCL', 'NNNYNNYNNN');
+        Observer.Expect('EnNCC', 'NNNYNNYNNN');
+        Observer.Expect('EnNSL', 'NNNYNNYNNN');
+        Observer.Expect('EnNFL', 'NNNYNNYNNN');
+        Observer.Expect('EnNCL.row', 'Y L1');
+        Observer.Expect('EnNCC.row', 'Y L1');
+        Observer.Expect('EnNSL.row', 'Y L1');
+        Observer.Expect('EnNFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnW_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Enabled) on a Card with a source table, after OpenEdit: EnWCL, EnWCC, EnWSL, EnWFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3855,12 +4071,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWCL', 'YNNYYNYYNN');
+        Observer.Expect('EnWCC', 'YNNYYNYYNN');
+        Observer.Expect('EnWSL', 'YNNYYNYYNN');
+        Observer.Expect('EnWFL', 'YNNYYNYYNN');
+        Observer.Expect('EnWCL.row', 'Y L1');
+        Observer.Expect('EnWCC.row', 'Y L1');
+        Observer.Expect('EnWSL.row', 'Y L1');
+        Observer.Expect('EnWFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnW_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group that says false inside a group without the property (Enabled) on a Card with a source table, after OpenView: EnWCL, EnWCC, EnWSL, EnWFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3899,12 +4123,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWCL', 'NNNYNNYNNN');
+        Observer.Expect('EnWCC', 'NNNYNNYNNN');
+        Observer.Expect('EnWSL', 'NNNYNNYNNN');
+        Observer.Expect('EnWFL', 'NNNYNNYNNN');
+        Observer.Expect('EnWCL.row', 'Y L1');
+        Observer.Expect('EnWCC.row', 'Y L1');
+        Observer.Expect('EnWSL.row', 'Y L1');
+        Observer.Expect('EnWFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnWI_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenEdit: EnWICL, EnWICC, EnWISL, EnWIFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3943,12 +4175,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWIFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWICL', 'YNNYYNYYNN');
+        Observer.Expect('EnWICC', 'YNNYYNYYNN');
+        Observer.Expect('EnWISL', 'YNNYYNYYNN');
+        Observer.Expect('EnWIFL', 'YNNYYNYYNN');
+        Observer.Expect('EnWICL.row', 'Y L1');
+        Observer.Expect('EnWICC.row', 'Y L1');
+        Observer.Expect('EnWISL.row', 'Y L1');
+        Observer.Expect('EnWIFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnWI_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group without the property inside one that says false (Enabled) on a Card with a source table, after OpenView: EnWICL, EnWICC, EnWISL, EnWIFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -3987,12 +4227,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWIFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWICL', 'NNNYNNYNNN');
+        Observer.Expect('EnWICC', 'NNNYNNYNNN');
+        Observer.Expect('EnWISL', 'NNNYNNYNNN');
+        Observer.Expect('EnWIFL', 'NNNYNNYNNN');
+        Observer.Expect('EnWICL.row', 'Y L1');
+        Observer.Expect('EnWICC.row', 'Y L1');
+        Observer.Expect('EnWISL.row', 'Y L1');
+        Observer.Expect('EnWIFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnK_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Enabled) on a Card with a source table, after OpenEdit: EnKCL, EnKCC, EnKSL, EnKFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4031,12 +4279,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnKFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnKCL', 'YNNYYNYYNN');
+        Observer.Expect('EnKCC', 'YNNYYNYYNN');
+        Observer.Expect('EnKSL', 'YNNYYNYYNN');
+        Observer.Expect('EnKFL', 'YNNYYNYYNN');
+        Observer.Expect('EnKCL.row', 'Y L1');
+        Observer.Expect('EnKCC.row', 'Y L1');
+        Observer.Expect('EnKSL.row', 'Y L1');
+        Observer.Expect('EnKFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnK_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in two groups that both say false (Enabled) on a Card with a source table, after OpenView: EnKCL, EnKCC, EnKSL, EnKFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4075,12 +4331,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnKFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnKCL', 'NNNYNNYNNN');
+        Observer.Expect('EnKCC', 'NNNYNNYNNN');
+        Observer.Expect('EnKSL', 'NNNYNNYNNN');
+        Observer.Expect('EnKFL', 'NNNYNNYNNN');
+        Observer.Expect('EnKCL.row', 'Y L1');
+        Observer.Expect('EnKCC.row', 'Y L1');
+        Observer.Expect('EnKSL.row', 'Y L1');
+        Observer.Expect('EnKFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnWX_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Enabled) on a Card with a source table, after OpenEdit: EnWXCL, EnWXCC, EnWXSL, EnWXFL read YNNYYNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4119,12 +4383,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWXCL', 'YNNYYNYYNN');
+        Observer.Expect('EnWXCC', 'YNNYYNYYNN');
+        Observer.Expect('EnWXSL', 'YNNYYNYYNN');
+        Observer.Expect('EnWXFL', 'YNNYYNYYNN');
+        Observer.Expect('EnWXCL.row', 'Y L1');
+        Observer.Expect('EnWXCC.row', 'Y L1');
+        Observer.Expect('EnWXSL.row', 'Y L1');
+        Observer.Expect('EnWXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnWX_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts in a group whose expression is false inside a group without the property (Enabled) on a Card with a source table, after OpenView: EnWXCL, EnWXCC, EnWXSL, EnWXFL read NNNYNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4163,12 +4435,20 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnWXFL.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnWXCL', 'NNNYNNYNNN');
+        Observer.Expect('EnWXCC', 'NNNYNNYNNN');
+        Observer.Expect('EnWXSL', 'NNNYNNYNNN');
+        Observer.Expect('EnWXFL', 'NNNYNNYNNN');
+        Observer.Expect('EnWXCL.row', 'Y L1');
+        Observer.Expect('EnWXCC.row', 'Y L1');
+        Observer.Expect('EnWXSL.row', 'Y L1');
+        Observer.Expect('EnWXFL.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnP_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Enabled) on a Card with a source table, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Enabled) on a Card with a source table, after OpenEdit: EnPCLT, EnPCCT, EnPCLE1, EnPCLE0, EnPCLD1, EnPSLT, EnPFLE1, EnPFLE0, EnPFLT, EnPSLE1, EnPSLE0 read YNNYYNYYNN; EnPCLD0 read NNNNNNYYNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4271,12 +4551,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnPSLE0.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnPCLT', 'YNNYYNYYNN');
+        Observer.Expect('EnPCCT', 'YNNYYNYYNN');
+        Observer.Expect('EnPCLE1', 'YNNYYNYYNN');
+        Observer.Expect('EnPCLE0', 'YNNYYNYYNN');
+        Observer.Expect('EnPCLD1', 'YNNYYNYYNN');
+        Observer.Expect('EnPCLD0', 'NNNNNNYYNN');
+        Observer.Expect('EnPSLT', 'YNNYYNYYNN');
+        Observer.Expect('EnPFLE1', 'YNNYYNYYNN');
+        Observer.Expect('EnPFLE0', 'YNNYYNYYNN');
+        Observer.Expect('EnPFLT', 'YNNYYNYYNN');
+        Observer.Expect('EnPSLE1', 'YNNYYNYYNN');
+        Observer.Expect('EnPSLE0', 'YNNYYNYYNN');
+        Observer.Expect('EnPCLT.row', 'Y L1');
+        Observer.Expect('EnPCCT.row', 'Y L1');
+        Observer.Expect('EnPCLE1.row', 'Y L1');
+        Observer.Expect('EnPCLE0.row', 'Y L1');
+        Observer.Expect('EnPCLD1.row', 'Y L1');
+        Observer.Expect('EnPCLD0.row', 'Y L1');
+        Observer.Expect('EnPSLT.row', 'Y L1');
+        Observer.Expect('EnPFLE1.row', 'Y L1');
+        Observer.Expect('EnPFLE0.row', 'Y L1');
+        Observer.Expect('EnPFLT.row', 'Y L1');
+        Observer.Expect('EnPSLE1.row', 'Y L1');
+        Observer.Expect('EnPSLE0.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_EnP_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Enabled) on a Card with a source table, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts whose part controls say Editable or Enabled, under a group with a literal false (Enabled) on a Card with a source table, after OpenView: EnPCLT, EnPCCT, EnPCLE1, EnPCLE0, EnPCLD1, EnPSLT, EnPFLE1, EnPFLE0, EnPFLT, EnPSLE1, EnPSLE0 read NNNYNNYNNN; EnPCLD0 read NNNNNNYNNN. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Card";
     begin
@@ -4379,12 +4683,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('EnPSLE0.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('EnPCLT', 'NNNYNNYNNN');
+        Observer.Expect('EnPCCT', 'NNNYNNYNNN');
+        Observer.Expect('EnPCLE1', 'NNNYNNYNNN');
+        Observer.Expect('EnPCLE0', 'NNNYNNYNNN');
+        Observer.Expect('EnPCLD1', 'NNNYNNYNNN');
+        Observer.Expect('EnPCLD0', 'NNNNNNYNNN');
+        Observer.Expect('EnPSLT', 'NNNYNNYNNN');
+        Observer.Expect('EnPFLE1', 'NNNYNNYNNN');
+        Observer.Expect('EnPFLE0', 'NNNYNNYNNN');
+        Observer.Expect('EnPFLT', 'NNNYNNYNNN');
+        Observer.Expect('EnPSLE1', 'NNNYNNYNNN');
+        Observer.Expect('EnPSLE0', 'NNNYNNYNNN');
+        Observer.Expect('EnPCLT.row', 'Y L1');
+        Observer.Expect('EnPCCT.row', 'Y L1');
+        Observer.Expect('EnPCLE1.row', 'Y L1');
+        Observer.Expect('EnPCLE0.row', 'Y L1');
+        Observer.Expect('EnPCLD1.row', 'Y L1');
+        Observer.Expect('EnPCLD0.row', 'Y L1');
+        Observer.Expect('EnPSLT.row', 'Y L1');
+        Observer.Expect('EnPFLE1.row', 'Y L1');
+        Observer.Expect('EnPFLE0.row', 'Y L1');
+        Observer.Expect('EnPFLT.row', 'Y L1');
+        Observer.Expect('EnPSLE1.row', 'Y L1');
+        Observer.Expect('EnPSLE0.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Off_Rows_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table holding one row, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table holding one row, after OpenEdit: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, ZEdL, ZEdC, ZXL1 read NYNNNYYNYY; EnL0 read NNNNNNYNNN. First() and No.: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, EnL0 'Y L1'; ZEdL, ZEdC, ZXL1 'N '.
     var
         TP: TestPage "LT PGC Off";
     begin
@@ -4487,12 +4815,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('ZXL1.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('CstEdL', 'NYNNNYYNYY');
+        Observer.Expect('CstEdC', 'NYNNNYYNYY');
+        Observer.Expect('CardEn', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('XL1', 'NYNNNYYNYY');
+        Observer.Expect('XL0', 'NYNNNYYNYY');
+        Observer.Expect('XC1', 'NYNNNYYNYY');
+        Observer.Expect('EnL1', 'NYNNNYYNYY');
+        Observer.Expect('EnL0', 'NNNNNNYNNN');
+        Observer.Expect('ZEdL', 'NYNNNYYNYY');
+        Observer.Expect('ZEdC', 'NYNNNYYNYY');
+        Observer.Expect('ZXL1', 'NYNNNYYNYY');
+        Observer.Expect('CstEdL.row', 'Y L1');
+        Observer.Expect('CstEdC.row', 'Y L1');
+        Observer.Expect('CardEn.row', 'Y L1');
+        Observer.Expect('LinesEd.row', 'Y L1');
+        Observer.Expect('XL1.row', 'Y L1');
+        Observer.Expect('XL0.row', 'Y L1');
+        Observer.Expect('XC1.row', 'Y L1');
+        Observer.Expect('EnL1.row', 'Y L1');
+        Observer.Expect('EnL0.row', 'Y L1');
+        Observer.Expect('ZEdL.row', 'N ');
+        Observer.Expect('ZEdC.row', 'N ');
+        Observer.Expect('ZXL1.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Off_Empty_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table empty, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table empty, after OpenEdit: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, ZEdL, ZEdC, ZXL1 read NYNNNYYNYY; EnL0 read NNNNNNYNNN. First() and No.: all parts 'N '.
     var
         TP: TestPage "LT PGC Off";
     begin
@@ -4595,12 +4947,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('ZXL1.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('CstEdL', 'NYNNNYYNYY');
+        Observer.Expect('CstEdC', 'NYNNNYYNYY');
+        Observer.Expect('CardEn', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('XL1', 'NYNNNYYNYY');
+        Observer.Expect('XL0', 'NYNNNYYNYY');
+        Observer.Expect('XC1', 'NYNNNYYNYY');
+        Observer.Expect('EnL1', 'NYNNNYYNYY');
+        Observer.Expect('EnL0', 'NNNNNNYNNN');
+        Observer.Expect('ZEdL', 'NYNNNYYNYY');
+        Observer.Expect('ZEdC', 'NYNNNYYNYY');
+        Observer.Expect('ZXL1', 'NYNNNYYNYY');
+        Observer.Expect('CstEdL.row', 'N ');
+        Observer.Expect('CstEdC.row', 'N ');
+        Observer.Expect('CardEn.row', 'N ');
+        Observer.Expect('LinesEd.row', 'N ');
+        Observer.Expect('XL1.row', 'N ');
+        Observer.Expect('XL0.row', 'N ');
+        Observer.Expect('XC1.row', 'N ');
+        Observer.Expect('EnL1.row', 'N ');
+        Observer.Expect('EnL0.row', 'N ');
+        Observer.Expect('ZEdL.row', 'N ');
+        Observer.Expect('ZEdC.row', 'N ');
+        Observer.Expect('ZXL1.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plus_Empty_OpenEdit()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a ListPlus without a source table that says Editable = false, the line table empty, after OpenEdit.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a ListPlus without a source table that says Editable = false, the line table empty, after OpenEdit: Lines, CardP, LinesEd read NYNNNYYNYY. First() and No.: all parts 'N '.
     var
         TP: TestPage "LT PGC Off Plus";
     begin
@@ -4631,12 +5007,18 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('LinesEd.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('LinesEd.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Off_Rows_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table holding one row, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table holding one row, after OpenView: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, ZEdL, ZEdC, ZXL1 read NYNNNYYNYY; EnL0 read NNNNNNYNNN. First() and No.: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, EnL0 'Y L1'; ZEdL, ZEdC, ZXL1 'N '.
     var
         TP: TestPage "LT PGC Off";
     begin
@@ -4739,12 +5121,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('ZXL1.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('CstEdL', 'NYNNNYYNYY');
+        Observer.Expect('CstEdC', 'NYNNNYYNYY');
+        Observer.Expect('CardEn', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('XL1', 'NYNNNYYNYY');
+        Observer.Expect('XL0', 'NYNNNYYNYY');
+        Observer.Expect('XC1', 'NYNNNYYNYY');
+        Observer.Expect('EnL1', 'NYNNNYYNYY');
+        Observer.Expect('EnL0', 'NNNNNNYNNN');
+        Observer.Expect('ZEdL', 'NYNNNYYNYY');
+        Observer.Expect('ZEdC', 'NYNNNYYNYY');
+        Observer.Expect('ZXL1', 'NYNNNYYNYY');
+        Observer.Expect('CstEdL.row', 'Y L1');
+        Observer.Expect('CstEdC.row', 'Y L1');
+        Observer.Expect('CardEn.row', 'Y L1');
+        Observer.Expect('LinesEd.row', 'Y L1');
+        Observer.Expect('XL1.row', 'Y L1');
+        Observer.Expect('XL0.row', 'Y L1');
+        Observer.Expect('XC1.row', 'Y L1');
+        Observer.Expect('EnL1.row', 'Y L1');
+        Observer.Expect('EnL0.row', 'Y L1');
+        Observer.Expect('ZEdL.row', 'N ');
+        Observer.Expect('ZEdC.row', 'N ');
+        Observer.Expect('ZXL1.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Off_Empty_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table empty, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card without a source table that says Editable = false, the line table empty, after OpenView: CstEdL, CstEdC, CardEn, LinesEd, XL1, XL0, XC1, EnL1, ZEdL, ZEdC, ZXL1 read NYNNNYYNYY; EnL0 read NNNNNNYNNN. First() and No.: all parts 'N '.
     var
         TP: TestPage "LT PGC Off";
     begin
@@ -4847,12 +5253,36 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('ZXL1.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('CstEdL', 'NYNNNYYNYY');
+        Observer.Expect('CstEdC', 'NYNNNYYNYY');
+        Observer.Expect('CardEn', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('XL1', 'NYNNNYYNYY');
+        Observer.Expect('XL0', 'NYNNNYYNYY');
+        Observer.Expect('XC1', 'NYNNNYYNYY');
+        Observer.Expect('EnL1', 'NYNNNYYNYY');
+        Observer.Expect('EnL0', 'NNNNNNYNNN');
+        Observer.Expect('ZEdL', 'NYNNNYYNYY');
+        Observer.Expect('ZEdC', 'NYNNNYYNYY');
+        Observer.Expect('ZXL1', 'NYNNNYYNYY');
+        Observer.Expect('CstEdL.row', 'N ');
+        Observer.Expect('CstEdC.row', 'N ');
+        Observer.Expect('CardEn.row', 'N ');
+        Observer.Expect('LinesEd.row', 'N ');
+        Observer.Expect('XL1.row', 'N ');
+        Observer.Expect('XL0.row', 'N ');
+        Observer.Expect('XC1.row', 'N ');
+        Observer.Expect('EnL1.row', 'N ');
+        Observer.Expect('EnL0.row', 'N ');
+        Observer.Expect('ZEdL.row', 'N ');
+        Observer.Expect('ZEdC.row', 'N ');
+        Observer.Expect('ZXL1.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Plus_Empty_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a ListPlus without a source table that says Editable = false, the line table empty, after OpenView.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a ListPlus without a source table that says Editable = false, the line table empty, after OpenView: Lines, CardP, LinesEd read NYNNNYYNYY. First() and No.: all parts 'N '.
     var
         TP: TestPage "LT PGC Off Plus";
     begin
@@ -4883,12 +5313,18 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('LinesEd.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('CardP', 'NYNNNYYNYY');
+        Observer.Expect('LinesEd', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'N ');
+        Observer.Expect('CardP.row', 'N ');
+        Observer.Expect('LinesEd.row', 'N ');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ro_Caption_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Caption read or set on the host.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Caption read or set on the host: Lines read NYNNNYYNYY; the host reads No.. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -4904,12 +5340,15 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('Lines.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('host', 'No.');
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ro_Visible_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Visible read or set on the host.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Visible read or set on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -4925,12 +5364,15 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('Lines.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ro_Enabled_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Enabled read or set on the host.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Enabled read or set on the host: Lines read NYNNNYYNYY; the host reads Y. First() and No.: all parts 'Y L1'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -4946,12 +5388,15 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('Lines.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Ro_Filter_OpenView()
-    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Filter read or set on the host.
+    // CLAIM: Editable() and Enabled() of the fields of parts on a Card with a source table that says Editable = false, after OpenView and a Filter read or set on the host: Lines read NYNNNYYNYY. First() and No.: all parts 'Y L2'.
     var
         TP: TestPage "LT PGC Ro";
     begin
@@ -4967,6 +5412,8 @@ codeunit 81146 "LT PGC Cross Tests"
         else
             Observer.ObserveError('Lines.row');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('Lines', 'NYNNNYYNYY');
+        Observer.Expect('Lines.row', 'Y L2');
+        Observer.Verify();
     end;
 }
