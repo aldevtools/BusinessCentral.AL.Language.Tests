@@ -5,7 +5,7 @@
 // Probe (al-runner issue 10776): the state of a StandardDialog or NavigatePage over a source table on every route that opens
 // it (TestPage OpenNew, OpenEdit, OpenView, Page.Run under Trap, RunModal under a handler, an action with RunPageMode Create),
 // over a view with and without a row. A cell name is <view>_<route>_<page>. Each test collects what it sees into one text and
-// asserts it once. Measured equal on BC 27.5, 28.5 and 29.0. Not asserted: a TestField in OnNewRecord outside RunModal, where
+// asserts it once. Measured equal on BC 27.5, 28.5 and 29.0 for most cells (CI confirms the rest). Not asserted: a TestField in OnNewRecord outside RunModal, where
 // BC ends the test with a FormAbortException that no TryFunction catches.
 
 table 76402 "PAG OMs Row"

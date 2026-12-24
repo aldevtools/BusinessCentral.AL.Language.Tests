@@ -4,7 +4,7 @@
 // local object: the pages under test (their properties, triggers, extensions and subscribers are what each cell measures).
 // Probe (al-runner issue 10776), second half of PageOpenModesDialogStates.al: a StandardDialog or NavigatePage over a source
 // table by opening route (TestPage, Page.Run, RunModal, actions), by the kind of error OnNewRecord raises, with page variables,
-// filters, OnFindRecord and repeater captions. A cell name is <group>_<route>_<page>. Measured equal on BC 27.5, 28.5 and 29.0.
+// filters, OnFindRecord and repeater captions. A cell name is <group>_<route>_<page>. Measured equal on BC 27.5, 28.5 and 29.0 for most cells (CI confirms the rest).
 // A test whose page fails in OnNewRecord declares its handlers, else BC answers "Unhandled UI" before the trigger runs; it
 // then opens the page on a stored row, which runs the handlers. Measured values are from runs with the handlers declared.
 // Not asserted: cells where BC ends the test with a FormAbortException, which no test can catch after the fact.
