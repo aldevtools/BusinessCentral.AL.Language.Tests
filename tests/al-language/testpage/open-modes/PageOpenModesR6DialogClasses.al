@@ -6,6 +6,24 @@
 // Each test collects what it sees into one text and asserts it once. A shape that ends the test (a page abort,
 // a client exception) is not asserted.
 
+codeunit 77000 "P6A Count"
+{
+    SingleInstance = true;
+    var N: Integer; F: Text;
+    procedure Add() begin N += 1; end;
+    procedure Get(): Integer begin exit(N); end;
+    procedure AddFind(Which: Text) begin F += '[' + Which + ']'; end;
+    procedure Finds(): Text begin exit(F); end;
+    procedure Reset() begin N := 0; F := ''; end;
+}
+codeunit 77001 "P6A Log"
+{
+    SingleInstance = true;
+    var Saw: Text;
+    procedure S(K: Text; V: Variant) begin Saw += K + '=' + Format(V) + ';'; end;
+    procedure Get(): Text begin exit(Saw); end;
+    procedure Reset() begin Saw := ''; end;
+}
 page 77000 "P6A AFerr"
 {
     PageType = StandardDialog;
@@ -15,7 +33,7 @@ page 77000 "P6A AFerr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.FieldError(Name); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77001 "P6A AIns"
 {
@@ -26,7 +44,7 @@ page 77001 "P6A AIns"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other."No." := 'A'; Other.Insert(); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77002 "P6A AEval"
 {
@@ -37,7 +55,7 @@ page 77002 "P6A AEval"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Evaluate(I, 'abc'); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77003 "P6A AOvf"
 {
@@ -48,7 +66,7 @@ page 77003 "P6A AOvf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); I := 2147483647; I := I + 1; end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77004 "P6A AArr"
 {
@@ -59,7 +77,7 @@ page 77004 "P6A AArr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); I := 5; Arr[I] := 1; end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77005 "P6A AVal"
 {
@@ -70,7 +88,7 @@ page 77005 "P6A AVal"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rel.Validate(Ref, 'NOPE'); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77006 "P6A AGet"
 {
@@ -81,7 +99,7 @@ page 77006 "P6A AGet"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Other.Get('NOPE'); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77007 "P6A ATf"
 {
@@ -92,7 +110,7 @@ page 77007 "P6A ATf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77008 "P6A AErr"
 {
@@ -103,7 +121,7 @@ page 77008 "P6A AErr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77009 "P6A AEmpty"
 {
@@ -114,7 +132,7 @@ page 77009 "P6A AEmpty"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error(''); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77010 "P6A AInfo"
 {
@@ -125,7 +143,7 @@ page 77010 "P6A AInfo"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error(ErrorInfo.Create('info boom')); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77011 "P6A ANone"
 {
@@ -136,7 +154,7 @@ page 77011 "P6A ANone"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add();  end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77012 "P6A MlErr"
 {
@@ -147,7 +165,7 @@ page 77012 "P6A MlErr"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Error('boom'); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77013 "P6A MlTf"
 {
@@ -158,7 +176,7 @@ page 77013 "P6A MlTf"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add(); Rec.TestField(Name); end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 page 77014 "P6A MlNone"
 {
@@ -169,10 +187,10 @@ page 77014 "P6A MlNone"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean) var Other: Record "P6 Aux"; Rel: Record "P6 Rel"; I: Integer; Arr: array[3] of Integer; begin Cnt.Add();  end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6A Count"; 
 }
 codeunit 77002 "P6A CR CR_ON_AFerr" { trigger OnRun() var P: TestPage "P6A AFerr"; begin P.OpenNew(); S('in', 'ok'); R_AFerr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -181,9 +199,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77003 "P6A CR CR_OE_AFerr" { trigger OnRun() var P: TestPage "P6A AFerr"; begin P.OpenEdit(); S('in', 'ok'); R_AFerr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -192,9 +210,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77004 "P6A CR CR_OV_AFerr" { trigger OnRun() var P: TestPage "P6A AFerr"; begin P.OpenView(); S('in', 'ok'); R_AFerr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -203,9 +221,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77005 "P6A CR CR_TR_AFerr" { trigger OnRun() var Pg: Page "P6A AFerr"; P: TestPage "P6A AFerr"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AFerr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -214,9 +232,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77006 "P6A CR CR_MH_AFerr" { trigger OnRun() var Pg: Page "P6A AFerr"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -225,9 +243,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77007 "P6A CR CR_AC_AFerr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAFerr.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AFerr(var P: TestPage "P6A AFerr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AFerr(var P: TestPage "P6A AFerr") begin S('cap', P.Caption()); end;
@@ -236,9 +254,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AFerr(var P: TestPage "P6A AFerr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AFerr(var P: TestPage "P6A AFerr") begin S('n0', Cnt.Get()); if not Tpe_AFerr(P) then E('pe'); if not Tcap_AFerr(P) then E('cap'); if not Tno_AFerr(P) then E('no'); if not Tname_AFerr(P) then E('name'); if not TnameE_AFerr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77008 "P6A CR CR_ON_AIns" { trigger OnRun() var P: TestPage "P6A AIns"; begin P.OpenNew(); S('in', 'ok'); R_AIns(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -247,9 +265,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77009 "P6A CR CR_OE_AIns" { trigger OnRun() var P: TestPage "P6A AIns"; begin P.OpenEdit(); S('in', 'ok'); R_AIns(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -258,9 +276,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77010 "P6A CR CR_OV_AIns" { trigger OnRun() var P: TestPage "P6A AIns"; begin P.OpenView(); S('in', 'ok'); R_AIns(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -269,9 +287,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77011 "P6A CR CR_TR_AIns" { trigger OnRun() var Pg: Page "P6A AIns"; P: TestPage "P6A AIns"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AIns(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -280,9 +298,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77012 "P6A CR CR_MH_AIns" { trigger OnRun() var Pg: Page "P6A AIns"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -291,9 +309,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77013 "P6A CR CR_AC_AIns" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAIns.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AIns(var P: TestPage "P6A AIns") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AIns(var P: TestPage "P6A AIns") begin S('cap', P.Caption()); end;
@@ -302,9 +320,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AIns(var P: TestPage "P6A AIns") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AIns(var P: TestPage "P6A AIns") begin S('n0', Cnt.Get()); if not Tpe_AIns(P) then E('pe'); if not Tcap_AIns(P) then E('cap'); if not Tno_AIns(P) then E('no'); if not Tname_AIns(P) then E('name'); if not TnameE_AIns(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77014 "P6A CR CR_ON_AEval" { trigger OnRun() var P: TestPage "P6A AEval"; begin P.OpenNew(); S('in', 'ok'); R_AEval(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -313,9 +331,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77015 "P6A CR CR_OE_AEval" { trigger OnRun() var P: TestPage "P6A AEval"; begin P.OpenEdit(); S('in', 'ok'); R_AEval(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -324,9 +342,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77016 "P6A CR CR_OV_AEval" { trigger OnRun() var P: TestPage "P6A AEval"; begin P.OpenView(); S('in', 'ok'); R_AEval(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -335,9 +353,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77017 "P6A CR CR_TR_AEval" { trigger OnRun() var Pg: Page "P6A AEval"; P: TestPage "P6A AEval"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AEval(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -346,9 +364,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77018 "P6A CR CR_MH_AEval" { trigger OnRun() var Pg: Page "P6A AEval"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -357,9 +375,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77019 "P6A CR CR_AC_AEval" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAEval.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEval(var P: TestPage "P6A AEval") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEval(var P: TestPage "P6A AEval") begin S('cap', P.Caption()); end;
@@ -368,9 +386,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEval(var P: TestPage "P6A AEval") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEval(var P: TestPage "P6A AEval") begin S('n0', Cnt.Get()); if not Tpe_AEval(P) then E('pe'); if not Tcap_AEval(P) then E('cap'); if not Tno_AEval(P) then E('no'); if not Tname_AEval(P) then E('name'); if not TnameE_AEval(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77020 "P6A CR CR_MH_AOvf" { trigger OnRun() var Pg: Page "P6A AOvf"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AOvf(var P: TestPage "P6A AOvf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AOvf(var P: TestPage "P6A AOvf") begin S('cap', P.Caption()); end;
@@ -379,9 +397,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AOvf(var P: TestPage "P6A AOvf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AOvf(var P: TestPage "P6A AOvf") begin S('n0', Cnt.Get()); if not Tpe_AOvf(P) then E('pe'); if not Tcap_AOvf(P) then E('cap'); if not Tno_AOvf(P) then E('no'); if not Tname_AOvf(P) then E('name'); if not TnameE_AOvf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77021 "P6A CR CR_AC_AOvf" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAOvf.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AOvf(var P: TestPage "P6A AOvf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AOvf(var P: TestPage "P6A AOvf") begin S('cap', P.Caption()); end;
@@ -390,9 +408,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AOvf(var P: TestPage "P6A AOvf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AOvf(var P: TestPage "P6A AOvf") begin S('n0', Cnt.Get()); if not Tpe_AOvf(P) then E('pe'); if not Tcap_AOvf(P) then E('cap'); if not Tno_AOvf(P) then E('no'); if not Tname_AOvf(P) then E('name'); if not TnameE_AOvf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77022 "P6A CR CR_ON_AArr" { trigger OnRun() var P: TestPage "P6A AArr"; begin P.OpenNew(); S('in', 'ok'); R_AArr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -401,9 +419,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77023 "P6A CR CR_OE_AArr" { trigger OnRun() var P: TestPage "P6A AArr"; begin P.OpenEdit(); S('in', 'ok'); R_AArr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -412,9 +430,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77024 "P6A CR CR_OV_AArr" { trigger OnRun() var P: TestPage "P6A AArr"; begin P.OpenView(); S('in', 'ok'); R_AArr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -423,9 +441,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77025 "P6A CR CR_TR_AArr" { trigger OnRun() var Pg: Page "P6A AArr"; P: TestPage "P6A AArr"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AArr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -434,9 +452,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77026 "P6A CR CR_MH_AArr" { trigger OnRun() var Pg: Page "P6A AArr"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -445,9 +463,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77027 "P6A CR CR_AC_AArr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAArr.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AArr(var P: TestPage "P6A AArr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AArr(var P: TestPage "P6A AArr") begin S('cap', P.Caption()); end;
@@ -456,9 +474,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AArr(var P: TestPage "P6A AArr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AArr(var P: TestPage "P6A AArr") begin S('n0', Cnt.Get()); if not Tpe_AArr(P) then E('pe'); if not Tcap_AArr(P) then E('cap'); if not Tno_AArr(P) then E('no'); if not Tname_AArr(P) then E('name'); if not TnameE_AArr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77028 "P6A CR CR_ON_AVal" { trigger OnRun() var P: TestPage "P6A AVal"; begin P.OpenNew(); S('in', 'ok'); R_AVal(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -467,9 +485,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77029 "P6A CR CR_OE_AVal" { trigger OnRun() var P: TestPage "P6A AVal"; begin P.OpenEdit(); S('in', 'ok'); R_AVal(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -478,9 +496,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77030 "P6A CR CR_OV_AVal" { trigger OnRun() var P: TestPage "P6A AVal"; begin P.OpenView(); S('in', 'ok'); R_AVal(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -489,9 +507,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77031 "P6A CR CR_TR_AVal" { trigger OnRun() var Pg: Page "P6A AVal"; P: TestPage "P6A AVal"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AVal(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -500,9 +518,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77032 "P6A CR CR_MH_AVal" { trigger OnRun() var Pg: Page "P6A AVal"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -511,9 +529,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77033 "P6A CR CR_AC_AVal" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAVal.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AVal(var P: TestPage "P6A AVal") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AVal(var P: TestPage "P6A AVal") begin S('cap', P.Caption()); end;
@@ -522,9 +540,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AVal(var P: TestPage "P6A AVal") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AVal(var P: TestPage "P6A AVal") begin S('n0', Cnt.Get()); if not Tpe_AVal(P) then E('pe'); if not Tcap_AVal(P) then E('cap'); if not Tno_AVal(P) then E('no'); if not Tname_AVal(P) then E('name'); if not TnameE_AVal(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77034 "P6A CR CR_ON_AGet" { trigger OnRun() var P: TestPage "P6A AGet"; begin P.OpenNew(); S('in', 'ok'); R_AGet(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -533,9 +551,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77035 "P6A CR CR_OE_AGet" { trigger OnRun() var P: TestPage "P6A AGet"; begin P.OpenEdit(); S('in', 'ok'); R_AGet(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -544,9 +562,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77036 "P6A CR CR_OV_AGet" { trigger OnRun() var P: TestPage "P6A AGet"; begin P.OpenView(); S('in', 'ok'); R_AGet(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -555,9 +573,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77037 "P6A CR CR_TR_AGet" { trigger OnRun() var Pg: Page "P6A AGet"; P: TestPage "P6A AGet"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AGet(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -566,9 +584,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77038 "P6A CR CR_MH_AGet" { trigger OnRun() var Pg: Page "P6A AGet"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -577,9 +595,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77039 "P6A CR CR_AC_AGet" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAGet.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AGet(var P: TestPage "P6A AGet") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AGet(var P: TestPage "P6A AGet") begin S('cap', P.Caption()); end;
@@ -588,9 +606,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AGet(var P: TestPage "P6A AGet") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AGet(var P: TestPage "P6A AGet") begin S('n0', Cnt.Get()); if not Tpe_AGet(P) then E('pe'); if not Tcap_AGet(P) then E('cap'); if not Tno_AGet(P) then E('no'); if not Tname_AGet(P) then E('name'); if not TnameE_AGet(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77040 "P6A CR CR_MH_ATf" { trigger OnRun() var Pg: Page "P6A ATf"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_ATf(var P: TestPage "P6A ATf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_ATf(var P: TestPage "P6A ATf") begin S('cap', P.Caption()); end;
@@ -599,9 +617,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_ATf(var P: TestPage "P6A ATf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_ATf(var P: TestPage "P6A ATf") begin S('n0', Cnt.Get()); if not Tpe_ATf(P) then E('pe'); if not Tcap_ATf(P) then E('cap'); if not Tno_ATf(P) then E('no'); if not Tname_ATf(P) then E('name'); if not TnameE_ATf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77041 "P6A CR CR_AC_ATf" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoATf.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_ATf(var P: TestPage "P6A ATf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_ATf(var P: TestPage "P6A ATf") begin S('cap', P.Caption()); end;
@@ -610,9 +628,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_ATf(var P: TestPage "P6A ATf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_ATf(var P: TestPage "P6A ATf") begin S('n0', Cnt.Get()); if not Tpe_ATf(P) then E('pe'); if not Tcap_ATf(P) then E('cap'); if not Tno_ATf(P) then E('no'); if not Tname_ATf(P) then E('name'); if not TnameE_ATf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77042 "P6A CR CR_ON_AErr" { trigger OnRun() var P: TestPage "P6A AErr"; begin P.OpenNew(); S('in', 'ok'); R_AErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -621,9 +639,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77043 "P6A CR CR_OE_AErr" { trigger OnRun() var P: TestPage "P6A AErr"; begin P.OpenEdit(); S('in', 'ok'); R_AErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -632,9 +650,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77044 "P6A CR CR_OV_AErr" { trigger OnRun() var P: TestPage "P6A AErr"; begin P.OpenView(); S('in', 'ok'); R_AErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -643,9 +661,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77045 "P6A CR CR_TR_AErr" { trigger OnRun() var Pg: Page "P6A AErr"; P: TestPage "P6A AErr"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -654,9 +672,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77046 "P6A CR CR_MH_AErr" { trigger OnRun() var Pg: Page "P6A AErr"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -665,9 +683,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77047 "P6A CR CR_AC_AErr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAErr.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AErr(var P: TestPage "P6A AErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AErr(var P: TestPage "P6A AErr") begin S('cap', P.Caption()); end;
@@ -676,9 +694,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AErr(var P: TestPage "P6A AErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AErr(var P: TestPage "P6A AErr") begin S('n0', Cnt.Get()); if not Tpe_AErr(P) then E('pe'); if not Tcap_AErr(P) then E('cap'); if not Tno_AErr(P) then E('no'); if not Tname_AErr(P) then E('name'); if not TnameE_AErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77048 "P6A CR CR_ON_AEmpty" { trigger OnRun() var P: TestPage "P6A AEmpty"; begin P.OpenNew(); S('in', 'ok'); R_AEmpty(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -687,9 +705,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77049 "P6A CR CR_OE_AEmpty" { trigger OnRun() var P: TestPage "P6A AEmpty"; begin P.OpenEdit(); S('in', 'ok'); R_AEmpty(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -698,9 +716,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77050 "P6A CR CR_OV_AEmpty" { trigger OnRun() var P: TestPage "P6A AEmpty"; begin P.OpenView(); S('in', 'ok'); R_AEmpty(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -709,9 +727,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77051 "P6A CR CR_TR_AEmpty" { trigger OnRun() var Pg: Page "P6A AEmpty"; P: TestPage "P6A AEmpty"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AEmpty(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -720,9 +738,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77052 "P6A CR CR_MH_AEmpty" { trigger OnRun() var Pg: Page "P6A AEmpty"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -731,9 +749,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77053 "P6A CR CR_AC_AEmpty" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAEmpty.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AEmpty(var P: TestPage "P6A AEmpty") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AEmpty(var P: TestPage "P6A AEmpty") begin S('cap', P.Caption()); end;
@@ -742,9 +760,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AEmpty(var P: TestPage "P6A AEmpty") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AEmpty(var P: TestPage "P6A AEmpty") begin S('n0', Cnt.Get()); if not Tpe_AEmpty(P) then E('pe'); if not Tcap_AEmpty(P) then E('cap'); if not Tno_AEmpty(P) then E('no'); if not Tname_AEmpty(P) then E('name'); if not TnameE_AEmpty(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77054 "P6A CR CR_ON_AInfo" { trigger OnRun() var P: TestPage "P6A AInfo"; begin P.OpenNew(); S('in', 'ok'); R_AInfo(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -753,9 +771,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77055 "P6A CR CR_OE_AInfo" { trigger OnRun() var P: TestPage "P6A AInfo"; begin P.OpenEdit(); S('in', 'ok'); R_AInfo(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -764,9 +782,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77056 "P6A CR CR_OV_AInfo" { trigger OnRun() var P: TestPage "P6A AInfo"; begin P.OpenView(); S('in', 'ok'); R_AInfo(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -775,9 +793,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77057 "P6A CR CR_TR_AInfo" { trigger OnRun() var Pg: Page "P6A AInfo"; P: TestPage "P6A AInfo"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_AInfo(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -786,9 +804,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77058 "P6A CR CR_MH_AInfo" { trigger OnRun() var Pg: Page "P6A AInfo"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -797,9 +815,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77059 "P6A CR CR_AC_AInfo" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoAInfo.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_AInfo(var P: TestPage "P6A AInfo") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_AInfo(var P: TestPage "P6A AInfo") begin S('cap', P.Caption()); end;
@@ -808,9 +826,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_AInfo(var P: TestPage "P6A AInfo") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_AInfo(var P: TestPage "P6A AInfo") begin S('n0', Cnt.Get()); if not Tpe_AInfo(P) then E('pe'); if not Tcap_AInfo(P) then E('cap'); if not Tno_AInfo(P) then E('no'); if not Tname_AInfo(P) then E('name'); if not TnameE_AInfo(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77060 "P6A CR CR_ON_MlErr" { trigger OnRun() var P: TestPage "P6A MlErr"; begin P.OpenNew(); S('in', 'ok'); R_MlErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -819,9 +837,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77061 "P6A CR CR_OE_MlErr" { trigger OnRun() var P: TestPage "P6A MlErr"; begin P.OpenEdit(); S('in', 'ok'); R_MlErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -830,9 +848,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77062 "P6A CR CR_OV_MlErr" { trigger OnRun() var P: TestPage "P6A MlErr"; begin P.OpenView(); S('in', 'ok'); R_MlErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -841,9 +859,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77063 "P6A CR CR_TR_MlErr" { trigger OnRun() var Pg: Page "P6A MlErr"; P: TestPage "P6A MlErr"; begin P.Trap(); Pg.Run(); S('in', 'ok'); R_MlErr(P);  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -852,9 +870,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77064 "P6A CR CR_MH_MlErr" { trigger OnRun() var Pg: Page "P6A MlErr"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -863,9 +881,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77065 "P6A CR CR_AC_MlErr" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoMlErr.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlErr(var P: TestPage "P6A MlErr") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlErr(var P: TestPage "P6A MlErr") begin S('cap', P.Caption()); end;
@@ -874,9 +892,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlErr(var P: TestPage "P6A MlErr") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlErr(var P: TestPage "P6A MlErr") begin S('n0', Cnt.Get()); if not Tpe_MlErr(P) then E('pe'); if not Tcap_MlErr(P) then E('cap'); if not Tno_MlErr(P) then E('no'); if not Tname_MlErr(P) then E('name'); if not TnameE_MlErr(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77066 "P6A CR CR_MH_MlTf" { trigger OnRun() var Pg: Page "P6A MlTf"; begin Pg.RunModal(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlTf(var P: TestPage "P6A MlTf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlTf(var P: TestPage "P6A MlTf") begin S('cap', P.Caption()); end;
@@ -885,9 +903,9 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlTf(var P: TestPage "P6A MlTf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlTf(var P: TestPage "P6A MlTf") begin S('n0', Cnt.Get()); if not Tpe_MlTf(P) then E('pe'); if not Tcap_MlTf(P) then E('cap'); if not Tno_MlTf(P) then E('no'); if not Tname_MlTf(P) then E('name'); if not TnameE_MlTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 codeunit 77067 "P6A CR CR_AC_MlTf" { trigger OnRun() var L: TestPage "P6A Launch"; begin L.OpenEdit(); L.GoMlTf.Invoke(); S('in', 'ok');  end;
-var Sink: Codeunit "P6 Log";
+var Sink: Codeunit "P6A Log";
  local procedure S(K: Text; V: Variant) begin Sink.S(K, V); end;
 [TryFunction] local procedure Tpe_MlTf(var P: TestPage "P6A MlTf") begin S('pe', P.Editable()); end;
 [TryFunction] local procedure Tcap_MlTf(var P: TestPage "P6A MlTf") begin S('cap', P.Caption()); end;
@@ -896,12 +914,12 @@ var Sink: Codeunit "P6 Log";
 [TryFunction] local procedure TnameE_MlTf(var P: TestPage "P6A MlTf") begin S('nameE', P.NameF.Editable()); end;
 local procedure R_MlTf(var P: TestPage "P6A MlTf") begin S('n0', Cnt.Get()); if not Tpe_MlTf(P) then E('pe'); if not Tcap_MlTf(P) then E('cap'); if not Tno_MlTf(P) then E('no'); if not Tname_MlTf(P) then E('name'); if not TnameE_MlTf(P) then E('nameE'); end;
 local procedure E(K: Text) begin S(K, '!' + GetLastErrorText()); end;
-var Cnt: Codeunit "P6 Count"; }
+var Cnt: Codeunit "P6A Count"; }
 page 77015 "P6A Launch" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoAFerr) { ApplicationArea = All; RunObject = page "P6A AFerr"; RunPageMode = Create; } action(GoAIns) { ApplicationArea = All; RunObject = page "P6A AIns"; RunPageMode = Create; } action(GoAEval) { ApplicationArea = All; RunObject = page "P6A AEval"; RunPageMode = Create; } action(GoAOvf) { ApplicationArea = All; RunObject = page "P6A AOvf"; RunPageMode = Create; } action(GoAArr) { ApplicationArea = All; RunObject = page "P6A AArr"; RunPageMode = Create; } action(GoAVal) { ApplicationArea = All; RunObject = page "P6A AVal"; RunPageMode = Create; } action(GoAGet) { ApplicationArea = All; RunObject = page "P6A AGet"; RunPageMode = Create; } action(GoATf) { ApplicationArea = All; RunObject = page "P6A ATf"; RunPageMode = Create; } action(GoAErr) { ApplicationArea = All; RunObject = page "P6A AErr"; RunPageMode = Create; } action(GoAEmpty) { ApplicationArea = All; RunObject = page "P6A AEmpty"; RunPageMode = Create; } action(GoAInfo) { ApplicationArea = All; RunObject = page "P6A AInfo"; RunPageMode = Create; } action(GoANone) { ApplicationArea = All; RunObject = page "P6A ANone"; RunPageMode = Create; } action(GoMlErr) { ApplicationArea = All; RunObject = page "P6A MlErr"; RunPageMode = Create; } action(GoMlTf) { ApplicationArea = All; RunObject = page "P6A MlTf"; RunPageMode = Create; } action(GoMlNone) { ApplicationArea = All; RunObject = page "P6A MlNone"; RunPageMode = Create; } } } var X: Integer; }
 codeunit 77068 "P6A Tests"
 {
     Subtype = Test;
-    var Assert: Codeunit Assert; Log: Codeunit "P6 Log"; Cnt: Codeunit "P6 Count";
+    var Assert: Codeunit Assert; Log: Codeunit "P6A Log"; Cnt: Codeunit "P6A Count";
     local procedure Clean()
     var Row: Record "P6 Row"; Typed: Record "P6 Typed"; Aux: Record "P6 Aux"; Rel: Record "P6 Rel";
     begin

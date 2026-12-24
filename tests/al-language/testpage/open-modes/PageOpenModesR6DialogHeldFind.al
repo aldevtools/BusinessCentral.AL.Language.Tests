@@ -6,6 +6,24 @@
 // Each test collects what it sees into one text and asserts it once. A shape that ends the test (a page abort,
 // a client exception) is not asserted.
 
+codeunit 77121 "P6DEF Count"
+{
+    SingleInstance = true;
+    var N: Integer; F: Text;
+    procedure Add() begin N += 1; end;
+    procedure Get(): Integer begin exit(N); end;
+    procedure AddFind(Which: Text) begin F += '[' + Which + ']'; end;
+    procedure Finds(): Text begin exit(F); end;
+    procedure Reset() begin N := 0; F := ''; end;
+}
+codeunit 77122 "P6DEF Log"
+{
+    SingleInstance = true;
+    var Saw: Text;
+    procedure S(K: Text; V: Variant) begin Saw += K + '=' + Format(V) + ';'; end;
+    procedure Get(): Text begin exit(Saw); end;
+    procedure Reset() begin Saw := ''; end;
+}
 page 77035 "P6DEF DKeep"
 {
     PageType = StandardDialog;
@@ -15,7 +33,7 @@ page 77035 "P6DEF DKeep"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(FCodeF; Rec.FCode) { ApplicationArea = All; } field(FIntF; Rec.FInt) { ApplicationArea = All; } field(FBigF; Rec.FBig) { ApplicationArea = All; } field(FDecF; Rec.FDec) { ApplicationArea = All; } field(FBoolF; Rec.FBool) { ApplicationArea = All; } field(FDateF; Rec.FDate) { ApplicationArea = All; } field(FTimeF; Rec.FTime) { ApplicationArea = All; } field(FDTF; Rec.FDT) { ApplicationArea = All; } field(FOptF; Rec.FOpt) { ApplicationArea = All; } field(FEnumF; Rec.FEnum) { ApplicationArea = All; } field(FGuidF; Rec.FGuid) { ApplicationArea = All; } field(VEnumF; VEnum) { ApplicationArea = All; } field(VTimeF; VTime) { ApplicationArea = All; } field(VDTF; VDT) { ApplicationArea = All; } field(VGuidF; VGuid) { ApplicationArea = All; } field(VCodeF; VCode) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnOpenPage() begin VEnum := Enum::"P6 Kind"::Two; VTime := 123000T; VDT := CreateDateTime(20260102D, 123000T); VGuid := '{11111111-2222-3333-4444-555555555555}'; VCode := 'ABC'; Oth := 'OPEN'; end; trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add(); Rec.FCode := 'ABC'; Rec.FInt := 7; Rec.FBig := 9; Rec.FDec := 2.5; Rec.FBool := true; Rec.FDate := 20260102D; Rec.FTime := 123000T; Rec.FDT := CreateDateTime(20260102D, 123000T); Rec.FOpt := Rec.FOpt::Beta; Rec.FEnum := Enum::"P6 Kind"::Two; Rec.FGuid := '{11111111-2222-3333-4444-555555555555}'; Rec.Name := 'WN'; Error('boom'); end;
-    var Cnt: Codeunit "P6 Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
 }
 page 77036 "P6DEF DNew"
 {
@@ -26,7 +44,7 @@ page 77036 "P6DEF DNew"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(FCodeF; Rec.FCode) { ApplicationArea = All; } field(FIntF; Rec.FInt) { ApplicationArea = All; } field(FBigF; Rec.FBig) { ApplicationArea = All; } field(FDecF; Rec.FDec) { ApplicationArea = All; } field(FBoolF; Rec.FBool) { ApplicationArea = All; } field(FDateF; Rec.FDate) { ApplicationArea = All; } field(FTimeF; Rec.FTime) { ApplicationArea = All; } field(FDTF; Rec.FDT) { ApplicationArea = All; } field(FOptF; Rec.FOpt) { ApplicationArea = All; } field(FEnumF; Rec.FEnum) { ApplicationArea = All; } field(FGuidF; Rec.FGuid) { ApplicationArea = All; } field(VEnumF; VEnum) { ApplicationArea = All; } field(VTimeF; VTime) { ApplicationArea = All; } field(VDTF; VDT) { ApplicationArea = All; } field(VGuidF; VGuid) { ApplicationArea = All; } field(VCodeF; VCode) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add(); Rec.FCode := 'ABC'; Rec.FInt := 7; Rec.FBig := 9; Rec.FDec := 2.5; Rec.FBool := true; Rec.FDate := 20260102D; Rec.FTime := 123000T; Rec.FDT := CreateDateTime(20260102D, 123000T); Rec.FOpt := Rec.FOpt::Beta; Rec.FEnum := Enum::"P6 Kind"::Two; Rec.FGuid := '{11111111-2222-3333-4444-555555555555}'; Rec.Name := 'WN'; VEnum := Enum::"P6 Kind"::Two; VTime := 123000T; VDT := CreateDateTime(20260102D, 123000T); VGuid := '{11111111-2222-3333-4444-555555555555}'; VCode := 'ABC'; Error('boom'); end;
-    var Cnt: Codeunit "P6 Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
 }
 page 77037 "P6DEF DOk"
 {
@@ -37,7 +55,7 @@ page 77037 "P6DEF DOk"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(FCodeF; Rec.FCode) { ApplicationArea = All; } field(FIntF; Rec.FInt) { ApplicationArea = All; } field(FBigF; Rec.FBig) { ApplicationArea = All; } field(FDecF; Rec.FDec) { ApplicationArea = All; } field(FBoolF; Rec.FBool) { ApplicationArea = All; } field(FDateF; Rec.FDate) { ApplicationArea = All; } field(FTimeF; Rec.FTime) { ApplicationArea = All; } field(FDTF; Rec.FDT) { ApplicationArea = All; } field(FOptF; Rec.FOpt) { ApplicationArea = All; } field(FEnumF; Rec.FEnum) { ApplicationArea = All; } field(FGuidF; Rec.FGuid) { ApplicationArea = All; } field(VEnumF; VEnum) { ApplicationArea = All; } field(VTimeF; VTime) { ApplicationArea = All; } field(VDTF; VDT) { ApplicationArea = All; } field(VGuidF; VGuid) { ApplicationArea = All; } field(VCodeF; VCode) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add(); Rec.FCode := 'ABC'; Rec.FInt := 7; Rec.FBig := 9; Rec.FDec := 2.5; Rec.FBool := true; Rec.FDate := 20260102D; Rec.FTime := 123000T; Rec.FDT := CreateDateTime(20260102D, 123000T); Rec.FOpt := Rec.FOpt::Beta; Rec.FEnum := Enum::"P6 Kind"::Two; Rec.FGuid := '{11111111-2222-3333-4444-555555555555}'; Rec.Name := 'WN'; VEnum := Enum::"P6 Kind"::Two; VTime := 123000T; VDT := CreateDateTime(20260102D, 123000T); VGuid := '{11111111-2222-3333-4444-555555555555}'; VCode := 'ABC';  end;
-    var Cnt: Codeunit "P6 Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
 }
 page 77038 "P6DEF DOkKeep"
 {
@@ -48,7 +66,7 @@ page 77038 "P6DEF DOkKeep"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(FCodeF; Rec.FCode) { ApplicationArea = All; } field(FIntF; Rec.FInt) { ApplicationArea = All; } field(FBigF; Rec.FBig) { ApplicationArea = All; } field(FDecF; Rec.FDec) { ApplicationArea = All; } field(FBoolF; Rec.FBool) { ApplicationArea = All; } field(FDateF; Rec.FDate) { ApplicationArea = All; } field(FTimeF; Rec.FTime) { ApplicationArea = All; } field(FDTF; Rec.FDT) { ApplicationArea = All; } field(FOptF; Rec.FOpt) { ApplicationArea = All; } field(FEnumF; Rec.FEnum) { ApplicationArea = All; } field(FGuidF; Rec.FGuid) { ApplicationArea = All; } field(VEnumF; VEnum) { ApplicationArea = All; } field(VTimeF; VTime) { ApplicationArea = All; } field(VDTF; VDT) { ApplicationArea = All; } field(VGuidF; VGuid) { ApplicationArea = All; } field(VCodeF; VCode) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnOpenPage() begin VEnum := Enum::"P6 Kind"::Two; VTime := 123000T; VDT := CreateDateTime(20260102D, 123000T); VGuid := '{11111111-2222-3333-4444-555555555555}'; VCode := 'ABC'; Oth := 'OPEN'; end; trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add(); Rec.FCode := 'ABC'; Rec.FInt := 7; Rec.FBig := 9; Rec.FDec := 2.5; Rec.FBool := true; Rec.FDate := 20260102D; Rec.FTime := 123000T; Rec.FDT := CreateDateTime(20260102D, 123000T); Rec.FOpt := Rec.FOpt::Beta; Rec.FEnum := Enum::"P6 Kind"::Two; Rec.FGuid := '{11111111-2222-3333-4444-555555555555}'; Rec.Name := 'WN';  end;
-    var Cnt: Codeunit "P6 Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; VEnum: Enum "P6 Kind"; VTime: Time; VDT: DateTime; VGuid: Guid; VCode: Code[10]; Oth: Text[30];
 }
 page 77039 "P6DEF FindDlg"
 {
@@ -59,7 +77,7 @@ page 77039 "P6DEF FindDlg"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnFindRecord(Which: Text): Boolean begin Cnt.AddFind(Which); exit(Rec.Find(Which)); end; trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add();  end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6DEF Count"; 
 }
 page 77040 "P6DEF FindNav"
 {
@@ -70,7 +88,7 @@ page 77040 "P6DEF FindNav"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } } } }
     trigger OnFindRecord(Which: Text): Boolean begin Cnt.AddFind(Which); exit(Rec.Find(Which)); end; trigger OnNewRecord(BelowxRec: Boolean)  begin Cnt.Add();  end;
-    var Cnt: Codeunit "P6 Count"; 
+    var Cnt: Codeunit "P6DEF Count"; 
 }
 page 77041 "P6DEF FDlg"
 {
@@ -81,7 +99,7 @@ page 77041 "P6DEF FDlg"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(VarF; V) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnOpenPage() begin Oth := 'OPEN'; end;
-    var Cnt: Codeunit "P6 Count"; V: Text[30]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; V: Text[30]; Oth: Text[30];
 }
 page 77042 "P6DEF FNav"
 {
@@ -92,7 +110,7 @@ page 77042 "P6DEF FNav"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(VarF; V) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnOpenPage() begin Oth := 'OPEN'; end;
-    var Cnt: Codeunit "P6 Count"; V: Text[30]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; V: Text[30]; Oth: Text[30];
 }
 page 77043 "P6DEF FCard"
 {
@@ -103,7 +121,7 @@ page 77043 "P6DEF FCard"
     
     layout { area(Content) { group(General) { field("No."; Rec."No.") { ApplicationArea = All; } field(NameF; Rec.Name) { ApplicationArea = All; } field(VarF; V) { ApplicationArea = All; } field(OthF; Oth) { ApplicationArea = All; } } } }
     trigger OnOpenPage() begin Oth := 'OPEN'; end;
-    var Cnt: Codeunit "P6 Count"; V: Text[30]; Oth: Text[30];
+    var Cnt: Codeunit "P6DEF Count"; V: Text[30]; Oth: Text[30];
 }
 page 77044 "P6DEF LaunchDKeep" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoDKeep) { ApplicationArea = All; RunObject = page "P6DEF DKeep"; RunPageMode = Create; } } } var X: Integer; }
 page 77045 "P6DEF LaunchDNew" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoDNew) { ApplicationArea = All; RunObject = page "P6DEF DNew"; RunPageMode = Create; } } } var X: Integer; }
@@ -114,10 +132,10 @@ page 77049 "P6DEF HostE" { PageType = Card; ApplicationArea = All; SourceTable =
 page 77050 "P6DEF LaunchFDlg" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoFDlg) { ApplicationArea = All; RunObject = page "P6DEF FDlg"; RunPageMode = Create; } } } var X: Integer; }
 page 77051 "P6DEF LaunchFNav" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoFNav) { ApplicationArea = All; RunObject = page "P6DEF FNav"; RunPageMode = Create; } } } var X: Integer; }
 page 77052 "P6DEF LaunchFCard" { PageType = Card; ApplicationArea = All;  layout { area(Content) { group(G) { field(X; X) { ApplicationArea = All; } } } } actions { area(Processing) { action(GoFCard) { ApplicationArea = All; RunObject = page "P6DEF FCard"; RunPageMode = Create; } } } var X: Integer; }
-codeunit 77115 "P6DEF Tests"
+codeunit 77123 "P6DEF Tests"
 {
     Subtype = Test;
-    var Assert: Codeunit Assert; Log: Codeunit "P6 Log"; Cnt: Codeunit "P6 Count";
+    var Assert: Codeunit Assert; Log: Codeunit "P6DEF Log"; Cnt: Codeunit "P6DEF Count";
     local procedure Clean()
     var Row: Record "P6 Row"; Typed: Record "P6 Typed"; Aux: Record "P6 Aux"; Rel: Record "P6 Rel";
     begin

@@ -1,5 +1,5 @@
 // Scope: in-scope (Cloud)
-// Tables, enum and collectors of the PageOpenModesR6*.al probes (al-runner issues 10768, 10776).
+// Tables and enum of the PageOpenModesR6*.al probes (al-runner issues 10768, 10776).
 
 table 77000 "P6 Row"
 {
@@ -27,22 +27,4 @@ table 77003 "P6 Typed"
         field(12; FEnum; Enum "P6 Kind") { } field(13; FGuid; Guid) { }
     }
     keys { key(PK; "No.") { Clustered = true; } }
-}
-codeunit 77000 "P6 Count"
-{
-    SingleInstance = true;
-    var N: Integer; F: Text;
-    procedure Add() begin N += 1; end;
-    procedure Get(): Integer begin exit(N); end;
-    procedure AddFind(Which: Text) begin F += '[' + Which + ']'; end;
-    procedure Finds(): Text begin exit(F); end;
-    procedure Reset() begin N := 0; F := ''; end;
-}
-codeunit 77001 "P6 Log"
-{
-    SingleInstance = true;
-    var Saw: Text;
-    procedure S(K: Text; V: Variant) begin Saw += K + '=' + Format(V) + ';'; end;
-    procedure Get(): Text begin exit(Saw); end;
-    procedure Reset() begin Saw := ''; end;
 }
