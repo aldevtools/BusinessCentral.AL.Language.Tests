@@ -1,4 +1,5 @@
 // Fixtures for QtsTrailingSpace.Codeunit.al: how a query groups and sorts text with trailing spaces.
+// local object: the tables' Text and Code fields and the queries' grouping, totals and OrderBy are the shape under test.
 
 table 88650 "QTS Row"
 {
@@ -72,6 +73,7 @@ query 88654 "QTS Group Two"
 
 query 88655 "QTS Group Joined"
 {
+    OrderBy = ascending(Descr);
     elements
     {
         dataitem(L; "QTS Row")

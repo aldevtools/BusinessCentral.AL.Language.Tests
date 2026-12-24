@@ -2,9 +2,10 @@
 // Scope: in-scope
 // Fixtures used: QtsTrailingSpaceObjects.al; shared Assert (60021)
 // Probe: written against a local BC 28.5 service tier; other BC versions are checked by the corpus CI matrix.
-// Facts: a query groups, filters and sorts Text without regard to trailing spaces (U+0020 only). Tab and
-// non-breaking space count. Which of the stored values a group returns, and the order of rows that tie, are
-// not asserted: the tests trim trailing spaces off a grouped value.
+// Facts: a query groups and sorts Text without regard to trailing spaces (U+0020 only); tab and non-breaking
+// space count. A filter for a plain value ignores trailing spaces too, a wildcard pattern counts them. Which of
+// the stored values a group returns, and the order of rows that tie, are not asserted: the tests trim trailing
+// spaces off a grouped value.
 codeunit 88657 "QTS Query Trailing Space"
 {
     Subtype = Test;
@@ -302,16 +303,6 @@ codeunit 88657 "QTS Query Trailing Space"
     end;
 
     [Test]
-    procedure SetFilter_Wildcard_WithTrailingSpaces()
-    var
-        Q: Query "QTS Group Text";
-    begin
-        FilterData();
-        Q.SetFilter(G, 'A*');
-        Assert.AreEqual('[<A> c3 s7 n1 x4 a2][<AB> c1 s8 n8 x8 a8]', ReadText(Q), 'SetFilter A*');
-    end;
-
-    [Test]
     procedure SetFilter_NotEqual_ExcludesTrailingSpaces()
     var
         Q: Query "QTS Group Text";
@@ -319,6 +310,72 @@ codeunit 88657 "QTS Query Trailing Space"
         FilterData();
         Q.SetFilter(G, '<>%1', 'A');
         Assert.AreEqual('[<AB> c1 s8 n8 x8 a8][<B> c1 s16 n16 x16 a16]', ReadText(Q), 'SetFilter not equal A');
+    end;
+
+    local procedure WildcardData()
+    begin
+        Initialize();
+        Ins(1, 'A', 1);
+        Ins(2, 'A ', 2);
+        Ins(3, 'A  ', 3);
+        Ins(4, 'AB', 4);
+        Ins(5, 'B ', 5);
+        Ins(6, 'BA  ', 6);
+    end;
+
+    local procedure Matching(Expression: Text) Result: Text
+    var
+        Q: Query "QTS Sort Text Amt";
+    begin
+        Q.SetFilter(G, Expression);
+        Q.Open();
+        while Q.Read() do
+            Result += Format(Q.No) + ',';
+        Q.Close();
+    end;
+
+    [Test]
+    procedure SetFilter_NoTotals_WildcardCountsTrailingSpaces()
+    begin
+        WildcardData();
+
+        Assert.AreEqual('1,', Matching('*A'), 'ends with A');
+        Assert.AreEqual('1,', Matching('?'), 'one character');
+        Assert.AreEqual('2,4,5,', Matching('??'), 'two characters');
+        Assert.AreEqual('2,4,', Matching('A?'), 'A and one character');
+        Assert.AreEqual('2,3,4,5,6,', Matching('<>*A'), 'does not end with A');
+        Assert.AreEqual('1,2,3,', Matching('A'), 'plain value');
+    end;
+
+    // Every row of a group holds the same value here: a filter on a group of different stored values is not asserted.
+    local procedure UniformData()
+    begin
+        Initialize();
+        Ins(1, 'BA  ', 1);
+        Ins(2, 'BA  ', 2);
+        Ins(3, 'C ', 3);
+        Ins(4, 'C ', 4);
+        Ins(5, 'A', 5);
+        Ins(6, 'A', 6);
+    end;
+
+    local procedure FilteredGroups(Expression: Text): Text
+    var
+        Q: Query "QTS Group Text";
+    begin
+        Q.SetFilter(G, Expression);
+        exit(ReadText(Q));
+    end;
+
+    [Test]
+    procedure SetFilter_Grouped_WildcardCountsTrailingSpaces()
+    begin
+        UniformData();
+
+        Assert.AreEqual('[<A> c2 s11 n5 x6 a5]', FilteredGroups('*A'), 'ends with A');
+        Assert.AreEqual('[<A> c2 s11 n5 x6 a5]', FilteredGroups('?'), 'one character');
+        Assert.AreEqual('[<C> c2 s7 n3 x4 a3]', FilteredGroups('??'), 'two characters');
+        Assert.AreEqual('[<BA> c2 s3 n1 x2 a1][<C> c2 s7 n3 x4 a3]', FilteredGroups('<>*A'), 'does not end with A');
     end;
 
     [Test]
