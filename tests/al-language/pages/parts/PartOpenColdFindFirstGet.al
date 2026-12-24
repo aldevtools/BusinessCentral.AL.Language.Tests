@@ -3,17 +3,28 @@
 // Fixtures used: Probe Observer (69160); from al-language-support/testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
 //   "LT SF Day Host" (89311); own codeunit 69903 (the walker and log of pages/parts/PartOpenReadsTwiceOpenPage.al, copied without
 //   its unused settings), pages 69949 to 69962, test codeunit 69904
-// local object: each cell needs page objects that no other test opens, so that its open is the first one of that page.
+// local object: each cell needs page objects that no other test opens, so that its open is the first one of that page; the
+//   walker is a new SingleInstance codeunit because such a log serves one test codeunit.
 // Probe (al-runner issue 10741): PartOpenReadsTwiceOpenPage.al measured the part whose OnOpenPage ends with Rec.FindFirst() or
 //   Rec.Get only after a warm open and close of the host. This file opens the same shapes with no warm open: the FindFirst part on
 //   a Card host by OpenView, the Get part (day 29) on a Card host by OpenView, the FindFirst part on a ListPlus host by OpenEdit,
-//   and the first of these once more after other hosts of this codeunit; each observes the open (the part's row and the log) and
-//   Close. A warm twin of each of the three shapes is the control. Parts and hosts are copies of that file's "PAG OP" pages.
+//   and the first of these once more on pages of its own; each observes the open (the part's row and the log) and Close. A warm
+//   twin of each of the three shapes is the control and also observes the warm open and close. Parts and hosts are copies of
+//   that file's "PAG OP" pages.
+//   Order: the tests of this codeunit run as declared, so only the FindFirst Card cell opens its host before any other host of
+//   this codeunit; the Get, ListPlus and repeated FindFirst cells open theirs after other hosts of the codeunit.
 //   The log is that file's: O<day> where the part's OnOpenPage left Rec, U(G) for the part's procedure, F(<which>)=<Y|N>:<day>,
 //   N(<steps>)=<moved>:<day>, R<day>; a whole window of 40 rows from day d is written W<d>;.
-// Not measured: fixed are the host table's one row, the part's OnOpenPage rows (days 28 to 32), its OnFindRecord and OnNextRecord
-//   over days 1 to 60 starting on day 30, no SubPageLink, one part per host; a first page open of the whole session (other tests
-//   run before this codeunit); OpenNew, Trap, RunModal and a second open after the cold one.
+// Result (BC 27.5, 28.5 and 29.0 alike): in each of the four cells with no warm open the part's OnOpenPage ran once, the part
+//   showed day 30 and read twice (U(G);F(=>)=Y:30;W30;, then R30;F(=>)=Y:30;W30;), and Close read R30;. Each of the three warm
+//   twins shows the same at its second open and Close, and its warm open and close together log what those two log. The second
+//   OnOpenPage run that PartOpenReadsTwiceOpenPage.al reports for a first open on BC 27.5 does not show in these cells.
+// Not measured: fixed are the host table's one row, the part's OnOpenPage rows (days 28 to 32) and the day it gets (29), its
+//   OnFindRecord and OnNextRecord over days 1 to 60 starting on day 30, the host's OnAfterGetRecord calling the part's
+//   procedure, no SubPageLink, one part per host. Not measured: whether any of these opens is the first page open of the
+//   session; the Get part and the ListPlus host as the first host of a codeunit; OpenNew, Trap and RunModal; OpenEdit on the
+//   Card host and OpenView on the ListPlus host; a plain part and a part with an empty OnOpenPage with no warm open; a second
+//   open after the one with no warm open on the same page.
 // BC versions: 27-29
 
 // The walker and log of PartOpenReadsTwiceOpenPage.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
@@ -900,9 +911,10 @@ codeunit 69904 "PAG CF Cold Open Tests"
         Host.Close();
     end;
 
-    // The FindFirst part on a Card host by OpenView: the first test of this codeunit, no warm open.
     [Test]
     procedure OpenView_CardHost_PartFindFirst_Cold()
+    // CLAIM: with no warm open, the first host this codeunit opens, a Card by OpenView, shows day 30: its FindFirst part runs
+    // OnOpenPage once (Rec on day 28), reads twice and reads R30; at Close.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Cold First Card Host";
@@ -919,12 +931,15 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // The Get part on a Card host by OpenView, no warm open.
     [Test]
     procedure OpenView_CardHost_PartGetDay29_Cold()
+    // CLAIM: with no warm open of its pages, after another host of this codeunit, the Card host by OpenView with the part that
+    // gets day 29 runs OnOpenPage once, reads twice from day 30 and reads R30; at Close.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Cold Get Card Host";
@@ -941,12 +956,15 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // The FindFirst part on a ListPlus host by OpenEdit, no warm open.
     [Test]
     procedure OpenEdit_ListPlus_PartFindFirst_Cold()
+    // CLAIM: with no warm open of its pages, after other hosts of this codeunit, the ListPlus host by OpenEdit with the
+    // FindFirst part runs OnOpenPage once, reads twice from day 30 and reads R30; at Close.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Cold Plus Host";
@@ -963,12 +981,15 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // The first cell again on pages of its own, after three other hosts of this codeunit were opened, no warm open.
     [Test]
     procedure OpenView_CardHost_PartFindFirst_ColdAfterOtherHosts()
+    // CLAIM: the first cell's shape on pages of its own, opened after three other hosts of this codeunit with no warm open,
+    // logs what the first cell logs.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Late First Host";
@@ -985,12 +1006,14 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // Control: the first cell's twin with a warm open and close first; the warm open's log is observed too.
     [Test]
     procedure OpenView_CardHost_PartFindFirst_Warm()
+    // CLAIM: control: after a warm open and close, the first cell's shape logs at open and Close what the first cell logs.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Warm First Card Host";
@@ -1012,12 +1035,15 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('warm log', 'O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;R30;');
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // Control: the Get cell's twin with a warm open and close first.
     [Test]
     procedure OpenView_CardHost_PartGetDay29_Warm()
+    // CLAIM: control: after a warm open and close, the Get cell's shape logs at open and Close what the Get cell logs.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Warm Get Card Host";
@@ -1039,12 +1065,15 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('warm log', 'O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;R30;');
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    // Control: the ListPlus cell's twin with a warm open and close first.
     [Test]
     procedure OpenEdit_ListPlus_PartFindFirst_Warm()
+    // CLAIM: control: after a warm open and close, the ListPlus cell's shape logs at open and Close what the ListPlus cell logs.
     var
         Walker: Codeunit "PAG CF Walker";
         Host: TestPage "PAG CF Warm Plus Host";
@@ -1066,6 +1095,9 @@ codeunit 69904 "PAG CF Cold Open Tests"
             Observer.ObserveError('close error');
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('warm log', 'O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;R30;');
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 }
