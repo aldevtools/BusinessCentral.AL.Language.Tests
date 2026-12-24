@@ -6,6 +6,9 @@
 // local object: the pages' own page types, triggers and parts are under test
 // Probe: al-runner issue 11491: SetValue on the key by route to the row (inserted by the page), by page or host type, and
 //   with an unsaved host or sibling part.
+// Result (27.5, 28.5 and 29.0 alike): on every cell the key keeps its value and nothing is raised, also on a row the page
+//   inserted, on a ListPart or CardPart opened on its own, on a Document host's part and after a trigger moved the key of
+//   Rec to another row. Reading the part has already stored a new host row and a sibling part's pending edit.
 
 page 83967 "TVR List"
 {
@@ -110,7 +113,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=N/,;value=N;written=N/,;closed=N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -131,7 +135,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=N/,;value=N;written=N/,;closed=N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -152,7 +157,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=N/,;value=N;written=N/,;closed=N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -175,7 +181,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=H/name,N/,;value=N;written=H/name,N/,;closed=H/name,N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -198,7 +205,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=H/name,N/,;value=N;written=H/name,N/,;closed=H/name,N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -221,7 +229,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=N;rows=H/name,N/,;value=N;written=H/name,N/,;closed=H/name,N/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -241,7 +250,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/name,;value=H;written=H/name,;closed=H/name,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -261,7 +271,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/name,;value=H;written=H/name,;closed=H/name,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -280,7 +291,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=;value=H;written=;closed=' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -299,7 +311,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=;value=H;written=;closed=' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -319,7 +332,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/name,;value=H;written=H/name,;closed=H/name,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -339,7 +353,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/name,;value=H;written=H/name,;closed=H/name,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -360,7 +375,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/typed,;value=H;written=H/typed,;closed=H/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -380,7 +396,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=/typed,;value=H;written=/typed,;closed=/typed,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -400,7 +417,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=N/,;value=H;written=N/,;closed=N/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -421,7 +439,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=H;rows=H/name,N/,;value=H;written=H/name,N/,;closed=H/name,N/,' then
+            Error('%1', Seen);
     end;
 
     [Test]
@@ -441,7 +460,8 @@ codeunit 83971 "TVR Tests"
         Seen += ';written=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows();
-        Error('%1', Seen);
+        if Seen <> 'at=R2;rows=R1/,R2/,R3/,;value=R2;written=R1/,R2/,R3/,;closed=R1/,R2/,R3/,' then
+            Error('%1', Seen);
     end;
 
     local procedure Initialize()
