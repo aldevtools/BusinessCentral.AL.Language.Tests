@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Assert (own objects 90900 - 90914, declared in HeldOverlongObjects.al)
+// Fixtures used: Assert (own objects 90870 - 90914, declared in HeldOverlongObjects.al)
 // Probe: al-runner issue 11383: what a TestPage does with an entry that is too long for its field and that nothing
 //   validates at SetValue (the entry is held until the row is saved): the objects. Written against BC 28.5; 27 and 29 by the corpus CI.
 // Each test asserts one string: the steps with their answers or errors, what the controls read, the rows, the trigger log.
@@ -83,6 +83,13 @@ codeunit 90900 "LT OVH Log"
     procedure Add(E: Text) begin Entries += E + ' '; end;
     procedure Dump(): Text begin exit(Entries); end;
     procedure Keep(T: Text) begin Kept := T; end;
+    procedure TakePrev() T: Text
+    begin
+        if Kept <> '' then
+            T := 'PREV[' + Kept + '] ';
+        Kept := 'start';
+    end;
+
     procedure GetKept(): Text begin exit(Kept); end;
 }
 
@@ -418,4 +425,284 @@ page 90914 "LT OVH ConfAct"
         }
     }
     actions { area(Processing) { action(Act) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('Act');  end; } action(Upd) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('Upd'); CurrPage.Update(true); end; } action(Sav) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('Sav'); CurrPage.SaveRecord(); end; } } }
+}
+
+page 90870 "LT OVH TCard"
+{
+    PageType = Card;
+    SourceTable = "LT OVH Row";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; Rec.Plain) { ApplicationArea = All; }
+                field(Other; Rec.Other) { ApplicationArea = All; }
+                field(Third; Rec.Third) { ApplicationArea = All; }
+                field(Trig; Rec.Trig) { ApplicationArea = All; }
+                field(Shrt; Rec.Shrt) { ApplicationArea = All; }
+                field(Doc; Rec.Doc) { ApplicationArea = All; }
+                field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+                field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+            }
+        }
+    }
+    actions { area(Processing) {
+        action(Act) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('ACT'); end; }
+        action(ActUpd) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('AU'); CurrPage.Update(false); end; }
+    } }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+page 90871 "LT OVH TList"
+{
+    PageType = List;
+    SourceTable = "LT OVH Row";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            repeater(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; Rec.Plain) { ApplicationArea = All; }
+                field(Other; Rec.Other) { ApplicationArea = All; }
+                field(Third; Rec.Third) { ApplicationArea = All; }
+                field(Trig; Rec.Trig) { ApplicationArea = All; }
+                field(Shrt; Rec.Shrt) { ApplicationArea = All; }
+                field(Doc; Rec.Doc) { ApplicationArea = All; }
+            }
+            field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+            field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+        }
+    }
+    actions { area(Processing) {
+        action(Act) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('ACT'); end; }
+        action(ActUpd) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('AU'); CurrPage.Update(false); end; }
+    } }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+page 90872 "LT OVH TStd"
+{
+    PageType = StandardDialog;
+    SourceTable = "LT OVH Row";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; Rec.Plain) { ApplicationArea = All; }
+                field(Other; Rec.Other) { ApplicationArea = All; }
+                field(Third; Rec.Third) { ApplicationArea = All; }
+                field(Trig; Rec.Trig) { ApplicationArea = All; }
+                field(Shrt; Rec.Shrt) { ApplicationArea = All; }
+                field(Doc; Rec.Doc) { ApplicationArea = All; }
+                field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+                field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+            }
+        }
+    }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+page 90873 "LT OVH TConf"
+{
+    PageType = ConfirmationDialog;
+    SourceTable = "LT OVH Row";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; Rec.Plain) { ApplicationArea = All; }
+                field(Other; Rec.Other) { ApplicationArea = All; }
+                field(Third; Rec.Third) { ApplicationArea = All; }
+                field(Trig; Rec.Trig) { ApplicationArea = All; }
+                field(Shrt; Rec.Shrt) { ApplicationArea = All; }
+                field(Doc; Rec.Doc) { ApplicationArea = All; }
+                field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+                field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+            }
+        }
+    }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+page 90874 "LT OVH THost"
+{
+    PageType = Card;
+    SourceTable = "LT OVH Head";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(NTrig; Rec.NTrig) { ApplicationArea = All; }
+                field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+                field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+            }
+            part(Lines; "LT OVH Part") { ApplicationArea = All; SubPageLink = Doc = field("No."); }
+        }
+    }
+    actions { area(Processing) {
+        action(Act) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('ACT'); end; }
+        action(ActUpd) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('AU'); CurrPage.Update(false); end; }
+    } }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+page 90875 "LT OVH NoSrc"
+{
+    PageType = Card;
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field(Txt; TxtV) { ApplicationArea = All; }
+                field(Upd; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(false); end; }
+                field(UpdS; UpdV) { ApplicationArea = All; trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('U'); CurrPage.Update(true); end; }
+            }
+            part(Lines; "LT OVH Part") { ApplicationArea = All; }
+        }
+    }
+    actions { area(Processing) {
+        action(Act) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('ACT'); end; }
+        action(ActUpd) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT OVH Log"; begin Log.Add('AU'); CurrPage.Update(false); end; }
+    } }
+    trigger OnQueryClosePage(CloseAction: Action): Boolean var Log: Codeunit "LT OVH Log"; begin Log.Add('Q' + Format(CloseAction)); exit(true); end;
+    trigger OnClosePage() var Log: Codeunit "LT OVH Log"; begin Log.Add('C'); end;
+    var
+        UpdV: Integer;
+        TxtV: Text[30];
+}
+
+table 90904 "LT OVH Small"
+{
+    fields
+    {
+        field(1; "No."; Code[2]) {  }
+        field(2; PT; Text[2]) {  }
+        field(3; PC; Code[2]) {  }
+        field(4; VT; Text[2]) { trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('T'); end; }
+        field(5; VC; Code[2]) { trigger OnValidate() var Log: Codeunit "LT OVH Log"; begin Log.Add('T'); end; }
+        field(6; RT; Text[2]) { TableRelation = "LT OVH Small"."No."; }
+        field(7; RC; Code[2]) { TableRelation = "LT OVH Small"."No."; }
+        field(8; FT; Text[2]) { FieldClass = FlowFilter; }
+        field(9; FC; Code[2]) { FieldClass = FlowFilter; }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+page 90876 "LT OVH Small"
+{
+    PageType = Card;
+    SourceTable = "LT OVH Small";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(PT; Rec.PT) { ApplicationArea = All; }
+                field(PC; Rec.PC) { ApplicationArea = All; }
+                field(VT; Rec.VT) { ApplicationArea = All; }
+                field(VC; Rec.VC) { ApplicationArea = All; }
+                field(RT; Rec.RT) { ApplicationArea = All; }
+                field(RC; Rec.RC) { ApplicationArea = All; }
+                field(FT; Rec.FT) { ApplicationArea = All; }
+                field(FC; Rec.FC) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 90877 "LT OVH Small List"
+{
+    PageType = List;
+    SourceTable = "LT OVH Small";
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            repeater(G)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(PT; Rec.PT) { ApplicationArea = All; }
+                field(PC; Rec.PC) { ApplicationArea = All; }
+                field(VT; Rec.VT) { ApplicationArea = All; }
+                field(VC; Rec.VC) { ApplicationArea = All; }
+                field(RT; Rec.RT) { ApplicationArea = All; }
+                field(RC; Rec.RC) { ApplicationArea = All; }
+                field(FT; Rec.FT) { ApplicationArea = All; }
+                field(FC; Rec.FC) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 90878 "LT OVH Small Glob"
+{
+    PageType = Card;
+    ApplicationArea = All; 
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field(PT; G2.PT) { ApplicationArea = All; }
+                field(PC; G2.PC) { ApplicationArea = All; }
+                field(VT; G2.VT) { ApplicationArea = All; }
+                field(VC; G2.VC) { ApplicationArea = All; }
+                field(RT; G2.RT) { ApplicationArea = All; }
+                field(RC; G2.RC) { ApplicationArea = All; }
+            }
+        }
+    }
+    var
+        G2: Record "LT OVH Small";
 }
