@@ -15,8 +15,10 @@
 //   - Rows: Ok := Report.SaveAs(.., Xml, ..) and the number of dataset rows per data item, so the body tests are known to run the items.
 //   The body holds the static colors of the layout in their order: replaced means rgba(1,2,3,1) came back as rgb(1, 2, 3) and
 //   rgba(7, 8, 9, 1.0) as rgb(7, 8, 9); rgba(4,5,6,0.5) stays.
-// Expected values: predicted from the measured reports (RXRvwBodyTests.Codeunit.al, reports 80046 - 80057); CI on BC 27.5, 28.5 and 29.0 decides.
-// Not measured: DefaultRenderingLayout with these properties (corpus reports 80046 - 80057 show no difference between the two declarations);
+// Results: on BC 28.5 (a local container, all 90 tests) every report renders the layout text with both opaque rgba colors replaced, in both
+//   forms, so no property of the list above changes the body, with one exception: WordMergeDataItem writes the text once per row of the merge
+//   item. The views, Break calls and ranges give the rows the Rows tests assert. CI measures 27.5 and 29.0.
+// Not measured: DefaultRenderingLayout with these properties (reports 80046 - 80057 of RxTreeFixtures.al show no difference between the two declarations);
 //   trigger bodies that write (RxRvwTriggerFixtures.al); a report extension; Pdf and Word output.
 // BC versions: 27 - 29
 
@@ -738,7 +740,8 @@ codeunit 84873 "RX Rvw Shape Tests"
         Observer.Verify();
     end;
 
-    // Two rows in each table, no stored selection, the dataset as Xml, then the number of DataItem elements per data item name.
+    // Two rows in each table, no stored selection, the dataset as Xml, then the number of DataItem elements per data item name. The top item
+    // has the attributes language and formatRegion before its name, so the count looks for the name attribute (no column has an item's name).
     local procedure CheckRows(ReportId: Integer; ItemNames: Text; Rows: Text)
     var
         Observer: Codeunit "Probe Observer";
@@ -759,7 +762,7 @@ codeunit 84873 "RX Rvw Shape Tests"
         foreach ItemName in ItemNames.Split(',') do begin
             if Counts <> '' then
                 Counts += '|';
-            Counts += ItemName + ' ' + Format(Dataset.Split('<DataItem name="' + ItemName + '"').Count() - 1);
+            Counts += ItemName + ' ' + Format(Dataset.Split(' name="' + ItemName + '"').Count() - 1);
         end;
         Observer.Observe('answer', Format(Ok, 0, 9));
         Observer.Observe('rows', Counts);

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: used by test codeunit 84873 (RXRvwShapeTests.Codeunit.al); tables RX Rvw Row and RX Rvw Kid of RxRvwFixtures.al; layouts
 //   RxRvwShp01 - RxRvwShp30
-// Facts: the data item tree of RX Rvw Fan Legacy (a top item on RX Rvw Row, below it an item on RX Rvw Kid linked by Ref = field(Id) and an item
+// Facts: the data item tree of RX Rvw Fan KidLink (a top item on RX Rvw Row, below it an item on RX Rvw Kid linked by Ref = field(Id) and an item
 //   on Integer with Number 1), each report with one more property, and three reports with many of them together (al-runner issue 6924). Every
 //   Word layout is a copy of RxRvwStatic03.docx: only static text with rgba(1,2,3,1), rgba(4,5,6,0.5), rgba(7, 8, 9, 1.0) and rgb(1, 2, 3).
 // BC versions: 27 - 29
