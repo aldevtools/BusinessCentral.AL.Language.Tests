@@ -2882,3 +2882,5 @@ stem	area
 5426-tableext-modify-autoincrement-not-a-boolean	table-objects
 5427-tableext-modify-autoincrement-field-not-modifiable	table-objects
 5428-tableext-properties-unknown-base-table	table-objects
+5429-tableext-modify-autoincrement-of-third-app-field	table-objects
+5430-tableext-modify-autoincrement-of-indirect-app-field	table-objects
