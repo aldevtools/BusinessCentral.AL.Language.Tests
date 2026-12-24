@@ -868,10 +868,12 @@ codeunit 97211 "TxS Set After Call"
     var
         Company: Record Company;
     begin
-        Company.SetFilter(Name, '<>%1', CompanyName());
-        Company.FindFirst();
         Clear(OtherCompanyRow);
-        OtherCompanyRow.ChangeCompany(Company.Name);
+        if Op.StartsWith('Company') then begin
+            Company.SetFilter(Name, '<>%1', CompanyName());
+            Company.FindFirst();
+            OtherCompanyRow.ChangeCompany(Company.Name);
+        end;
         CleanUp();
         Clear(KindRow);
         KindRow."Entry No." := 1;
