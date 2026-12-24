@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-showastree-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-expand-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own enum 59415, tables 59415 and 59416, pages 59415 and 59417 to 59420, log codeunit 59421,
+// Fixtures used: Probe Observer (codeunit 69160); own enum 59415, tables 59415 and 59416, pages 59415, 59417 to 59420 and 59425 to 59428, log codeunit 59421,
 //   test codeunit 59422
 // local object: the page properties and triggers of the tree list, its part and the data are what the cells vary
 // Area: a long tree indented by a page variable (LongOpenTreeVariable.al) on a page with more of what real list pages have. A table with a three-field
@@ -14,18 +14,24 @@
 //   Cell C: the data of A on a plain tree page with a part linked by SubPageLink, as LongOpenTreeVariable.al has it.
 //   Cell D1: the plain page plus only OnAfterGetCurrRecord and the unlinked part. Cell D2: the plain page plus only the four ...Allowed
 //   properties and the SourceTableView.
+//   Cells E1 to E4, open and enum filter only: D1 plus one more fact of A each. E1: the four ...Allowed properties and the SourceTableView
+//   (D1 and D2 together). E2: StyleExpr on Name. E3: AccessByPermission on Name. E4: the six more columns, plain.
 // A reading is the log of one step, in order: r<ids of OnAfterGetRecord>, c<ids of OnAfterGetCurrRecord>, p<ids the part's procedure got>,
 //   with runs of consecutive ids as a..b; then the current row and the row the part shows. One test per step, each running the steps before it.
-// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0: every reading below, those that differed from the guess as of commit f42f12c85.
+// Measured by corpus CI, the same on BC 27.5, 28.5 and 29.0: the readings of A, B, C, D1, D2 and the walk, those that differed from the guess as of commit f42f12c85.
 //   One exception: of CellA2_Walk_RowReads the run printed only the first 290 characters, so the test asserts that prefix; the rest of the
 //   reading is not measured. The other three readings of the walk are whole.
+// Guesses, the next CI run decides (marked "// guess"):
+//   - E1 to E4: each reads as D1 does.
+//   - CellA2_Walk_RowReads_From291 and _From581: the rest of that reading, continued in the pattern of the measured part (each step reads the
+//     row it leaves and the next; rows 73 to 75 in one run, as row 74 is a hidden child).
 // What differs between the cells at the open:
 //   - C and D2 (no OnAfterGetCurrRecord): r1..20,r1.
 //   - D1 (OnAfterGetCurrRecord and the unlinked part): r1..20,r1,r1,c1,p1.
 //   - A and B: as D1, then r20..103. Only they read on after the first 20 rows, at the open and (r58..74) after the enum filter.
 //   A level-1 row inside the first 20 rows (B) changes nothing on this page.
 // Not separated: D1 and D2 each alone do not read on, and A has all of this that both lack: StyleExpr on a column, AccessByPermission on a
-//   column, six more columns, and the combination of D1 and D2 on one page. Which of these makes BC read on is not measured.
+//   column, six more columns, and the combination of D1 and D2 on one page. E1 to E4 ask which of these makes BC read on.
 // BC versions: 27, 28, 29
 
 enum 59415 "VPF Kind"
@@ -305,6 +311,218 @@ page 59420 "VPF Tree Read Only"
     begin
         IndentVar := Rec.Level;
         Log.Add('r', Rec."Line No.");
+    end;
+}
+
+page 59425 "VPF Tree E1 Read Only"
+{
+    PageType = List;
+    SourceTable = "VPF Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTableView = sorting(Kind, "Doc Code", "Line No.");
+    Editable = false;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowAsTree = true;
+                IndentationColumn = IndentVar;
+                TreeInitialState = CollapseAll;
+
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+                field("Doc Code"; Rec."Doc Code") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "VPF Info Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        IndentVar: Integer;
+        Log: Codeunit "VPF Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        IndentVar := Rec.Level;
+        Log.Add('r', Rec."Line No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('c', Rec."Line No.");
+        CurrPage.Info.Page.SetRow(Rec."Line No.");
+    end;
+}
+
+page 59426 "VPF Tree E2 Style"
+{
+    PageType = List;
+    SourceTable = "VPF Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowAsTree = true;
+                IndentationColumn = IndentVar;
+                TreeInitialState = CollapseAll;
+
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+                field("Doc Code"; Rec."Doc Code") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; StyleExpr = StyleVar; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "VPF Info Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        IndentVar: Integer;
+        StyleVar: Text;
+        Log: Codeunit "VPF Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        IndentVar := Rec.Level;
+        if Rec.Level = 0 then
+            StyleVar := 'Strong'
+        else
+            StyleVar := 'Standard';
+        Log.Add('r', Rec."Line No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('c', Rec."Line No.");
+        CurrPage.Info.Page.SetRow(Rec."Line No.");
+    end;
+}
+
+page 59427 "VPF Tree E3 Access"
+{
+    PageType = List;
+    SourceTable = "VPF Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowAsTree = true;
+                IndentationColumn = IndentVar;
+                TreeInitialState = CollapseAll;
+
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+                field("Doc Code"; Rec."Doc Code") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; AccessByPermission = tabledata "VPF Info" = R; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "VPF Info Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        IndentVar: Integer;
+        Log: Codeunit "VPF Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        IndentVar := Rec.Level;
+        Log.Add('r', Rec."Line No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('c', Rec."Line No.");
+        CurrPage.Info.Page.SetRow(Rec."Line No.");
+    end;
+}
+
+page 59428 "VPF Tree E4 Columns"
+{
+    PageType = List;
+    SourceTable = "VPF Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowAsTree = true;
+                IndentationColumn = IndentVar;
+                TreeInitialState = CollapseAll;
+
+                field(Kind; Rec.Kind) { ApplicationArea = All; }
+                field("Doc Code"; Rec."Doc Code") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+                field(Price; Rec.Price) { ApplicationArea = All; }
+                field(Amount; Rec.Amount) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Unit; Rec.Unit) { ApplicationArea = All; }
+                field(Place; Rec.Place) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "VPF Info Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    var
+        IndentVar: Integer;
+        Log: Codeunit "VPF Log";
+
+    trigger OnAfterGetRecord()
+    begin
+        IndentVar := Rec.Level;
+        Log.Add('r', Rec."Line No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('c', Rec."Line No.");
+        CurrPage.Info.Page.SetRow(Rec."Line No.");
     end;
 }
 
@@ -822,6 +1040,170 @@ codeunit 59422 "VPF Tree Page Facts Tests"
         Reading := Log.Take();
     end;
 
+    local procedure RunE1(Last: Integer) Reading: Text
+    var
+        Row: Record "VPF Row";
+        P: TestPage "VPF Tree E1 Read Only";
+    begin
+        Initialize(false);
+        P.OpenView();
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 1 then
+            exit;
+        P.Filter.SetFilter(Kind, 'Beta');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 2 then
+            exit;
+        P.Filter.SetFilter("Doc Code", 'D2');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 3 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 4 then
+            exit;
+        P.Expand(true);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 5 then
+            exit;
+        GoToRow(Row, 74);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 6 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 7 then
+            exit;
+        P.Close();
+        Reading := Log.Take();
+    end;
+
+    local procedure RunE2(Last: Integer) Reading: Text
+    var
+        Row: Record "VPF Row";
+        P: TestPage "VPF Tree E2 Style";
+    begin
+        Initialize(false);
+        P.OpenView();
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 1 then
+            exit;
+        P.Filter.SetFilter(Kind, 'Beta');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 2 then
+            exit;
+        P.Filter.SetFilter("Doc Code", 'D2');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 3 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 4 then
+            exit;
+        P.Expand(true);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 5 then
+            exit;
+        GoToRow(Row, 74);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 6 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 7 then
+            exit;
+        P.Close();
+        Reading := Log.Take();
+    end;
+
+    local procedure RunE3(Last: Integer) Reading: Text
+    var
+        Row: Record "VPF Row";
+        P: TestPage "VPF Tree E3 Access";
+    begin
+        Initialize(false);
+        P.OpenView();
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 1 then
+            exit;
+        P.Filter.SetFilter(Kind, 'Beta');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 2 then
+            exit;
+        P.Filter.SetFilter("Doc Code", 'D2');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 3 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 4 then
+            exit;
+        P.Expand(true);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 5 then
+            exit;
+        GoToRow(Row, 74);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 6 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 7 then
+            exit;
+        P.Close();
+        Reading := Log.Take();
+    end;
+
+    local procedure RunE4(Last: Integer) Reading: Text
+    var
+        Row: Record "VPF Row";
+        P: TestPage "VPF Tree E4 Columns";
+    begin
+        Initialize(false);
+        P.OpenView();
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 1 then
+            exit;
+        P.Filter.SetFilter(Kind, 'Beta');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 2 then
+            exit;
+        P.Filter.SetFilter("Doc Code", 'D2');
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 3 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 4 then
+            exit;
+        P.Expand(true);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 5 then
+            exit;
+        GoToRow(Row, 74);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 6 then
+            exit;
+        GoToRow(Row, 73);
+        P.GoToRecord(Row);
+        Reading := Log.Take() + ' cur=' + P."Line No.".Value() + ' part=' + P.Info.Title.Value();
+        if Last = 7 then
+            exit;
+        P.Close();
+        Reading := Log.Take();
+    end;
+
     [Test]
     procedure CellA2_Walk_Shown()
     var
@@ -856,6 +1238,72 @@ codeunit 59422 "VPF Tree Page Facts Tests"
     begin
         Shown := WalkA();
         Check(Log.Only('p'), 'p2..73,p75..103');
+    end;
+
+    [Test]
+    procedure CellE1_1_Open()
+    begin
+        Check(RunE1(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+    end;
+
+    [Test]
+    procedure CellE1_2_FilterEnum()
+    begin
+        Check(RunE1(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+    end;
+
+    [Test]
+    procedure CellE2_1_Open()
+    begin
+        Check(RunE2(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+    end;
+
+    [Test]
+    procedure CellE2_2_FilterEnum()
+    begin
+        Check(RunE2(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+    end;
+
+    [Test]
+    procedure CellE3_1_Open()
+    begin
+        Check(RunE3(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+    end;
+
+    [Test]
+    procedure CellE3_2_FilterEnum()
+    begin
+        Check(RunE3(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+    end;
+
+    [Test]
+    procedure CellE4_1_Open()
+    begin
+        Check(RunE4(1), 'r1..20,r1,r1,c1,p1 cur=1 part=N1'); // guess
+    end;
+
+    [Test]
+    procedure CellE4_2_FilterEnum()
+    begin
+        Check(RunE4(2), 'r39..58,r39,r39,c39,p39 cur=39 part=N39'); // guess
+    end;
+
+    [Test]
+    procedure CellA2_Walk_RowReads_From291()
+    var
+        Shown: Text;
+    begin
+        Shown := WalkA();
+        Check(CopyStr(Log.Only('r'), 291, 290), '0,r40..41,r41..42,r42..43,r43..44,r44..45,r45..46,r46..47,r47..48,r48..49,r49..50,r50..51,r51..52,r52..53,r53..54,r54..55,r55..56,r56..57,r57..58,r58..59,r59..60,r60..61,r61..62,r62..63,r63..64,r64..65,r65..66,r66..67,r67..68,r68..69,r69..70,r70..71,r71..72,r72..73,r73..75,r75..76,r76..77,'); // guess
+    end;
+
+    [Test]
+    procedure CellA2_Walk_RowReads_From581()
+    var
+        Shown: Text;
+    begin
+        Shown := WalkA();
+        Check(CopyStr(Log.Only('r'), 581), 'r77..78,r78..79,r79..80,r80..81,r81..82,r82..83,r83..84,r84..85,r85..86,r86..87,r87..88,r88..89,r89..90,r90..91,r91..92,r92..93,r93..94,r94..95,r95..96,r96..97,r97..98,r98..99,r99..100,r100..101,r101..102,r102..103'); // guess
     end;
 
     // Open the page of cell A, forget what the open read, then First and Next to the end. Returns the rows the walk stands on, as runs.
