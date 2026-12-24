@@ -2,6 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); self-contained codeunit 72502
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Facts (AsDecimal of a number with a fraction or an exponent, measured on BC 28.5): the number is held as a double and AsDecimal keeps 15
+// digits of it, AsText and WriteTo all of them; a Decimal set from AL keeps its digits. Above 7.92e28 the conversion error is raised.
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 72502 "LT JsT Value Getters"
@@ -11,6 +13,7 @@ codeunit 72502 "LT JsT Value Getters"
 
     var
         Observer: Codeunit "Probe Observer";
+        Blob: Codeunit "Temp Blob";
 
     [TryFunction]
     local procedure DoGet(V: JsonValue; Kind: Text; var R: Text)
@@ -625,5 +628,222 @@ codeunit 72502 "LT JsT Value Getters"
         Observer.Expect('error', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavJsonValue to Microsoft.Dynamics.Nav.Runtime.Decimal18.|Conversion');
         Observer.Expect('value', '0');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_AsDecimal_NumberOf16Digits_RoundsTheScaledDouble()
+    // A number with a fraction is held as a double. AsDecimal scales it to 15 digits in double arithmetic and rounds that, a
+    // tie to the even digit. So the scaled double decides how close to a tie a number is, not its written digits.
+    begin
+        Observer.Observe('tie_to_even_down', Try(ValFrom('50344427.91558885'), 'AsDecimal'));
+        Observer.Observe('tie_to_even_up', Try(ValFrom('508818503.8105135'), 'AsDecimal'));
+        Observer.Observe('tie_one_decimal', Try(ValFrom('145092870205490.5'), 'AsDecimal'));
+        Observer.Observe('scaled_above_tie', Try(ValFrom('9500898758.083385'), 'AsDecimal'));
+        Observer.Observe('scaled_above_tie_2', Try(ValFrom('1096723.298768605'), 'AsDecimal'));
+        Observer.Observe('scaled_in_two_steps', Try(ValFrom('731.9873864842385'), 'AsDecimal'));
+        Observer.Observe('scaled_in_two_steps_2', Try(ValFrom('936313622754.4446'), 'AsDecimal'));
+        Observer.Observe('written_above_tie', Try(ValFrom('4444287374.679255'), 'AsDecimal'));
+        Observer.Observe('written_above_tie_2', Try(ValFrom('753.9427061066546'), 'AsDecimal'));
+        Observer.Observe('written_below_tie', Try(ValFrom('0.0073205954072047144'), 'AsDecimal'));
+        Observer.Expect('tie_to_even_down', 'ok:50,344,427.9155888');
+        Observer.Expect('tie_to_even_up', 'ok:508,818,503.810514');
+        Observer.Expect('tie_one_decimal', 'ok:145,092,870,205,490');
+        Observer.Expect('scaled_above_tie', 'ok:9,500,898,758.08339');
+        Observer.Expect('scaled_above_tie_2', 'ok:1,096,723.29876861');
+        Observer.Expect('scaled_in_two_steps', 'ok:731.987386484239');
+        Observer.Expect('scaled_in_two_steps_2', 'ok:936,313,622,754.444');
+        Observer.Expect('written_above_tie', 'ok:4,444,287,374.67925');
+        Observer.Expect('written_above_tie_2', 'ok:753.942706106654');
+        Observer.Expect('written_below_tie', 'ok:0.00732059540720472');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_AsDecimal_NumberOver15Digits_KeepsFifteen()
+    begin
+        Observer.Observe('up', Try(ValFrom('0.12345678901234567'), 'AsDecimal'));
+        Observer.Observe('down', Try(ValFrom('0.12345678901234321'), 'AsDecimal'));
+        Observer.Observe('negative_up', Try(ValFrom('-0.12345678901234567'), 'AsDecimal'));
+        Observer.Observe('negative_tie', Try(ValFrom('-50344427.91558885'), 'AsDecimal'));
+        Observer.Observe('carry', Try(ValFrom('0.9999999999999999'), 'AsDecimal'));
+        Observer.Observe('whole_part_1', Try(ValFrom('1.2345678901234567'), 'AsDecimal'));
+        Observer.Observe('whole_part_9', Try(ValFrom('123456789.12345678'), 'AsDecimal'));
+        Observer.Observe('whole_part_14', Try(ValFrom('12345678901234.567'), 'AsDecimal'));
+        Observer.Observe('whole_part_15', Try(ValFrom('123456789012345.67'), 'AsDecimal'));
+        Observer.Observe('whole_part_16', Try(ValFrom('1234567890123456.7'), 'AsDecimal'));
+        Observer.Observe('whole_part_17', Try(ValFrom('12345678901234567.8'), 'AsDecimal'));
+        Observer.Observe('small', Try(ValFrom('0.00012345678901234567'), 'AsDecimal'));
+        Observer.Observe('fifteen_digits', Try(ValFrom('123456789.123456'), 'AsDecimal'));
+        Observer.Observe('whole_number_18', Try(ValFrom('123456789012345678'), 'AsDecimal'));
+        Observer.Observe('text', Try(ValFrom('"0.12345678901234567"'), 'AsDecimal'));
+        Observer.Expect('up', 'ok:0.123456789012346');
+        Observer.Expect('down', 'ok:0.123456789012343');
+        Observer.Expect('negative_up', 'ok:-0.123456789012346');
+        Observer.Expect('negative_tie', 'ok:-50,344,427.9155888');
+        Observer.Expect('carry', 'ok:1');
+        Observer.Expect('whole_part_1', 'ok:1.23456789012346');
+        Observer.Expect('whole_part_9', 'ok:123,456,789.123457');
+        Observer.Expect('whole_part_14', 'ok:12,345,678,901,234.6');
+        Observer.Expect('whole_part_15', 'ok:123,456,789,012,346');
+        Observer.Expect('whole_part_16', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 1,234,567,890,123,460. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('whole_part_17', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 12,345,678,901,234,600. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('small', 'ok:0.000123456789012346');
+        Observer.Expect('fifteen_digits', 'ok:123,456,789.123456');
+        Observer.Expect('whole_number_18', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 123,456,789,012,345,678. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('text', 'ok:0.12345678901234567');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_AsDecimal_ExponentNumber_KeepsFifteenDigits()
+    begin
+        Observer.Observe('e-5', Try(ValFrom('0.000012345678901234567'), 'AsDecimal'));
+        Observer.Observe('1e-5', Try(ValFrom('1e-5'), 'AsDecimal'));
+        Observer.Observe('1.5e-10', Try(ValFrom('1.5e-10'), 'AsDecimal'));
+        Observer.Observe('e-10', Try(ValFrom('1.2345678901234567e-10'), 'AsDecimal'));
+        Observer.Observe('5e-19', Try(ValFrom('5e-19'), 'AsDecimal'));
+        Observer.Observe('4e-19', Try(ValFrom('4e-19'), 'AsDecimal'));
+        Observer.Observe('-5e-19', Try(ValFrom('-5e-19'), 'AsDecimal'));
+        Observer.Observe('2.5e-18', Try(ValFrom('2.5e-18'), 'AsDecimal'));
+        Observer.Observe('-2.5e-18', Try(ValFrom('-2.5e-18'), 'AsDecimal'));
+        Observer.Observe('1e-30', Try(ValFrom('1e-30'), 'AsDecimal'));
+        Observer.Observe('-0.0', Try(ValFrom('-0.0'), 'AsDecimal'));
+        Observer.Expect('e-5', 'ok:0.000012345678901235');
+        Observer.Expect('1e-5', 'ok:0.00001');
+        Observer.Expect('1.5e-10', 'ok:0.00000000015');
+        Observer.Expect('e-10', 'ok:0.000000000123456789');
+        Observer.Expect('5e-19', 'ok:0.000000000000000001');
+        Observer.Expect('4e-19', 'ok:0');
+        Observer.Expect('-5e-19', 'ok:-0.000000000000000001');
+        Observer.Expect('2.5e-18', 'ok:0.000000000000000003');
+        Observer.Expect('-2.5e-18', 'ok:-0.000000000000000003');
+        Observer.Expect('1e-30', 'ok:0');
+        Observer.Expect('-0.0', 'ok:0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_AsDecimal_ExponentNumberAboveTheRange_RangeErrorThenConversionError()
+    begin
+        Observer.Observe('1e17', Try(ValFrom('1e17'), 'AsDecimal'));
+        Observer.Observe('e17', Try(ValFrom('1.2345678901234567e17'), 'AsDecimal'));
+        Observer.Observe('1e28', Try(ValFrom('1e28'), 'AsDecimal'));
+        Observer.Observe('7.92e28', Try(ValFrom('7.92e28'), 'AsDecimal'));
+        Observer.Observe('7.93e28', Try(ValFrom('7.93e28'), 'AsDecimal'));
+        Observer.Observe('-7.92e28', Try(ValFrom('-7.92e28'), 'AsDecimal'));
+        Observer.Observe('-7.93e28', Try(ValFrom('-7.93e28'), 'AsDecimal'));
+        Observer.Observe('1e300', Try(ValFrom('1e300'), 'AsDecimal'));
+        Observer.Expect('1e17', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 100,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('e17', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 123,456,789,012,346,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('1e28', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('7.92e28', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: 79,200,000,000,000,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('7.93e28', 'error:Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavJsonValue to Microsoft.Dynamics.Nav.Runtime.Decimal18.|Conversion');
+        Observer.Expect('-7.92e28', 'error:The value of Decimal parameter  is outside of the permitted range. The current value is: -79,200,000,000,000,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.|OutsidePermittedRange');
+        Observer.Expect('-7.93e28', 'error:Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavJsonValue to Microsoft.Dynamics.Nav.Runtime.Decimal18.|Conversion');
+        Observer.Expect('1e300', 'error:Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavJsonValue to Microsoft.Dynamics.Nav.Runtime.Decimal18.|Conversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Json_GetDecimal_NumberOver15Digits_SameByEveryRoute()
+    var
+        A: JsonArray;
+        O: JsonObject;
+        Target: JsonObject;
+        T: JsonToken;
+        V: JsonValue;
+        InS: InStream;
+        Json: Text;
+    begin
+        O.ReadFrom('{"d":753.9427061066546,"n":{"d":753.9427061066546}}');
+        Observer.Observe('object_getdecimal', Format(O.GetDecimal('d')));
+        O.SelectToken('n.d', T);
+        Observer.Observe('selecttoken', Format(T.AsValue().AsDecimal()));
+        V := T.AsValue();
+        Observer.Observe('value_variable', Format(V.AsDecimal()));
+        Observer.Observe('value_clone', Format(V.Clone().AsValue().AsDecimal()));
+        Target.Add('copy', V);
+        Observer.Observe('added_value', Format(Target.GetDecimal('copy')));
+        A.ReadFrom('[753.9427061066546]');
+        Observer.Observe('array_getdecimal', Format(A.GetDecimal(0)));
+        Clear(V);
+        V.ReadFrom('753.9427061066546');
+        Observer.Observe('value_readfrom', Format(V.AsDecimal()));
+        Observer.Observe('value_astext', V.AsText());
+        V.WriteTo(Json);
+        Observer.Observe('value_writeto', Json);
+        StreamOf('{"d":753.9427061066546}', InS);
+        Clear(O);
+        O.ReadFrom(InS);
+        Observer.Observe('object_stream', Format(O.GetDecimal('d')));
+        Clear(T);
+        T.ReadFrom('753.9427061066546');
+        Observer.Observe('token_readfrom', Format(T.AsValue().AsDecimal()));
+        Clear(T);
+        StreamOf('753.9427061066546', InS);
+        T.ReadFrom(InS);
+        Observer.Observe('token_stream', Format(T.AsValue().AsDecimal()));
+        Clear(V);
+        StreamOf('753.9427061066546', InS);
+        V.ReadFrom(InS);
+        Observer.Observe('value_stream', Format(V.AsDecimal()));
+        Clear(A);
+        StreamOf('[753.9427061066546]', InS);
+        A.ReadFrom(InS);
+        Observer.Observe('array_stream', Format(A.GetDecimal(0)));
+        V.SetValue(753.9427061066546);
+        Observer.Observe('setvalue', Format(V.AsDecimal()));
+        Clear(O);
+        O.Add('d', 753.9427061066546);
+        Observer.Observe('added_decimal', Format(O.GetDecimal('d')));
+        O.Replace('d', T);
+        Observer.Observe('replaced_by_read', Format(O.GetDecimal('d')));
+        Observer.Expect('object_getdecimal', '753.942706106654');
+        Observer.Expect('selecttoken', '753.942706106654');
+        Observer.Expect('value_variable', '753.942706106654');
+        Observer.Expect('value_clone', '753.942706106654');
+        Observer.Expect('added_value', '753.942706106654');
+        Observer.Expect('array_getdecimal', '753.942706106654');
+        Observer.Expect('value_readfrom', '753.942706106654');
+        Observer.Expect('value_astext', '753.9427061066546');
+        Observer.Expect('value_writeto', '753.9427061066546');
+        Observer.Expect('object_stream', '753.942706106654');
+        Observer.Expect('token_readfrom', '753.942706106654');
+        Observer.Expect('token_stream', '753.942706106654');
+        Observer.Expect('value_stream', '753.942706106654');
+        Observer.Expect('array_stream', '753.942706106654');
+        Observer.Expect('setvalue', '753.9427061066546');
+        Observer.Expect('added_decimal', '753.9427061066546');
+        Observer.Expect('replaced_by_read', '753.942706106654');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_AsDecimal_BelowTheEighteenthDecimal_KeepsWhatFormatRounds()
+    // Format shows 18 decimals; the Decimal itself holds the 15 digits.
+    var
+        D: Decimal;
+    begin
+        D := ValFrom('4e-19').AsDecimal();
+        Observer.Observe('4e-19 is zero', Format(D = 0));
+        Observer.Observe('4e-19 above zero', Format(D > 0));
+        D := ValFrom('1.2345678901234567e-10').AsDecimal();
+        Observer.Observe('e-10 times 1e10', Format(D * 10000000000.0));
+        Observer.Observe('e-10 has 18 decimals', Format(D = 0.000000000123456789));
+        Observer.Expect('4e-19 is zero', 'No');
+        Observer.Expect('4e-19 above zero', 'Yes');
+        Observer.Expect('e-10 times 1e10', '1.23456789012346');
+        Observer.Expect('e-10 has 18 decimals', 'No');
+        Observer.Verify();
+    end;
+
+    local procedure StreamOf(Content: Text; var InS: InStream)
+    var
+        OutS: OutStream;
+    begin
+        Clear(Blob);
+        Blob.CreateOutStream(OutS);
+        OutS.WriteText(Content);
+        Blob.CreateInStream(InS);
     end;
 }
