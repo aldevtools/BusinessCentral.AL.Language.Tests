@@ -901,6 +901,678 @@ page 78843 "PAG ModVarLP Card Editable"
     end;
 }
 
+page 78846 "PAG ModVarLP Card NoField"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card NoField';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('nofield.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('nofield.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('nofield.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('nofield.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('nofield.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('nofield.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
+    end;
+}
+
+page 78847 "PAG ModVarLP Card TwoFields"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card TwoFields';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            field("Status Text 2"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text 2';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('twofields.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twofields.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twofields.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twofields.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('twofields.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('twofields.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
+    end;
+}
+
+page 78848 "PAG ModVarLP Card FiveFields"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card FiveFields';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            field("Status Text 2"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text 2';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            field("Status Text 3"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text 3';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            field("Status Text 4"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text 4';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            field("Status Text 5"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text 5';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('fivefields.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('fivefields.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('fivefields.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('fivefields.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('fivefields.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('fivefields.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
+    end;
+}
+
+page 78849 "PAG ModVarLP Card TwoAddIns"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card TwoAddIns';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('twoaddins.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+            usercontrol(BusinessChart2; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('twoaddins.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twoaddins.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twoaddins.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('twoaddins.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('twoaddins.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('twoaddins.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
+    end;
+}
+
+page 78850 "PAG ModVarLP Card ThreeAddIns"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card ThreeAddIns';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('threeaddins.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+            usercontrol(BusinessChart2; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('threeaddins.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+            usercontrol(BusinessChart3; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('threeaddins.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('threeaddins.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('threeaddins.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('threeaddins.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+
+    procedure SetNo(NewNo: Code[20])
+    begin
+        Log.AddPart('threeaddins.SetNo(' + NewNo + ')');
+    end;
+
+    procedure UpdateChart()
+    begin
+        Log.AddPart('threeaddins.UpdateChart(' + Format(ChartIsReady) + ')');
+        if not Rec.Get(1) then begin
+            Rec."Line No." := 1;
+            Rec.Insert();
+        end;
+    end;
+}
+
+page 78851 "PAG ModVarLP Card NoProcs"
+{
+    ApplicationArea = All;
+    Caption = 'PAG ModVarLP Card NoProcs';
+    Editable = false;
+    Extensible = true;
+    PageType = CardPart;
+    SourceTable = "PAG ModVarLP Chart Buffer";
+    UsageCategory = Tasks;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Status Text"; StatusText)
+            {
+                ApplicationArea = All;
+                Caption = 'Status Text';
+                Style = StrongAccent;
+                StyleExpr = true;
+                Visible = false;
+            }
+            usercontrol(BusinessChart; "PAG ModVarLP AddIn")
+            {
+                ApplicationArea = All;
+
+                trigger Ready()
+                begin
+                    Log.AddPart('noprocs.AddInReady');
+                    ChartIsReady := true;
+                end;
+
+                trigger Clicked(Point: JsonObject)
+                begin
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PreviousPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Previous Period';
+                Image = PreviousRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noprocs.PreviousPeriod');
+                end;
+            }
+            action(NextPeriod)
+            {
+                ApplicationArea = All;
+                Caption = 'Next Period';
+                Image = NextRecord;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noprocs.NextPeriod');
+                end;
+            }
+            separator(ChartSeparator)
+            {
+            }
+            action(Refresh)
+            {
+                ApplicationArea = All;
+                Caption = 'Refresh';
+                Image = Refresh;
+
+                trigger OnAction()
+                begin
+                    Log.AddPart('noprocs.Refresh');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+        StatusText: Text[250];
+        ChartIsReady: Boolean;
+}
+
 pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
 {
     layout
@@ -941,6 +1613,36 @@ pageextension 78844 "PAG ModVarCP ListPlus Ext" extends "XA ModVarCP ListPlus"
                 Visible = Flag;
             }
             part(CardEditable; "PAG ModVarLP Card Editable")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardNoField; "PAG ModVarLP Card NoField")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardTwoFields; "PAG ModVarLP Card TwoFields")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardFiveFields; "PAG ModVarLP Card FiveFields")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardTwoAddIns; "PAG ModVarLP Card TwoAddIns")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardThreeAddIns; "PAG ModVarLP Card ThreeAddIns")
+            {
+                ApplicationArea = All;
+                Visible = Flag;
+            }
+            part(CardNoProcs; "PAG ModVarLP Card NoProcs")
             {
                 ApplicationArea = All;
                 Visible = Flag;
@@ -2009,6 +2711,150 @@ codeunit 78835 "PAG ModVarLP Tests"
 
     // ---- "XA ModVarCP ListPlus": AutoFormatType columns and chart CardParts ----
 
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardNoField()
+    begin
+        Initialize();
+        ChartOpenEdit(16, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardNoField()
+    begin
+        Initialize();
+        ChartOpenEdit(16, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardTwoFields()
+    begin
+        Initialize();
+        ChartOpenEdit(17, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardTwoFields()
+    begin
+        Initialize();
+        ChartOpenEdit(17, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardFiveFields()
+    begin
+        Initialize();
+        ChartOpenEdit(18, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardFiveFields()
+    begin
+        Initialize();
+        ChartOpenEdit(18, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardTwoAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(19, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardTwoAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(19, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardThreeAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(20, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardThreeAddIns()
+    begin
+        Initialize();
+        ChartOpenEdit(20, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_VisibleOfCardNoProcs()
+    begin
+        Initialize();
+        ChartOpenEdit(21, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_VisibleOfCardNoProcs()
+    begin
+        Initialize();
+        ChartOpenEdit(21, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfLinesColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(22, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfLinesColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(22, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfModifiedColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(23, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfModifiedColumn()
+    begin
+        Initialize();
+        ChartOpenEdit(23, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_OpenEdit_EditableOfLines()
+    begin
+        Initialize();
+        ChartOpenEdit(24, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterChartPartReads_FlagTrue_OpenEdit_EditableOfLines()
+    begin
+        Initialize();
+        ChartOpenEdit(24, true);
+        Observer.Finish();
+    end;
+
     local procedure ChartRead(var LP: TestPage "XA ModVarCP ListPlus"; Read: Integer): Boolean
     begin
         case Read of
@@ -2040,6 +2886,24 @@ codeunit 78835 "PAG ModVarLP Tests"
                 exit(LP.CardEditable.Visible());
             14:
                 exit(LP.CardEditable.Editable());
+            16:
+                exit(LP.CardNoField.Visible());
+            17:
+                exit(LP.CardTwoFields.Visible());
+            18:
+                exit(LP.CardFiveFields.Visible());
+            19:
+                exit(LP.CardTwoAddIns.Visible());
+            20:
+                exit(LP.CardThreeAddIns.Visible());
+            21:
+                exit(LP.CardNoProcs.Visible());
+            22:
+                exit(LP.Lines.Capacity.Editable());
+            23:
+                exit(LP.Lines.Available.Editable());
+            24:
+                exit(LP.Lines.Editable());
         end;
     end;
 
