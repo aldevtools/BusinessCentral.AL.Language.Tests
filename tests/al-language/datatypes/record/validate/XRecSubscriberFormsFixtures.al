@@ -680,7 +680,7 @@ codeunit 85133 "XRF Modify Subs"
     end;
 }
 
-page 85134 "XRF Card"
+page 85100 "XRF Card"
 {
     PageType = Card;
     SourceTable = "XRF Row";
