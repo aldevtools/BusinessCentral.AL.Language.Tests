@@ -5,14 +5,15 @@ JsonObject, JsonArray, JsonToken and JsonValue.
 ## Topics
 
 - (area folder itself): 33 AL files that are about the area as a whole or were not given a topic yet.
-- `json/`: the JSON types (33 AL files).
+- `json/`: the JSON types (31 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 54 files
+- codeunit 69160 "Probe Observer": 56 files
 - table 60008 "ALT Blob": 1 file
+- table 60000 "ALT Universal": 1 file
 
 ## Other apps
 
