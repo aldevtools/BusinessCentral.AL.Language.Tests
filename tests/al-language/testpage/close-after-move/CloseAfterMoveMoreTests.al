@@ -2052,7 +2052,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2079,7 +2094,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2094,7 +2124,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.RunModal(Page::"TPG CAM EdErr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);H.out;H.shown A.a;Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2120,7 +2152,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2146,7 +2193,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2172,7 +2234,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2198,13 +2275,28 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);X(A.a x=A.a);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
-    procedure Page_CloseInAction_OnceTrue_Walk_PageStaysOpen()
-    // CLAIM: on a List whose OnQueryClosePage raises once and then returns true, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
+    procedure Page_CloseInAction_OnceTrue_Walk_ClosedBySecondQuery()
+    // CLAIM: on a List whose OnQueryClosePage raises once and then returns true, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2223,13 +2315,27 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_OnceFalse_Walk_PageStaysOpen()
-    // CLAIM: on a List whose OnQueryClosePage raises once and then returns false, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
+    // CLAIM: on a List whose OnQueryClosePage raises once and then returns false, opened with OpenView, an action that walks Rec to the last row and calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2248,7 +2354,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2274,7 +2395,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2301,7 +2437,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2316,7 +2467,9 @@ codeunit 65271 "TPG CAM More Tests"
         Page.RunModal(Page::"TPG CAM EdErr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);H.out;H.shown A.a;Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2342,7 +2495,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2368,7 +2536,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2394,7 +2577,22 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);C(A.a x=.);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2420,13 +2618,28 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);M(query close);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);X(A.a x=A.a);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
-    procedure Page_CloseInAction_OnceTrue_CloseOnly_PageStaysOpen()
-    // CLAIM: on a List whose OnQueryClosePage raises once and then returns true, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
+    procedure Page_CloseInAction_OnceTrue_CloseOnly_ClosedBySecondQuery()
+    // CLAIM: on a List whose OnQueryClosePage raises once and then returns true, opened with OpenView, an action that only calls CurrPage.Close() closes the page when the second OnQueryClosePage returns true
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2445,13 +2658,27 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreMessageHandler')]
     procedure Page_CloseInAction_OnceFalse_CloseOnly_PageStaysOpen()
-    // CLAIM: on a List whose OnQueryClosePage raises once and then returns false, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open with the shown row, OnQueryClosePage asked again after the action
+    // CLAIM: on a List whose OnQueryClosePage raises once and then returns false, opened with OpenView, an action that only calls CurrPage.Close() leaves the page open when the second OnQueryClosePage returns false
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2470,12 +2697,27 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('invoke-ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', 'PageCloseRequest');
+        Observer.Expect('action', 'R(A.a);Q(A.a x=A.a a=OK);M(query close);E(A.a x=A.a f= k=No. Yes);R(A.a);Q(A.a x=A.a a=OK);');
+        Observer.Expect('shown', 'A.a');
+        Observer.Expect('shown-ok', 'Yes');
+        Observer.Expect('shown-error|text', '');
+        Observer.Expect('shown-error|code', '');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'Yes');
+        Observer.Expect('close|text', 'The page cannot be closed at this time.');
+        Observer.Expect('close|code', 'FormCloseNotAllowed');
+        Observer.Expect('close-log', 'Q(A.a x=A.a a=OK);');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_EdAfter_AfterDelete_Edit_LaterRecKept()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_EdAfter_AfterDelete_Edit_NextRowRead()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that moves, closes and then deletes Rec reads the next row, B, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2493,12 +2735,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_WsAfter_AfterDelete_Edit_LaterRecKept()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_WsAfter_AfterDelete_Edit_NextRowRead()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that moves, closes and then deletes Rec reads the next row, B, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2516,12 +2769,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_TmpAfter_AfterDelete_LaterRecKept()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_TmpAfter_AfterDelete_NoRowRead()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that moves, closes and then deletes Rec reads no other row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2539,13 +2803,24 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreAgrAfterDeleteModalHandler')]
-    procedure Page_CloseInAction_MoreAgr_AfterDelete_Modal_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that moves, closes and then deletes Rec keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_AfterDelete_Modal_NextRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that moves, closes and then deletes Rec reads the next row, B, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2554,12 +2829,14 @@ codeunit 65271 "TPG CAM More Tests"
         Page.RunModal(Page::"TPG CAM MoreAgr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);R(B.b);H.out;');
+        Observer.Expect('stored', 'B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_EdAfter_Cleared_Edit_LaterRecKept()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that calls Clear(Rec) after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_EdAfter_Cleared_Edit_NoRowRead()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that calls Clear(Rec) after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2577,12 +2854,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_WsAfter_Cleared_Edit_LaterRecKept()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that calls Clear(Rec) after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_WsAfter_Cleared_Edit_NoRowRead()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that calls Clear(Rec) after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2600,12 +2888,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_TmpAfter_Cleared_LaterRecKept()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that calls Clear(Rec) after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_TmpAfter_Cleared_NoRowRead()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that calls Clear(Rec) after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2623,13 +2922,24 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreAgrClearedModalHandler')]
-    procedure Page_CloseInAction_MoreAgr_Cleared_Modal_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that calls Clear(Rec) after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_Cleared_Modal_NoRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that calls Clear(Rec) after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2638,12 +2948,14 @@ codeunit 65271 "TPG CAM More Tests"
         Page.RunModal(Page::"TPG CAM MoreAgr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_EdAfter_NewKey_Edit_LaterRecKept()
-    // CLAIM: on an editable List, opened with OpenEdit, an action that sets another key in Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_EdAfter_NewKey_Edit_LastRowRead()
+    // CLAIM: on an editable List, opened with OpenEdit, an action that sets another key in Rec after CurrPage.Close() reads the last row, C, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2661,12 +2973,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_WsAfter_NewKey_Edit_LaterRecKept()
-    // CLAIM: on a Worksheet, opened with OpenEdit, an action that sets another key in Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_WsAfter_NewKey_Edit_LastRowRead()
+    // CLAIM: on a Worksheet, opened with OpenEdit, an action that sets another key in Rec after CurrPage.Close() reads the last row, C, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2684,12 +3007,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_TmpAfter_NewKey_LaterRecKept()
-    // CLAIM: on a List on a temporary source, opened with OpenView, an action that sets another key in Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_TmpAfter_NewKey_NoRowRead()
+    // CLAIM: on a List on a temporary source, opened with OpenView, an action that sets another key in Rec after CurrPage.Close() reads no other row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2707,13 +3041,24 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('CamMoreAgrNewKeyModalHandler')]
-    procedure Page_CloseInAction_MoreAgr_NewKey_Modal_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that sets another key in Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_NewKey_Modal_LastRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, run with Page.RunModal into a ModalPageHandler, an action that sets another key in Rec after CurrPage.Close() reads the last row, C, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2722,12 +3067,14 @@ codeunit 65271 "TPG CAM More Tests"
         Page.RunModal(Page::"TPG CAM MoreAgr");
         Observer.Observe('log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('log', 'R(A.a);R(B.b);R(C.c);R(A.a);H.in;R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);R(C.c);H.out;');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_MoreAgr_Cleared_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls Clear(Rec) after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_Cleared_NoRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that calls Clear(Rec) after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2745,12 +3092,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(. x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_MoreAgr_NewKey_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that sets another key in Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_NewKey_LastRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, opened with OpenView, an action that sets another key in Rec after CurrPage.Close() reads the last row, C, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2768,12 +3126,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(Z.a x=A.a f= k=No. Yes);R(C.c);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b C.c ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_MoreAgr_DeleteShown_Last_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, with the last row shown, an action that deletes Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_DeleteShown_Last_PreviousRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, with the last row shown, an action that deletes Rec after CurrPage.Close() reads the previous row, B, after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2792,12 +3161,23 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);R(B.b);R(C.c);R(A.a);');
+        Observer.Expect('action', 'R(C.c);R(C.c);E(C.c x=C.c f= k=No. Yes);F(C.c x=C.c f= k=No. Yes);R(B.b);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', 'A.a B.b ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Page_CloseInAction_MoreAgr_DeleteShown_Only_LaterRecKept()
-    // CLAIM: on a read-only List with OnAfterGetRecord, with one row in the table, an action that deletes Rec after CurrPage.Close() keeps what it did to Rec after the call, and the page closes
+    procedure Page_CloseInAction_MoreAgr_DeleteShown_Only_NoRowRead()
+    // CLAIM: on a read-only List with OnAfterGetRecord, with one row in the table, an action that deletes Rec after CurrPage.Close() reads no row after the action
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
@@ -2816,7 +3196,18 @@ codeunit 65271 "TPG CAM More Tests"
         Observer.ObserveError('close');
         Observer.Observe('close-log', Log.Take());
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open', 'R(A.a);');
+        Observer.Expect('action', 'R(A.a);E(A.a x=A.a f= k=No. Yes);F(A.a x=A.a f= k=No. Yes);');
+        Observer.Expect('shown-ok', 'No');
+        Observer.Expect('shown-error|text', 'The TestPage is not open.');
+        Observer.Expect('shown-error|code', 'TestPageNotOpened');
+        Observer.Expect('shown-log', '');
+        Observer.Expect('close-ok', 'No');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('close-log', '');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [TryFunction]
