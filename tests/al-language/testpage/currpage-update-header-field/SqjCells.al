@@ -6,7 +6,7 @@
 // BC versions: 27, 28, 29
 // Measured (BC 28.5 standalone, 90 cells; the CI run of this pull request measures 27.5 and 29.0).
 
-table 94500 "LT SQJ Row"
+table 94660 "LT SQJ Row"
 {
     DataClassification = SystemMetadata;
 
@@ -27,7 +27,7 @@ table 94500 "LT SQJ Row"
     }
 }
 
-table 94501 "LT SQJ Cfg"
+table 94661 "LT SQJ Cfg"
 {
     DataClassification = SystemMetadata;
 
@@ -43,7 +43,7 @@ table 94501 "LT SQJ Cfg"
     }
 }
 
-codeunit 94502 "LT SQJ Log"
+codeunit 94662 "LT SQJ Log"
 {
     SingleInstance = true;
 
@@ -111,7 +111,7 @@ codeunit 94502 "LT SQJ Log"
     end;
 }
 
-page 94500 "LT SQJ List"
+page 94660 "LT SQJ List"
 {
     PageType = List;
     SourceTable = "LT SQJ Row";
@@ -174,7 +174,7 @@ page 94500 "LT SQJ List"
     end;
 }
 
-page 94501 "LT SQJ Card"
+page 94661 "LT SQJ Card"
 {
     PageType = Card;
     SourceTable = "LT SQJ Row";
@@ -237,7 +237,7 @@ page 94501 "LT SQJ Card"
     end;
 }
 
-codeunit 94503 "LT SQJ Handed View Tests"
+codeunit 94663 "LT SQJ Handed View Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
