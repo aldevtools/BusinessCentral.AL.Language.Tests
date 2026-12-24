@@ -307,7 +307,7 @@ codeunit 98154 "LT XTM Once Tests"
     end;
 }
 
-xmlport 98100 "XP XTO OneTable"
+xmlport 97800 "XP XTO OneTable"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -350,7 +350,7 @@ xmlport 98100 "XP XTO OneTable"
     end;
 }
 
-xmlport 98101 "XP XTO LinkedHdrOnce"
+xmlport 97801 "XP XTO LinkedHdrOnce"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -405,7 +405,7 @@ xmlport 98101 "XP XTO LinkedHdrOnce"
     end;
 }
 
-xmlport 98102 "XP XTO LinkedLineOnce"
+xmlport 97802 "XP XTO LinkedLineOnce"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -460,7 +460,7 @@ xmlport 98102 "XP XTO LinkedLineOnce"
     end;
 }
 
-xmlport 98103 "XP XTO UnlinkedLineOnce"
+xmlport 97803 "XP XTO UnlinkedLineOnce"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -513,7 +513,7 @@ xmlport 98103 "XP XTO UnlinkedLineOnce"
     end;
 }
 
-xmlport 98104 "XP XTO NestedHdrOnce"
+xmlport 97804 "XP XTO NestedHdrOnce"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -569,7 +569,7 @@ xmlport 98104 "XP XTO NestedHdrOnce"
     end;
 }
 
-xmlport 98105 "XP XTO NestedLineOnce"
+xmlport 97805 "XP XTO NestedLineOnce"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -625,7 +625,7 @@ xmlport 98105 "XP XTO NestedLineOnce"
     end;
 }
 
-xmlport 98106 "XP XTO HdrSkipped"
+xmlport 97806 "XP XTO HdrSkipped"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -682,7 +682,7 @@ xmlport 98106 "XP XTO HdrSkipped"
     end;
 }
 
-xmlport 98107 "XP XTO FixedOne"
+xmlport 97807 "XP XTO FixedOne"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
@@ -728,7 +728,7 @@ xmlport 98107 "XP XTO FixedOne"
     end;
 }
 
-xmlport 98108 "XP XTO FixedLinked"
+xmlport 97808 "XP XTO FixedLinked"
 {
     // local object: the MaxOccurs and LinkTable of its table elements are what is under test.
     Direction = Export;
