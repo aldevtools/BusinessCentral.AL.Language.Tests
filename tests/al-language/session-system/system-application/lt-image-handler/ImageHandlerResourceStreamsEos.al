@@ -1174,7 +1174,7 @@ codeunit 70932 "LT IHE Word"
 codeunit 70933 "LT IHE Matrix"
 {
     // Source kinds: 1 greeting.txt, 2 y18/high-bytes.bin, 4 Report.RdlcLayout, 6 Temp Blob holding the 28 bytes of greeting.txt,
-    // 7 Temp Blob holding 128 high bytes, 11 ih-eos/lf.txt, 12 ih-eos/cr.txt, 13 ih-eos/nul.txt, 14 ih-eos/crlf.txt
+    // 7 Temp Blob holding 128 high bytes, 11 ih-eos/lf.txt, 12 ih-eos/cr.txt, 13 ih-eos/nul-byte.txt, 14 ih-eos/crlf.txt
     procedure Open(Kind: Integer; var InStr: InStream; var Blob: Codeunit "Temp Blob")
     var
         OutStr: OutStream;
@@ -1208,7 +1208,7 @@ codeunit 70933 "LT IHE Matrix"
             12:
                 NavApp.GetResource('ih-eos/cr.txt', InStr);
             13:
-                NavApp.GetResource('ih-eos/nul.txt', InStr);
+                NavApp.GetResource('ih-eos/nul-byte.txt', InStr);
             14:
                 NavApp.GetResource('ih-eos/crlf.txt', InStr);
         end;

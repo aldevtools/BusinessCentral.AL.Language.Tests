@@ -6,6 +6,7 @@ instead of about 24,000 (the publish step is most of a leg's time).
     slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
     slim-app.py side  [--repo DIR] --apps DIR[,DIR...] [--config FILE] [--json FILE] [--github]
     slim-app.py check --expected N JUNIT_FILE...
+    slim-app.py tests [--repo DIR] --apps DIR --ranges R [--symbols A,B] JUNIT_FILE
 
 It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
 build tree, so what BC measures about the app (module info, Internal access, permissions, texts that name the
@@ -35,6 +36,7 @@ ALWAYS KEPT (a global effect, or one the scan cannot place; each has a reason in
     and a by-number use (RecRef.Open(18)) never names it either,
   * a file with an object the scan cannot read,
   * the paths of `always_prefixes` (the shared fixtures).
+A file of `reviewed_reads` (path, hash of its text, reason) does not force the full path for what it reads.
 
 THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
   the selection is not a subset run; a changed file is outside the app, is not .al, is app.json, is under .github/ or
@@ -54,6 +56,7 @@ run pass where the full app fails; master builds the full app.
 import argparse
 import base64
 import collections
+import hashlib
 import importlib.util
 import json
 import os
@@ -199,9 +202,77 @@ def whole_app_reasons(tree, paths, config):
     for p in sorted(paths):
         hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
         hit += whole_app_reads(tree.texts[p], tables, ids)
-        if hit:
+        if hit and not reads_same_rows(p, tree.texts[p], config):
             out.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
     return out
+
+
+def text_hash(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def reads_same_rows(path, text, config):
+    """True when `reviewed_reads` lists the file with the hash of exactly this text: a person checked that what it reads of a
+    listing is the same in a slim app. Any edit of the file ends the exception."""
+    entry = config.get('reviewed_reads', {}).get(path)
+    return bool(entry) and entry.get('sha256') == text_hash(text)
+
+
+def app_tests(texts, symbols):
+    """{(codeunit id, test procedure)} of the [Test] procedures that {path: text} compiles with these preprocessor symbols."""
+    out = set()
+    for text in texts.values():
+        live, stack = [], []
+        for line in re.sub(r'/\*.*?\*/', ' ', text, flags=re.S).splitlines():
+            line = line.split('//')[0]
+            m = re.match(r'\s*#\s*(if|elif|else|endif)\b(.*)', line, re.I)
+            if m:
+                word, cond = m.group(1).lower(), m.group(2)
+                if word == 'if':
+                    value = condition(cond, symbols)
+                    stack.append((value, value))
+                elif word == 'endif':
+                    stack.pop()
+                else:
+                    taken = stack[-1][1]
+                    value = not taken and (word == 'else' or condition(cond, symbols))
+                    stack[-1] = (value, taken or value)
+            elif all(v for v, _ in stack):
+                live.append(line)
+        parts = re.split(r'(?im)^\s*codeunit\s+(\d+)\b', '\n'.join(live))
+        for cid, body in zip(parts[1::2], parts[2::2]):
+            for t in re.finditer(r'(?i)\[\s*Test\s*\][^;{]*?\bprocedure\s+("[^"]+"|\w+)', body):
+                out.add((int(cid), t.group(1).strip('"')))
+    return out
+
+
+def condition(text, symbols):
+    """The value of an AL #if condition (symbols, not, and, or, parentheses)."""
+    words = re.findall(r'\(|\)|\w+', text)
+    known = {x.lower() for x in symbols}
+    expr = ' '.join(w if w in '()' else w.lower() if w.lower() in ('not', 'and', 'or') else str(w.lower() in known) for w in words)
+    return bool(eval(expr, {'__builtins__': {}}))  # only True, False, not, and, or, ( )
+
+
+def in_ranges(cid, ranges):
+    for part in ranges.split('|'):
+        lo, _, hi = part.partition('..')
+        if int(lo) <= cid <= int(hi or lo):
+            return True
+    return False
+
+
+def missing_tests(texts, symbols, ranges, junit):
+    """(expected number, sorted missing ones): the tests of the codeunits in `ranges` that the JUnit file has no case for."""
+    import xml.etree.ElementTree as ET
+    expected = {t for t in app_tests(texts, symbols) if in_ranges(t[0], ranges)}
+    seen = set()
+    for suite in ET.parse(junit).getroot().iter('testsuite'):
+        m = re.search(r'\d+', suite.get('name') or '')
+        for case in suite.findall('testcase'):
+            if m:
+                seen.add((int(m.group()), case.get('name')))
+    return len(expected), sorted(expected - seen)
 
 
 def always_paths(tree, config):
@@ -406,7 +477,7 @@ def side_main(a, config):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['plan', 'apply', 'check', 'side'])
+    ap.add_argument('cmd', choices=['plan', 'apply', 'check', 'side', 'tests'])
     ap.add_argument('--repo', default='.')
     ap.add_argument('--config')
     ap.add_argument('--selection')
@@ -418,12 +489,22 @@ def main(argv=None):
     ap.add_argument('--seeds-b64')
     ap.add_argument('--apps', help='side: test app folders, comma separated')
     ap.add_argument('--expected', type=int)
+    ap.add_argument('--ranges', help='tests: codeunit ids, "a..b|c"')
+    ap.add_argument('--symbols', default='', help='tests: preprocessor symbols of the leg')
     ap.add_argument('files', nargs='*')
     a = ap.parse_args(argv)
     if a.cmd == 'check':
         ok, text = check_results(a.files, a.expected)
         print(text)
         return 0 if ok else 1
+    if a.cmd == 'tests':
+        with open(os.path.join(a.repo, a.apps, 'app.json'), encoding='utf-8-sig') as f:
+            symbols = a.symbols.split(',') + json.load(f).get('preprocessorSymbols', [])
+        total, missing = missing_tests(read_app(a.repo, a.apps), symbols, a.ranges, a.files[0])
+        print('%s: %d tests expected from the source, %d without a result' % (a.apps, total, len(missing)))
+        for cid, name in missing[:20]:
+            print('  no result: codeunit %d %s' % (cid, name))
+        return 1 if missing or not total else 0
     config = load_config(a.config or os.path.join(a.repo, DEFAULT_CONFIG))
     if a.cmd == 'apply':
         apply(a.repo, config, decode_seeds(a.seeds_b64))
