@@ -1,44 +1,6 @@
 // Fixtures of codeunits 87778 and 87779: reports with SaveValues = true on the request page, and report extensions that add request page fields bound to
 // extension globals.
 // local object: the reports and their extensions are under test, and the stored values are kept per report.
-codeunit 87770 "RPT SVX Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
-
-codeunit 87782 "RPT SVX Types Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
-
 enum 87771 "RPT SVX Color"
 {
     Extensible = true;
@@ -346,4 +308,42 @@ reportextension 87781 "RPT SVX Caller Ext" extends "RPT SVX Caller"
         Log: Codeunit "RPT SVX Log";
         ExtTextVal: Text[30];
         ExtFlagVal: Boolean;
+}
+
+codeunit 87770 "RPT SVX Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+codeunit 87782 "RPT SVX Types Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
 }
