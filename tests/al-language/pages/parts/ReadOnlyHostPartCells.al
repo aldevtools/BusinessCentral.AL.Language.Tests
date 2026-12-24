@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81609, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81612, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -65,7 +65,7 @@
 //   reads No there as well), and on a host over a table that stands on no row, where the host's own field of Rec reads No
 //   and every other read stays Yes.
 //   Probe (al-runner issue 11681, observe round): the same host, parts that do not say InsertAllowed or DeleteAllowed (pages
-//   81600 to 81609), by every route and host state above, and host calls (Caption, Visible, Enabled, moves, filter) after OpenView.
+//   81600 to 81612), by every route and host state above, and host calls (Caption, Visible, Enabled, moves, filter) after OpenView.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -848,7 +848,7 @@ page 81604 "LT RHP Bare Card Cells"
     {
         area(Content)
         {
-            repeater(Rows)
+            group(Fields)
             {
                 field("No."; Rec."No.") { Editable = false; }
                 field(Qty; Rec.Qty) { }
@@ -944,6 +944,46 @@ page 81606 "LT RHP Bare RO Cells"
         CellData: array[12] of Decimal;
 }
 
+page 81610 "LT RHP Bare Code Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
 page 81607 "LT RHP RO Bare Host"
 {
     PageType = Card;
@@ -966,6 +1006,7 @@ page 81607 "LT RHP RO Bare Host"
             part(BareCard; "LT RHP Bare Card Cells") { }
             part(BareEd; "LT RHP Bare Ed Cells") { }
             part(BareRo; "LT RHP Bare RO Cells") { }
+            part(Code; "LT RHP Bare Code Cells") { }
             part(EdOn; "LT RHP Bare Cells") { Editable = true; }
             part(Upd; "LT RHP Bare Cells") { UpdatePropagation = Both; }
             part(Vis; "LT RHP Bare Cells") { Visible = IsTrue; }
@@ -1018,6 +1059,7 @@ page 81608 "LT RHP RO Bare Src Host"
             part(BareCard; "LT RHP Bare Card Cells") { }
             part(BareEd; "LT RHP Bare Ed Cells") { }
             part(BareRo; "LT RHP Bare RO Cells") { }
+            part(Code; "LT RHP Bare Code Cells") { }
             part(EdOn; "LT RHP Bare Cells") { Editable = true; }
             part(Upd; "LT RHP Bare Cells") { UpdatePropagation = Both; }
             part(Vis; "LT RHP Bare Cells") { Visible = IsTrue; }
@@ -1073,6 +1115,70 @@ page 81609 "LT RHP Bare Src Host"
     trigger OnInit()
     begin
         IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81611 "LT RHP Bare Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 81612 "LT RHP RO Bare Code Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Bare; "LT RHP Bare Cells") { }
+            part(BareCard; "LT RHP Bare Card Cells") { }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
     end;
 
     var
@@ -4747,8 +4853,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4761,8 +4867,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4775,8 +4881,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(0);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4789,8 +4895,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(0);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4804,7 +4910,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepPlain(Host, HostPage, 'PageRun', HandlerObserver);
+        StepBarePlain(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -4818,7 +4924,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepPlain(Host, HostPage, 'VarRun', HandlerObserver);
+        StepBarePlain(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -4832,7 +4938,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepPlain(Host, HostPage, 'RunModal', HandlerObserver);
+        StepBarePlain(Host, HostPage, 'RunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -4846,7 +4952,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepPlain(Host, HostPage, 'VarRunModal', HandlerObserver);
+        StepBarePlain(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -4859,9 +4965,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'Trap', Observer);
-        StepPlain(Host, HostPage, 'PageRun', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'Trap', Observer);
+        StepBarePlain(Host, HostPage, 'PageRun', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4874,9 +4980,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'Trap', Observer);
-        StepPlain(Host, HostPage, 'VarRun', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'Trap', Observer);
+        StepBarePlain(Host, HostPage, 'VarRun', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4889,9 +4995,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'View', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'View', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4904,9 +5010,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(2);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'PartNext', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartNext', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4919,10 +5025,10 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(2);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'PartLast', Observer);
-        StepPlain(Host, HostPage, 'PartNext', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartLast', Observer);
+        StepBarePlain(Host, HostPage, 'PartNext', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4935,9 +5041,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'PartNew', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartNew', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4950,9 +5056,10 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'PartSet', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'PartSet', Observer);
+        StepBarePlain(Host, HostPage, 'PartQty', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4965,9 +5072,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'Editable', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Editable', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4980,9 +5087,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'Caption', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Caption', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -4995,9 +5102,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'Visible', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Visible', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5010,9 +5117,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenEdit', Observer);
-        StepPlain(Host, HostPage, 'Enabled', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenEdit', Observer);
+        StepBarePlain(Host, HostPage, 'Enabled', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5025,9 +5132,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        StepPlain(Host, HostPage, 'Editable', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Editable', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5040,9 +5147,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        StepPlain(Host, HostPage, 'Caption', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Caption', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5055,9 +5162,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        StepPlain(Host, HostPage, 'Visible', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Visible', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5070,9 +5177,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepPlain(Host, HostPage, 'OpenView', Observer);
-        StepPlain(Host, HostPage, 'Enabled', Observer);
-        ReadPlain(Host, Observer);
+        StepBarePlain(Host, HostPage, 'OpenView', Observer);
+        StepBarePlain(Host, HostPage, 'Enabled', Observer);
+        ReadBarePlain(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5085,8 +5192,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5099,8 +5206,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5113,8 +5220,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(0);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5127,8 +5234,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(0);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5142,7 +5249,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepSrc(Host, HostPage, 'PageRun', HandlerObserver);
+        StepBareSrc(Host, HostPage, 'PageRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -5156,7 +5263,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepSrc(Host, HostPage, 'VarRun', HandlerObserver);
+        StepBareSrc(Host, HostPage, 'VarRun', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -5170,7 +5277,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepSrc(Host, HostPage, 'RunModal', HandlerObserver);
+        StepBareSrc(Host, HostPage, 'RunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -5184,7 +5291,7 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         Clear(HandlerObserver);
-        StepSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
+        StepBareSrc(Host, HostPage, 'VarRunModal', HandlerObserver);
         HandlerObserver.Finish();
     end;
 
@@ -5197,9 +5304,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'Trap', Observer);
-        StepSrc(Host, HostPage, 'PageRun', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'PageRun', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5212,9 +5319,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'Trap', Observer);
-        StepSrc(Host, HostPage, 'VarRun', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'VarRun', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5227,9 +5334,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'View', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'View', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5242,9 +5349,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(2);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'PartNext', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartNext', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5257,10 +5364,10 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(2);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'PartLast', Observer);
-        StepSrc(Host, HostPage, 'PartNext', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartLast', Observer);
+        StepBareSrc(Host, HostPage, 'PartNext', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5273,9 +5380,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'PartNew', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartNew', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5288,9 +5395,10 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'PartSet', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'PartSet', Observer);
+        StepBareSrc(Host, HostPage, 'PartQty', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5303,9 +5411,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Editable', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Editable', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5318,9 +5426,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Caption', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Caption', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5333,9 +5441,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Visible', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Visible', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5348,9 +5456,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Enabled', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Enabled', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5363,9 +5471,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Editable', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Editable', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5378,9 +5486,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Caption', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Caption', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5393,9 +5501,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Visible', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Visible', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5408,9 +5516,9 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Enabled', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Enabled', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5423,23 +5531,25 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'OpenNew', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenNew', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
     [Test]
     procedure BareSrc_RunRecordTrap()
-    // CLAIM: Editable() of the fields of each part after Page.Run with a record into a Trap.
+    // CLAIM: Editable() of the fields of each part after Page.Run with the second record into a Trap.
     var
         Host: TestPage "LT RHP RO Bare Src Host";
         HostPage: Page "LT RHP RO Bare Src Host";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'Trap', Observer);
-        StepSrc(Host, HostPage, 'RunRecord', Observer);
-        ReadSrc(Host, Observer);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'RunRecord', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5452,10 +5562,12 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepSrc(Host, HostPage, 'Trap', Observer);
-        StepSrc(Host, HostPage, 'SetRecord', Observer);
-        StepSrc(Host, HostPage, 'VarRun', Observer);
-        ReadSrc(Host, Observer);
+        AddHead('H2');
+        StepBareSrc(Host, HostPage, 'Trap', Observer);
+        StepBareSrc(Host, HostPage, 'SetRecord', Observer);
+        StepBareSrc(Host, HostPage, 'VarRun', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5469,8 +5581,8 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         NoHeads();
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5484,10 +5596,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Next', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Next', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5501,10 +5613,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Last', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Last', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5518,10 +5630,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'GoToKey', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'GoToKey', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5535,10 +5647,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenEdit', Observer);
-        StepSrc(Host, HostPage, 'Filter', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenEdit', Observer);
+        StepBareSrc(Host, HostPage, 'Filter', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5551,8 +5663,8 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepEd(Host, HostPage, 'OpenEdit', Observer);
-        ReadEd(Host, Observer);
+        StepBareEd(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEd(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5566,8 +5678,8 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         NoHeads();
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5581,10 +5693,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Next', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Next', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5598,10 +5710,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Last', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Last', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5615,10 +5727,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'GoToKey', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'GoToKey', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5632,10 +5744,10 @@ codeunit 80792 "LT RHP Tests"
     begin
         Initialize(1);
         AddHead('H2');
-        StepSrc(Host, HostPage, 'OpenView', Observer);
-        StepSrc(Host, HostPage, 'Filter', Observer);
-        StepSrc(Host, HostPage, 'HostNo', Observer);
-        ReadSrc(Host, Observer);
+        StepBareSrc(Host, HostPage, 'OpenView', Observer);
+        StepBareSrc(Host, HostPage, 'Filter', Observer);
+        StepBareSrc(Host, HostPage, 'HostNo', Observer);
+        ReadBareSrc(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5648,8 +5760,64 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(1);
-        StepEd(Host, HostPage, 'OpenView', Observer);
-        ReadEd(Host, Observer);
+        StepBareEd(Host, HostPage, 'OpenView', Observer);
+        ReadBareEd(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareEdPlain_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the Card without a source table that does not say Editable = false, OpenEdit.
+    var
+        Host: TestPage "LT RHP Bare Host";
+        HostPage: Page "LT RHP Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEdPlain(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEdPlain(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareCode_OpenEdit()
+    // CLAIM: Editable() of the fields of each part on the read-only Card whose OnOpenPage calls CurrPage.Editable(true), OpenEdit.
+    var
+        Host: TestPage "LT RHP RO Bare Code Host";
+        HostPage: Page "LT RHP RO Bare Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareCode(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareEdPlain_OpenView()
+    // CLAIM: Editable() of the fields of each part on the Card without a source table that does not say Editable = false, OpenView.
+    var
+        Host: TestPage "LT RHP Bare Host";
+        HostPage: Page "LT RHP Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareEdPlain(Host, HostPage, 'OpenView', Observer);
+        ReadBareEdPlain(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure BareCode_OpenView()
+    // CLAIM: Editable() of the fields of each part on the read-only Card whose OnOpenPage calls CurrPage.Editable(true), OpenView.
+    var
+        Host: TestPage "LT RHP RO Bare Code Host";
+        HostPage: Page "LT RHP RO Bare Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        StepBareCode(Host, HostPage, 'OpenView', Observer);
+        ReadBareCode(Host, Observer);
         Observer.Finish();
     end;
 
@@ -5662,203 +5830,223 @@ codeunit 80792 "LT RHP Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(0);
-        StepEd(Host, HostPage, 'OpenEdit', Observer);
-        ReadEd(Host, Observer);
+        StepBareEd(Host, HostPage, 'OpenEdit', Observer);
+        ReadBareEd(Host, Observer);
         Observer.Finish();
     end;
 
     [PageHandler]
     procedure BarePlainPageHandler(var Host: TestPage "LT RHP RO Bare Host")
     begin
-        ReadPlain(Host, HandlerObserver);
+        ReadBarePlain(Host, HandlerObserver);
     end;
 
     [ModalPageHandler]
     procedure BarePlainModalHandler(var Host: TestPage "LT RHP RO Bare Host")
     begin
-        ReadPlain(Host, HandlerObserver);
+        ReadBarePlain(Host, HandlerObserver);
     end;
 
     [PageHandler]
     procedure BareSrcPageHandler(var Host: TestPage "LT RHP RO Bare Src Host")
     begin
-        ReadSrc(Host, HandlerObserver);
+        ReadBareSrc(Host, HandlerObserver);
     end;
 
     [ModalPageHandler]
     procedure BareSrcModalHandler(var Host: TestPage "LT RHP RO Bare Src Host")
     begin
-        ReadSrc(Host, HandlerObserver);
+        ReadBareSrc(Host, HandlerObserver);
     end;
 
     [TryFunction]
-    local procedure TryPlainBare(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainBare(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainNoIns(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainNoIns(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.NoIns."No.".Value() + ' ' + L(Host.NoIns.Qty.Editable()) + L(Host.NoIns.Plain.Editable()) + L(Host.NoIns.PlainOwnOn.Editable()) + L(Host.NoIns.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainNoDel(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainNoDel(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.NoDel."No.".Value() + ' ' + L(Host.NoDel.Qty.Editable()) + L(Host.NoDel.Plain.Editable()) + L(Host.NoDel.PlainOwnOn.Editable()) + L(Host.NoDel.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainAllow(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainAllow(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Allow."No.".Value() + ' ' + L(Host.Allow.Qty.Editable()) + L(Host.Allow.Plain.Editable()) + L(Host.Allow.PlainOwnOn.Editable()) + L(Host.Allow.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainBareCard(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainBareCard(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainBareEd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainBareEd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.BareEd."No.".Value() + ' ' + L(Host.BareEd.Qty.Editable()) + L(Host.BareEd.Plain.Editable()) + L(Host.BareEd.PlainOwnOn.Editable()) + L(Host.BareEd.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainBareRo(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainBareRo(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.BareRo."No.".Value() + ' ' + L(Host.BareRo.Qty.Editable()) + L(Host.BareRo.Plain.Editable()) + L(Host.BareRo.PlainOwnOn.Editable()) + L(Host.BareRo.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainEdOn(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainCode(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := Host.Code."No.".Value() + ' ' + L(Host.Code.Qty.Editable()) + L(Host.Code.Plain.Editable()) + L(Host.Code.PlainOwnOn.Editable()) + L(Host.Code.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBarePlainEdOn(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.EdOn."No.".Value() + ' ' + L(Host.EdOn.Qty.Editable()) + L(Host.EdOn.Plain.Editable()) + L(Host.EdOn.PlainOwnOn.Editable()) + L(Host.EdOn.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainUpd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainUpd(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Upd."No.".Value() + ' ' + L(Host.Upd.Qty.Editable()) + L(Host.Upd.Plain.Editable()) + L(Host.Upd.PlainOwnOn.Editable()) + L(Host.Upd.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainVis(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainVis(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Vis."No.".Value() + ' ' + L(Host.Vis.Qty.Editable()) + L(Host.Vis.Plain.Editable()) + L(Host.Vis.PlainOwnOn.Editable()) + L(Host.Vis.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainEnVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainEnVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.EnVar."No.".Value() + ' ' + L(Host.EnVar.Qty.Editable()) + L(Host.EnVar.Plain.Editable()) + L(Host.EnVar.PlainOwnOn.Editable()) + L(Host.EnVar.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainEdVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainEdVar(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.EdVar."No.".Value() + ' ' + L(Host.EdVar.Qty.Editable()) + L(Host.EdVar.Plain.Editable()) + L(Host.EdVar.PlainOwnOn.Editable()) + L(Host.EdVar.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainEnOff(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainEnOff(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.EnOff."No.".Value() + ' ' + L(Host.EnOff.Qty.Editable()) + L(Host.EnOff.Plain.Editable()) + L(Host.EnOff.PlainOwnOn.Editable()) + L(Host.EnOff.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainCap(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainCap(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Cap."No.".Value() + ' ' + L(Host.Cap.Qty.Editable()) + L(Host.Cap.Plain.Editable()) + L(Host.Cap.PlainOwnOn.Editable()) + L(Host.Cap.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainGrp(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainGrp(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Grp."No.".Value() + ' ' + L(Host.Grp.Qty.Editable()) + L(Host.Grp.Plain.Editable()) + L(Host.Grp.PlainOwnOn.Editable()) + L(Host.Grp.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryPlainFb(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    local procedure TryBarePlainFb(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
         Result := Host.Fb."No.".Value() + ' ' + L(Host.Fb.Qty.Editable()) + L(Host.Fb.Plain.Editable()) + L(Host.Fb.PlainOwnOn.Editable()) + L(Host.Fb.Cell1.Editable());
     end;
 
-    local procedure ReadPlain(var Host: TestPage "LT RHP RO Bare Host"; var Observer: Codeunit "Probe Observer")
+    [TryFunction]
+    local procedure TryBarePlainOwn(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if TryPlainBare(Host, Result) then
+        if TryBarePlainOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBarePlainBare(Host, Result) then
             Observer.Observe('Bare', Result)
         else
             Observer.ObserveError('Bare');
-        if TryPlainNoIns(Host, Result) then
+        if TryBarePlainNoIns(Host, Result) then
             Observer.Observe('NoIns', Result)
         else
             Observer.ObserveError('NoIns');
-        if TryPlainNoDel(Host, Result) then
+        if TryBarePlainNoDel(Host, Result) then
             Observer.Observe('NoDel', Result)
         else
             Observer.ObserveError('NoDel');
-        if TryPlainAllow(Host, Result) then
+        if TryBarePlainAllow(Host, Result) then
             Observer.Observe('Allow', Result)
         else
             Observer.ObserveError('Allow');
-        if TryPlainBareCard(Host, Result) then
+        if TryBarePlainBareCard(Host, Result) then
             Observer.Observe('BareCard', Result)
         else
             Observer.ObserveError('BareCard');
-        if TryPlainBareEd(Host, Result) then
+        if TryBarePlainBareEd(Host, Result) then
             Observer.Observe('BareEd', Result)
         else
             Observer.ObserveError('BareEd');
-        if TryPlainBareRo(Host, Result) then
+        if TryBarePlainBareRo(Host, Result) then
             Observer.Observe('BareRo', Result)
         else
             Observer.ObserveError('BareRo');
-        if TryPlainEdOn(Host, Result) then
+        if TryBarePlainCode(Host, Result) then
+            Observer.Observe('Code', Result)
+        else
+            Observer.ObserveError('Code');
+        if TryBarePlainEdOn(Host, Result) then
             Observer.Observe('EdOn', Result)
         else
             Observer.ObserveError('EdOn');
-        if TryPlainUpd(Host, Result) then
+        if TryBarePlainUpd(Host, Result) then
             Observer.Observe('Upd', Result)
         else
             Observer.ObserveError('Upd');
-        if TryPlainVis(Host, Result) then
+        if TryBarePlainVis(Host, Result) then
             Observer.Observe('Vis', Result)
         else
             Observer.ObserveError('Vis');
-        if TryPlainEnVar(Host, Result) then
+        if TryBarePlainEnVar(Host, Result) then
             Observer.Observe('EnVar', Result)
         else
             Observer.ObserveError('EnVar');
-        if TryPlainEdVar(Host, Result) then
+        if TryBarePlainEdVar(Host, Result) then
             Observer.Observe('EdVar', Result)
         else
             Observer.ObserveError('EdVar');
-        if TryPlainEnOff(Host, Result) then
+        if TryBarePlainEnOff(Host, Result) then
             Observer.Observe('EnOff', Result)
         else
             Observer.ObserveError('EnOff');
-        if TryPlainCap(Host, Result) then
+        if TryBarePlainCap(Host, Result) then
             Observer.Observe('Cap', Result)
         else
             Observer.ObserveError('Cap');
-        if TryPlainGrp(Host, Result) then
+        if TryBarePlainGrp(Host, Result) then
             Observer.Observe('Grp', Result)
         else
             Observer.ObserveError('Grp');
-        if TryPlainFb(Host, Result) then
+        if TryBarePlainFb(Host, Result) then
             Observer.Observe('Fb', Result)
         else
             Observer.ObserveError('Fb');
     end;
 
     [TryFunction]
-    local procedure TryStepPlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Result: Text)
+    local procedure TryStepBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Result: Text)
     begin
         Result := '';
         case What of
@@ -5894,14 +6082,16 @@ codeunit 80792 "LT RHP Tests"
                 Host.Bare.New();
             'PartSet':
                 Host.Bare.Qty.SetValue(9);
+            'PartQty':
+                Result := Host.Bare.Qty.Value();
         end;
     end;
 
-    local procedure StepPlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    local procedure StepBarePlain(var Host: TestPage "LT RHP RO Bare Host"; var HostPage: Page "LT RHP RO Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if not TryStepPlain(Host, HostPage, What, Result) then
+        if not TryStepBarePlain(Host, HostPage, What, Result) then
             Observer.ObserveError(What + '-err')
         else
             if Result <> '' then
@@ -5909,193 +6099,213 @@ codeunit 80792 "LT RHP Tests"
     end;
 
     [TryFunction]
-    local procedure TrySrcBare(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcBare(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcNoIns(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcNoIns(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.NoIns."No.".Value() + ' ' + L(Host.NoIns.Qty.Editable()) + L(Host.NoIns.Plain.Editable()) + L(Host.NoIns.PlainOwnOn.Editable()) + L(Host.NoIns.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcNoDel(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcNoDel(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.NoDel."No.".Value() + ' ' + L(Host.NoDel.Qty.Editable()) + L(Host.NoDel.Plain.Editable()) + L(Host.NoDel.PlainOwnOn.Editable()) + L(Host.NoDel.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcAllow(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcAllow(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Allow."No.".Value() + ' ' + L(Host.Allow.Qty.Editable()) + L(Host.Allow.Plain.Editable()) + L(Host.Allow.PlainOwnOn.Editable()) + L(Host.Allow.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcBareCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcBareCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcBareEd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcBareEd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.BareEd."No.".Value() + ' ' + L(Host.BareEd.Qty.Editable()) + L(Host.BareEd.Plain.Editable()) + L(Host.BareEd.PlainOwnOn.Editable()) + L(Host.BareEd.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcBareRo(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcBareRo(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.BareRo."No.".Value() + ' ' + L(Host.BareRo.Qty.Editable()) + L(Host.BareRo.Plain.Editable()) + L(Host.BareRo.PlainOwnOn.Editable()) + L(Host.BareRo.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcEdOn(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcCode(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := Host.Code."No.".Value() + ' ' + L(Host.Code.Qty.Editable()) + L(Host.Code.Plain.Editable()) + L(Host.Code.PlainOwnOn.Editable()) + L(Host.Code.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareSrcEdOn(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.EdOn."No.".Value() + ' ' + L(Host.EdOn.Qty.Editable()) + L(Host.EdOn.Plain.Editable()) + L(Host.EdOn.PlainOwnOn.Editable()) + L(Host.EdOn.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcUpd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcUpd(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Upd."No.".Value() + ' ' + L(Host.Upd.Qty.Editable()) + L(Host.Upd.Plain.Editable()) + L(Host.Upd.PlainOwnOn.Editable()) + L(Host.Upd.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcVis(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcVis(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Vis."No.".Value() + ' ' + L(Host.Vis.Qty.Editable()) + L(Host.Vis.Plain.Editable()) + L(Host.Vis.PlainOwnOn.Editable()) + L(Host.Vis.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcEnVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcEnVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.EnVar."No.".Value() + ' ' + L(Host.EnVar.Qty.Editable()) + L(Host.EnVar.Plain.Editable()) + L(Host.EnVar.PlainOwnOn.Editable()) + L(Host.EnVar.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcEdVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcEdVar(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.EdVar."No.".Value() + ' ' + L(Host.EdVar.Qty.Editable()) + L(Host.EdVar.Plain.Editable()) + L(Host.EdVar.PlainOwnOn.Editable()) + L(Host.EdVar.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcEnOff(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcEnOff(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.EnOff."No.".Value() + ' ' + L(Host.EnOff.Qty.Editable()) + L(Host.EnOff.Plain.Editable()) + L(Host.EnOff.PlainOwnOn.Editable()) + L(Host.EnOff.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcCap(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcCap(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Cap."No.".Value() + ' ' + L(Host.Cap.Qty.Editable()) + L(Host.Cap.Plain.Editable()) + L(Host.Cap.PlainOwnOn.Editable()) + L(Host.Cap.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcGrp(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcGrp(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Grp."No.".Value() + ' ' + L(Host.Grp.Qty.Editable()) + L(Host.Grp.Plain.Editable()) + L(Host.Grp.PlainOwnOn.Editable()) + L(Host.Grp.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcFb(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcFb(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Fb."No.".Value() + ' ' + L(Host.Fb.Qty.Editable()) + L(Host.Fb.Plain.Editable()) + L(Host.Fb.PlainOwnOn.Editable()) + L(Host.Fb.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcLinked(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcLinked(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.Linked."No.".Value() + ' ' + L(Host.Linked.Qty.Editable()) + L(Host.Linked.Plain.Editable()) + L(Host.Linked.PlainOwnOn.Editable()) + L(Host.Linked.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TrySrcLinkedCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    local procedure TryBareSrcLinkedCard(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
     begin
         Result := Host.LinkedCard."No.".Value() + ' ' + L(Host.LinkedCard.Qty.Editable()) + L(Host.LinkedCard.Plain.Editable()) + L(Host.LinkedCard.PlainOwnOn.Editable()) + L(Host.LinkedCard.Cell1.Editable());
     end;
 
-    local procedure ReadSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var Observer: Codeunit "Probe Observer")
+    [TryFunction]
+    local procedure TryBareSrcOwn(var Host: TestPage "LT RHP RO Bare Src Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable()) + L(Host.HostNo.Editable()) + Host.HostNo.Value();
+    end;
+
+    local procedure ReadBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if TrySrcBare(Host, Result) then
+        if TryBareSrcOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareSrcBare(Host, Result) then
             Observer.Observe('Bare', Result)
         else
             Observer.ObserveError('Bare');
-        if TrySrcNoIns(Host, Result) then
+        if TryBareSrcNoIns(Host, Result) then
             Observer.Observe('NoIns', Result)
         else
             Observer.ObserveError('NoIns');
-        if TrySrcNoDel(Host, Result) then
+        if TryBareSrcNoDel(Host, Result) then
             Observer.Observe('NoDel', Result)
         else
             Observer.ObserveError('NoDel');
-        if TrySrcAllow(Host, Result) then
+        if TryBareSrcAllow(Host, Result) then
             Observer.Observe('Allow', Result)
         else
             Observer.ObserveError('Allow');
-        if TrySrcBareCard(Host, Result) then
+        if TryBareSrcBareCard(Host, Result) then
             Observer.Observe('BareCard', Result)
         else
             Observer.ObserveError('BareCard');
-        if TrySrcBareEd(Host, Result) then
+        if TryBareSrcBareEd(Host, Result) then
             Observer.Observe('BareEd', Result)
         else
             Observer.ObserveError('BareEd');
-        if TrySrcBareRo(Host, Result) then
+        if TryBareSrcBareRo(Host, Result) then
             Observer.Observe('BareRo', Result)
         else
             Observer.ObserveError('BareRo');
-        if TrySrcEdOn(Host, Result) then
+        if TryBareSrcCode(Host, Result) then
+            Observer.Observe('Code', Result)
+        else
+            Observer.ObserveError('Code');
+        if TryBareSrcEdOn(Host, Result) then
             Observer.Observe('EdOn', Result)
         else
             Observer.ObserveError('EdOn');
-        if TrySrcUpd(Host, Result) then
+        if TryBareSrcUpd(Host, Result) then
             Observer.Observe('Upd', Result)
         else
             Observer.ObserveError('Upd');
-        if TrySrcVis(Host, Result) then
+        if TryBareSrcVis(Host, Result) then
             Observer.Observe('Vis', Result)
         else
             Observer.ObserveError('Vis');
-        if TrySrcEnVar(Host, Result) then
+        if TryBareSrcEnVar(Host, Result) then
             Observer.Observe('EnVar', Result)
         else
             Observer.ObserveError('EnVar');
-        if TrySrcEdVar(Host, Result) then
+        if TryBareSrcEdVar(Host, Result) then
             Observer.Observe('EdVar', Result)
         else
             Observer.ObserveError('EdVar');
-        if TrySrcEnOff(Host, Result) then
+        if TryBareSrcEnOff(Host, Result) then
             Observer.Observe('EnOff', Result)
         else
             Observer.ObserveError('EnOff');
-        if TrySrcCap(Host, Result) then
+        if TryBareSrcCap(Host, Result) then
             Observer.Observe('Cap', Result)
         else
             Observer.ObserveError('Cap');
-        if TrySrcGrp(Host, Result) then
+        if TryBareSrcGrp(Host, Result) then
             Observer.Observe('Grp', Result)
         else
             Observer.ObserveError('Grp');
-        if TrySrcFb(Host, Result) then
+        if TryBareSrcFb(Host, Result) then
             Observer.Observe('Fb', Result)
         else
             Observer.ObserveError('Fb');
-        if TrySrcLinked(Host, Result) then
+        if TryBareSrcLinked(Host, Result) then
             Observer.Observe('Linked', Result)
         else
             Observer.ObserveError('Linked');
-        if TrySrcLinkedCard(Host, Result) then
+        if TryBareSrcLinkedCard(Host, Result) then
             Observer.Observe('LinkedCard', Result)
         else
             Observer.ObserveError('LinkedCard');
     end;
 
     [TryFunction]
-    local procedure TryStepSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Result: Text)
+    local procedure TryStepBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Result: Text)
     var
         Head: Record "LT SPNB Header";
     begin
@@ -6133,6 +6343,8 @@ codeunit 80792 "LT RHP Tests"
                 Host.Bare.New();
             'PartSet':
                 Host.Bare.Qty.SetValue(9);
+            'PartQty':
+                Result := Host.Bare.Qty.Value();
             'OpenNew':
                 Host.OpenNew();
             'Next':
@@ -6147,22 +6359,22 @@ codeunit 80792 "LT RHP Tests"
                 Result := Host.HostNo.Value();
             'RunRecord':
                 begin
-                    Head.Get('H1');
+                    Head.Get('H2');
                     Page.Run(Page::"LT RHP RO Bare Src Host", Head);
                 end;
             'SetRecord':
                 begin
-                    Head.Get('H1');
+                    Head.Get('H2');
                     HostPage.SetRecord(Head);
                 end;
         end;
     end;
 
-    local procedure StepSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    local procedure StepBareSrc(var Host: TestPage "LT RHP RO Bare Src Host"; var HostPage: Page "LT RHP RO Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if not TryStepSrc(Host, HostPage, What, Result) then
+        if not TryStepBareSrc(Host, HostPage, What, Result) then
             Observer.ObserveError(What + '-err')
         else
             if Result <> '' then
@@ -6170,43 +6382,53 @@ codeunit 80792 "LT RHP Tests"
     end;
 
     [TryFunction]
-    local procedure TryEdBare(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    local procedure TryBareEdBare(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
     begin
         Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryEdBareCard(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    local procedure TryBareEdBareCard(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
     begin
         Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
     end;
 
     [TryFunction]
-    local procedure TryEdLinked(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    local procedure TryBareEdLinked(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
     begin
         Result := Host.Linked."No.".Value() + ' ' + L(Host.Linked.Qty.Editable()) + L(Host.Linked.Plain.Editable()) + L(Host.Linked.PlainOwnOn.Editable()) + L(Host.Linked.Cell1.Editable());
     end;
 
-    local procedure ReadEd(var Host: TestPage "LT RHP Bare Src Host"; var Observer: Codeunit "Probe Observer")
+    [TryFunction]
+    local procedure TryBareEdOwn(var Host: TestPage "LT RHP Bare Src Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable()) + L(Host.HostNo.Editable()) + Host.HostNo.Value();
+    end;
+
+    local procedure ReadBareEd(var Host: TestPage "LT RHP Bare Src Host"; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if TryEdBare(Host, Result) then
+        if TryBareEdOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareEdBare(Host, Result) then
             Observer.Observe('Bare', Result)
         else
             Observer.ObserveError('Bare');
-        if TryEdBareCard(Host, Result) then
+        if TryBareEdBareCard(Host, Result) then
             Observer.Observe('BareCard', Result)
         else
             Observer.ObserveError('BareCard');
-        if TryEdLinked(Host, Result) then
+        if TryBareEdLinked(Host, Result) then
             Observer.Observe('Linked', Result)
         else
             Observer.ObserveError('Linked');
     end;
 
     [TryFunction]
-    local procedure TryStepEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Result: Text)
+    local procedure TryStepBareEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Result: Text)
     var
         Head: Record "LT SPNB Header";
     begin
@@ -6219,11 +6441,129 @@ codeunit 80792 "LT RHP Tests"
         end;
     end;
 
-    local procedure StepEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    local procedure StepBareEd(var Host: TestPage "LT RHP Bare Src Host"; var HostPage: Page "LT RHP Bare Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
     var
         Result: Text;
     begin
-        if not TryStepEd(Host, HostPage, What, Result) then
+        if not TryStepBareEd(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainBare(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainBareCard(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareEdPlainOwn(var Host: TestPage "LT RHP Bare Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareEdPlainOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareEdPlainBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareEdPlainBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var HostPage: Page "LT RHP Bare Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+        end;
+    end;
+
+    local procedure StepBareEdPlain(var Host: TestPage "LT RHP Bare Host"; var HostPage: Page "LT RHP Bare Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareEdPlain(Host, HostPage, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeBare(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeBareCard(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := Host.BareCard."No.".Value() + ' ' + L(Host.BareCard.Qty.Editable()) + L(Host.BareCard.Plain.Editable()) + L(Host.BareCard.PlainOwnOn.Editable()) + L(Host.BareCard.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryBareCodeOwn(var Host: TestPage "LT RHP RO Bare Code Host"; var Result: Text)
+    begin
+        Result := L(Host.HostPlain.Editable());
+    end;
+
+    local procedure ReadBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryBareCodeOwn(Host, Result) then
+            Observer.Observe('host', Result)
+        else
+            Observer.ObserveError('host');
+        if TryBareCodeBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+        if TryBareCodeBareCard(Host, Result) then
+            Observer.Observe('BareCard', Result)
+        else
+            Observer.ObserveError('BareCard');
+    end;
+
+    [TryFunction]
+    local procedure TryStepBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var HostPage: Page "LT RHP RO Bare Code Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+        end;
+    end;
+
+    local procedure StepBareCode(var Host: TestPage "LT RHP RO Bare Code Host"; var HostPage: Page "LT RHP RO Bare Code Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepBareCode(Host, HostPage, What, Result) then
             Observer.ObserveError(What + '-err')
         else
             if Result <> '' then
