@@ -11,13 +11,15 @@
 // Result: the same values through OpenEdit and OpenView, on BC 27.5, 28.5 and 29.0 (CI), no version guard. The part shows
 //   one row for each matching row, in primary key order, then one more Next answers Yes and shows an empty value, and the
 //   Next after it answers No. So: the 'SADDLE' look (one row); a filter 'WHEEL' matching two or five rows (WHEEL shown two
-//   or five times); a cleared filter over one row (WHEEL) or five rows (WHEEL, SADDLE, BOLT, NUT, SEAT). A filter 'BELL'
-//   that matches no row: First answers No, Next answers No, the value is empty both times.
+//   or five times) or one row of five; a cleared filter over one row (WHEEL) or five rows (WHEEL, SADDLE, BOLT, NUT, SEAT).
+//   A filter 'BELL' that matches no row, and a cleared filter over a part the second action refilled with no row: First
+//   answers No, Next answers No, the value is empty both times.
 // Not measured: a CardPart, a part over a stored table, a part with a SubPageLink, a host without a source table that is
 // not a Card, RunModal and Trap routes, OpenNew, page triggers on the host or the part, a filter matching three, four or
-// more than five rows, a cleared filter over no row, two to four or more than five rows, a filter expression, a filter on
-// another field, other rows than the actions write, a second action or measured filter without a look before it, a key or
-// order with these row counts, a move other than First and Next, and a Next after it answered No.
+// more than five rows, a cleared filter over two to four or more than five rows, a value filter over a part refilled with no
+// row, a filter expression, a filter on another field, other rows than the actions write, a second action or measured
+// filter without a look before it, a key or order with these row counts, a move other than First and Next, and a Next
+// after it answered No.
 
 // local object: the part's temporary rows.
 table 67493 "LT NSPR Row"
@@ -560,8 +562,8 @@ codeunit 67496 "LT NSPR Test"
     end;
 
     [Test]
-    procedure EditHost_ClearedFilterNoRow_Observed()
-    // CLAIM: observes a cleared filter over a part the second action refilled with no row, through OpenEdit.
+    procedure EditHost_ClearedFilterNoRow_FirstAnswersNo()
+    // CLAIM: after a second action refilled the part with no row, a cleared filter leaves First and Next answering No, through OpenEdit.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -574,12 +576,22 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'clear');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure ViewHost_ClearedFilterNoRow_Observed()
-    // CLAIM: observes a cleared filter over a part the second action refilled with no row, through OpenView.
+    procedure ViewHost_ClearedFilterNoRow_FirstAnswersNo()
+    // CLAIM: after a second action refilled the part with no row, a cleared filter leaves First and Next answering No, through OpenView.
     var
         Host: TestPage "LT NSPR Host";
     begin
@@ -592,7 +604,17 @@ codeunit 67496 "LT NSPR Test"
         Step(Host, 'step 4', 'clear');
         Look(Host, 'measured');
         Step(Host, 'close', 'close');
-        Observer.Finish();
+        Observer.Expect('saddle first', 'Yes');
+        Observer.Expect('saddle value', 'SADDLE');
+        Observer.Expect('saddle next 1', 'Yes');
+        Observer.Expect('saddle after next 1', '');
+        Observer.Expect('saddle next 2', 'No');
+        Observer.Expect('saddle after next 2', '');
+        Observer.Expect('measured first', 'No');
+        Observer.Expect('measured value', '');
+        Observer.Expect('measured next 1', 'No');
+        Observer.Expect('measured after next 1', '');
+        Observer.Verify();
     end;
 
     local procedure Step(var Host: TestPage "LT NSPR Host"; Name: Text; What: Text)
