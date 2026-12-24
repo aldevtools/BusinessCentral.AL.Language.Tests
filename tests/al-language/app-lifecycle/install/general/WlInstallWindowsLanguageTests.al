@@ -16,17 +16,17 @@
 // Install-session rows are the rows with the session id of the install per database row. The test session is the control.
 //   Companies are numbered C1, C2, ... in the order of their first row (no names: the company order differs between hosts).
 // Expected values: the rows of record/table-properties/Y39WindowsLanguageTable.al (248 rows, all Globally Enabled, Language ID sum 1091889; lines 4 to 10
-//   are also the source of the extra read's fields=16 and codepage 1 count=44);
+//   are also the source of the extra read's fields=16 and codepage 1 count=44 of BC 29; BC 27 and 28 have '65001' in those 44 rows, so 0 there);
 //   Primary CodePage of 1067 is '1' on BC 29 and '65001' on BC 27 and 28 (Windows BC 28.4 and 28.5, and the Linux tier since bc-linux PR 265;
 //   the '1' that corpus PR 1607 measured there was a fault of the older Linux image).
 // No Initialize() with DeleteAll: the tests read the rows the install session wrote; deleting them would remove what is measured.
 // Measured on: BC 27.5, 28.5 and 29.0 in corpus CI (fresh install of every app; SaaS shards, OnPrem, OnPrem DotNet, TestLibraries and TryWrites runs). All three tests
 //   gave the same values on all three. The install session reads the same Windows Language rows in OnInstallAppPerDatabase, OnInstallAppPerCompany (both
 //   companies) and the OnCompanyOpen subscriber (both companies) as the test session: Count 248, 1033 English (United States) 437 en-US, 1031 German (Germany)
-//   850 de-DE, 1049 Russian (Russia) 866 ru-RU, 1067 Armenian (Armenia) with Primary CodePage 1 hy-AM, all 248 rows Globally Enabled (Language ID sum 1091889).
+//   850 de-DE, 1049 Russian (Russia) 866 ru-RU, 1067 Armenian (Armenia) with Primary CodePage 1 (BC 29; 65001 on BC 27 and 28) hy-AM, all 248 rows Globally Enabled (Language ID sum 1091889).
 //   The install session runs OnCompanyOpen, install per company for C1, then the same for C2, then install per database; the test session logged in after
 //   the last install row was written (so it is another session, whatever its number is) and the install left no rows under another session number. The test session reads the same values in its own OnCompanyOpen subscriber and in the test procedure.
-//   The extra read gave the same on all three: rows 248, fields 16, a Get of 99999 and of 0 finds no row, Count 44 under Primary CodePage = '1', Count 1 under
+//   The extra read gave the same on all three: rows 248, fields 16, a Get of 99999 and of 0 finds no row, Count 44 under Primary CodePage = '1' (BC 29; the older Linux image also gave it on BC 27 and 28), Count 1 under
 //   Language Tag = 'hy-AM'; the checksum over all fields of all rows was equal in every install step (OnInstallAppPerDatabase, OnInstallAppPerCompany of both
 //   companies, OnCompanyOpen of both companies) and the test session (corpus PR 1625).
 // Not measured: upgrade sessions (CI installs fresh, an upgrade trigger never runs here; the OnCompanyOpen subscriber also writes rows for an
@@ -55,7 +55,12 @@ codeunit 96003 "LT WLI Install Tests"
 
     local procedure ExpectedExtra(): Text
     begin
+#if BC29PLUS
         exit('rows=248,fields=16,checksum=*,99999=No,0=No,codepage 1 count=44,tag hy-AM count=1');
+#else
+        // The 44 rows with no OEM code page have '65001' on Windows BC 27.5 and 28.5 (all 248 rows read there, see LTY39WinLangTable).
+        exit('rows=248,fields=16,checksum=*,99999=No,0=No,codepage 1 count=0,tag hy-AM count=1');
+#endif
     end;
 
     local procedure WithoutChecksum(Extra: Text): Text
