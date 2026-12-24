@@ -570,12 +570,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@e5eac20228ebff8becf72f0e750b5a6225fd61d1
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@9ea67df7a15a91d853f00151c52e8c6a1fed19cc
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "e5eac20228ebff8becf72f0e750b5a6225fd61d1"
+      bc_linux_ref:           "9ea67df7a15a91d853f00151c52e8c6a1fed19cc"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -1329,7 +1329,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: e5eac20228ebff8becf72f0e750b5a6225fd61d1
+          ref: 9ea67df7a15a91d853f00151c52e8c6a1fed19cc
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
