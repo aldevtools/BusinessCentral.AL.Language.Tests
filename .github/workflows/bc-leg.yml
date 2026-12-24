@@ -65,6 +65,11 @@ on:
       # database and publishes only the apps it lists after them (ci-base.py check: its own list starts with them, in the same order).
       base_database:          {type: string, default: ""}
       base_app_dirs:          {type: string, default: ""}
+      # Compile once (ci.yml job `base`): the artifact with the apps the job base compiled, or "". bc-linux uses an app of it only when
+      # nothing that goes into its compile differs here (one key per app); any other app is compiled, all of them when the artifact is missing.
+      compiled_apps:          {type: string, default: ""}
+      # true for a job that lists tests/al-language: when it has to compile, SQL Server and BC start after the compile.
+      compile_first:          {type: boolean, default: false}
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the same commit as the full run.
@@ -75,9 +80,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@fa879b3b5ca9b219c69ff1f5ae9af501daf29c03
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@e5eac20228ebff8becf72f0e750b5a6225fd61d1
     with:
-      bc_linux_ref:           "fa879b3b5ca9b219c69ff1f5ae9af501daf29c03"
+      bc_linux_ref:           "e5eac20228ebff8becf72f0e750b5a6225fd61d1"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -107,6 +112,8 @@ jobs:
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
+      # The apps the slim run leaves whole are the ones of the job base; the slim app has another key and is compiled.
+      compiled_apps_artifact: ${{ inputs.compiled_apps }}
       # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app and gets more swap for its publish.
       pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
@@ -213,9 +220,9 @@ jobs:
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
     # Workflow and scripts pinned to one bc-linux master commit; the runner image (ci.yml) keeps the tag of 64466f88, since no image source changed after it: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@fa879b3b5ca9b219c69ff1f5ae9af501daf29c03
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@e5eac20228ebff8becf72f0e750b5a6225fd61d1
     with:
-      bc_linux_ref:           "fa879b3b5ca9b219c69ff1f5ae9af501daf29c03"
+      bc_linux_ref:           "e5eac20228ebff8becf72f0e750b5a6225fd61d1"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -246,6 +253,8 @@ jobs:
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
       # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
+      start_bc_after_compile: ${{ inputs.compile_first }}
+      compiled_apps_artifact: ${{ inputs.compiled_apps }}
       database_bak_artifact:  ${{ inputs.base_database }}
       skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
       # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
