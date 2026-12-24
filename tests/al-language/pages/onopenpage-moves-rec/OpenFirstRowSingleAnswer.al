@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 70600 and 70601, codeunit 70600 (log), pages 70650 - 70688,
+// Fixtures used: Probe Observer (69160); own objects tables 70600 and 70601, codeunit 70600 (log), pages 70650 - 70697,
 //   test codeunit 70601 (writer OFT)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a
 //   SingleInstance codeunit of its own; the tables carry the FlowFields and the counted key under test
 // Probe: al-runner issue 11156 (PR 11346, review round 2).
-// Facts: every page is temporary and unfiltered, holds R1 to R3 and is opened with OpenView (the ListPart as the only part of a
-//   Card); OnOpenPage leaves Rec on R1 and then changes one thing (SysId: an assigned SystemId; SetCount: LinesAlt := 7;
+// Facts: the pages are unfiltered, hold R1 to R3 and are opened with OpenView (the ListPart as the only part of a Card). They are
+//   temporary, except the one of RealList_Stored_GetNone, over a normal table. On the temporary pages OnOpenPage leaves Rec on R1 and then changes one thing (SysId: an assigned SystemId; SetCount: LinesAlt := 7;
 //   CalcCount: CalcFields(LinesAlt), 2; DateFilter: a "Date Filter" of 2030-01-01; KeyCount: CalcFields(LinesKey), 3, a count whose
 //   condition column is the counted table's first key field). Each page holds one literal OnFindRecord body (the comment above it).
 //   It logs V:<No.>/<SystemId>[/<value>] before and F:<Which>=<answer>:<No.>/<SystemId>[/<value>] after each answer;
@@ -22,8 +22,11 @@
 //   Part_CalcKey_FindSet, Part_CalcKey_False and Part_CalcKey_Find of OpenFirstRowSecondAsk.al, not repeated); CalcCount and
 //   KeyCount with a repeater control bound to the count (field(CountCtl; Rec.<count>)) or to an expression of it
 //   (Format(Rec.<count>)): the ListPart with the Plain body, the List with TrueNone.
-// Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
-//   true is not followed by a second ask; false is followed by '=><' with Rec on R1 and the changed value as OnOpenPage left it,
+// Observe form (not yet asserted, ending in Observer.Finish()): on the ListPart in SysId, SetCount, CalcCount and DateFilter the
+//   bodies FindFalse, TrueNone, LastFalse, PlusTrue (Rec.Find('+') is the answer), CompareR1, CompareR2 and NoneFalse; and
+//   RealList_Stored_GetNone (a List over a normal table, no change: '=>' false, '=><' a Get that finds no row, then true).
+// Result of the asserted cells (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in each.
+//   An answer of true is not followed by a second ask; false is followed by '=><' with Rec on R1 and the changed value as OnOpenPage left it,
 //   also after a find that moved Rec. A Find(Which) or FindSet() answer shows R1 and FindLast() shows R3; Rec and the rows read
 //   then hold a null SystemId, count 0 or a blank Date Filter (without a control on the count). True with no find to '=><' keeps
 //   the changed value on Rec and on the first read of R1; the later read of R1 has the assigned SystemId and the Date Filter
@@ -31,11 +34,11 @@
 //   With a field control on the count, Find(Which) leaves R1's own count (2, or 3) on Rec, both reads of R1 hold it and the
 //   control shows it, then 0 and 0; TrueNone reads the same. With an expression control, Find(Which) leaves 0 and every row
 //   shows 0; TrueNone keeps the count on Rec and on the first read of R1 (shown 2, or 3), and the later read of R1 has 0.
-// Not measured: a find followed by false on the ListPart in SysId, SetCount, CalcCount and DateFilter; a normal (not temporary)
-//   source table; a filtered view; OpenEdit, Page.Run, RunModal; a later part; page types other than List and a ListPart on a
-//   Card; other row counts; OnNextRecord bodies other than Rec.Next(Steps); on the List without a control, any state but
-//   KeyCount, and SetTrue and FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a control on the count with
-//   any other body, with an assigned count, or bound to another changed field.
+// Not measured (asserted or observed): a normal (not temporary) source table beyond the one cell above; a filtered view;
+//   OpenEdit, Page.Run, RunModal; a later part; page types other than List and a ListPart on a Card; other row counts;
+//   OnNextRecord bodies other than Rec.Next(Steps); on the List without a control, any state but KeyCount, and SetTrue and
+//   FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a control on the count with any other body, with an
+//   assigned count, or bound to another changed field.
 // BC versions: 27, 28, 29
 
 table 70600 "LT OFT Row"
@@ -1885,6 +1888,372 @@ page 70688 "LT OFT Host Plain"
     end;
 }
 
+page 70689 "LT OFT Part TrueNone"
+{
+    PageType = ListPart;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    // '=>': true with no find; other Which: Rec.Find(Which).
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        if Which = '=>' then
+            exit(Log.Answered(Rec, Which, true));
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
+page 70690 "LT OFT Host TrueNone"
+{
+    PageType = Card;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFT Part TrueNone") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+page 70691 "LT OFT Part PlusTrue"
+{
+    PageType = ListPart;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    // '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        if Which = '=>' then
+            exit(Log.Answered(Rec, Which, Rec.Find('+')));
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
+page 70692 "LT OFT Host PlusTrue"
+{
+    PageType = Card;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFT Part PlusTrue") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+page 70693 "LT OFT Part CompareR1"
+{
+    PageType = ListPart;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    // '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        if Which = '=>' then
+            exit(Log.Answered(Rec, Which, Rec."No." = 'R1'));
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
+page 70694 "LT OFT Host CompareR1"
+{
+    PageType = Card;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFT Part CompareR1") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+page 70695 "LT OFT Part CompareR2"
+{
+    PageType = ListPart;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    // '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        if Which = '=>' then
+            exit(Log.Answered(Rec, Which, Rec."No." = 'R2'));
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
+page 70696 "LT OFT Host CompareR2"
+{
+    PageType = Card;
+    SourceTable = "LT OFT Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNoCtl; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFT Part CompareR2") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+page 70697 "LT OFT Real List GetNone"
+{
+    PageType = List;
+    SourceTable = "LT OFT Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.FindFirst();
+    end;
+
+    // '=>': false; '=><': Rec.Get of a row that does not exist, then true.
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.Seen(Rec);
+        if Which = '=>' then
+            exit(Log.Answered(Rec, Which, false));
+        if Which = '=><' then begin
+            if Rec.Get('ZZ') then;
+            exit(Log.Answered(Rec, Which, true));
+        end;
+        exit(Log.Answered(Rec, Which, Rec.Find(Which)));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFT Log";
+    begin
+        Log.AfterGet(Rec);
+    end;
+}
+
 codeunit 70601 "LT OFT Tests"
 {
     Subtype = Test;
@@ -1927,6 +2296,20 @@ codeunit 70601 "LT OFT Tests"
         Other."Line No." := LineNo;
         Other."Alt No." := AltNo;
         Other.Insert();
+    end;
+
+    // The rows of the normal table (the temporary pages fill their own).
+    local procedure InsertRows()
+    var
+        Row: Record "LT OFT Row";
+        Index: Integer;
+    begin
+        for Index := 1 to 3 do begin
+            Row.Init();
+            Row."No." := 'R' + Format(Index);
+            Row.Name := 'name';
+            Row.Insert();
+        end;
     end;
 
     local procedure StartLog()
@@ -3333,6 +3716,231 @@ codeunit 70601 "LT OFT Tests"
             Observer.ObserveError('close');
     end;
 
+    [TryFunction]
+    local procedure TryOpenP70689(var P: TestPage "LT OFT Host TrueNone")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70689(var P: TestPage "LT OFT Host TrueNone"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70689(var P: TestPage "LT OFT Host TrueNone")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70689()
+    var
+        P: TestPage "LT OFT Host TrueNone";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70689(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70689(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70689(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70689(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70689(P) then
+            Observer.ObserveError('close');
+    end;
+
+    [TryFunction]
+    local procedure TryOpenP70691(var P: TestPage "LT OFT Host PlusTrue")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70691(var P: TestPage "LT OFT Host PlusTrue"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70691(var P: TestPage "LT OFT Host PlusTrue")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70691()
+    var
+        P: TestPage "LT OFT Host PlusTrue";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70691(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70691(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70691(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70691(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70691(P) then
+            Observer.ObserveError('close');
+    end;
+
+    [TryFunction]
+    local procedure TryOpenP70693(var P: TestPage "LT OFT Host CompareR1")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70693(var P: TestPage "LT OFT Host CompareR1"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70693(var P: TestPage "LT OFT Host CompareR1")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70693()
+    var
+        P: TestPage "LT OFT Host CompareR1";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70693(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70693(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70693(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70693(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70693(P) then
+            Observer.ObserveError('close');
+    end;
+
+    [TryFunction]
+    local procedure TryOpenP70695(var P: TestPage "LT OFT Host CompareR2")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70695(var P: TestPage "LT OFT Host CompareR2"; var Value: Text)
+    begin
+        Value := P.Lines.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70695(var P: TestPage "LT OFT Host CompareR2")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70695()
+    var
+        P: TestPage "LT OFT Host CompareR2";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70695(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70695(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70695(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70695(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70695(P) then
+            Observer.ObserveError('close');
+    end;
+
+    [TryFunction]
+    local procedure TryOpenP70697(var P: TestPage "LT OFT Real List GetNone")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentP70697(var P: TestPage "LT OFT Real List GetNone"; var Value: Text)
+    begin
+        Value := P.NoCtl.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseP70697(var P: TestPage "LT OFT Real List GetNone")
+    begin
+        P.Close();
+    end;
+
+    local procedure ObserveP70697()
+    var
+        P: TestPage "LT OFT Real List GetNone";
+        Value: Text;
+    begin
+        ClearLastError();
+        if not TryOpenP70697(P) then
+            Observer.ObserveError('warm open')
+        else
+            if not TryCloseP70697(P) then
+                Observer.ObserveError('warm close');
+        StartLog();
+        if not TryOpenP70697(P) then begin
+            Observer.ObserveError('open');
+            ObserveLog();
+            exit;
+        end;
+        ObserveLog();
+        ClearLastError();
+        if TryCurrentP70697(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        if not TryCloseP70697(P) then
+            Observer.ObserveError('close');
+    end;
+
     [Test]
     procedure List_KeyCount_FindFalse_AsksAgainShowsFirstRow()
     // CLAIM: On a temporary List opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over the key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which). BC asks with '=>' and again with '=><', shows the first row, first row read R1/null/0.
@@ -3724,42 +4332,345 @@ codeunit 70601 "LT OFT Tests"
     end;
 
     [Test]
-    procedure Part_CalcCount_Plain()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_CalcCount_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('CALCALT');
         ObserveP70687();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SysId_Plain()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_SysId_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null.
     begin
         Initialize();
         Arrange('SYSID');
         ObserveP70687();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_SetCount_Plain()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_SetCount_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/0.
     begin
         Initialize();
         Arrange('SETALT');
         ObserveP70687();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Part_DateFilter_Plain()
-    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: every Which: Rec.Find(Which).
+    procedure Part_DateFilter_Plain_OneAskShowsFirstRow()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: every Which: Rec.Find(Which). BC asks once with '=>', shows the first row, first row read R1/null/.
     begin
         Initialize();
         Arrange('DATE');
         ObserveP70687();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Part_SysId_FindFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70657();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_TrueNone()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70689();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_LastFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70661();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_PlusTrue()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70691();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_CompareR1()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70693();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_CompareR2()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70695();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SysId_NoneFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned SystemId; OnFindRecord: '=>': false; '=><': false.
+    begin
+        Initialize();
+        Arrange('SYSID');
+        ObserveP70669();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_FindFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70657();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_TrueNone()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70689();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_LastFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70661();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_PlusTrue()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70691();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_CompareR1()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70693();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_CompareR2()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70695();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_SetCount_NoneFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with an assigned count over a non-key field; OnFindRecord: '=>': false; '=><': false.
+    begin
+        Initialize();
+        Arrange('SETALT');
+        ObserveP70669();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_FindFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70657();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_TrueNone()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70689();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_LastFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70661();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_PlusTrue()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70691();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_CompareR1()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70693();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_CompareR2()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70695();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_CalcCount_NoneFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a calculated count over a non-key field; OnFindRecord: '=>': false; '=><': false.
+    begin
+        Initialize();
+        Arrange('CALCALT');
+        ObserveP70669();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_FindFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find(Which), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70657();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_TrueNone()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': true with no find; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70689();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_LastFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.FindLast(), then false; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70661();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_PlusTrue()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': Rec.Find('+') is the answer; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70691();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_CompareR1()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R1; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70693();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_CompareR2()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': the answer is the comparison of No. with R2; other Which: Rec.Find(Which).
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70695();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Part_DateFilter_NoneFalse()
+    // CLAIM: On the temporary only ListPart of a Card, unfiltered, OnOpenPage leaves Rec on the first row with a Date FlowFilter; OnFindRecord: '=>': false; '=><': false.
+    begin
+        Initialize();
+        Arrange('DATE');
+        ObserveP70669();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealList_Stored_GetNone()
+    // CLAIM: On a List over a normal table opened with OpenView, unfiltered, OnOpenPage leaves Rec on the first row as stored; OnFindRecord: '=>': false; '=><': Rec.Get of a row that does not exist, then true.
+    begin
+        Initialize();
+        Arrange('PLAIN');
+        InsertRows();
+        ObserveP70697();
         Observer.Finish();
     end;
 
