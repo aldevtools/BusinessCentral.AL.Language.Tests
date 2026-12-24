@@ -608,12 +608,13 @@ pageextension 69199 "TP NSU Sib All Card Ext" extends "TP NSU Sib All Card"
 }
 
 // local object: document host with logged OnOpenPage and OnAfterGetRecord, a linked subform with a logged OnAfterGetRecord, a linked list factbox with a logged OnAfterGetCurrRecord.
-page 69202 "TP NSU Sib Const Doc"
+page 69202 "TP NSU Sib P130 Doc"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
     ApplicationArea = All;
     UsageCategory = None;
+    InsertAllowed = false;
 
     layout
     {
@@ -626,15 +627,17 @@ page 69202 "TP NSU Sib Const Doc"
             part(Lines; "TP NSU Linked Part")
             {
                 ApplicationArea = All;
-                SubPageLink = "Entry No." = field("Entry No.");
+                SubPageLink = "Boolean Field" = field("Boolean Field");
             }
         }
         area(FactBoxes)
         {
+            systempart(Notes; Notes) { ApplicationArea = All; }
             part(Box; "TP NSU Sib Box")
             {
                 ApplicationArea = All;
-                SubPageLink = "Entry No." = field("Entry No."), "Boolean Field" = const(false);
+                UpdatePropagation = Both;
+                SubPageLink = "Entry No." = field("Entry No."), "Boolean Field" = const(true);
             }
         }
     }
@@ -668,8 +671,8 @@ page 69202 "TP NSU Sib Const Doc"
         Log: Codeunit "TP NSU Log";
 }
 
-// local object: adds the sourceless part to TP NSU Sib Const Doc, feeds it from OnAfterGetCurrRecord or from its own action.
-pageextension 69203 "TP NSU Sib Const Doc Ext" extends "TP NSU Sib Const Doc"
+// local object: adds the sourceless part to TP NSU Sib P130 Doc, feeds it from OnAfterGetCurrRecord or from its own action.
+pageextension 69203 "TP NSU Sib P130 Doc Ext" extends "TP NSU Sib P130 Doc"
 {
     layout
     {
