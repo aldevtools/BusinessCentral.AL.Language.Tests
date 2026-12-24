@@ -4195,7 +4195,7 @@ page 81906 "EEW CP Tmp"
     end;
 }
 
-page 81907 "EEW CardLP Tmp"
+page 81924 "EEW CardLP Tmp"
 {
     PageType = Card;
     SourceTable = "EEW Head";
