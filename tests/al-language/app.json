@@ -86,6 +86,30 @@
       "version": "1.0.0.0"
     },
     {
+      "id": "7c1d4e2a-5b93-4f60-8a17-3e9d0c6b2f41",
+      "name": "AL Language XApp Xliff DeAt",
+      "publisher": "Xliff Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "2b8f6a30-91d4-4c75-b3e8-6a05d7f1c924",
+      "name": "AL Language XApp Xliff DeDe",
+      "publisher": "Xliff Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "e4a09d57-3c26-48b1-9f7a-d15b82c0a63e",
+      "name": "AL Language XApp Xliff De",
+      "publisher": "Xliff Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "93f5b2c8-7e0a-4d19-a6c4-0b8e1d37f5a2",
+      "name": "AL Language XApp Xliff Both",
+      "publisher": "Xliff Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
       "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
       "name": "System Application",
       "publisher": "Microsoft",

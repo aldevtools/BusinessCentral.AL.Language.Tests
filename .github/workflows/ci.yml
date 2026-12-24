@@ -608,6 +608,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -701,6 +705,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -869,6 +877,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -946,6 +958,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1050,6 +1066,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1131,6 +1151,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1687,6 +1711,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1766,6 +1794,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1853,6 +1885,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1951,6 +1987,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -2032,6 +2072,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -2196,6 +2240,10 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-u
         tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
