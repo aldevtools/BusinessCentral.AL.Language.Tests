@@ -10,7 +10,7 @@
 //   insert property and write before the error. A trigger that ran Rec.Modify leaves the page not up-to-date: the next
 //   save raises that error.
 
-table 52400 "EES Tog"
+table 58740 "EES Tog"
 {
     fields
     {
@@ -61,19 +61,19 @@ table 52400 "EES Tog"
     end;
 }
 
-table 52401 "EES Head"
+table 58741 "EES Head"
 {
     fields { field(1; "Code"; Code[20]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 52402 "EES Db"
+table 58742 "EES Db"
 {
     fields { field(1; "Code"; Code[20]) { } field(2; Note; Text[30]) { } }
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-tableextension 52400 "EES Tog Ext" extends "EES Tog"
+tableextension 58740 "EES Tog Ext" extends "EES Tog"
 {
     fields
     {
@@ -112,7 +112,7 @@ tableextension 52400 "EES Tog Ext" extends "EES Tog"
     }
 }
 
-codeunit 52410 "EES Mode"
+codeunit 58750 "EES Mode"
 {
     SingleInstance = true;
 
@@ -199,7 +199,7 @@ codeunit 52410 "EES Mode"
     end;
 }
 
-page 52420 "EES Card"
+page 58760 "EES Card"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -243,7 +243,7 @@ page 52420 "EES Card"
     }
 }
 
-pageextension 52420 "EES Card Ext" extends "EES Card"
+pageextension 58760 "EES Card Ext" extends "EES Card"
 {
     layout
     {
@@ -282,7 +282,7 @@ pageextension 52420 "EES Card Ext" extends "EES Card"
     }
 }
 
-page 52421 "EES CardT"
+page 58761 "EES CardT"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -363,7 +363,7 @@ page 52421 "EES CardT"
     end;
 }
 
-pageextension 52421 "EES CardT Ext" extends "EES CardT"
+pageextension 58761 "EES CardT Ext" extends "EES CardT"
 {
     layout
     {
@@ -402,7 +402,7 @@ pageextension 52421 "EES CardT Ext" extends "EES CardT"
     }
 }
 
-page 52422 "EES CardD"
+page 58762 "EES CardD"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -447,7 +447,7 @@ page 52422 "EES CardD"
     }
 }
 
-pageextension 52422 "EES CardD Ext" extends "EES CardD"
+pageextension 58762 "EES CardD Ext" extends "EES CardD"
 {
     layout
     {
@@ -486,7 +486,7 @@ pageextension 52422 "EES CardD Ext" extends "EES CardD"
     }
 }
 
-page 52423 "EES CardI"
+page 58763 "EES CardI"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -538,7 +538,7 @@ page 52423 "EES CardI"
     end;
 }
 
-pageextension 52423 "EES CardI Ext" extends "EES CardI"
+pageextension 58763 "EES CardI Ext" extends "EES CardI"
 {
     layout
     {
@@ -577,7 +577,7 @@ pageextension 52423 "EES CardI Ext" extends "EES CardI"
     }
 }
 
-page 52424 "EES CardK"
+page 58764 "EES CardK"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -622,7 +622,7 @@ page 52424 "EES CardK"
     }
 }
 
-pageextension 52424 "EES CardK Ext" extends "EES CardK"
+pageextension 58764 "EES CardK Ext" extends "EES CardK"
 {
     layout
     {
@@ -661,7 +661,7 @@ pageextension 52424 "EES CardK Ext" extends "EES CardK"
     }
 }
 
-page 52425 "EES CardN"
+page 58765 "EES CardN"
 {
     PageType = Card;
     SourceTable = "EES Tog";
@@ -712,7 +712,7 @@ page 52425 "EES CardN"
     end;
 }
 
-pageextension 52425 "EES CardN Ext" extends "EES CardN"
+pageextension 58765 "EES CardN Ext" extends "EES CardN"
 {
     layout
     {
@@ -751,7 +751,7 @@ pageextension 52425 "EES CardN Ext" extends "EES CardN"
     }
 }
 
-page 52426 "EES DLP"
+page 58766 "EES DLP"
 {
     PageType = ListPart;
     SourceTable = "EES Tog";
@@ -795,7 +795,7 @@ page 52426 "EES DLP"
     }
 }
 
-page 52427 "EES HDLP"
+page 58767 "EES HDLP"
 {
     PageType = Document;
     SourceTable = "EES Head";
@@ -811,7 +811,7 @@ page 52427 "EES HDLP"
     }
 }
 
-pageextension 52426 "EES DLP Ext" extends "EES DLP"
+pageextension 58766 "EES DLP Ext" extends "EES DLP"
 {
     layout
     {
@@ -850,7 +850,7 @@ pageextension 52426 "EES DLP Ext" extends "EES DLP"
     }
 }
 
-page 52428 "EES Doc"
+page 58768 "EES Doc"
 {
     PageType = Document;
     SourceTable = "EES Tog";
@@ -894,7 +894,7 @@ page 52428 "EES Doc"
     }
 }
 
-pageextension 52427 "EES Doc Ext" extends "EES Doc"
+pageextension 58767 "EES Doc Ext" extends "EES Doc"
 {
     layout
     {
@@ -933,7 +933,7 @@ pageextension 52427 "EES Doc Ext" extends "EES Doc"
     }
 }
 
-page 52429 "EES LP"
+page 58769 "EES LP"
 {
     PageType = ListPart;
     SourceTable = "EES Tog";
@@ -977,7 +977,7 @@ page 52429 "EES LP"
     }
 }
 
-page 52430 "EES HLP"
+page 58770 "EES HLP"
 {
     PageType = Card;
     SourceTable = "EES Head";
@@ -993,7 +993,7 @@ page 52430 "EES HLP"
     }
 }
 
-pageextension 52428 "EES LP Ext" extends "EES LP"
+pageextension 58768 "EES LP Ext" extends "EES LP"
 {
     layout
     {
@@ -1032,7 +1032,7 @@ pageextension 52428 "EES LP Ext" extends "EES LP"
     }
 }
 
-page 52431 "EES LPL"
+page 58771 "EES LPL"
 {
     PageType = ListPart;
     SourceTable = "EES Tog";
@@ -1076,7 +1076,7 @@ page 52431 "EES LPL"
     }
 }
 
-page 52432 "EES HLPL"
+page 58772 "EES HLPL"
 {
     PageType = Card;
     SourceTable = "EES Head";
@@ -1092,7 +1092,7 @@ page 52432 "EES HLPL"
     }
 }
 
-pageextension 52429 "EES LPL Ext" extends "EES LPL"
+pageextension 58769 "EES LPL Ext" extends "EES LPL"
 {
     layout
     {
@@ -1131,7 +1131,7 @@ pageextension 52429 "EES LPL Ext" extends "EES LPL"
     }
 }
 
-page 52433 "EES LPS"
+page 58773 "EES LPS"
 {
     PageType = ListPart;
     SourceTable = "EES Tog";
@@ -1176,7 +1176,7 @@ page 52433 "EES LPS"
     }
 }
 
-page 52434 "EES HLPS"
+page 58774 "EES HLPS"
 {
     PageType = Card;
     SourceTable = "EES Head";
@@ -1192,7 +1192,7 @@ page 52434 "EES HLPS"
     }
 }
 
-pageextension 52430 "EES LPS Ext" extends "EES LPS"
+pageextension 58770 "EES LPS Ext" extends "EES LPS"
 {
     layout
     {
@@ -1231,7 +1231,7 @@ pageextension 52430 "EES LPS Ext" extends "EES LPS"
     }
 }
 
-page 52435 "EES List"
+page 58775 "EES List"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1275,7 +1275,7 @@ page 52435 "EES List"
     }
 }
 
-pageextension 52431 "EES List Ext" extends "EES List"
+pageextension 58771 "EES List Ext" extends "EES List"
 {
     layout
     {
@@ -1314,7 +1314,7 @@ pageextension 52431 "EES List Ext" extends "EES List"
     }
 }
 
-page 52436 "EES ListT"
+page 58776 "EES ListT"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1395,7 +1395,7 @@ page 52436 "EES ListT"
     end;
 }
 
-pageextension 52432 "EES ListT Ext" extends "EES ListT"
+pageextension 58772 "EES ListT Ext" extends "EES ListT"
 {
     layout
     {
@@ -1434,7 +1434,7 @@ pageextension 52432 "EES ListT Ext" extends "EES ListT"
     }
 }
 
-page 52437 "EES ListD"
+page 58777 "EES ListD"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1479,7 +1479,7 @@ page 52437 "EES ListD"
     }
 }
 
-pageextension 52433 "EES ListD Ext" extends "EES ListD"
+pageextension 58773 "EES ListD Ext" extends "EES ListD"
 {
     layout
     {
@@ -1518,7 +1518,7 @@ pageextension 52433 "EES ListD Ext" extends "EES ListD"
     }
 }
 
-page 52438 "EES ListI"
+page 58778 "EES ListI"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1570,7 +1570,7 @@ page 52438 "EES ListI"
     end;
 }
 
-pageextension 52434 "EES ListI Ext" extends "EES ListI"
+pageextension 58774 "EES ListI Ext" extends "EES ListI"
 {
     layout
     {
@@ -1609,7 +1609,7 @@ pageextension 52434 "EES ListI Ext" extends "EES ListI"
     }
 }
 
-page 52439 "EES ListK"
+page 58779 "EES ListK"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1654,7 +1654,7 @@ page 52439 "EES ListK"
     }
 }
 
-pageextension 52435 "EES ListK Ext" extends "EES ListK"
+pageextension 58775 "EES ListK Ext" extends "EES ListK"
 {
     layout
     {
@@ -1693,7 +1693,7 @@ pageextension 52435 "EES ListK Ext" extends "EES ListK"
     }
 }
 
-page 52440 "EES ListN"
+page 58780 "EES ListN"
 {
     PageType = List;
     SourceTable = "EES Tog";
@@ -1744,7 +1744,7 @@ page 52440 "EES ListN"
     end;
 }
 
-pageextension 52436 "EES ListN Ext" extends "EES ListN"
+pageextension 58776 "EES ListN Ext" extends "EES ListN"
 {
     layout
     {
@@ -1783,7 +1783,7 @@ pageextension 52436 "EES ListN Ext" extends "EES ListN"
     }
 }
 
-codeunit 52411 "EES Sub"
+codeunit 58751 "EES Sub"
 {
     [EventSubscriber(ObjectType::Page, Page::"EES Card", 'OnBeforeValidateEvent', 'Flag', false, false)]
     local procedure P1(var Rec: Record "EES Tog")
@@ -2362,7 +2362,7 @@ codeunit 52411 "EES Sub"
     end;
 }
 
-codeunit 52412 "EES Tests 0"
+codeunit 58752 "EES Tests 0"
 {
     Subtype = Test;
 
