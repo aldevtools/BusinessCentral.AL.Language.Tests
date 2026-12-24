@@ -92,7 +92,7 @@ codeunit 80410 "RX AFP Tests"
     procedure Receivers_Xml_EveryReceiverIsCalled()
     begin
         Save(Report::"RX AFP Receivers", ReportFormat::Xml, 1);
-        Assert.AreEqual('rec1;fmtThis;fmtGlobalRec;fmtTempRec;fmtArrayRec;fmtArrayUnit;fmtIface;fmtIfaceList;fmtPageProc;fmtQueryProc;fmtReportProc;fmtTwo1;fmtTwo2;fmtInner;fmtNested;fmtPickYes;fmtRunUnit;', Log.Get(), 'calls');
+        Assert.AreEqual('rec1;fmtRunUnit;fmtThis;fmtGlobalRec;fmtTempRec;fmtArrayRec;fmtArrayUnit;fmtIface;fmtIfaceList;fmtPageProc;fmtQueryProc;fmtReportProc;fmtTwo1;fmtTwo2;fmtInner;fmtNested;fmtPickYes;', Log.Get(), 'calls');
         Assert.AreEqual(16, Calls(), 'rows the procedures inserted');
     end;
 

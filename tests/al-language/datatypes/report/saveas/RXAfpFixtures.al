@@ -356,6 +356,8 @@ report 80414 "RX AFP Receivers"
     {
         dataitem(Head; "RX AFP Row")
         {
+            // First: a Codeunit.Run whose result is used raises an error once an earlier column has written a row.
+            column(RunUnit; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Format(Codeunit.Run(Codeunit::"RX AFP Runner")); }
             column(ThisProc; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = this.Fmt('This', 'EUR'); }
             column(GlobalRec; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Other.Currency('GlobalRec'); }
             column(TempRec; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = TempOther.Currency('TempRec'); }
@@ -369,7 +371,6 @@ report 80414 "RX AFP Receivers"
             column(TwoCalls; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Fmt('Two1', '') + Fmt('Two2', 'EUR'); }
             column(Nested; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Fmt('Nested' + Fmt('Inner', ''), 'EUR'); }
             column(Pick; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Yes ? Fmt('PickYes', 'EUR') : Fmt('PickNo', 'EUR'); }
-            column(RunUnit; Head.Amt) { AutoFormatType = 1; AutoFormatExpression = Format(Codeunit.Run(Codeunit::"RX AFP Runner")); }
 
             trigger OnAfterGetRecord()
             begin
