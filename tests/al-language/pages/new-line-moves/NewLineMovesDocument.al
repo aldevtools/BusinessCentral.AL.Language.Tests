@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
 // local object: the page "NLM DO Document" and its table are what is under test
-// Fixtures used: own objects below (table 85135, log codeunit 85136, page 85137, test codeunit 85138); Assert
+// Fixtures used: own objects below (table 63326, log codeunit 63327, page 63328, test codeunit 63329); Assert
 // Probe (al-runner issues 11431 and 11425): what a move off the line TestPage.New() started does on a Document page.
 // Reading of one cell: N = after New(): the row the TestPage shows (No./Note/Oth). S = after the typing on the line: result, shown row,
 //   rows changed. M = after the move: its result, shown row, rows changed. C = after Close(): result, rows changed. "rows changed" is the
@@ -15,7 +15,7 @@
 // Facts, page without a repeater: a SetValue on a control that is not the key, after New(), stores the row. Next() off the
 //   untouched card goes to the first row.
 // Result: measured on a local BC 28.5 (the pull request CI run is the evidence for every version).
-table 85135 "NLM DO Row"
+table 63326 "NLM DO Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 85135 "NLM DO Row"
     procedure K(): Text begin exit(Format("No.")); end;
 }
 
-codeunit 85136 "NLM DO Log"
+codeunit 63327 "NLM DO Log"
 {
     SingleInstance = true;
     var
@@ -41,7 +41,7 @@ codeunit 85136 "NLM DO Log"
     procedure Take() R: Text begin R := DelChr(Entries, '>', ' '); Entries := ''; end;
 }
 
-page 85137 "NLM DO Document"
+page 63328 "NLM DO Document"
 {
     PageType = Document;
     SourceTable = "NLM DO Row";
@@ -67,7 +67,7 @@ page 85137 "NLM DO Document"
     trigger OnAfterGetCurrRecord() var Log: Codeunit "NLM DO Log"; begin Log.Add('C:' + Rec.K()); end;
 }
 
-codeunit 85138 "NLM DO Moves"
+codeunit 63329 "NLM DO Moves"
 {
     Subtype = Test;
     TestPermissions = Disabled;
