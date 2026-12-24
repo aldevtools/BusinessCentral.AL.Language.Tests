@@ -4,7 +4,8 @@
 // Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
 // Facts:
 //   - objects of the outer SaveAs cells (MdoTests.al): reports whose triggers run a report over its limit, or raise an error, at the
-//     planned trigger. No layout, an RDLC and a Word layout; the first two also with a reportextension that has triggers only.
+//     planned trigger. No layout, an RDLC and a Word layout, each also with a reportextension that has triggers only; a
+//     processing-only report and a report whose data item finds no row.
 // BC versions: 27 - 29
 
 codeunit 61965 "LT MDO Log"
@@ -449,6 +450,172 @@ report 61974 "LT MDO Outer Word"
     trigger OnPostReport()
     begin
         Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+report 61975 "LT MDO Outer Proc"
+{
+    UseRequestPage = false;
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Row; "LT MDS Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Here('PreDI');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Here('AG' + Format(Row.Id));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Here('PostDI');
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Here('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Here('Pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+report 61976 "LT MDO Outer Zero"
+{
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; "LT MDS Row")
+        {
+            DataItemTableView = where(Id = const(99));
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Here('PreDI');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Here('AG' + Format(Row.Id));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Here('PostDI');
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Here('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Here('Pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+report 61977 "LT MDO Outer WordExt"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = MainLayout;
+
+    dataset
+    {
+        dataitem(Row; "LT MDS Row")
+        {
+            column(Id; Id) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Here('PreDI');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Here('AG' + Format(Row.Id));
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Here('PostDI');
+            end;
+        }
+    }
+
+    rendering
+    {
+        layout(MainLayout)
+        {
+            Type = Word;
+            LayoutFile = './reports/maximum-dataset-size/LtMdoOuterWordExt.docx';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Here('Init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Here('Pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('Post');
+    end;
+
+    var
+        Log: Codeunit "LT MDO Log";
+}
+
+reportextension 61978 "LT MDO Ext WordExt" extends "LT MDO Outer WordExt"
+{
+    trigger OnPreReport()
+    begin
+        Log.Here('xPre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Here('xPost');
     end;
 
     var
