@@ -1,6 +1,6 @@
 using Microsoft.Purchases.Document;
 
-table 99700 "Repro FF Holder"
+table 97804 "Repro FF Holder"
 {
     DataClassification = CustomerContent;
 

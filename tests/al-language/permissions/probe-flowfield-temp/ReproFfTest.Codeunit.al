@@ -1,7 +1,7 @@
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Security.AccessControl;
 
-codeunit 99700 "Repro FF Perm Test"
+codeunit 97804 "Repro FF Perm Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
