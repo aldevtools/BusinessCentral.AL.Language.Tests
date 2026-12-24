@@ -3,9 +3,11 @@
 // Fixtures used: Probe Observer (codeunit 69160), SH Trace (codeunit 53001); own table 98965, static subscriber codeunit 98966 (events of the
 //   own table only), test codeunit 98967.
 // local object: the OnDelete trigger and the subscribers of the own table make the reads whose effect on the order of DeleteAll is under test.
-// Area: row code of a DeleteAll over three rows that reads the platform table "API Webhook Subscription", which holds no row here: IsEmpty,
-//   IsEmpty with a filter, Count, FindSet and IsEmpty through a RecordRef, at 4 places (OnBeforeDeleteEvent, OnDelete, OnDatabaseDelete,
-//   OnAfterDeleteEvent), Ascending(false) and ascending. Base Application's own subscriber of OnDatabaseDelete makes the plain IsEmpty.
+// Area: row code of a DeleteAll over three rows that reads the platform table "API Webhook Subscription": IsEmpty, IsEmpty with a filter,
+//   Count, FindSet and IsEmpty through a RecordRef, at 4 places (OnBeforeDeleteEvent, OnDelete, OnDatabaseDelete, OnAfterDeleteEvent),
+//   Ascending(false) and ascending. DeleteAll(true) at every place; DeleteAll(false) only descending with the read in OnDatabaseDelete.
+//   The platform table is expected to be empty: the tests do not write it, and a row in it changes what the reads log, so the tests fail.
+//   Base Application's own subscriber of OnDatabaseDelete makes the plain IsEmpty.
 //   The same with app tables: codeunit 90667 "DRO Probe", RowCodeReads_*.
 // Fact: a read in the row code does not change the order: descending gives rows 3,2,1, ascending 1,2,3, each row's code before the next row.
 // Probe: observed on BC 28.5 (BC on Linux); BC 27.5 and 29.0 by the corpus CI.
@@ -139,6 +141,7 @@ codeunit 98967 "DRO Webhook Probe"
         Row: Record "DRO Webhook Row";
         Place: Text;
         Places: List of [Text];
+        Left: Integer;
     begin
         Places := 'B,T,d,A'.Split(',');
         foreach Place in Places do begin
@@ -147,11 +150,13 @@ codeunit 98967 "DRO Webhook Probe"
             Row.Ascending(false);
             Row.DeleteAll(true);
             Observer.Observe(Place + '_descending', Log.Take());
+            Left += Row.Count();
 
             SeedReads(Place, Kind);
             Clear(Row);
             Row.DeleteAll(true);
             Observer.Observe(Place + '_ascending', Log.Take());
+            Left += Row.Count();
         end;
 
         SeedReads('d', Kind);
@@ -159,7 +164,8 @@ codeunit 98967 "DRO Webhook Probe"
         Row.Ascending(false);
         Row.DeleteAll(false);
         Observer.Observe('d_false_descending', Log.Take());
-        Observer.Observe('left', Format(Row.Count()));
+        Left += Row.Count();
+        Observer.Observe('left', Format(Left));
     end;
 
     [Test]

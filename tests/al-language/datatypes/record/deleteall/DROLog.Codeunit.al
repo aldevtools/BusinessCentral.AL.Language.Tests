@@ -643,6 +643,7 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Read Row";
         Place: Text;
         Places: List of [Text];
+        Left: Integer;
     begin
         Places := 'B,T,d,A'.Split(',');
         foreach Place in Places do begin
@@ -651,11 +652,13 @@ codeunit 90667 "DRO Probe"
             Row.Ascending(false);
             Row.DeleteAll(true);
             Observer.Observe(Place + '_descending', Log.Take());
+            Left += Row.Count();
 
             SeedReads(Place, Kind);
             Clear(Row);
             Row.DeleteAll(true);
             Observer.Observe(Place + '_ascending', Log.Take());
+            Left += Row.Count();
         end;
 
         SeedReads('d', Kind);
@@ -663,7 +666,8 @@ codeunit 90667 "DRO Probe"
         Row.Ascending(false);
         Row.DeleteAll(false);
         Observer.Observe('d_false_descending', Log.Take());
-        Observer.Observe('left', Format(Row.Count()));
+        Left += Row.Count();
+        Observer.Observe('left', Format(Left));
     end;
 
     [Test]
