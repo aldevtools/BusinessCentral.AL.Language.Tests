@@ -13,6 +13,8 @@ codeunit 69603 "PRV Log"
         Flow: Integer;
         Writer: Integer;
         Nest: Integer;
+        AddedMember: Text;
+        AddedDecimal: Boolean;
 
     procedure Init()
     begin
@@ -21,12 +23,21 @@ codeunit 69603 "PRV Log"
         Flow := 0;
         Writer := -1;
         Nest := 0;
+        AddedMember := '';
     end;
 
     procedure SetPayload(NewWriter: Integer; NewJson: Text)
     begin
         Writer := NewWriter;
         JsonTxt := NewJson;
+    end;
+
+    // The writer adds the number 1 with AL code, as a Decimal or as an Integer, to saveformat or relationship.
+    procedure SetAdded(NewWriter: Integer; NewMember: Text; AsDecimal: Boolean)
+    begin
+        Writer := NewWriter;
+        AddedMember := NewMember;
+        AddedDecimal := AsDecimal;
     end;
 
     procedure SetFlow(NewWriter: Integer; NewFlow: Integer)
@@ -67,6 +78,31 @@ codeunit 69603 "PRV Log"
         Add('r' + Format(Who));
         if (Who = Writer) and (JsonTxt <> '') then
             Payload.ReadFrom(JsonTxt);
+        if (Who = Writer) and (AddedMember <> '') then
+            AddNumber(Payload);
+    end;
+
+    local procedure AddNumber(var Payload: JsonObject)
+    var
+        Attachment: JsonObject;
+        Attachments: JsonArray;
+        Dec: Decimal;
+        Int: Integer;
+    begin
+        Dec := 1.0;
+        Int := 1;
+        if AddedMember = 'relationship' then begin
+            if AddedDecimal then
+                Attachment.Add(AddedMember, Dec)
+            else
+                Attachment.Add(AddedMember, Int);
+            Attachments.Add(Attachment);
+            Payload.Add('attachments', Attachments);
+        end else
+            if AddedDecimal then
+                Payload.Add(AddedMember, Dec)
+            else
+                Payload.Add(AddedMember, Int);
     end;
 
     // Appends the trigger's name to the additionalDocuments member and logs what it saw there.
