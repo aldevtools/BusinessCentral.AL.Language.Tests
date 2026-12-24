@@ -5,6 +5,35 @@
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a
 //   SingleInstance codeunit of its own; the tables carry the FlowFields and the counted key under test
 // Probe: al-runner issue 11156 (PR 11346, review round 2).
+// Facts: every page is temporary and unfiltered, holds R1 to R3 and is opened with OpenView (the ListPart as the only part of a
+//   Card); OnOpenPage leaves Rec on R1 and then changes one thing (SysId: an assigned SystemId; SetCount: LinesAlt := 7;
+//   CalcCount: CalcFields(LinesAlt), 2; DateFilter: a "Date Filter" of 2030-01-01; KeyCount: CalcFields(LinesKey), 3, a count whose
+//   condition column is the counted table's first key field). Each page holds one literal OnFindRecord body (the comment above it).
+//   It logs V:<No.>/<SystemId>[/<value>] before and F:<Which>=<answer>:<No.>/<SystemId>[/<value>] after each answer;
+//   OnNextRecord logs N:<steps>=<moved>, OnAfterGetRecord R:<No.>/<SystemId>[/<value>]. 'asks' is the log before the first R:,
+//   'reads' the rest, 'current' the row shown. The control cells also record 'shows' (the count control on the current row and
+//   after two Next calls) and 'moves' (the log of those calls).
+//   The test names spell the bodies (letters as in OpenFirstRowCombos.al): FindFalse (C), LastFalse (F), LastTrue (E), NoneTrue
+//   behind a false '=>' (I), NoneFalse (J), SetTrue (G1), FalseFind (B), TrueNone (D); SetFalse (Rec.FindSet(), then false) and
+//   PlusFalse (Rec.Find('+'), then false) are new here.
+// Cells: KeyCount with C, SetFalse, F, PlusFalse, E, I, J on a List and on the ListPart; SysId, SetCount, CalcCount, DateFilter and
+//   KeyCount with SetTrue, LastTrue, FalseFind, NoneTrue on the ListPart; CalcCount and KeyCount with a repeater control bound to
+//   the count (field(CountCtl; Rec.<count>)) or to an expression of it (Format(Rec.<count>)): the ListPart with the body
+//   Rec.Find(Which), the List with TrueNone.
+// Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
+//   true is not followed by a second ask; false is followed by '=><' with Rec on R1 and the changed value as OnOpenPage left it,
+//   also after a find that moved Rec. A Find(Which) or FindSet() answer shows R1 and FindLast() shows R3; Rec and the rows read
+//   then hold a null SystemId, count 0 or a blank Date Filter (without a control on the count). True with no find to '=><' keeps
+//   the changed value on Rec and on the first read of R1; the later read of R1 has the assigned SystemId and the Date Filter
+//   again, but count 0. False to both asks reads no row and 'current' is blank.
+//   With a field control on the count, Find(Which) leaves R1's own count (2, or 3) on Rec, both reads of R1 hold it and the
+//   control shows it, then 0 and 0; TrueNone reads the same. With an expression control, Find(Which) leaves 0 and every row
+//   shows 0; TrueNone keeps the count on Rec and on the first read of R1 (shown 2, or 3), and the later read of R1 has 0.
+// Not measured: a normal (not temporary) source table; a filtered view; OpenEdit, Page.Run, RunModal; a later part; page types
+//   other than List and a ListPart on a Card; other row counts; OnNextRecord bodies other than Rec.Next(Steps); on the List without
+//   a control, any state but KeyCount, and SetTrue and FalseFind (OpenFirstRowSecondAsk.al has LinesKey there as G1 and B); a
+//   control on the count with any other body, with an assigned count, or bound to another changed field.
+// BC versions: 27, 28, 29
 
 table 70600 "LT OFT Row"
 {
@@ -3171,7 +3200,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70650();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3181,7 +3213,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70651();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3191,7 +3226,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70652();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R3/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3201,7 +3239,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70653();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R3/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3211,7 +3252,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70654();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3221,7 +3265,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70655();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3231,7 +3278,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70656();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=No:R1/null/3;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3241,7 +3291,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70657();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3251,7 +3304,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70659();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3261,7 +3317,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70661();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R3/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3271,7 +3330,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70663();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R3/null/0;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3281,7 +3343,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70665();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3291,7 +3356,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70667();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3301,7 +3369,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70669();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=No:R1/null/3;');
+        Observer.Expect('reads', '');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3311,7 +3382,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SYSID');
         ObserveP70671();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3321,7 +3395,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SYSID');
         ObserveP70665();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=Yes:R3/null;');
+        Observer.Expect('reads', 'R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3331,7 +3408,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SYSID');
         ObserveP70673();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R1/null;');
+        Observer.Expect('reads', 'R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3341,7 +3421,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SYSID');
         ObserveP70667();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/assigned;F:=>=No:R1/assigned;V:R1/assigned;F:=><=Yes:R1/assigned;');
+        Observer.Expect('reads', 'R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3351,7 +3434,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SETALT');
         ObserveP70671();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3361,7 +3447,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SETALT');
         ObserveP70665();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3371,7 +3460,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SETALT');
         ObserveP70673();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R1/null/7;V:R1/null/7;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3381,7 +3473,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('SETALT');
         ObserveP70667();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/7;F:=>=No:R1/null/7;V:R1/null/7;F:=><=Yes:R1/null/7;');
+        Observer.Expect('reads', 'R:R1/null/7;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3391,7 +3486,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70671();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3401,7 +3499,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70665();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R3/null/0;');
+        Observer.Expect('reads', 'R:R3/null/0;N:1=0;N:-1=-1;R:R2/null/0;N:-1=-1;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3411,7 +3512,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70673();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R1/null/2;V:R1/null/2;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3421,7 +3525,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70667();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=No:R1/null/2;V:R1/null/2;F:=><=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3431,7 +3538,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('DATE');
         ObserveP70671();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3441,7 +3551,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('DATE');
         ObserveP70665();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=Yes:R3/null/;');
+        Observer.Expect('reads', 'R:R3/null/;N:1=0;N:-1=-1;R:R2/null/;N:-1=-1;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3451,7 +3564,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('DATE');
         ObserveP70673();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null/2030-01-01;F:=><=Yes:R1/null/;');
+        Observer.Expect('reads', 'R:R1/null/;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3461,7 +3577,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('DATE');
         ObserveP70667();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2030-01-01;F:=>=No:R1/null/2030-01-01;V:R1/null/2030-01-01;F:=><=Yes:R1/null/2030-01-01;');
+        Observer.Expect('reads', 'R:R1/null/2030-01-01;N:1=1;R:R2/null/;N:1=1;R:R3/null/;N:1=0;R:R1/null/2030-01-01;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3471,7 +3590,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70671();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3481,7 +3603,10 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70673();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=No:R1/null/3;V:R1/null/3;F:=><=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3491,7 +3616,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70675();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/2;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '2|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3501,7 +3631,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70683();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/2;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '2|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3511,7 +3646,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70677();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '0|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3521,7 +3661,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCALT');
         ObserveP70684();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/2;F:=>=Yes:R1/null/2;');
+        Observer.Expect('reads', 'R:R1/null/2;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '2|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3531,7 +3676,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70679();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/3;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '3|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3541,7 +3691,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70685();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/3;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '3|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3551,7 +3706,12 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70681();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/0;');
+        Observer.Expect('reads', 'R:R1/null/0;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '0|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3561,6 +3721,11 @@ codeunit 70601 "LT OFT Tests"
         Initialize();
         Arrange('CALCKEY');
         ObserveP70686();
-        Observer.Finish();
+        Observer.Expect('asks', 'V:R1/null/3;F:=>=Yes:R1/null/3;');
+        Observer.Expect('reads', 'R:R1/null/3;N:1=1;R:R2/null/0;N:1=1;R:R3/null/0;N:1=0;R:R1/null/0;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('shows', '3|0|0|');
+        Observer.Expect('moves', '');
+        Observer.Verify();
     end;
 }
