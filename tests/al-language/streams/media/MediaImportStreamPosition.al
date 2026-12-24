@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/media/media-importstream-method
 // Scope: in-scope
-// Fixtures used: self-contained table 77654, report 77656, codeunit 77655, resources session/res/msp/
+// Fixtures used: self-contained table 77654, reports 77656 and 77657 (layout reports/LtSrsWord.docx), codeunit 77655,
+//        resources session/res/msp/
 // Probe: aldevtools/BusinessCentral.AL.Runner#10777. Continues MediaImportMimeSignatures.al: where the InStream stands after
 //        Media.ImportStream and MediaSet.ImportStream.
 // Facts (BC 27.5, 28.5): the import never moves the InStream. Position and EOS are the same after it, for an import that succeeds
@@ -10,6 +11,8 @@
 //        for image/jpeg, a Word type, application/octet-stream and application/pdf, and for a resource and a Report.SaveAs Xml
 //        source (a File source: tests/al-language-onprem, MediaImportStreamPositionFile.al). The 4-argument form checks the bytes
 //        under a picture MIME type; with an empty MIME type a picture file name extension makes it check them.
+//        It also holds for an InStream over a Report.SaveAs Pdf or Word output, imported with an empty MIME type, and for a
+//        partly read Xml output imported into a MediaSet: CopyStream afterwards copies everything from the position on.
 // Measured: BC 27.5 and 28.5 (standalone apps; the cells added last on BC 28.5); the corpus CI legs run BC 27, 28 and 29.
 // BC 29: the failed imports are not asserted there, for the reason given in MediaImportMimeValidation.al (Linux suspect).
 // BC versions: 27, 28, 29
@@ -44,6 +47,29 @@ report 77656 "LT MSP Report"
         {
             DataItemTableView = where(Number = const(1));
             column(N; Number) { }
+        }
+    }
+}
+
+report 77657 "LT MSP Word Report"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = MspWord;
+
+    dataset
+    {
+        dataitem(Number; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+            column(N; Number) { }
+        }
+    }
+    rendering
+    {
+        layout(MspWord)
+        {
+            Type = Word;
+            LayoutFile = './reports/LtSrsWord.docx';
         }
     }
 }
@@ -323,6 +349,64 @@ codeunit 77655 "LT MSP Position"
         Id := Row.Pic.ImportStream(InS, 'd', 'text/plain');
         Assert.IsFalse(IsNullGuid(Id), 'report Xml: imported');
         AssertNotMoved(InS, 1, 239, 'report Xml');
+    end;
+
+    // Expect: the import of what Report.SaveAs Pdf wrote into a Blob field leaves the position at 1; CopyStream then copies
+    // the whole output.
+    [Test]
+    procedure ImportStream_Success_ReportPdfSource_CopiesEverything()
+    begin
+        ReportOutputKeptAfterImport(Report::"LT MSP Word Report", ReportFormat::Pdf, 0, false);
+    end;
+
+    // Expect: the same for a partly read Pdf output imported into a MediaSet: CopyStream copies the rest.
+    [Test]
+    procedure ImportStream_Success_ReportPdfPartlyRead_MediaSet_CopiesTheRest()
+    begin
+        ReportOutputKeptAfterImport(Report::"LT MSP Word Report", ReportFormat::Pdf, 4, true);
+    end;
+
+    // Expect: the same for a Word output imported into a Media.
+    [Test]
+    procedure ImportStream_Success_ReportWordSource_CopiesEverything()
+    begin
+        ReportOutputKeptAfterImport(Report::"LT MSP Word Report", ReportFormat::Word, 0, false);
+    end;
+
+    // Expect: the same for a partly read Xml output imported into a MediaSet.
+    [Test]
+    procedure ImportStream_Success_ReportXmlPartlyRead_MediaSet_CopiesTheRest()
+    begin
+        ReportOutputKeptAfterImport(Report::"LT MSP Report", ReportFormat::Xml, 4, true);
+    end;
+
+    local procedure ReportOutputKeptAfterImport(ReportId: Integer; Format: ReportFormat; Skip: Integer; IntoMediaSet: Boolean)
+    var
+        Row: Record "LT MSP Row";
+        Target: Record "LT MSP Row" temporary;
+        InS: InStream;
+        OutS: OutStream;
+        B: Byte;
+        Length: Integer;
+        I: Integer;
+    begin
+        NewRow(Row);
+        Row.Src.CreateOutStream(OutS);
+        Report.SaveAs(ReportId, '', Format, OutS);
+        Row.Src.CreateInStream(InS);
+        for I := 1 to Skip do
+            InS.Read(B);
+        Length := InS.Length;
+        if IntoMediaSet then
+            Assert.IsFalse(IsNullGuid(Row.Pics.ImportStream(InS, '')), 'imported')
+        else
+            Assert.IsFalse(IsNullGuid(Row.Pic.ImportStream(InS, '')), 'imported');
+        Assert.AreEqual(Skip + 1, InS.Position, 'position');
+        Assert.IsFalse(InS.EOS, 'EOS');
+        Target.Src.CreateOutStream(OutS);
+        CopyStream(OutS, InS);
+        Assert.IsTrue(Target.Src.HasValue, 'copy has a value');
+        Assert.AreEqual(Length - Skip, Target.Src.Length, 'bytes copied');
     end;
 
     local procedure FourArgumentsImports(Payload: Text; FirstByte: Integer; Mime: Text; FileName: Text)
