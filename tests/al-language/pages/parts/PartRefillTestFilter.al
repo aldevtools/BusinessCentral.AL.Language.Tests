@@ -16,6 +16,16 @@
 //   filter); and the plain part with StyleExpr on Allocated Qty. set in its OnAfterGetRecord (al-runner issue 8704). Results are
 //   `name=Found:Period Start - TheDay:Allocated Qty.`.
 //   Measured on a local BC 29.1 OnPrem w1 container (10/10 green); BC 27.5, 28.5 and 29.0 are left to CI.
+// Fact (every host of this file opened with OpenView, OpenEdit and by a trapped Page variable Run(), all alike). Asserted from
+//   the observe run of this pull request on BC 27.5 and 28.5, which agree; its 29.0 leg lost its runner, so the run of these
+//   assertions is the first measurement on 29.0.
+//   After the action (a new booking) the filtered row holds 30 instead of 10. After GoToRecord, GoToKey, Next or a filter on the
+//   host, each to OP2, the host shows OP2 and the row holds 7. After Previous from OP2 the host shows OP1 and the row holds 10
+//   instead of 7.
+//   SetValue(R2) on the host "Resource No." raises no error and the row still holds 10. On the trigger parts QtyText follows the
+//   row (agr7, agr10, agr30) and Scope stays open.
+// Not measured: the SetValue cells do not read the field back, so they do not show whether the host kept R2; SetValue on the
+//   host "No."; a static Page.Run behind Trap.
 // BC versions: 27, 28, 29
 table 97100 "LT PR Op"
 {
@@ -1061,5 +1071,2944 @@ codeunit 97109 "LT PR Tests"
         Seen += Fact('after', Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal());
         Host.Close();
         Assert.AreEqual('before=T:0:10;after=T:0:30;', Seen, 'Worksheet, the plain part with StyleExpr on Allocated Qty. set in its OnAfterGetRecord: Refresh, then Filter.SetFilter and First on the part');
+    end;
+
+    // Each host opened with OpenView, OpenEdit and by a Page variable Run() behind TestPage.Trap, with each host step between
+    //   the two filters. The steps other than the action leave OP1 (resource R1) for OP2 (R2), Previous leaves OP2 for OP1. The
+    //   action on OpenView and the Worksheet's host Next on OpenView are the tests above.
+
+    local procedure SeedTwo()
+    begin
+        Initialize();
+        Seed();
+        AddOp('OP2', 'R2');
+        AddBooking(4, 'R2', TheDay(), 7);
+        AddBooking(5, 'R2', TheDay() + 1, 3);
+    end;
+
+    local procedure WorksheetFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_Worksheet_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Host";
+        HostPage: Page "LT PR Load Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', WorksheetFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', WorksheetFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    local procedure ListHostFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load List Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_ListHost_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load List Host";
+        HostPage: Page "LT PR Load List Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', ListHostFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', ListHostFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    local procedure BackgroundTaskFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Bg Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Commit();
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Commit();
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_BackgroundTask_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Bg Host";
+        HostPage: Page "LT PR Load Bg Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Commit();
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', BackgroundTaskFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', BackgroundTaskFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    local procedure TriggerPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Load Trig Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()) + 'text=' + Host.Load.QtyText.Value() + ';scope=' + Host.Load.Scope.Value() + ';');
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;text=agr30;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;text=agr30;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Load Trig Host";
+        HostPage: Page "LT PR Load Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    local procedure TypedKeyTriggerPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Typed Trig Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()) + 'text=' + Host.Load.QtyText.Value() + ';scope=' + Host.Load.Scope.Value() + ';');
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;text=agr30;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;text=agr30;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;text=agr7;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_TypedKeyTriggerPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Typed Trig Host";
+        HostPage: Page "LT PR Typed Trig Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;text=agr10;scope=open;', TypedKeyTriggerPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    local procedure StyledPartFact(Name: Text; Found: Boolean; var Host: TestPage "LT PR Styled Host"): Text
+    begin
+        exit(Fact(Name, Found, Host.Load."Period Start".AsDate(), Host.Load."Allocated Qty.".AsDecimal()));
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenView_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenView();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        Host.OpenEdit();
+        Host.GoToRecord(Op);
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_ActionBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        AddBooking(3, 'R1', TheDay(), 20);
+        Host.Refresh.Invoke();
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:30;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostGoToRecordBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Op.Get('OP2');
+        Moved := Host.GoToRecord(Op);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostGoToKeyBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.GoToKey('OP2');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostNextBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostPreviousBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP2');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:7;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Moved := Host.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostFilterBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host.Filter.SetFilter("No.", 'OP2');
+        Assert.AreEqual('OP2', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:7;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_StyledPart_HostSetValueResourceNoBetweenFilters()
+    var
+        Op: Record "LT PR Op";
+        Host: TestPage "LT PR Styled Host";
+        HostPage: Page "LT PR Styled Host";
+        Found: Boolean;
+    begin
+        SeedTwo();
+        Op.Get('OP1');
+        HostPage.SetRecord(Op);
+        Host.Trap();
+        HostPage.Run();
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('before=T:0:10;', StyledPartFact('before', Found, Host), 'the filtered row before the host step');
+        Host."Resource No.".SetValue('R2');
+        Assert.AreEqual('OP1', Host."No.".Value(), 'the host''s row after the step');
+        Host.Load.Filter.SetFilter("Period Start", Format(TheDay()));
+        Found := Host.Load.First();
+        Assert.AreEqual('after=T:0:10;', StyledPartFact('after', Found, Host), 'the filtered row after the host step');
+        Host.Close();
     end;
 }

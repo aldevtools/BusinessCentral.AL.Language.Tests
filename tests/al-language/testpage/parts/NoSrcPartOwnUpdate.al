@@ -4,6 +4,7 @@
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
 //   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file); issue 10372: pages 62497..62499,
 //   62502, 62503, 62505, 62506 and codeunit 62504
+// al-runner issue 10372, cells Sib_*: pages and page extensions 69190..69200 and 69202..69205 (NoSrcPartOwnUpdateSiblingsPages.al)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -101,6 +102,43 @@
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
 // BC versions: 27, 28, 29 by CI (every cell green on each); observed on 29.0 (cells 1-27), 28.5 (24b, 28-31, 33) and 27.5
 //   (cell 32)
+//   cells Sib_<host>_<site>_<call>_<route>_<result> (al-runner issue 10372, pages in NoSrcPartOwnUpdateSiblingsPages.al): the part
+//               asks Update(false) through a procedure, on hosts with row triggers of their own, other parts with row triggers,
+//               or both, the sourceless part added by a page extension. Hosts (Document unless named): HostAGR = logged
+//               OnOpenPage and OnAfterGetRecord; Sub = a linked subform with a logged OnAfterGetRecord; Box = a linked list
+//               factbox with a logged OnAfterGetCurrRecord; All = all three; Card = all three on a Card; P130 = All in the shape
+//               of Posted Sales Shipment: InsertAllowed = false, a subform with several rows (linked on "Boolean Field", AutoSplitKey,
+//               Editable = false), a factbox with no row (field() and const(true), UpdatePropagation = Both, DelayedInsert,
+//               DeleteAllowed) and a Notes system part. Sites: AGCR = the
+//               extension's OnAfterGetCurrRecord calls the part; Action = the extension's action calls it. Calls: UpdFalse,
+//               UpdTrue, Variant (record in a Variant, Update(false)), Quiet (no Update: the control). Routes: GoTo =
+//               OpenEdit, GoToRecord(row 2), action; View = OpenView, Next, action; Trap = Trap + Page.Run with row 1,
+//               GoToRecord(row 2), action; ViewGoTo = OpenView, then as P130's steps. A P130 cell runs: open, action,
+//               GoToRecord(row 2), action, the host's own action (empty), GoToRecord(row 1). Each cell logs the triggers of every step and reads the part, the other parts and
+//               the host row. TP NSU Sib Agr Doc and TP NSU Sib Sub Doc have a second sourceless part (BasePart), which
+//               the Box, All, Card and P130 hosts do not.
+//   The name's result: PartFollowsRow = the part shows the host's current row after the open and every move; PartLagsRow =
+//               it keeps an earlier row's text after a move; PartFollowsAction = it is empty until an action and then shows the
+//               row of the last extension action that ran.
+//   Result of the Sib_* cells except Sib_P130_*: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
+//               The part's Update adds no trigger log entry: each UpdFalse cell logs what its Quiet control logs, plus the
+//               part's own PartUpdated. With the call from OnAfterGetCurrRecord the part shows the host's current row after
+//               the open and the move with Update(false) (Update(true) and the Variant procedure too, on All), and keeps the
+//               first row's text after the move without Update, until the action. With the call from the action the part is
+//               empty until the action and then shows the current row, with or without Update. The linked parts (Lines, Box)
+//               show the current row after every step.
+//   Result of the Sib_P130_* cells (same three versions, same values): each UpdFalse cell logs what its Quiet control logs,
+//               plus PartUpdated. With the call from OnAfterGetCurrRecord and Update(false) the part shows the host's current
+//               row after the open and both moves; without Update it keeps the previous row's text after a move until the
+//               next action. With the call from the action the part is empty until the first action and keeps that row's
+//               text after a move until the next action, with or without Update. That action is the extension's (the host's own action was run only while the part
+//               already showed the current row). The factbox with no row stays empty, and the subform shows its first row
+//               (Hello from R1) at every step, also with the host on row 2. Both
+//               rows match the P130 subform's link and none the factbox's, so the part reads of those two cannot show
+//               whether they were refreshed.
+//   Not measured by the Sib_* cells: other parts with no row or several rows outside P130, or without SubPageLink; Update(); Update(true)
+//               and the Variant procedure outside All, AGCR, GoTo; View and Trap on hosts other than All; the call from the action via Trap; OpenNew; RunModal;
+//               a sourceless part or a row trigger of the host declared by another app.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -3855,5 +3893,2720 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryRun1NsuCardReopenHandler(var PageVar: Page "TP NSU Plain Card")
     begin
         PageVar.RunModal();
+    end;
+
+    // ---- al-runner issue 10372: cells Sib_*, see the header.
+
+    local procedure SibSee(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean; Value: Text)
+    begin
+        if not Ok then
+            Value := GetLastErrorCode() + ': ' + GetLastErrorText() + ' ' + Value;
+        ClearLastError();
+        Observer.Observe(Name, Value);
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibHostAGR(var Host: TestPage "TP NSU Sib Agr Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibSub(var Host: TestPage "TP NSU Sib Sub Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibSub(var Host: TestPage "TP NSU Sib Sub Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesSibSub(var Host: TestPage "TP NSU Sib Sub Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibSub(var Host: TestPage "TP NSU Sib Sub Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibSub(var Host: TestPage "TP NSU Sib Sub Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibBox(var Host: TestPage "TP NSU Sib Box Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibBox(var Host: TestPage "TP NSU Sib Box Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxSibBox(var Host: TestPage "TP NSU Sib Box Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibBox(var Host: TestPage "TP NSU Sib Box Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibBox(var Host: TestPage "TP NSU Sib Box Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewSibAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryNextSibAll(var Host: TestPage "TP NSU Sib All Doc"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRunSibAll(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Sib All Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibAll(var Host: TestPage "TP NSU Sib All Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibAll(var Host: TestPage "TP NSU Sib All Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesSibAll(var Host: TestPage "TP NSU Sib All Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxSibAll(var Host: TestPage "TP NSU Sib All Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibAll(var Host: TestPage "TP NSU Sib All Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibAll(var Host: TestPage "TP NSU Sib All Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibCard(var Host: TestPage "TP NSU Sib All Card"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibCard(var Host: TestPage "TP NSU Sib All Card"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesSibCard(var Host: TestPage "TP NSU Sib All Card"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxSibCard(var Host: TestPage "TP NSU Sib All Card"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibCard(var Host: TestPage "TP NSU Sib All Card"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibCard(var Host: TestPage "TP NSU Sib All Card")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryBaseSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.Base.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPartSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinesSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoxSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryRowSibP130(var Host: TestPage "TP NSU Sib P130 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseSibP130(var Host: TestPage "TP NSU Sib P130 Doc")
+    begin
+        Host.Close();
+    end;
+
+    // Sib_HostAGR_AGCR_UpdFalse_GoTo_PartFollowsRow: a Document with logged OnOpenPage and OnAfterGetRecord; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_HostAGR_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_HostAGR_AGCR_Quiet_GoTo_PartLagsRow: a Document with logged OnOpenPage and OnAfterGetRecord; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_HostAGR_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Sub_AGCR_UpdFalse_GoTo_PartFollowsRow: a Document with a linked subform; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Sub_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;LinkedAGR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;LinkedAGR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Sub_AGCR_Quiet_GoTo_PartLagsRow: a Document with a linked subform; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Sub_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;LinkedAGR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;ActionEnd;ExtAGCR;PartSet;LinkedAGR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Box_AGCR_UpdFalse_GoTo_PartFollowsRow: a Document with a linked list factbox; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Box_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Box_AGCR_Quiet_GoTo_PartLagsRow: a Document with a linked list factbox; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Box_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;PartSet;ExtAGCR;PartSet;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;ActionEnd;ExtAGCR;PartSet;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_UpdFalse_GoTo_PartFollowsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_Quiet_GoTo_PartLagsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Card_AGCR_UpdFalse_GoTo_PartFollowsRow: a Card with all three; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Card_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Card_AGCR_Quiet_GoTo_PartLagsRow: a Card with all three; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Card_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Sub_Action_UpdFalse_GoTo_PartFollowsAction: a Document with a linked subform; the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Sub_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Sub_Action_Quiet_GoTo_PartFollowsAction: a Document with a linked subform; the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Sub_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Sub Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibSub(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibSub(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibSub(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibSub(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibSub(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibSub(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibSub(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;LinkedAGR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;ExtAGCR;LinkedAGR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;PartSet;ActionEnd;ExtAGCR;LinkedAGR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Box_Action_UpdFalse_GoTo_PartFollowsAction: a Document with a linked list factbox; the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Box_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;PartSet;PartUpdated;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Box_Action_Quiet_GoTo_PartFollowsAction: a Document with a linked list factbox; the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Box_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Box Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibBox(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibBox(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibBox(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibBox(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibBox(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibBox(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibBox(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'ExtAGCR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [ExtAGCR;ExtAGCR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'Action;PartSet;ActionEnd;ExtAGCR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_Variant_GoTo_PartFollowsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with a record in a Variant and CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_Variant_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 4, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_UpdTrue_GoTo_PartFollowsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(true); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_UpdTrue_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 2, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_HostAGR_Action_UpdFalse_GoTo_PartFollowsAction: a Document with logged OnOpenPage and OnAfterGetRecord; the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_HostAGR_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_HostAGR_Action_Quiet_GoTo_PartFollowsAction: a Document with logged OnOpenPage and OnAfterGetRecord; the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_HostAGR_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib Agr Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibHostAGR(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibHostAGR(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibHostAGR(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibHostAGR(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibHostAGR(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibHostAGR(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_Action_UpdFalse_GoTo_PartFollowsAction: a Document with all three; the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_Action_Quiet_GoTo_PartFollowsAction: a Document with all three; the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Card_Action_UpdFalse_GoTo_PartFollowsAction: a Card with all three; the extension's action calls the part with CurrPage.Update(false); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Card_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_Card_Action_Quiet_GoTo_PartFollowsAction: a Card with all three; the extension's action calls the part without CurrPage.Update (control); OpenEdit, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_Card_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Card";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibCard(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibCard(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibCard(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibCard(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibCard(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibCard(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibCard(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibCard(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_UpdFalse_View_PartFollowsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenView, Next, the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_View_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_Quiet_View_PartLagsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenView, Next, the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_Quiet_View_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_UpdFalse_Trap_PartFollowsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); Trap + Page.Run, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_UpdFalse_Trap_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryRunSibAll(Row);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R2 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_AGCR_Quiet_Trap_PartLagsRow: a Document with all three; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); Trap + Page.Run, GoToRecord(row 2), the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the first row's text after the move until the action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_AGCR_Quiet_Trap_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Row.Get(1);
+        Host.Trap();
+        Ok := TryRunSibAll(Row);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibAll(Host, Row, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;PartSet;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', 'Hello from R1 []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_Action_UpdFalse_View_PartFollowsAction: a Document with all three; the extension's action calls the part with CurrPage.Update(false); OpenView, Next, the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_Action_UpdFalse_View_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_All_Action_Quiet_View_PartFollowsAction: a Document with all three; the extension's action calls the part without CurrPage.Update (control); OpenView, Next, the action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the action and then shows the current row; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_All_Action_Quiet_View_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib All Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenViewSibAll(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryNextSibAll(Host, Found);
+        SibSee(Observer, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibAll(Host);
+        SibSee(Observer, 'invoke', Ok, Log.Take());
+        Ok := TryReadPartSibAll(Host, PartText);
+        SibSee(Observer, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibAll(Host, PartText);
+        SibSee(Observer, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibAll(Host, PartText);
+        SibSee(Observer, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibAll(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibAll(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', 'Hello from R1 []');
+        Observer.Expect('next', 'Yes [HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part next', ' []');
+        Observer.Expect('lines next', 'Hello from R2 []');
+        Observer.Expect('box next', 'Hello from R2 []');
+        Observer.Expect('invoke', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part invoke', 'Hello from R2 []');
+        Observer.Expect('lines invoke', 'Hello from R2 []');
+        Observer.Expect('box invoke', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_AGCR_UpdFalse_GoTo_PartFollowsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenEditSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R2 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R1 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_AGCR_UpdFalse_ViewGoTo_PartFollowsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part shows the current row after the open and after every move; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_AGCR_UpdFalse_ViewGoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Ok := TryOpenViewSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R2 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;PartUpdated;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R1 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_AGCR_Quiet_GoTo_PartLagsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the previous row's text after each move; the action after the first move replaces it; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenEditSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_AGCR_Quiet_ViewGoTo_PartLagsRow: a Document in the shape of Posted Sales Shipment; the extension's OnAfterGetCurrRecord calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part keeps the previous row's text after each move; the action after the first move replaces it; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_AGCR_Quiet_ViewGoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Ok := TryOpenViewSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', 'Hello from R1 []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;PartSet;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_Action_UpdFalse_GoTo_PartFollowsAction: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the first action, then shows the row of the last action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_Action_UpdFalse_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenEditSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_Action_UpdFalse_ViewGoTo_PartFollowsAction: a Document in the shape of Posted Sales Shipment; the extension's action calls the part with CurrPage.Update(false); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the first action, then shows the row of the last action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_Action_UpdFalse_ViewGoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 1, true);
+        Ok := TryOpenViewSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;PartUpdated;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_Action_Quiet_GoTo_PartFollowsAction: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenEdit, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the first action, then shows the row of the last action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_Action_Quiet_GoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenEditSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Sib_P130_Action_Quiet_ViewGoTo_PartFollowsAction: a Document in the shape of Posted Sales Shipment; the extension's action calls the part without CurrPage.Update (control); OpenView, the action, GoToRecord(row 2), the action, the host's own action, GoToRecord(row 1).
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; the part is empty until the first action, then shows the row of the last action; the trigger order is in the Expect lines.
+    [Test]
+    procedure Sib_P130_Action_Quiet_ViewGoTo_PartFollowsAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Sib P130 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpenViewSibP130(Host);
+        SibSee(Observer, 'open', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'first action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box first action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 2', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 2', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvokeSibP130(Host);
+        SibSee(Observer, 'second action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box second action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryBaseSibP130(Host);
+        SibSee(Observer, 'base action', Ok, Log.Take());
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box base action', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(1);
+        Ok := TryGoToSibP130(Host, Row, Found);
+        SibSee(Observer, 'to 1', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPartSibP130(Host, PartText);
+        SibSee(Observer, 'part to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLinesSibP130(Host, PartText);
+        SibSee(Observer, 'lines to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBoxSibP130(Host, PartText);
+        SibSee(Observer, 'box to 1', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryRowSibP130(Host, PartText);
+        SibSee(Observer, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryCloseSibP130(Host);
+        SibSee(Observer, 'close', Ok, Log.Take());
+        Observer.Expect('open', 'HostOpen;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part', ' []');
+        Observer.Expect('lines', 'Hello from R1 []');
+        Observer.Expect('box', ' []');
+        Observer.Expect('first action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part first action', 'Hello from R1 []');
+        Observer.Expect('lines first action', 'Hello from R1 []');
+        Observer.Expect('box first action', ' []');
+        Observer.Expect('to 2', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 2', 'Hello from R1 []');
+        Observer.Expect('lines to 2', 'Hello from R1 []');
+        Observer.Expect('box to 2', ' []');
+        Observer.Expect('second action', 'HostAGR;Action;PartSet;ActionEnd;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part second action', 'Hello from R2 []');
+        Observer.Expect('lines second action', 'Hello from R1 []');
+        Observer.Expect('box second action', ' []');
+        Observer.Expect('base action', 'HostAGR;HostAGR;HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;');
+        Observer.Expect('part base action', 'Hello from R2 []');
+        Observer.Expect('lines base action', 'Hello from R1 []');
+        Observer.Expect('box base action', ' []');
+        Observer.Expect('to 1', 'Yes [HostAGR;ExtAGCR;LinkedAGR;LinkedAGR;LinkedAGR;BoxAGCR;]');
+        Observer.Expect('part to 1', 'Hello from R2 []');
+        Observer.Expect('lines to 1', 'Hello from R1 []');
+        Observer.Expect('box to 1', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
