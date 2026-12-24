@@ -3,7 +3,7 @@
 // Fixtures used: SH Trace (codeunit 53001), ALT Status (enum 60009)
 // Objects of the PageControl_BareName_* tests in codeunit 75153 "PCV VarField Tests" (PCVVarFieldLog.Codeunit.al; al-runner issue 7397):
 //   pages whose controls name a field of the source table and a page variable at once, for each page type and container, over a stored and a
-//   temporary source table, with 15 pairs of a field type and a variable type.
+//   temporary source table, with 15 pairs of a field type and a variable type; and two pages over a table of the Base Application.
 // Facts: see the header of PCVVarFieldLog.Codeunit.al.
 // local object: each page is the shape under test, and its table's field names are also page variable names
 // BC versions: 27, 28, 29
@@ -996,7 +996,7 @@ page 63329 "PAG BareVar Reported"
     {
         area(Content)
         {
-            field(AmountCtl; Amount)
+            field(Amount; Amount)
             {
                 CaptionClass = GetAmountCaption();
 
@@ -1066,5 +1066,79 @@ pageextension 63331 "PAG BareVar Kinds Ext" extends "PAG BareVar Kinds"
 
     var
         "Unit Code": Code[10];
+}
+page 63332 "PAG BareVar App Wizard"
+{
+    PageType = NavigatePage;
+    SourceTable = "Payment Terms";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(DescCtl; Description) { }
+            field(DiscountCtl; "Discount %") { }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+        Description: Text[100];
+        "Discount %": Decimal;
+
+    trigger OnOpenPage()
+    begin
+        Rec.Code := 'R1';
+        Rec.Description := 'rec desc';
+        Rec."Discount %" := 5;
+        Rec.Insert();
+    end;
+
+    trigger OnClosePage()
+    begin
+        Trace.Add('close ' + Rec.Description + '/' + Format(Rec."Discount %"));
+    end;
+}
+
+page 63333 "PAG BareVar App Group"
+{
+    PageType = Card;
+    SourceTable = "Payment Terms";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(DescCtl; Description) { }
+                field(DiscountCtl; "Discount %") { }
+            }
+        }
+    }
+
+    var
+        Trace: Codeunit "SH Trace";
+        Description: Text[100];
+        "Discount %": Decimal;
+
+    trigger OnOpenPage()
+    begin
+        Rec.Code := 'R1';
+        Rec.Description := 'rec desc';
+        Rec."Discount %" := 5;
+        Rec.Insert();
+    end;
+
+    trigger OnClosePage()
+    begin
+        Trace.Add('close ' + Rec.Description + '/' + Format(Rec."Discount %"));
+    end;
 }
 #pragma warning restore AL0604

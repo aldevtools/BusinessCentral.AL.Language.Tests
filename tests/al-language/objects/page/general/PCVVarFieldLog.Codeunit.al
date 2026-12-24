@@ -12,11 +12,12 @@
 // Facts (CI, BC 27.5, 28.5 and 29.0 the same): the control binds the FIELD, not the page variable: it shows the row values (100.00, rec desc,
 //   RECU, 5) and the field captions, SetValue writes the field (stored row 42/typed desc/TYPU/9), and the bare name in OnValidate,
 //   OnAfterGetRecord, OnClosePage and the CaptionClass expression reads the same value as Rec.
-// More shapes (PageControl_BareName_* tests at the end; objects 63314..63331 in PAGBareVarPages.al): Card, NavigatePage, Document, List and a page
+// More shapes (PageControl_BareName_* tests at the end; objects 63314..63333 in PAGBareVarPages.al): Card, NavigatePage, Document, List and a page
 //   without PageType; controls directly in the area, in a group, in a nested group and in a repeater; a stored and a temporary source table;
 //   15 pairs of a field type and a variable type, a FlowField among them; a protected variable, a Label and an array of the field's name; a
-//   field of a table extension; a page extension's control over its own variable and over a protected variable of the base page; and a
-//   CaptionClass function on the control. Not covered: request pages, Worksheet and part pages, FactBox areas, and a procedure of the same name.
+//   field of a table extension; a page extension's control over its own variable and over a protected variable of the base page; a
+//   CaptionClass function on a control with the same name; and a table of another app.
+//   Not covered: request pages, Worksheet and part pages, FactBox areas, and a procedure of the same name.
 // Facts of these shapes (local BC 28.5): the control binds the field in every one: value, caption, SetValue and the stored row are the field's.
 // local object: the probe needs a table whose field names are also page variable names
 // BC versions: 27, 28, 29
@@ -1117,10 +1118,10 @@ codeunit 75153 "PCV VarField Tests"
     begin
         Initialize();
         Pg.OpenEdit();
-        Observer.Observe('value', Pg.AmountCtl.Value());
-        Observer.Observe('caption', Pg.AmountCtl.Caption());
-        Pg.AmountCtl.SetValue('42');
-        Observer.Observe('typed', Pg.AmountCtl.Value());
+        Observer.Observe('value', Pg.Amount.Value());
+        Observer.Observe('caption', Pg.Amount.Caption());
+        Pg.Amount.SetValue('42');
+        Observer.Observe('typed', Pg.Amount.Value());
         Pg.Close();
         Observer.Observe('trace', Trace.Take());
         Observer.Expect('value', '100.00');
@@ -1166,6 +1167,56 @@ codeunit 75153 "PCV VarField Tests"
         Observer.Expect('protected variable of the base page', '100.00|Row Amount Cap');
         Observer.Expect('typed, read by the page extension', '42.00');
         Observer.Expect('stored', '42|typed desc|8|4|TYPU');
+        Observer.Verify();
+    end;
+
+    // CLAIM: over a temporary table of another app (Payment Terms of the Base Application) the controls show the values and captions of the
+    //   source fields, and typed values go to the fields.
+    [Test]
+    procedure PageControl_BareName_NavigatePage_AreaControl_TableOfAnotherApp_ShowsAndWritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar App Wizard";
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Observer.Observe('values', Pg.DescCtl.Value() + '|' + Pg.DiscountCtl.Value());
+        Observer.Observe('captions', Pg.DescCtl.Caption() + '|' + Pg.DiscountCtl.Caption());
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.DiscountCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.DescCtl.Value() + '|' + Pg.DiscountCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Expect('values', 'rec desc|5');
+        Observer.Expect('captions', 'Description|Discount %');
+        Observer.Expect('typed', 'typed desc|2.5');
+        Observer.Expect('trace', 'close typed desc/2.5;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: over a temporary table of another app (Payment Terms of the Base Application) the controls show the values and captions of the
+    //   source fields, and typed values go to the fields.
+    [Test]
+    procedure PageControl_BareName_Card_GroupControl_TableOfAnotherApp_ShowsAndWritesField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Trace: Codeunit "SH Trace";
+        Pg: TestPage "PAG BareVar App Group";
+    begin
+        Initialize();
+        Pg.OpenEdit();
+        Observer.Observe('values', Pg.DescCtl.Value() + '|' + Pg.DiscountCtl.Value());
+        Observer.Observe('captions', Pg.DescCtl.Caption() + '|' + Pg.DiscountCtl.Caption());
+        Pg.DescCtl.SetValue('typed desc');
+        Pg.DiscountCtl.SetValue('2.5');
+        Observer.Observe('typed', Pg.DescCtl.Value() + '|' + Pg.DiscountCtl.Value());
+        Pg.Close();
+        Observer.Observe('trace', Trace.Take());
+        Observer.Expect('values', 'rec desc|5');
+        Observer.Expect('captions', 'Description|Discount %');
+        Observer.Expect('typed', 'typed desc|2.5');
+        Observer.Expect('trace', 'close typed desc/2.5;');
         Observer.Verify();
     end;
 }
