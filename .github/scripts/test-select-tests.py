@@ -863,6 +863,16 @@ def real_repo_case(jobs):
           and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
 
 
+def header_cases():
+    """A header may have no space before a quoted name; the AL compiler accepts it."""
+    for head in ('page 92951"LT Y49 Blob Shared Card"', 'page 92951 "LT Y49 Blob Shared Card"',
+                 'pageextension 92952"LT Y49 Ext" extends "LT Y49 Blob Shared Card"'):
+        m = st.declaration(head + '\n')
+        got = m and (m.group(1), m.group(2), m.group(3))
+        want = (head.split()[0], head.split()[1].split('"')[0], '"%s"' % head.split('"')[1])
+        check('object header read: %s' % head, got == want, got)
+
+
 def main():
     support_app_cases()
     r = make(touch('tests/main/T1.al'))
@@ -1063,6 +1073,7 @@ def main():
     except Exception as e:
         check('a new file with a space in its path is read, and selects its own codeunit', False, repr(e))
 
+    header_cases()
     blind_cases()
     ws_edit_cases()
     dependency_cases()

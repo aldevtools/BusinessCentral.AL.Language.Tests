@@ -144,7 +144,8 @@ LEX = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\"[^\"\n]*\"|[{}]|[^/'\"{}]
 WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*|\d+')
 NAME = r'(?:"[^"\n]*"|[A-Za-z_][A-Za-z0-9_]*)'
 QUALIFIED = r'(?:(?:%s)\s*\.\s*)*%s' % (NAME, NAME)
-HEADER = re.compile(r'\b(%s)\b(?:\s+(\d+))?\s+(%s)(?:\s+(?:extends|customizes)\s+(%s))?' % ('|'.join(KINDS), NAME, QUALIFIED),
+# A quoted name may follow the kind or the id without a space.
+HEADER = re.compile(r'\b(%s)\b(?:\s+(\d+))?(?:\s+|\s*(?="))(%s)(?:\s+(?:extends|customizes)\s+(%s))?' % ('|'.join(KINDS), NAME, QUALIFIED),
                     re.I | re.S)
 DOTNET_HEADER = re.compile(r'\bdotnet\s*$', re.I)
 DOTNET_ALIAS = re.compile(r'\btype\s*\(\s*"[^"]*"\s*;\s*(%s)\s*\)' % NAME, re.I)
