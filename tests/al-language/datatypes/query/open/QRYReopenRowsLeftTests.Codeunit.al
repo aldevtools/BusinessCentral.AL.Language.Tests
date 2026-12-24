@@ -13,17 +13,18 @@
 //   fails with QueryNoDataSet. Close after the second Open leaves nothing to read. SetFilter then Open reads only the filtered row.
 //   OnBeforeOpen runs again on the second Open. The Sum query with a filter set before the first Open reads from its first row
 //   again (A=1), and a next row follows.
-// The area around it (tests from RowsLeft_ModifyThenOpen_ThenReadAll on, own objects 93462 to 93489): one fact differs per test from
+// The area around it (tests from RowsLeft_ModifyThenOpen_ThenReadAll on, own objects 93462 to 93496): one fact differs per test from
 //   "Open, one Read, Open". Between Read and Open: writes to the query's table and to another one, before and after a further Read,
-//   Commit, a caught error, a rollback, Close, SaveAsXml, all rows returned but no Read after the last. Filters and row limits set
+//   Commit, a caught error, a rollback, Close, SaveAsXml, SaveAsJson, SaveAsCsv, all rows returned but no Read after the last. Filters and row limits set
 //   before or between. The variable: array element, assigned, passed by value, declared with SecurityFiltering, kept into the next test.
-//   The caller: table, page and report procedure, page background task. The query: every join type (sorted by OrderBy), three
+//   The caller: table, page, report and XMLport procedure, page background task. The query: every join type (sorted by OrderBy), three
 //   dataitems, QueryType = API, TopNumberOfRows, OrderBy, DataItemTableFilter, Caption, ColumnFilter, stored column types, every
-//   method, a FlowField, a shared table, an extended table, an OnBeforeOpen that sets a filter.
+//   method, every FlowField formula, ReadState, ReverseSign, a shared, an extended and a platform table, an OnBeforeOpen that sets or
+//   clears a filter. One test has several of these facts at once.
 // Result there: always the same. The second Open returns true and starts the query over, on the data and filters of that moment.
 //   Observed on a local BC 28.5; 27.5, 28.5 and 29.0 by the CI of the pull request.
-// Not measured: an OnBeforeOpen that raises or writes at the second Open; XMLport and extension objects as callers; SaveAsJson and
-//   SaveAsCsv between; temporary, CRM and platform tables.
+// Not measured: an OnBeforeOpen that raises or writes at the second Open; extension objects as callers; CRM tables; platform tables
+//   other than Record Link. A query over a temporary table returns no row, and one over a virtual table raises, so neither can have rows left.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the query shape (plain columns) is part of the cell under test
@@ -318,6 +319,7 @@ codeunit 71971 "QRY Reopen Rows Left Tests"
             X.Insert();
             C.Id := I;
             C.RowId := (I + 1) div 2;
+            C.Weight := I;
             C.Insert();
         end;
     end;
@@ -347,6 +349,11 @@ codeunit 71971 "QRY Reopen Rows Left Tests"
     local procedure IdByValue(P: Query "QRY Reopen Own"): Text
     begin
         exit(Format(P.Id));
+    end;
+
+    local procedure ReadByValue(P: Query "QRY Reopen Join"): Boolean
+    begin
+        exit(P.Read());
     end;
 
     [TryFunction]
@@ -527,7 +534,6 @@ codeunit 71971 "QRY Reopen Rows Left Tests"
         SeedOwn();
         P.Open();
         InsertOwn(4, 'B');
-        P.Open();
         P.Read();
         Observer.Observe('first row', Format(P.Id) + P.Grp);
         Observer.Observe('second open', Format(P.Open()));
@@ -705,6 +711,54 @@ codeunit 71971 "QRY Reopen Rows Left Tests"
         P.Read();
         Observer.Observe('first row', Format(P.Id) + P.Grp);
         P.Close();
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + P.Grp + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1A');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1A,2A,3B,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_SaveAsJsonThenOpen_ThenReadAll()
+    var
+        P: Query "QRY Reopen Own";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id) + P.Grp);
+        TempBlob.CreateOutStream(OutStr);
+        P.SaveAsJson(OutStr);
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + P.Grp + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1A');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1A,2A,3B,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_SaveAsCsvThenOpen_ThenReadAll()
+    var
+        P: Query "QRY Reopen Own";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id) + P.Grp);
+        TempBlob.CreateOutStream(OutStr);
+        P.SaveAsCsv(OutStr);
         Observer.Observe('second open', Format(P.Open()));
         while P.Read() do
             Rows += Format(P.Id) + P.Grp + ',';
@@ -1436,12 +1490,220 @@ codeunit 71971 "QRY Reopen Rows Left Tests"
     end;
 
     [Test]
+    procedure OnBeforeOpen_ClearsFilterAtTheSecondOpen_Reopen()
+    var
+        P: Query "QRY Reopen Trigger Filter";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.SetMode(1);
+        P.SetRange(Id, 2, 3);
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '2');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1,2,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OnBeforeOpen_SetsFilterElementAtTheSecondOpen_Reopen()
+    var
+        P: Query "QRY Reopen Trigger Filter";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.SetMode(2);
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '2,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_DataItemTableFilterOnLinkedItem_Reopen()
+    var
+        P: Query "QRY Reopen Child Filter";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id) + '-' + Format(P.ChildId));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + '-' + Format(P.ChildId) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1-2');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1-2,2-3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_ColumnFilterOnFilterElement_Reopen()
+    var
+        P: Query "QRY Reopen Element Filter";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '2');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '2,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_ColumnFilterOnMethodColumn_Reopen()
+    var
+        P: Query "QRY Reopen Method Filter";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', P.Grp + '=' + Format(P.Total, 0, 9));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += P.Grp + '=' + Format(P.Total, 0, 9) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', 'A=30');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', 'A=30,B=30,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_EveryFlowFieldFormula_Reopen()
+    var
+        P: Query "QRY Reopen Flow Kinds";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id, 0, 9) + '/' + Format(P.ChildSum, 0, 9) + '/' + Format(P.ChildLookup, 0, 9) + '/' + Format(P.ChildExist, 0, 9) + '/' + Format(P.ChildMin, 0, 9) + '/' + Format(P.ChildMax, 0, 9) + '/' + Format(P.ChildMean, 0, 9));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id, 0, 9) + '/' + Format(P.ChildSum, 0, 9) + '/' + Format(P.ChildLookup, 0, 9) + '/' + Format(P.ChildExist, 0, 9) + '/' + Format(P.ChildMin, 0, 9) + '/' + Format(P.ChildMax, 0, 9) + '/' + Format(P.ChildMean, 0, 9) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1/3/1/true/1/2/1.5');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1/3/1/true/1/2/1.5,2/3/3/true/3/3/3,3/0/0/false/0/0/0,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_ReadStateReverseSignDescription_Reopen()
+    var
+        P: Query "QRY Reopen Read State";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id) + ':' + Format(P.Num, 0, 9));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + ':' + Format(P.Num, 0, 9) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1:-10');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1:-10,2:-20,3:-30,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_SeveralFactsAtOnce_Reopen()
+    var
+        P: Query "QRY Reopen Join";
+        R: Record "QRY Reopen Own Row";
+        C: Record "QRY Reopen Child";
+        Rows: Text;
+    begin
+        SeedOwn();
+        P.SetFilter(Id, '<>2');
+        P.TopNumberOfRows(3);
+        P.Open();
+        P.Read();
+        Observer.Observe('first row', Format(P.Id) + '-' + Format(P.ChildId));
+        R.Get(2);
+        R.Delete();
+        C.Get(1);
+        C.Delete();
+        Commit();
+        Observer.Observe('by value', Format(ReadByValue(P)));
+        Observer.Observe('second open', Format(P.Open()));
+        while P.Read() do
+            Rows += Format(P.Id) + '-' + Format(P.ChildId) + ',';
+        Observer.Observe('rows after second open', Rows);
+        Observer.Expect('first row', '1-1');
+        Observer.Expect('by value', 'Yes');
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('rows after second open', '1-2,3-0,');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure RowsLeft_InPageProcedure_Reopen()
     var
         Card: Page "QRY Reopen Card";
     begin
         SeedOwn();
         Observer.Observe('rows', Card.Reopen());
+        Observer.Expect('rows', '1,2,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_PlatformTable_Reopen()
+    var
+        R: Record "QRY Reopen Own Row";
+        P: Query "QRY Reopen Platform";
+        First: Integer;
+    begin
+        SeedOwn();
+        R.Get(1);
+        R.AddLink('https://localhost/1');
+        R.AddLink('https://localhost/2');
+        P.Open();
+        P.Read();
+        First := P.Id;
+        Observer.Observe('second open', Format(P.Open()));
+        Observer.Observe('read', Format(P.Read()));
+        Observer.Observe('same first row', Format(P.Id = First));
+        Observer.Expect('second open', 'Yes');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('same first row', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowsLeft_InXmlportProcedure_Reopen()
+    var
+        Port: XmlPort "QRY Reopen Xmlport";
+    begin
+        SeedOwn();
+        Observer.Observe('rows', Port.Reopen());
         Observer.Expect('rows', '1,2,3,');
         Observer.Verify();
     end;
@@ -1522,6 +1784,12 @@ table 93462 "QRY Reopen Own Row"
         field(13; Opt; Option) { OptionMembers = Zero,One,Two,Three; }
         field(15; Kind; Enum "QRY Reopen Kind") { }
         field(16; Formula; DateFormula) { }
+        field(17; ChildSum; Integer) { FieldClass = FlowField; CalcFormula = sum("QRY Reopen Child".Id where(RowId = field(Id))); }
+        field(18; ChildLookup; Integer) { FieldClass = FlowField; CalcFormula = lookup("QRY Reopen Child".Id where(RowId = field(Id))); }
+        field(19; ChildExist; Boolean) { FieldClass = FlowField; CalcFormula = exist("QRY Reopen Child" where(RowId = field(Id))); }
+        field(20; ChildMin; Integer) { FieldClass = FlowField; CalcFormula = min("QRY Reopen Child".Id where(RowId = field(Id))); }
+        field(21; ChildMax; Integer) { FieldClass = FlowField; CalcFormula = max("QRY Reopen Child".Id where(RowId = field(Id))); }
+        field(22; ChildMean; Decimal) { FieldClass = FlowField; CalcFormula = average("QRY Reopen Child".Weight where(RowId = field(Id))); }
         field(14; Children; Integer) { FieldClass = FlowField; CalcFormula = count("QRY Reopen Child" where(RowId = field(Id))); }
     }
     keys { key(PK; Id) { Clustered = true; } }
@@ -1543,6 +1811,7 @@ table 93463 "QRY Reopen Child"
     {
         field(1; Id; Integer) { }
         field(2; RowId; Integer) { }
+        field(3; Weight; Decimal) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
 
@@ -1931,6 +2200,7 @@ query 93486 "QRY Reopen Trigger Filter"
     {
         dataitem(Row; "QRY Reopen Own Row")
         {
+            filter(IdFilter; Id) { }
             column(Id; Id) { }
         }
     }
@@ -1939,15 +2209,128 @@ query 93486 "QRY Reopen Trigger Filter"
     begin
         Opens += 1;
         if Opens = 2 then
-            CurrQuery.SetRange(Id, 2);
+            case Mode of
+                0:
+                    CurrQuery.SetRange(Id, 2);
+                1:
+                    CurrQuery.SetRange(Id);
+                2:
+                    CurrQuery.SetRange(IdFilter, 2, 3);
+            end;
     end;
 
     var
+        Mode: Integer;
         Opens: Integer;
+
+    procedure SetMode(NewMode: Integer)
+    begin
+        Mode := NewMode;
+    end;
+}
+
+// local object: DataItemTableFilter on a linked dataitem is under test
+query 93487 "QRY Reopen Child Filter"
+{
+    QueryType = Normal;
+    OrderBy = ascending(Id, ChildId);
+    elements
+    {
+        dataitem(Row; "QRY Reopen Own Row")
+        {
+            column(Id; Id) { }
+            dataitem(Child; "QRY Reopen Child")
+            {
+                DataItemLink = RowId = Row.Id;
+                DataItemTableFilter = Id = filter(2 ..);
+                SqlJoinType = LeftOuterJoin;
+                column(ChildId; Id) { }
+            }
+        }
+    }
+}
+
+// local object: ColumnFilter on a filter element is under test
+query 93488 "QRY Reopen Element Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "QRY Reopen Own Row")
+        {
+            filter(IdFilter; Id) { ColumnFilter = IdFilter = filter(2 ..); }
+            column(Id; Id) { }
+        }
+    }
+}
+
+// local object: ColumnFilter on a column with a Method is under test
+query 93489 "QRY Reopen Method Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "QRY Reopen Own Row")
+        {
+            column(Grp; Grp) { }
+            column(Total; Num) { Method = Sum; ColumnFilter = Total = filter(> 0); }
+        }
+    }
+}
+
+// local object: a FlowField column of each other formula is under test
+query 93490 "QRY Reopen Flow Kinds"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "QRY Reopen Own Row")
+        {
+            column(Id; Id) { }
+            column(ChildSum; ChildSum) { }
+            column(ChildLookup; ChildLookup) { }
+            column(ChildExist; ChildExist) { }
+            column(ChildMin; ChildMin) { }
+            column(ChildMax; ChildMax) { }
+            column(ChildMean; ChildMean) { }
+        }
+    }
+}
+
+// local object: a platform table is under test
+query 93491 "QRY Reopen Platform"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "Record Link")
+        {
+            column(Id; "Link ID") { }
+        }
+    }
+}
+
+// local object: ReadState, with ReverseSign and Description on a column is under test
+query 93492 "QRY Reopen Read State"
+{
+    QueryType = Normal;
+    ReadState = ReadUncommitted;
+    elements
+    {
+        dataitem(Row; "QRY Reopen Own Row")
+        {
+            column(Id; Id) { Description = 'number'; }
+            column(Num; Num) { ReverseSign = true; }
+        }
+    }
 }
 
 // local object: a page background task that opens the query again is under test
-codeunit 93487 "QRY Reopen Worker"
+codeunit 93493 "QRY Reopen Worker"
 {
     trigger OnRun()
     var
@@ -1966,7 +2349,7 @@ codeunit 93487 "QRY Reopen Worker"
 }
 
 // local object: a page procedure that opens the query again, and the page of the background task
-page 93488 "QRY Reopen Card"
+page 93494 "QRY Reopen Card"
 {
     PageType = Card;
     SourceTable = "QRY Reopen Own Row";
@@ -1992,9 +2375,29 @@ page 93488 "QRY Reopen Card"
 }
 
 // local object: a report procedure that opens the query again is under test
-report 93489 "QRY Reopen Report"
+report 93495 "QRY Reopen Report"
 {
     ProcessingOnly = true;
+
+    procedure Reopen() Rows: Text
+    var
+        P: Query "QRY Reopen Own";
+    begin
+        P.Open();
+        P.Read();
+        P.Open();
+        while P.Read() do
+            Rows += Format(P.Id) + ',';
+    end;
+}
+
+// local object: an XMLport procedure that opens the query again is under test
+xmlport 93496 "QRY Reopen Xmlport"
+{
+    schema
+    {
+        textelement(Root) { }
+    }
 
     procedure Reopen() Rows: Text
     var
