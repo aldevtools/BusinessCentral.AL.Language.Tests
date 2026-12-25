@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-open-method
 // Scope: in-scope
 // Facts: Query.Open and saves without Read on the table (Mock.Set, which adds All Objects and so keeps Execute). Under
-//        SetExactPermissionSet with tabledata only, Query.Open raises DB:ExecuteObjDenied and every save still writes the file.
+//        SetExactPermissionSet with tabledata only, on a query not used before in the session, Query.Open and Read raise
+//        DB:ExecuteObjDenied; every save writes the file and answers false.
 // Probe: every value was first measured on a local BC 28.5 service tier; other BC versions are checked by CI.
 
 codeunit 61898 "Query Save Permissions"
@@ -584,12 +585,14 @@ codeunit 61898 "Query Save Permissions"
         Assert.AreEqual('OBS  StatD=raised,{DB:Ok:VIRTUAL},last={DB:Ok:VIRTUAL},runs=0,len=4 StatU=ran,No,last={DB:Ok:VIRTUAL},runs=0,len=4 END', StrSubstNo('OBS %1 END', S), 'what BC did');
     end;
 
+    // Each ExactData case has a query object of its own. BC's Execute answer for a query depends on whether the query was
+    // used earlier in the session, so a shared object would make the result depend on the order of the tests.
     [Test]
     procedure ExactData_Plain_Open()
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain Open";
         Out: OutStream;
     begin
         H.Rows();
@@ -613,7 +616,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain VarXml";
         Out: OutStream;
     begin
         H.Rows();
@@ -630,7 +633,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -639,7 +642,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain VarCsv";
         Out: OutStream;
     begin
         H.Rows();
@@ -656,7 +659,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -665,7 +668,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain VarJson";
         Out: OutStream;
     begin
         H.Rows();
@@ -682,7 +685,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -691,7 +694,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain StatXml";
         Out: OutStream;
     begin
         H.Rows();
@@ -702,13 +705,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsXml(Query::"VTQ Data Only Plain", Out);
+            Got := Query.SaveAsXml(Query::"VTQ Exact Plain StatXml", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -717,7 +720,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain StatCsv";
         Out: OutStream;
     begin
         H.Rows();
@@ -728,13 +731,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsCsv(Query::"VTQ Data Only Plain", Out);
+            Got := Query.SaveAsCsv(Query::"VTQ Exact Plain StatCsv", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -743,7 +746,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Plain";
+        Q: Query "VTQ Exact Plain StatJson";
         Out: OutStream;
     begin
         H.Rows();
@@ -754,13 +757,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsJson(Query::"VTQ Data Only Plain", Out);
+            Got := Query.SaveAsJson(Query::"VTQ Exact Plain StatJson", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -769,7 +772,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg Open";
         Out: OutStream;
     begin
         H.Rows();
@@ -793,7 +796,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg VarXml";
         Out: OutStream;
     begin
         H.Rows();
@@ -810,7 +813,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -819,7 +822,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg VarCsv";
         Out: OutStream;
     begin
         H.Rows();
@@ -836,7 +839,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -845,7 +848,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg VarJson";
         Out: OutStream;
     begin
         H.Rows();
@@ -862,7 +865,7 @@ codeunit 61898 "Query Save Permissions"
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -871,7 +874,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg StatXml";
         Out: OutStream;
     begin
         H.Rows();
@@ -882,13 +885,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsXml(Query::"VTQ Data Only Trg", Out);
+            Got := Query.SaveAsXml(Query::"VTQ Exact Trg StatXml", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -897,7 +900,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg StatCsv";
         Out: OutStream;
     begin
         H.Rows();
@@ -908,13 +911,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsCsv(Query::"VTQ Data Only Trg", Out);
+            Got := Query.SaveAsCsv(Query::"VTQ Exact Trg StatCsv", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 
@@ -923,7 +926,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Mock: Codeunit "Permissions Mock";
         TempBlob: Codeunit "Temp Blob";
-        Q: Query "VTQ Data Only Trg";
+        Q: Query "VTQ Exact Trg StatJson";
         Out: OutStream;
     begin
         H.Rows();
@@ -934,13 +937,13 @@ codeunit 61898 "Query Save Permissions"
         Mock.SetExactPermissionSet('VTQ NOEXEC');
         ClearLastError();
         asserterror begin
-            Got := Query.SaveAsJson(Query::"VTQ Data Only Trg", Out);
+            Got := Query.SaveAsJson(Query::"VTQ Exact Trg StatJson", Out);
             Error('ran');
         end;
         Mock.ClearAssignments();
         Mock.Stop();
         Assert.AreEqual('Dialog', GetLastErrorCode(), 'the save must not raise');
-        Assert.IsTrue(Got, 'the save must answer true');
+        Assert.IsFalse(Got, 'the save of a query not used before answers false');
         Assert.IsTrue(TempBlob.Length() > 0, 'the save must write the file');
     end;
 

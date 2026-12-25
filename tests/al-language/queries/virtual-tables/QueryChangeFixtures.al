@@ -41,11 +41,65 @@ query 61970 "VTQ Own Trg"
     trigger OnBeforeOpen() begin Sw.Mark(); end;
     var Sw: Codeunit "VTQ Perm Count";
 }
-query 62006 "VTQ Data Only Plain"
+query 62011 "VTQ Exact Plain Open"
 {
     elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
 }
-query 62007 "VTQ Data Only Trg"
+query 62012 "VTQ Exact Plain VarXml"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62013 "VTQ Exact Plain VarCsv"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62014 "VTQ Exact Plain VarJson"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62015 "VTQ Exact Plain StatXml"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62016 "VTQ Exact Plain StatCsv"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62017 "VTQ Exact Plain StatJson"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+}
+query 62018 "VTQ Exact Trg Open"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62019 "VTQ Exact Trg VarXml"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62020 "VTQ Exact Trg VarCsv"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62021 "VTQ Exact Trg VarJson"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62022 "VTQ Exact Trg StatXml"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62023 "VTQ Exact Trg StatCsv"
+{
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 62024 "VTQ Exact Trg StatJson"
 {
     elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } } }
     trigger OnBeforeOpen() begin end;
