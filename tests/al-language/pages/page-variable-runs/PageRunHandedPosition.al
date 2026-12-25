@@ -6,6 +6,7 @@
 // Topic: the row a Card opens on when it is given a view, a record or both (al-runner issue 11561).
 // BC versions: 27, 28, 29
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
+// singleinstance-shared-on-purpose: every test resets the log (Seed calls Log.Start) before it uses it.
 
 table 96272 "PVP Pos Row"
 {
