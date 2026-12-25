@@ -39,6 +39,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `lookup-close-only/`: the lookup of a TableRelation field from a new row of a List page where the handler only calls Close() on the lookup page: which code of the lookup page, its table and the host runs, and what state is left (2 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `marked-only-modal/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
+- `marked-only-action-rows/`: a TestPage list after an action turned MarkedOnly on: the row it lands on, later moves, saves of edited rows, parts and a second action (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
