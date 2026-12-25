@@ -26,7 +26,7 @@ table 76401 "REC SaveThen Row"
     end;
 }
 
-codeunit 76400 "REC SaveThen Log"
+codeunit 76420 "REC SaveThen Log"
 {
     SingleInstance = true;
 
@@ -305,7 +305,7 @@ page 76415 "REC SaveThen List"
         Log: Codeunit "REC SaveThen Log";
 }
 
-codeunit 76401 "REC SaveThen Tests"
+codeunit 76421 "REC SaveThen Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

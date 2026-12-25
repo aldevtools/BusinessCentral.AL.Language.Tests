@@ -7,7 +7,7 @@
 // A page action turns MarkedOnly off, then saves (SaveRecord or Update(true)); AL Runner issue 10550.
 // The log holds the trigger order, the values read and the stored texts.
 
-table 76402 "REC SaveOff Row"
+table 76403 "REC SaveOff Row"
 {
     fields
     {
@@ -24,7 +24,7 @@ table 76402 "REC SaveOff Row"
     end;
 }
 
-codeunit 76406 "REC SaveOff Log"
+codeunit 76424 "REC SaveOff Log"
 {
     SingleInstance = true;
 
@@ -233,7 +233,7 @@ page 76416 "REC SaveOff List"
         Log: Codeunit "REC SaveOff Log";
 }
 
-codeunit 76407 "REC SaveOff Tests"
+codeunit 76423 "REC SaveOff Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
