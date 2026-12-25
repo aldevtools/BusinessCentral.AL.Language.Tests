@@ -152,6 +152,9 @@
 //               run once, after the second host load; with three they run after each of the two host loads. The three page
 //               also has a third field() entry per SubPageLink, so the cells do not say which change causes this.
 //   Not measured by the Cnt_* cells: other counts, unequal counts, Update(true), other routes and hosts.
+//   cells Cnt_3L2_Action_Quiet and Cnt_2L3_Action_Quiet (pages 69227, 69228 and page extensions 69229..69233): three of
+//               each with two field() entries per SubPageLink, and two of each with three, to tell those two apart.
+//   Result: not measured yet (observe).
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -160,6 +163,7 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
+        CntObserver: Codeunit "Probe Observer";
         ModalPartText: Text;
         ModalHostRow: Text;
         ModalLog: Text;
@@ -7271,5 +7275,263 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('row invoke', '2 []');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryOpen3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoTo3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvoke3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPart3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLines3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines1.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBox3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box1.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadRow3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose3L2(var Host: TestPage "TP NSU Cnt 3L2 Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpen2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryGoTo2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvoke2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc")
+    begin
+        Host.SibShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPart2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadLines2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Lines1.LinkedMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBox2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.Box1.BoxMessage.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryReadRow2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc"; var Value: Text)
+    begin
+        Value := '';
+        Value := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose2L3(var Host: TestPage "TP NSU Cnt 2L3 Doc")
+    begin
+        Host.Close();
+    end;
+
+    // Cnt_3L2_Action_Quiet: three of each, two field() entries; the extension's action calls the part without CurrPage.Update (control).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Cnt_3L2_Action_Quiet()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Cnt 3L2 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        CntObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpen3L2(Host);
+        SibSee(CntObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPart3L2(Host, PartText);
+        SibSee(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines3L2(Host, PartText);
+        SibSee(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox3L2(Host, PartText);
+        SibSee(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow3L2(Host, PartText);
+        SibSee(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoTo3L2(Host, Row, Found);
+        SibSee(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPart3L2(Host, PartText);
+        SibSee(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines3L2(Host, PartText);
+        SibSee(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox3L2(Host, PartText);
+        SibSee(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow3L2(Host, PartText);
+        SibSee(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvoke3L2(Host);
+        SibSee(CntObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPart3L2(Host, PartText);
+        SibSee(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines3L2(Host, PartText);
+        SibSee(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox3L2(Host, PartText);
+        SibSee(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow3L2(Host, PartText);
+        SibSee(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryClose3L2(Host);
+        SibSee(CntObserver, 'close', Ok, Log.Take());
+        CntObserver.Finish();
+    end;
+
+    [Test]
+    procedure Cnt_3L2_Action_Quiet_More1()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_3L2_Action_Quiet_More2()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_3L2_Action_Quiet_More3()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_3L2_Action_Quiet_More4()
+    begin
+        CntObserver.More();
+    end;
+
+    // Cnt_2L3_Action_Quiet: two of each, three field() entries; the extension's action calls the part without CurrPage.Update (control).
+    // CLAIM: observe, not measured yet.
+    [Test]
+    procedure Cnt_2L3_Action_Quiet()
+    var
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Cnt 2L3 Doc";
+        PartText: Text;
+        Found: Boolean;
+        Ok: Boolean;
+    begin
+        CntObserver.Discard();
+        Initialize();
+        SeedRows();
+        Mode.Set(6, 3, true);
+        Ok := TryOpen2L3(Host);
+        SibSee(CntObserver, 'open', Ok, Log.Take());
+        Ok := TryReadPart2L3(Host, PartText);
+        SibSee(CntObserver, 'part', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines2L3(Host, PartText);
+        SibSee(CntObserver, 'lines', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox2L3(Host, PartText);
+        SibSee(CntObserver, 'box', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow2L3(Host, PartText);
+        SibSee(CntObserver, 'row', Ok, PartText + ' [' + Log.Take() + ']');
+        Row.Get(2);
+        Ok := TryGoTo2L3(Host, Row, Found);
+        SibSee(CntObserver, 'next', Ok, Format(Found) + ' [' + Log.Take() + ']');
+        Ok := TryReadPart2L3(Host, PartText);
+        SibSee(CntObserver, 'part next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines2L3(Host, PartText);
+        SibSee(CntObserver, 'lines next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox2L3(Host, PartText);
+        SibSee(CntObserver, 'box next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow2L3(Host, PartText);
+        SibSee(CntObserver, 'row next', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryInvoke2L3(Host);
+        SibSee(CntObserver, 'invoke', Ok, Log.Take());
+        Ok := TryReadPart2L3(Host, PartText);
+        SibSee(CntObserver, 'part invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadLines2L3(Host, PartText);
+        SibSee(CntObserver, 'lines invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadBox2L3(Host, PartText);
+        SibSee(CntObserver, 'box invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryReadRow2L3(Host, PartText);
+        SibSee(CntObserver, 'row invoke', Ok, PartText + ' [' + Log.Take() + ']');
+        Ok := TryClose2L3(Host);
+        SibSee(CntObserver, 'close', Ok, Log.Take());
+        CntObserver.Finish();
+    end;
+
+    [Test]
+    procedure Cnt_2L3_Action_Quiet_More1()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_2L3_Action_Quiet_More2()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_2L3_Action_Quiet_More3()
+    begin
+        CntObserver.More();
+    end;
+
+    [Test]
+    procedure Cnt_2L3_Action_Quiet_More4()
+    begin
+        CntObserver.More();
     end;
 }
