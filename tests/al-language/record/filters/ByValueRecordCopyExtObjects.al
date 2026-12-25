@@ -210,7 +210,7 @@ report 79740 "BVRX Report"
     end;
 }
 
-reportextension 79740 "BVRX Report Ext" extends "BVRX Report"
+reportextension 79743 "BVRX Report Ext" extends "BVRX Report"
 {
     procedure TakeStoredX(R: Record "BVRX Row")
     var

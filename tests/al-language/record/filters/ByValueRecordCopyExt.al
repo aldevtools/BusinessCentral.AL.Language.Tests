@@ -2,10 +2,10 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the callees and publishers of ByValueRecordCopyExtObjects.al)
-// Fixtures used: none; codeunits 79745, 79746
+// Fixtures used: none; codeunit 79745
 // What this measures: see ByValueRecordCopyExtObjects.al.
 
-codeunit 79745 "BVRX Call Tests"
+codeunit 79745 "BVRX Copy Tests"
 {
     Subtype = Test;
 
@@ -1108,44 +1108,6 @@ codeunit 79745 "BVRX Call Tests"
         Log.Look('caller', Row);
         Check('que( ld=TQN id=1 txt=row1 tot=100 f= key=Id asc=true n=0 mo=false get: ld=TQN tot=0 first:3 ld=TQN tot=0) caller( ld=TQN id=1 txt=row1 tot=100 f= key=Id asc=true n=3 mo=false get: ld=TQN tot=300 first:1 ld=TQN tot=100)');
     end;
-
-    local procedure Check(Expected: Text)
-    begin
-        Assert.AreEqual(Expected.Trim(), Log.All().Trim(), 'What the callee, each subscriber and then the caller read');
-    end;
-
-    /// Three rows with one line each, no row in the cache.
-    local procedure Start(Act: Integer; OwnLoad: Boolean)
-    var
-        Row: Record "BVRX Row";
-        Line: Record "BVRX Line";
-        I: Integer;
-    begin
-        Row.DeleteAll();
-        Line.DeleteAll();
-        for I := 1 to 3 do begin
-            Row.Id := I;
-            Row.Txt := 'row' + Format(I);
-            Row.Qty := 10 * I;
-            Row.Note := 'note' + Format(I);
-            Row.Insert();
-            Line.Id := I;
-            Line.RowId := I;
-            Line.Amt := 100 * I;
-            Line.Insert();
-        end;
-        SelectLatestVersion();
-        Log.Start(Act, OwnLoad);
-    end;
-}
-
-codeunit 79746 "BVRX Event Tests"
-{
-    Subtype = Test;
-
-    var
-        Assert: Codeunit Assert;
-        Log: Codeunit "BVRX Log";
 
     [Test]
     procedure Event_Codeunit_Field()

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the loaded fields of this table are under test)
-// Fixtures used: none; table and codeunit 79750, codeunit 79751
+// Fixtures used: none; table and codeunit 79750, codeunit 79755
 // What this measures: which fields a partial record has loaded after a read of a field that code or a Validate assigned.
 
 table 79750 "BVRA Row"
@@ -77,7 +77,7 @@ codeunit 79750 "BVRA Taker"
     end;
 }
 
-codeunit 79751 "BVRA Assigned Read Tests"
+codeunit 79755 "BVRA Assigned Read Tests"
 {
     Subtype = Test;
 
