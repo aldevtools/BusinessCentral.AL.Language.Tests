@@ -1,11 +1,38 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-formatregion-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), FLN Sep Log (87547)
+// Fixtures used: Probe Observer (69160), FLN Sep Cell (87548)
 // Probe: written against a local BC 28.5 observe host; 27.5 and 29.0 are covered by the corpus CI matrix. Every literal asserted below is what BC produced.
 // Facts: Format(Value, Length, FormatString) of an Integer (I), a whole Decimal (W), a Decimal with a fraction (D) and a negative Decimal (N)
 //   under CurrReport.FormatRegion for thousands, 1000Character, comma and decimals codes (al-runner 8652, 11707). '!err' marks a call that
 //   raises an error. The fr-FR and sv-SE thousands separator is the no-break space (U+00A0), the de-CH one is U+2019.
 // BC versions: 28.5 measured locally.
+
+codeunit 87551 "FLN Sep Thousand Log"
+{
+    SingleInstance = true;
+
+    var
+        Names: List of [Text];
+        Values: List of [Text];
+
+    procedure Add(Name: Text; V: Variant; Length: Integer; Fmt: Text)
+    var
+        Cell: Codeunit "FLN Sep Cell";
+    begin
+        Names.Add(Name);
+        Values.Add('[' + Cell.Get(V, Length, Fmt) + ']');
+    end;
+
+    procedure MoveTo(var Observer: Codeunit "Probe Observer")
+    var
+        N: Integer;
+    begin
+        for N := 1 to Names.Count() do
+            Observer.Observe(Names.Get(N), Values.Get(N));
+        Clear(Names);
+        Clear(Values);
+    end;
+}
 
 report 87550 "FLN Sep Thousand Region"
 {
@@ -53,7 +80,7 @@ report 87550 "FLN Sep Thousand Region"
 
     local procedure Lengths(K: Text; V: Variant; Fmt: Text)
     var
-        Log: Codeunit "FLN Sep Log";
+        Log: Codeunit "FLN Sep Thousand Log";
     begin
         Log.Add(K + ' L0', V, 0, Fmt);
         Log.Add(K + ' L5', V, 5, Fmt);
@@ -1029,7 +1056,7 @@ codeunit 87550 "FLN Sep Thousand Tests"
     local procedure Run(Region: Text; var Observer: Codeunit "Probe Observer")
     var
         Rep: Report "FLN Sep Thousand Region";
-        Log: Codeunit "FLN Sep Log";
+        Log: Codeunit "FLN Sep Thousand Log";
     begin
         Rep.SetRegion(Region);
         Rep.Run();
