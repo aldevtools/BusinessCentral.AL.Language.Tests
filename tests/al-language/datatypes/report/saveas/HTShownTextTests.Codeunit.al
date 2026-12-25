@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpages
 // Scope: in-scope
-// Fixtures used: HtShownFixtures.al; "HT Row" and "HT Word Rpt" of HtFixtures.al for the rendered body
+// Fixtures used: HtShownFixtures.al; "HT Row" and "HT Word Rpt" of HtFixtures.al for the rendered body; "HT Static Rpt" of HtStaticFixtures.al for a longer one
 // What the value of a test page field is for a rendered report body and for a text with line breaks, by control property,
 // value source, page type and reader. A text is nine texts with CR (13) and LF (10) in them; each observed string has one
 // letter per text: u = the text itself, s = each run of CR and LF as one space, t = that with the outer spaces trimmed,
