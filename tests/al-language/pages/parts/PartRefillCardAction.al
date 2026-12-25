@@ -27,6 +27,22 @@
 //   SEAT on Component No., with OpenEdit and with OpenView): Component No. is editable with OpenEdit and not with OpenView,
 //   SetValue raises no error on either and reads SEAT, and after the action the filtered row is SADDLE again.
 //   Measured on a local BC of each version the corpus CI requires, with that CI's builds, compiler and test runners.
+// Fact (host steps in place of the action, host rows KIT and NUT, OpenEdit and OpenView alike). Asserted from the observe run
+//   of this pull request on BC 27.5 and 28.5, which agree; its 29.0 leg lost its runner, so the run of these assertions is the
+//   first measurement on 29.0.
+//   "LT PFU Card": First() finds SADDLE before and after GoToKey (to NUT, or to KIT, the row it shows), Next, Previous and a
+//   filter on the host (NUT or KIT). The host then shows NUT after GoToKey(NUT), Next and the NUT filter, KIT after the others.
+//   "LT PFU Round Card", round before and after: GoToKey(NUT) 2 and 4; GoToKey(KIT) 2 and 3; Next 2 and 3; Previous (from NUT) 3
+//   and 4; either host filter 2 and 3. So each of these runs the refill, and the part shows it.
+//   "LT PFU Select Card" gives the same rounds, with Selected Yes before the step and No after it; so does GoToRecord to the row
+//   it shows (2 and 3).
+//   SetValue(KIT2) on the host "No." raises no error, the host still reads KIT, and the round (and Selected Yes) stay: no
+//   refill.
+//   Round Card, first read after the action (round 5) or after GoToRecord (round 3) with no Value() since before the step:
+//   AsInteger() and AssertEquals() see that round; a failing AssertEquals names it and has the code TestAssertEquals.
+// Not measured: these steps on a trapped Page variable Run() or a static Page.Run; whether "LT PFU Card" refills at all (its
+//   rows carry no round, so its cells hold the same values with or without a refill); whether the SetValue on "No." wrote
+//   anything; AssertEquals on "Component No." reads SADDLE with or without the refill.
 // BC versions: 27, 28, 29
 table 79070 "LT PFU Host"
 {
@@ -874,5 +890,1343 @@ codeunit 79077 "LT PFU Tests"
         Seen += 'filter=' + Card.Lines.Filter.GetFilter("Component No.") + ';';
         Card.Close();
         Assert.AreEqual('before=T:SADDLE;after=T:WHEEL;filter=;', Seen, 'First after the action without a new filter');
+    end;
+
+    // A host step other than the action between the two filters. The host has a second row, NUT. On the Select Card the test
+    //   sets Selected on the held row before the step, as the action cells do.
+
+    local procedure InitializeTwoHosts()
+    var
+        Host: Record "LT PFU Host";
+    begin
+        Initialize();
+        Host."No." := 'NUT';
+        Host.Insert();
+    end;
+
+    local procedure CardShown(var Card: TestPage "LT PFU Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value());
+    end;
+
+    local procedure RoundShown(var Card: TestPage "LT PFU Round Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value());
+    end;
+
+    local procedure SelectShown(var Card: TestPage "LT PFU Select Card"): Text
+    begin
+        exit(Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ':' + Card.Lines.Selected.Value());
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_Card_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_Card_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE;', Fact('before', Found, CardShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE;', Fact('after', Found, CardShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:3;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:2;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:3;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('before=T:SADDLE:2;', Fact('before', Found, RoundShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:2;', Fact('after', Found, RoundShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:3:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:2:Yes;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenEdit_SelectCard_HostGoToRecordSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToRecord(Host);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToKeyOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('NUT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToKeySameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToKey('KIT');
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostNextBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Next();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostPreviousBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('NUT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:3:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.Previous();
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:4:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostFilterOtherRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'NUT');
+        Assert.AreEqual('NUT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostFilterSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card.Filter.SetFilter("No.", 'KIT');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostSetValueNoBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Card."No.".SetValue('KIT2');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:2:Yes;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    [Test]
+    procedure OpenView_SelectCard_HostGoToRecordSameRowBetweenFilters()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Select Card";
+        Found: Boolean;
+        Moved: Boolean;
+    begin
+        InitializeTwoHosts();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Assert.AreEqual('before=T:SADDLE:2:Yes;', Fact('before', Found, SelectShown(Card)), 'the filtered row before the host step');
+        Moved := Card.GoToRecord(Host);
+        Assert.IsTrue(Moved, 'what the host step returns');
+        Assert.AreEqual('KIT', Card."No.".Value(), 'the host''s row after the step');
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Assert.AreEqual('after=T:SADDLE:3:No;', Fact('after', Found, SelectShown(Card)), 'the filtered row after the host step');
+        Card.Close();
+    end;
+
+    // On the Round Card the first read of the part after the host step is AsInteger() or AssertEquals(), with no Value() of the
+    //   part since before the step.
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        Assert.AreEqual(5, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''5''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_Action_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        Assert.AreEqual(3, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''3''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenEdit_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenEdit();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        Assert.AreEqual(5, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        Card.Lines.Round.AssertEquals(5);
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''5''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_Action_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.UpdateLines.Invoke();
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAsInteger()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        Assert.AreEqual(3, Card.Lines.Round.AsInteger(), 'AsInteger() as the first read after the host step');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        Card.Lines.Round.AssertEquals(3);
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherRound()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        asserterror Card.Lines.Round.AssertEquals(999);
+        Assert.AreEqual('AssertEquals for Field: Round Expected = ''999'', Actual = ''3''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
+    end;
+
+    [Test]
+    procedure OpenView_RoundCard_HostGoToRecord_FirstReadIsAssertEqualsOtherComponent()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Assert.IsTrue(Card.Lines.First(), 'First() on the filtered part before the host step');
+        Card.GoToRecord(Host);
+        asserterror Card.Lines."Component No.".AssertEquals('NONE');
+        Assert.AreEqual('AssertEquals for Field: Component No. Expected = ''NONE'', Actual = ''SADDLE''', GetLastErrorText(), 'the error text of the first read');
+        Assert.AreEqual('TestAssertEquals', GetLastErrorCode(), 'the error code of the first read');
     end;
 }
