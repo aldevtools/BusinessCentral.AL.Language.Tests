@@ -43,7 +43,11 @@ A change that only adds, removes or edits the isolation probe lines of the job t
 ISOLATION_LINE), alone or with a CI range edit, is selected as usual too. A change of files that no BC leg reads
 (leg_blind: must-not-compile cases, Markdown, an app no keyed job builds), a check-only script, such a ci.yml edit or an
 added id range of a dependency app runs the sentinels only. A dependency app that only adds plain objects (DEPENDENCY_NEW_KINDS,
-no subscriber) is selected by reference like the support app.
+no subscriber) or extensions of a corpus object (DEPENDENCY_NEW_EXTENSIONS) is selected by reference like the support app.
+
+An object that a change ADDS, and that nothing runs or applies unless it is named, is selected by reference too, plus the
+tests that read a listing in which it is a new kind of row (NEW_BY_REFERENCE): a test runner codeunit, a permission set.
+An Install or Upgrade codeunit without a trigger is a plain codeunit (runs_at_install).
 
 A full run is chosen instead when the change touches something a reference scan cannot follow (the rules are in
 FULL_RULES below and in CONTRIBUTING.md, "Test selection in CI"). Any error in this script also means a full run.
@@ -129,6 +133,31 @@ DEPENDENCY_ADDITIVE_KEYS = ('idRanges',)
 # the support app). Not: an extension (it changes another object), a permission set or entitlement, a profile, a
 # control add-in; a codeunit only with no Subtype (install, upgrade, test runner and test codeunits stay a full run).
 DEPENDENCY_NEW_KINDS = ('codeunit', 'table', 'page', 'report', 'query', 'xmlport', 'enum', 'interface')
+# The extension objects a dependency app may ADD without a full run: an extension changes the object it extends and nothing
+# else, so the tests that name that object (or the extension) are the ones that can see it. Only when the target is an object
+# of the test apps that no Microsoft object shares its name with, and at most MAX_PUBLISHER_USERS test codeunits use it
+# (extension_reach). An extension of a Microsoft object stays a full run: Microsoft code uses it in any test. An enumextension
+# stays one too: the list of Microsoft names has no enums, so the scan cannot tell whose enum it extends.
+DEPENDENCY_NEW_EXTENSIONS = ('tableextension', 'pageextension', 'reportextension')
+# Objects that do nothing until something names them, and the listings (system tables) in which one is a new kind of row.
+# Added by a change, one is selected by reference, plus the test codeunits that read such a listing (listing_reader):
+#   testrunner     runs when code runs it by id: the BC legs run the Microsoft runners, and a job that names a corpus runner
+#                  names it in ci.yml, which is a full run of its own. Its row in AllObj is the same as a plain codeunit's; only
+#                  a subtype column shows more.
+#   permissionset  grants something only once it is assigned to a user or included in another set, by its name. It is a row of
+#                  the permission tables for every reader. Not a permissionsetextension (it changes the set it extends) and
+#                  not an entitlement (it applies by licence, without a name): those stay a full run.
+# An edited or removed one stays a full run.
+NEW_BY_REFERENCE = {
+    'testrunner': re.compile(r'codeunit metadata|object subtype|2000000137'),
+    # any quoted name or short text (an object name has at most 30 characters) with the word permission(s), but not the bare
+    # property Permissions; or the id of a permission table; or ObjectType::PermissionSet
+    'permissionset': re.compile(r'permissionset|20000000(?:04|05)|2000000(?:165|166|167|25[0-4])|(?!permissions$)(?=.{1,30}$)(?:.*\W)?permissions?(?:\W.*)?'),
+}
+# A field number or an enum value's ordinal in its declaration is no object id: field(54200; ..) does not name codeunit 54200.
+DECLARED_NUMBER = re.compile(r'\b(field|value)(\s*\(\s*)\d+(?=\s*;)', re.I)
+DECLARES_NUMBERS = {'table', 'tableextension', 'enum', 'enumextension'}
+TRIGGER = re.compile(r'\btrigger\b', re.I)
 # Files inside a CI app that the compile does not read.
 IGNORED_INSIDE_APP = re.compile(r'(\.md|\.py|/bc-full-results\.json|/\.dev/.*)$')
 
@@ -317,7 +346,9 @@ def finish(o, body):
     text = ''.join(body)
     # what the object is, comments left out and whitespace outside strings folded: equal text = unchanged object
     o.text = ''.join(t if t[:1] in '\'"' else re.sub(r'\s+', ' ', t) for t in o.tokens + body).strip()
-    head, tokens = words(o.tokens), words(body)
+    head = words(o.tokens)
+    tokens = words(DECLARED_NUMBER.sub(r'\1\2', t) if t[:1] not in '\'"' else t for t in body) \
+        if o.kind in DECLARES_NUMBERS else words(body)
     # The header's own id and name are not a reference: without this, table 60985 would "name" codeunit 60985.
     o.tokens = tokens | (head - {o.id, o.name})
     sm = SUBTYPE.search(text)
@@ -531,7 +562,8 @@ def ci_edit(base_text, head_text):
 
 def additive_manifest(base_text, head_text):
     """True when the app.json of a dependency app differs from its base only in DEPENDENCY_ADDITIVE_KEYS, and there only
-    by added ranges (every range of the base is still there). Anything unreadable: False."""
+    by added ids: every range of the base lies inside one range of the head (a new range, or one made wider). Anything
+    unreadable: False."""
     try:
         b, h = json.loads(base_text), json.loads(head_text)
     except ValueError:
@@ -540,7 +572,11 @@ def additive_manifest(base_text, head_text):
         return False
     for key in DEPENDENCY_ADDITIVE_KEYS:
         old, new = b.pop(key, None), h.pop(key, None)
-        if not isinstance(old, list) or not isinstance(new, list) or any(r not in new for r in old):
+        if not isinstance(old, list) or not isinstance(new, list):
+            return False
+        if not all(isinstance(r, dict) and set(r) == {'from', 'to'} and all(type(v) is int for v in r.values()) for r in old + new):
+            return False
+        if not all(any(n['from'] <= r['from'] and r['to'] <= n['to'] for n in new) for r in old):
             return False
     return b == h
 
@@ -666,10 +702,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             if f == app + '/app.json' and f in dep_base and additive_manifest(dep_base[f], git.read(head, [f]).get(f, '')):
                 ignored.append(f)  # only id ranges added: the compiler reads them, no test does (DEPENDENCY_ADDITIVE_KEYS)
                 blind.append(f)
-            elif f not in dep_base and not f.startswith(app + '/.alpackages/') and f != app + '/app.json' \
+            elif (f not in dep_base or (f.endswith('.al') and f in all_files)) \
+                    and not f.startswith(app + '/.alpackages/') and f != app + '/app.json' \
                     and not any(f.startswith(r + '/') for r in app_resources.get(app, ())) \
                     and (f.endswith('.al') or not IGNORED_INSIDE_APP.search(f)):
-                relevant.append(f)  # a new object file: the objects are checked below, then selected by reference
+                relevant.append(f)  # a new file, or an .al file that may only gain objects: checked below, then by reference
             else:
                 reasons.append(('dependency-app', 'dependency app changed: %s' % f))
         elif f == app + '/app.json' or f.startswith(app + '/.alpackages/'):
@@ -715,6 +752,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     base_texts = git.read(base, [f for f in relevant if f.endswith('.al')])
     seeds = []  # (description, keys, head object indices, needs_coverage, follow_events)
     why = {}  # every test codeunit declared in a changed file runs, changed or not
+    before = set()  # (kind, name) and (kind, id) of every object of the changed files at the base: what is not here is new
+    for f, t in base_texts.items():
+        for o in parse_al(f, t):
+            before |= {(o.kind, k) for k in (o.name, o.id) if k}
+    listed = {}  # key of NEW_BY_REFERENCE -> the first added object of that kind
     for f in relevant:
         if f.endswith('.al'):
             here = by_path.get(f, []) if f in texts else []
@@ -730,17 +772,31 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 base_sig, head_sig = {sig(o) for o in base_objs}, {sig(objs[n]) for n in here}
             changed_here = [n for n in here if sig(objs[n]) not in base_sig]
             changed_base = [o for o in base_objs if sig(o) not in head_sig]
+            dependency = app_of(f, ci_apps) in dependency_only
             for o in [objs[n] for n in changed_here] + changed_base:
-                if app_of(f, ci_apps) in dependency_only and (o.kind not in DEPENDENCY_NEW_KINDS or o.subtype not in (None, 'normal')
-                                                              or o.subscriber):
+                new = not {(o.kind, o.name), (o.kind, o.id)} & before
+                named_only = o.subtype if o.subtype in NEW_BY_REFERENCE else o.kind
+                if dependency and not new and o.kind is not None:
+                    reasons.append(('dependency-app', 'dependency app: %s in %s is edited, removed or moved, not added'
+                                    % (o.label() or 'an object', f)))
+                elif dependency and o.kind in DEPENDENCY_NEW_EXTENSIONS:
+                    cause = graph.extension_reach(o)
+                    if cause:
+                        reasons.append(('dependency-app', 'dependency app: %s in %s extends %s' % (o.label(), f, cause)))
+                elif dependency and (o.kind not in DEPENDENCY_NEW_KINDS or o.subtype not in (None, 'normal') or o.subscriber):
                     reasons.append(('dependency-app', 'dependency app: %s in %s is not a plain new object (DEPENDENCY_NEW_KINDS, no '
                                     'event subscriber, Subtype not Install, Upgrade, Test or TestRunner)' % (o.label() or 'an object', f)))
                 elif o.kind is None:
                     reasons.append(('unreadable', 'an object in %s could not be read' % f))
-                elif o.subtype in ('install', 'upgrade', 'testrunner'):
+                elif new and named_only in NEW_BY_REFERENCE:
+                    listed.setdefault(named_only, o)
+                elif runs_at_install(o) or o.subtype == 'testrunner':
                     reasons.append(('subtype', 'Subtype = %s codeunit in %s' % (o.subtype.capitalize(), f)))
                 elif o.kind in PERMISSION_KINDS:
                     reasons.append(('permission', '%s in %s' % (o.kind, f)))
+            if dependency and f in base_texts and len(here) > len(changed_here):
+                # the objects around the added ones only moved to other lines: run their users too
+                seeds.append(('changed (other objects of the file): %s' % f, set(), [n for n in here if n not in changed_here], False, False))
             if changed_here:
                 seeds.append(('changed: %s' % f, set(), changed_here, True, True))
             elif here and not changed_base:
@@ -770,6 +826,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                           set(), users, f in all_files, True))
     if reasons:
         return full(result, *reasons)
+    for kind, o in listed.items():
+        # The readers and what uses them, by reference only: a reader that runs at install or in every session sees one more
+        # row, as it does for every new codeunit or table, and that is no reason for a full run there either.
+        rows = [n for n, r in enumerate(objs) if r.kind not in PERMISSION_KINDS and listing_reader(kind, r)]
+        seeds.append(('reads a listing that has %s, which this change adds' % o.label(), set(), rows, False, False))
 
     for desc, keys, here, needs_cover, events in seeds:
         reached, escapes = graph.closure(keys, here, events)
@@ -898,6 +959,18 @@ def given(git, head, text, ci_text=None):
     return result
 
 
+def runs_at_install(o):
+    """An Install or Upgrade codeunit that publishing can run: one with a trigger. Publishing calls the install and upgrade
+    triggers only, so a codeunit that has none does nothing there (check-install-triggers.py, ALLOWED_WITHOUT_TRIGGERS).
+    Any trigger counts, OnRun too."""
+    return o.subtype in ('install', 'upgrade') and bool(TRIGGER.search(o.text))
+
+
+def listing_reader(kind, o):
+    """True when object o names a listing in which an object of `kind` (NEW_BY_REFERENCE) is a new kind of row."""
+    return any(NEW_BY_REFERENCE[kind].fullmatch(t) for t in o.tokens)
+
+
 class Graph:
     """The reference graph of the test apps' objects: who may run what."""
 
@@ -905,7 +978,10 @@ class Graph:
         self.objs, self.index, self.runnable = objs, index, runnable
         self.symbols, self.ms_names = symbols, None
         self.by_kind = {}
+        self.targets = {}  # (kind an extension extends, name) -> object indices
         for n, o in enumerate(objs):
+            if o.kind and o.kind + 'extension' in EXTENSION_KINDS:
+                self.targets.setdefault((o.kind, o.name), []).append(n)
             if o.kind in PUBLISHER_KINDS.values():
                 for k in (o.name, o.id):
                     if k:
@@ -932,11 +1008,7 @@ class Graph:
             if not found:
                 return [], ('subscribes to %s, which is not an object of the test apps (a platform, System or Base '
                             'Application object), so it can run in any test' % what)
-            if self.ms_names is None:
-                try:
-                    self.ms_names = self.symbols()
-                except Exception as e:  # noqa: BLE001 - any failure: the name check cannot be made
-                    self.ms_names = 'the Microsoft symbol packages could not be read (%s: %s)' % (type(e).__name__, e)
+            self.read_ms_names()
             if isinstance(self.ms_names, str):
                 return [], 'subscribes to %s; %s, so it can run in any test' % (what, self.ms_names)
             if (PUBLISHER_KINDS.get(kind), name) in self.ms_names:
@@ -948,6 +1020,33 @@ class Graph:
                     return [], 'subscribes to %s, which %d test codeunits use (more than %d)' % (what, k, MAX_PUBLISHER_USERS)
                 out.append(p)
         return out, None
+
+    def read_ms_names(self):
+        """ms_names: the Microsoft object names, or a text that says why they could not be read."""
+        if self.ms_names is None:
+            try:
+                self.ms_names = self.symbols()
+            except Exception as e:  # noqa: BLE001 - any failure: the name check cannot be made
+                self.ms_names = 'the Microsoft symbol packages could not be read (%s: %s)' % (type(e).__name__, e)
+
+    def extended(self, o):
+        """The objects of the test apps that extension object o may extend."""
+        return self.targets.get((o.kind[:-len('extension')], o.target), []) if o.target and o.kind in DEPENDENCY_NEW_EXTENSIONS else []
+
+    def extension_reach(self, o):
+        """None when the tests that use the object that extension o extends can be listed, else the text why not."""
+        found, kind = self.extended(o), o.kind[:-len('extension')]
+        if len(found) != 1:
+            return '"%s", which is not one object of the test apps' % o.target
+        self.read_ms_names()
+        if isinstance(self.ms_names, str):
+            return '"%s"; %s' % (o.target, self.ms_names)
+        if (kind, o.target) in self.ms_names:
+            return '"%s"; a Microsoft object has that name too' % o.target
+        k = self.user_count(found[0])
+        if k > MAX_PUBLISHER_USERS:
+            return '"%s", which %d test codeunits use (more than %d)' % (o.target, k, MAX_PUBLISHER_USERS)
+        return None
 
     def user_count(self, p):
         if p not in self.users:
@@ -979,9 +1078,11 @@ class Graph:
             while work:
                 n = work.pop()
                 todo.extend((k, n) for k in objs[n].keys())
+                # an extension is a change of the object it extends: follow that object's id too, not only its name
+                todo.extend((objs[p].id, n) for p in self.extended(objs[n]) if objs[p].id)
                 if not follow_events:
                     continue
-                if objs[n].subtype in ('install', 'upgrade'):
+                if runs_at_install(objs[n]):
                     escapes.append((n, 'runs when the app is installed or upgraded, before any test'))
                 pubs, why = self.fires(objs[n])
                 if why:
