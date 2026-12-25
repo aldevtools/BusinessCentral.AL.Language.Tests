@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 // Scope: in-scope (Cloud)
 // local object: the objects in PartLandingOrderPages.al; the page shapes and their triggers are what is under test.
-// Fixtures used: Assert (60021); own tables 61802 and 61803, log codeunit 61800, pages 61800 to 61812.
+// Fixtures used: Assert (60021); own tables 61802 and 61803, log codeunit 61800, pages 61800 to 61812, 61815 and 61816.
 //
 // Which triggers run, how often and in which order on a page part that shows NO row of its host's current record, and
 // after the part's own action wrote one. Every test asserts the whole trigger log.
@@ -596,6 +596,193 @@ codeunit 61801 "PLO Tests"
         Log.Add('next');
         Log.Add('hv=' + P.ExprH.Value());
         Assert.AreEqual('hx=A | host=/0 | hx=B | host=/0 | hx=C | host=/0 | t1new=A/0 | t1cur=A/0 | open | t1new=B/0 | t1cur=B/0 | next | hv=xB', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartWithoutRowLandsAndShowsEmptyValue()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('C');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        Log.Add('val=' + P.Box.ExprCtl.Value());
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | new=C/0 | cur=C/0 | fn=C/0 | gone | val= | act=C/0 | fn=C/0 | new=C/0 | cur=C/0 | fn=C/0 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardViewFactBoxPartWithoutRowLandsAndShowsEmptyValue()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenView();
+        Log.Add('open');
+        H.Get('C');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        Log.Add('val=' + P.Box.ExprCtl.Value());
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | new=C/0 | cur=C/0 | fn=C/0 | gone | val= | act=C/0 | fn=C/0 | new=C/0 | cur=C/0 | fn=C/0 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartReadsTheLineItsOwnActionWrote()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        P.Box.InsLine.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | gone | ins | fn=B/0 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done | agr=B/1 | act=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardViewFactBoxPartReadsTheLineItsOwnActionWrote()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenView();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        P.Box.InsLine.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | gone | ins | fn=B/0 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done | agr=B/1 | act=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartWithoutRowTriggersRunsNoFunctionBeforeItsAction()
+    var
+        P: TestPage "PLO Card FactBox Bare";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('C');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        Log.Add('val=' + P.Box.ExprCtl.Value());
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('open | gone | val= | act=C/0 | fn=C/0 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardViewFactBoxPartWithoutRowTriggersRunsNoFunctionBeforeItsAction()
+    var
+        P: TestPage "PLO Card FactBox Bare";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenView();
+        Log.Add('open');
+        H.Get('C');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        Log.Add('val=' + P.Box.ExprCtl.Value());
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('open | gone | val= | act=C/0 | fn=C/0 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartWithoutRowTriggersRunsFunctionForTheWrittenLine()
+    var
+        P: TestPage "PLO Card FactBox Bare";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        P.Box.InsLine.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('open | gone | ins | fn=B/0 | fn=B/1 | done | act=B/1 | fn=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardViewFactBoxPartWithoutRowTriggersRunsFunctionForTheWrittenLine()
+    var
+        P: TestPage "PLO Card FactBox Bare";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenView();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        P.Box.InsLine.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('open | gone | ins | fn=B/0 | fn=B/1 | done | act=B/1 | fn=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartReadsBothLinesItsActionWroteAndStaysOnTheFirst()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        P.Box.InsTwo.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | gone | ins2 | fn=B/0 | agr=B/1 | fn=B/1 | agr=B/2 | fn=B/2 | agr=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done | agr=B/1 | act=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | agr=B/2 | fn=B/2 | agr=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
+    end;
+
+    [Test]
+    procedure CardEditFactBoxPartActionRunsBeforeThePartReadsALineTheTestWrote()
+    var
+        P: TestPage "PLO Card FactBox Trace";
+        H: Record "PLO Head";
+    begin
+        Init(3);
+        P.OpenEdit();
+        Log.Add('open');
+        H.Get('B');
+        P.GoToRecord(H);
+        Log.Add('gone');
+        AddLine('B');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        P.Box.ReadRec.Invoke();
+        Log.Add('done');
+        Assert.AreEqual('new=A/0 | cur=A/0 | fn=A/0 | open | new=B/0 | cur=B/0 | fn=B/0 | gone | agr=B/0 | act=B/0 | fn=B/0 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done | agr=B/1 | act=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | agr=B/1 | fn=B/1 | cur=B/1 | fn=B/1 | done', Log.Get(), 'trigger log');
     end;
 
     local procedure Init(Rows: Integer)

@@ -754,3 +754,63 @@ page 61812 "PLO List Host Expr"
         exit('x' + Rec."No.");
     end;
 }
+
+page 61815 "PLO Card FactBox Trace"
+{
+    PageType = Card;
+    SourceTable = "PLO Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field(NoCtl; Rec."No.")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PLO Trace Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Table ID" = const(61802), "No." = field("No.");
+            }
+        }
+    }
+}
+
+page 61816 "PLO Card FactBox Bare"
+{
+    PageType = Card;
+    SourceTable = "PLO Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(G)
+            {
+                field(NoCtl; Rec."No.")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PLO Bare Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Table ID" = const(61802), "No." = field("No.");
+            }
+        }
+    }
+}
