@@ -2,10 +2,16 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffObjects.al (95500-95505); Permissions Mock (131006) from
 // the dependency.
-// Probe for al-runner issue 11796: what a FlowField of a temporary record does when the session's permission sets give no read on the
+// Probe for al-runner issue 11796: a FlowField of a temporary record when the session's permission sets give no read on the
 // CalcFormula table. Each case reseeds with no set assigned, assigns one set, runs one operation in a TryFunction and records the value
-// or the error. Observe round: every test ends with Observer.Finish().
-// CalcSums is not measured.
+// or the error.
+// Result (BC 27.5, 28.5, 29.0): CalcFields, FieldRef.CalcField, SetAutoCalcFields, a filter read by Count or FindFirst and a page
+// trigger calculate the FlowField of a temporary record without that read permission, also over a FlowField condition of the
+// CalcFormula table, over the system table User, and for a TableType = Temporary record. Average of an Integer field into a Decimal
+// FlowField raises the type mismatch error. A page control bound to the FlowField of a temporary source record is not on the page.
+// A stored record raises the IndirectRead error; over an empty CalcFormula table its Sum is 0 without error.
+// Not measured: CalcSums, another company, IsEmpty, FindSet and FindLast over a filtered FlowField, a RecordRef filter, reports,
+// xmlports and queries.
 // BC versions: 27, 28, 29
 
 codeunit 95500 "LT TFF Tests"
@@ -39,13 +45,18 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_ext_count', 'LT TFF Parent R', 10);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TempMethods_More1()
-    begin
-        Observer.More();
+        Observer.Expect('perm', 'No');
+        Observer.Expect('temp_lookup', '5');
+        Observer.Expect('temp_exist', 'Yes');
+        Observer.Expect('temp_sum', '12');
+        Observer.Expect('temp_count', '2');
+        Observer.Expect('temp_average|text', 'The following fields must have the same type:\\Field: AvgAmount <-- Amount\Table: LT TFF Parent <-- LT TFF Child\Type: Decimal <-- Integer');
+        Observer.Expect('temp_average|code', 'DB:TypeMisMatch');
+        Observer.Expect('temp_min', '5');
+        Observer.Expect('temp_max', '7');
+        Observer.Expect('temp_two_fields', '12 2');
+        Observer.Expect('temp_ext_count', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -62,13 +73,18 @@ codeunit 95500 "LT TFF Tests"
         RunCase('ms_stored_amount', 'LT TFF Other', 52);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure StoredControls_More1()
-    begin
-        Observer.More();
+        Observer.Expect('stored_sum|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_sum|code', 'DB:ClientReadDenied');
+        Observer.Expect('stored_average|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_average|code', 'DB:ClientReadDenied');
+        Observer.Expect('stored_min|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_min|code', 'DB:ClientReadDenied');
+        Observer.Expect('stored_max|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_max|code', 'DB:ClientReadDenied');
+        Observer.Expect('stored_sum_child_read', '12');
+        Observer.Expect('ms_stored_amount|text', 'Sorry, the current permissions prevented the action. (TableData 39 Purchase Line IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('ms_stored_amount|code', 'DB:ClientReadDenied');
+        Observer.Verify();
     end;
 
     [Test]
@@ -90,13 +106,17 @@ codeunit 95500 "LT TFF Tests"
         NoChildren := false;
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TempSetsAndRows_More1()
-    begin
-        Observer.More();
+        Observer.Expect('other_perm', 'No');
+        Observer.Expect('other_sum', '12');
+        Observer.Expect('excluded_perm', 'No');
+        Observer.Expect('excluded_sum', '12');
+        Observer.Expect('excluded_stored_sum|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('excluded_stored_sum|code', 'DB:ClientReadDenied');
+        Observer.Expect('temp_not_inserted', '12');
+        Observer.Expect('temp_no_matching_row', '0');
+        Observer.Expect('temp_empty_table_sum', '0');
+        Observer.Expect('temp_empty_table_lookup', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -113,13 +133,13 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_filter_findfirst', 'LT TFF Parent R', 35);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TempRoutes_More1()
-    begin
-        Observer.More();
+        Observer.Expect('temp_table_procedure', '12');
+        Observer.Expect('temp_fieldref', '12');
+        Observer.Expect('temp_fieldref_of_temporary_variable', '12');
+        Observer.Expect('temp_setautocalc_findfirst', '12');
+        Observer.Expect('temp_filter_count', '1');
+        Observer.Expect('temp_filter_findfirst', 'Yes 1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -134,13 +154,12 @@ codeunit 95500 "LT TFF Tests"
         RunCase('chain_child_read_only', 'LT TFF Child R', 13);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PagesAndChain_More1()
-    begin
-        Observer.More();
+        Observer.Expect('page_control|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('page_control|code', 'TestFieldNotFound');
+        Observer.Expect('page_trigger', '12');
+        Observer.Expect('chain_no_read', '5');
+        Observer.Expect('chain_child_read_only', '5');
+        Observer.Verify();
     end;
 
     // A temporary record of a Microsoft table over another Microsoft table, the shape of the report.
@@ -154,7 +173,9 @@ codeunit 95500 "LT TFF Tests"
         RunCase('ms_temp_amount', 'LT TFF Other', 51);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('ms_perm', 'No');
+        Observer.Expect('ms_temp_amount', '9.00');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,21 +185,43 @@ codeunit 95500 "LT TFF Tests"
     begin
         WasStarted := Y19Helper.StartMock(Mock);
         RunCase('temporary_table_type', 'LT TFF Parent R', 60);
-        NoChildren := true;
-        RunCase('stored_empty_sum', 'LT TFF Parent R', 20);
-        NoChildren := false;
         RunCase('temp_user_count', 'LT TFF Parent R', 61);
-        RunCase('stored_user_count', 'LT TFF Parent R', 62);
         RunCase('chain_grand_read_only', 'LT TFF Grand R', 13);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('temporary_table_type', '12');
+        Observer.Expect('temp_user_count', 'Yes');
+        Observer.Expect('chain_grand_read_only', '5');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure MoreNeighbors_More1()
+    procedure StoredEmptyTable()
+    var
+        WasStarted: Boolean;
     begin
-        Observer.More();
+        WasStarted := Y19Helper.StartMock(Mock);
+        NoChildren := true;
+        RunCase('stored_empty_sum', 'LT TFF Parent R', 20);
+        NoChildren := false;
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('stored_empty_sum', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StoredSystemTable()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('stored_user_count', 'LT TFF Parent R', 62);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('stored_user_count|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('stored_user_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
     end;
 
     local procedure RunCase(Name: Text; SetName: Code[20]; Which: Integer)
