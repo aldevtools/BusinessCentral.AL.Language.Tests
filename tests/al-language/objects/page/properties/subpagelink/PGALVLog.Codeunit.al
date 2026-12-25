@@ -2236,65 +2236,21 @@ codeunit 64753 "PGA LV Link Validate Hosts"
     end;
 
     [TryFunction]
-    local procedure TryShape199(var P: TestPage "PGA LV Card Part New Checks"; var Result: Text)
+    local procedure TryShape199(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
     begin
         Result := '';
         Result := Format(P.Lines.Last());
     end;
 
     [TryFunction]
-    local procedure TryShape200(var P: TestPage "PGA LV Card Part New Checks"; var Result: Text)
+    local procedure TryShape200(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
     begin
         Result := '';
         P.Lines.Descr.SetValue('typed');
     end;
 
     [TryFunction]
-    local procedure TryShape201(var P: TestPage "PGA LV Card Part New Checks"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryShape202(var P: TestPage "PGA LV Card Part Curr Checks"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryShape203(var P: TestPage "PGA LV Card Part Curr Checks"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryShape204(var P: TestPage "PGA LV Card Part Curr Checks"; var Result: Text)
-    begin
-        Result := '';
-        P.OpenEdit();
-        P.GoToKey('H1');
-    end;
-
-    [TryFunction]
-    local procedure TryShape205(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
-    begin
-        Result := '';
-        Result := Format(P.Lines.Last());
-    end;
-
-    [TryFunction]
-    local procedure TryShape206(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
-    begin
-        Result := '';
-        P.Lines.Descr.SetValue('typed');
-    end;
-
-    [TryFunction]
-    local procedure TryShape207(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
+    local procedure TryShape201(var P: TestPage "PGA LV Card Part In Factbox"; var Result: Text)
     begin
         Result := '';
         P.OpenEdit();
@@ -5362,38 +5318,6 @@ codeunit 64753 "PGA LV Link Validate Hosts"
     end;
 
     [Test]
-    procedure Shape_CardPartNewChecks()
-    var
-        P: TestPage "PGA LV Card Part New Checks";
-        Result: Text;
-    begin
-        Initialize(false);
-        SeedShapes('error', 1, '');
-        ObserveStep('open', TryShape201(P, Result), Result);
-        ObserveStep('last', TryShape199(P, Result), Result);
-        ObserveStep('type', TryShape200(P, Result), Result);
-        P.Close();
-        ObserveShapeEnd();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Shape_CardPartCurrChecks()
-    var
-        P: TestPage "PGA LV Card Part Curr Checks";
-        Result: Text;
-    begin
-        Initialize(false);
-        SeedShapes('error', 1, '');
-        ObserveStep('open', TryShape204(P, Result), Result);
-        ObserveStep('last', TryShape202(P, Result), Result);
-        ObserveStep('type', TryShape203(P, Result), Result);
-        P.Close();
-        ObserveShapeEnd();
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure Shape_CardPartInFactbox()
     var
         P: TestPage "PGA LV Card Part In Factbox";
@@ -5401,9 +5325,9 @@ codeunit 64753 "PGA LV Link Validate Hosts"
     begin
         Initialize(false);
         SeedShapes('error', 1, '');
-        ObserveStep('open', TryShape207(P, Result), Result);
-        ObserveStep('last', TryShape205(P, Result), Result);
-        ObserveStep('type', TryShape206(P, Result), Result);
+        ObserveStep('open', TryShape201(P, Result), Result);
+        ObserveStep('last', TryShape199(P, Result), Result);
+        ObserveStep('type', TryShape200(P, Result), Result);
         P.Close();
         ObserveShapeEnd();
         Observer.Expect('open', 'ok ');
@@ -7750,81 +7674,7 @@ page 56672 "PGA LV Part Filtered"
     end;
 }
 
-page 56673 "PGA LV Part New Checks"
-{
-    PageType = ListPart;
-    SourceTable = "PGA LV Shape Line";
-    AutoSplitKey = true;
-    DelayedInsert = true;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Rows)
-            {
-                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnNewRecord(BelowxRec: Boolean)
-    var
-        Log: Codeunit "PGA LV Shape Log";
-    begin
-        Log.Add('NEW');
-        Rec.TestField(Descr);
-    end;
-
-    trigger OnAfterGetCurrRecord()
-    var
-        Log: Codeunit "PGA LV Shape Log";
-    begin
-        Log.Add('AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ' d=' + Rec.Descr + ')');
-    end;
-}
-
-page 56674 "PGA LV Part Curr Checks"
-{
-    PageType = ListPart;
-    SourceTable = "PGA LV Shape Line";
-    AutoSplitKey = true;
-    DelayedInsert = true;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Rows)
-            {
-                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
-                field(Descr; Rec.Descr) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnNewRecord(BelowxRec: Boolean)
-    var
-        Log: Codeunit "PGA LV Shape Log";
-    begin
-        Log.Add('NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ' d=' + Rec.Descr + ')');
-    end;
-
-    trigger OnAfterGetCurrRecord()
-    var
-        Log: Codeunit "PGA LV Shape Log";
-    begin
-        Log.Add('AGCR');
-        Rec.TestField(Descr);
-    end;
-}
-
-page 56675 "PGA LV Card Part Card Part"
+page 56673 "PGA LV Card Part Card Part"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7850,7 +7700,7 @@ page 56675 "PGA LV Card Part Card Part"
     }
 }
 
-page 56676 "PGA LV Card Part Temporary"
+page 56674 "PGA LV Card Part Temporary"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7876,7 +7726,7 @@ page 56676 "PGA LV Card Part Temporary"
     }
 }
 
-page 56677 "PGA LV Card Part Filtered"
+page 56675 "PGA LV Card Part Filtered"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7902,59 +7752,7 @@ page 56677 "PGA LV Card Part Filtered"
     }
 }
 
-page 56678 "PGA LV Card Part New Checks"
-{
-    PageType = Card;
-    SourceTable = "PGA LV Shape Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field("Code"; Rec."Code") { ApplicationArea = All; }
-                field(Note; Rec.Note) { ApplicationArea = All; }
-            }
-            part(Lines; "PGA LV Part New Checks")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Head Code" = field("Code");
-                UpdatePropagation = Both;
-            }
-        }
-    }
-}
-
-page 56679 "PGA LV Card Part Curr Checks"
-{
-    PageType = Card;
-    SourceTable = "PGA LV Shape Head";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field("Code"; Rec."Code") { ApplicationArea = All; }
-                field(Note; Rec.Note) { ApplicationArea = All; }
-            }
-            part(Lines; "PGA LV Part Curr Checks")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Head Code" = field("Code");
-                UpdatePropagation = Both;
-            }
-        }
-    }
-}
-
-page 56680 "PGA LV Card Part In Factbox"
+page 56676 "PGA LV Card Part In Factbox"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
