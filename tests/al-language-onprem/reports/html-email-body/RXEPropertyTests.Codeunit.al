@@ -432,6 +432,96 @@ codeunit 98793 "RXE Property Tests"
         Assert.AreEqual('failed::ReportUnsupportedFormat', Save(Report::"RXE BW", 'CR', ReportFormat::Html, 'SRC'), 'BW_CompanyRdlc_Html_SRC');
     end;
 
+    [Test]
+    procedure EP_NoSelection_Xml_SRC()
+    begin
+        Assert.AreEqual('failed:s:ReportSourceExpression:The SourceExpr for report control ''ColA'' is not valid. The following error occurred: SRC ERR', Save(Report::"RXE EP", '', ReportFormat::Xml, 'SRC'), 'EP_NoSelection_Xml_SRC');
+    end;
+
+    [Test]
+    procedure EP_NoSelection_Pdf_SRC()
+    begin
+        Assert.AreEqual('failed::ReportUnsupportedFormat', Save(Report::"RXE EP", '', ReportFormat::Pdf, 'SRC'), 'EP_NoSelection_Pdf_SRC');
+    end;
+
+    [Test]
+    procedure EP_NoSelection_Word_SRC()
+    begin
+        Assert.AreEqual('failed::ReportUnsupportedFormat', Save(Report::"RXE EP", '', ReportFormat::Word, 'SRC'), 'EP_NoSelection_Word_SRC');
+    end;
+
+    [Test]
+    procedure EP_NoSelection_Excel_SRC()
+    begin
+        Assert.AreEqual('failed:s:ReportSourceExpression:The SourceExpr for report control ''ColA'' is not valid. The following error occurred: SRC ERR', Save(Report::"RXE EP", '', ReportFormat::Excel, 'SRC'), 'EP_NoSelection_Excel_SRC');
+    end;
+
+    [Test]
+    procedure EP_NoSelection_Html_SRC()
+    begin
+        Assert.AreEqual('failed::ReportUnsupportedFormat', Save(Report::"RXE EP", '', ReportFormat::Html, 'SRC'), 'EP_NoSelection_Html_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyWord_Xml_SRC()
+    begin
+        Assert.AreEqual('failed:s:ReportSourceExpression:The SourceExpr for report control ''ColA'' is not valid. The following error occurred: SRC ERR', Save(Report::"RXE EP", 'CW', ReportFormat::Xml, 'SRC'), 'EP_CompanyWord_Xml_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyWord_Pdf_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CW', ReportFormat::Pdf, 'SRC'), 'EP_CompanyWord_Pdf_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyWord_Word_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CW', ReportFormat::Word, 'SRC'), 'EP_CompanyWord_Word_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyWord_Excel_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CW', ReportFormat::Excel, 'SRC'), 'EP_CompanyWord_Excel_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyWord_Html_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CW', ReportFormat::Html, 'SRC'), 'EP_CompanyWord_Html_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyRdlc_Xml_SRC()
+    begin
+        Assert.AreEqual('failed:s:ReportSourceExpression:The SourceExpr for report control ''ColA'' is not valid. The following error occurred: SRC ERR', Save(Report::"RXE EP", 'CR', ReportFormat::Xml, 'SRC'), 'EP_CompanyRdlc_Xml_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyRdlc_Pdf_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CR', ReportFormat::Pdf, 'SRC'), 'EP_CompanyRdlc_Pdf_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyRdlc_Word_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CR', ReportFormat::Word, 'SRC'), 'EP_CompanyRdlc_Word_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyRdlc_Excel_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CR', ReportFormat::Excel, 'SRC'), 'EP_CompanyRdlc_Excel_SRC');
+    end;
+
+    [Test]
+    procedure EP_CompanyRdlc_Html_SRC()
+    begin
+        Assert.AreEqual('failed::ReportNoLayout', Save(Report::"RXE EP", 'CR', ReportFormat::Html, 'SRC'), 'EP_CompanyRdlc_Html_SRC');
+    end;
+
     local procedure Save(Id: Integer; Selection: Text; Format: ReportFormat; Mode: Text): Text
     var
         Blob: Record "RX Cnt Blob" temporary;

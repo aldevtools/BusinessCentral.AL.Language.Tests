@@ -16,13 +16,13 @@ codeunit 98792 "RXE Run"
         App: ModuleInfo;
     begin
         Design.SetSelectedLayout('');
-        Company.SetRange("Report ID", 98793, 98806);
+        Company.SetRange("Report ID", 98793, 98807);
         Company.DeleteAll();
-        Tenant.SetRange("Report ID", 98793, 98806);
+        Tenant.SetRange("Report ID", 98793, 98807);
         Tenant.DeleteAll();
-        UserLayout.SetRange("Report ID", 98793, 98806);
+        UserLayout.SetRange("Report ID", 98793, 98807);
         UserLayout.DeleteAll();
-        Custom.SetRange("Report ID", 98793, 98806);
+        Custom.SetRange("Report ID", 98793, 98807);
         Custom.DeleteAll();
         NavApp.GetCurrentModuleInfo(App);
         case Selection of

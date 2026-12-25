@@ -309,6 +309,25 @@ report 98806 "RXE MC"
         Log: Codeunit "RXE Log MC";
 }
 
+report 98807 "RXE EP"
+{
+    UsageCategory = None;
+    DefaultLayout = Excel;
+    ExcelLayout = './reports/html-email-body/RXRowExcel.xlsx';
+    dataset
+    {
+        dataitem(Head; Integer)
+        {
+            DataItemTableView = where(Number = filter(1 .. 2));
+            column(Number; Head.Number) { }
+            column(ColA; Log.Src()) { AutoFormatType = 1; AutoFormatExpression = Log.Fmt(); }
+        }
+    }
+
+    var
+        Log: Codeunit "RXE Log Prop";
+}
+
 codeunit 98791 "RXE Log Prop"
 {
     SingleInstance = true;
