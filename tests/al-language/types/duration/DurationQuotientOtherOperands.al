@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects 83459
+// Fixtures used: Probe Observer (69160, support app); own objects 83541
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: "/" with a BigInteger, Char, Byte or Option left of a Duration, "/" with a zero divisor next to a Duration, and div / mod of an 18-digit
 // BigInteger or Decimal by a Decimal. Companion of DurationDivModLargeQuotient.al.
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
-codeunit 83459 "BV2 Duration Other Operands"
+codeunit 83541 "BV2 Duration Other Operands"
 {
     Subtype = Test;
     TestPermissions = Disabled;
