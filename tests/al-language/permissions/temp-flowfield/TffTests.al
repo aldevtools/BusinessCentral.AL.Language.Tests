@@ -5,8 +5,8 @@
 // Probe for al-runner issue 11796: a FlowField of a temporary record when the session's permission sets give no read on the
 // CalcFormula table. Each case reseeds with no set assigned, assigns one set, runs one operation in a TryFunction and records the value
 // or the error.
-// Result (BC 27.5, 28.5, 29.0): CalcFields, FieldRef.CalcField, SetAutoCalcFields, a filter read by Count or FindFirst and a page
-// trigger calculate the FlowField of a temporary record without that read permission, also over a FlowField condition of the
+// Result (BC 27.5, 28.5, 29.0): CalcFields, FieldRef.CalcField, SetAutoCalcFields, a filter read by Count or FindFirst, a table
+// procedure and a page trigger calculate the FlowField of a temporary record without that read permission, also over a FlowField condition of the
 // CalcFormula table, over the system table User, and for a TableType = Temporary record. Average of an Integer field into a Decimal
 // FlowField raises the type mismatch error. A page control bound to the FlowField of a temporary source record is not on the page.
 // A stored record raises the IndirectRead error for Sum, Average, Min, Max, a Count over User and Sum over Purchase Line; over an
@@ -532,9 +532,9 @@ codeunit 95500 "LT TFF Tests"
             70:
                 begin
                     Inserted.Id := 1;
-                    Inserted.SumAmount := 99;
+                    Inserted.Seen := 99;
                     Inserted.Insert(true);
-                    Got := Format(Inserted.SumAmount);
+                    Got := Format(Inserted.Seen);
                 end;
             71:
                 begin
