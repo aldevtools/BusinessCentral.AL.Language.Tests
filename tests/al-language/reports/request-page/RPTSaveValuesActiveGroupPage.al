@@ -6,7 +6,7 @@
 // A test is named <who set the group>_<group>_<what the store held>_<how the report runs>. StoreP / StoreL clear the
 // saved values of the report and then store a run.
 // Fixtures used: RPTSaveValuesActiveGroupFixtures.al, Probe Observer (codeunit 69160).
-codeunit 88188 "RPT SVS Active Group Page Tests"
+codeunit 88188 "RPT SVS Group Page Tests"
 {
     // local object: each test commits its store, so that the next run reads it.
     Subtype = Test;

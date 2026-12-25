@@ -1,4 +1,4 @@
-// The objects of codeunits "RPT SVS Active Group Tests" and "RPT SVS Active Group 2 Tests": a table, a log, and two
+// The objects of codeunits "RPT SVS Group NoPage Tests" and "RPT SVS Active Group 2 Tests": a table, a log, and two
 // SaveValues reports that differ only in ProcessingOnly. Each logs the filter group and the filters OnPreDataItem sees.
 // Generated from cells measured on a real Business Central 28.5 (BC on Linux). Each expected value is the text that build
 // logged for the data item of this report.
