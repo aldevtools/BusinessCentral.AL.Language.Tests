@@ -2667,8 +2667,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/0 '
-            + 'agr2 >Run a=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/999/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/0 '
+            + 'agr2 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -2695,9 +2695,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/999/0 agr2 agr2 '
-            + 'agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No '
-            + '>next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/0 agr2 agr2 '
+            + 'agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No '
+            + '>next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2725,9 +2725,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/0 agr2 >Run a=2/999/Yes >next1 '
-            + 'n=4/40/Yes >first1 f=2/999/Yes >next1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/0 agr2 >Run a=2/999/Yes >next:1 '
+            + 'n=4/40/Yes >first:1 f=2/999/Yes >next:1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2755,9 +2755,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run '
-            + 'a=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2786,9 +2786,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
             + 'agr2 >Run a=2/999/Yes agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 '
-            + '>Run b=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/999/Yes agr2 >ok '
+            + '>Run b=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes agr2 >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -2818,9 +2818,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/999/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 '
-            + 'agr1 >Run b=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr1 >Run b=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2851,10 +2851,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 act:2/999/1 agr2 agr2 agr4 agr6 agr2 >Run a=2/20/Yes agr2 '
-            + 'act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run b=2/20/Yes >next1 '
-            + 'n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run b=2/20/Yes >next:1 '
+            + 'n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2880,8 +2880,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/555/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next1 n=4/40/Yes >first1 f=2/20/Yes >next1 n2=4/40/Yes '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/555/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes '
             + 'agr4 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -2908,8 +2908,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/555/1 '
-            + 'agr2 >Run a=2/555/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/555/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/555/1 '
+            + 'agr2 >Run a=2/555/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/555/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -2936,8 +2936,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/555/1 agr2 >Run '
-            + 'a=2/555/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/555/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/555/1 agr2 >Run '
+            + 'a=2/555/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/555/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2965,9 +2965,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes >next1 '
-            + 'n=4/40/Yes >first1 f=2/555/Yes >next1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes >next:1 '
+            + 'n=4/40/Yes >first:1 f=2/555/Yes >next:1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -2993,8 +2993,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/555/0 '
-            + 'agr2 >Run a=2/555/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/555/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/555/0 '
+            + 'agr2 >Run a=2/555/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/555/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3021,8 +3021,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
-            + 'agr2 >Run a=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/999/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
+            + 'agr2 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3049,8 +3049,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
-            + 'agr2 >Run a=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/999/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
+            + 'agr2 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3077,8 +3077,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto31 agr3 agr3 om3:30>999 act:3/999/1 '
-            + 'agr4 >Run a=3/30/Yes >next1 n=4/40/Yes >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto3:1 agr3 agr3 om3:30>999 act:3/999/1 '
+            + 'agr4 >Run a=3/30/Yes >next:1 n=4/40/Yes >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok '
             + 'stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3105,8 +3105,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto31 agr3 agr3 om3:30>999 act:3/999/1 '
-            + 'agr4 >Run a=3/30/Yes >next1 n=4/40/Yes >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto3:1 agr3 agr3 om3:30>999 act:3/999/1 '
+            + 'agr4 >Run a=3/30/Yes >next:1 n=4/40/Yes >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok '
             + 'stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3135,9 +3135,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes >next1 '
-            + 'n=4/40/Yes >first1 f=2/999/Yes >next1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes >next:1 '
+            + 'n=4/40/Yes >first:1 f=2/999/Yes >next:1 n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3163,9 +3163,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/0 '
-            + 'agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/999/Yes >next1 n=3/30/No >first1 '
-            + 'f=1/10/No >next1 n2=2/999/Yes agr2 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/0 '
+            + 'agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 '
+            + 'f=1/10/No >next:1 n2=2/999/Yes agr2 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3191,9 +3191,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/999/0 agr2 agr2 '
-            + 'agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No '
-            + '>next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/0 agr2 agr2 '
+            + 'agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No '
+            + '>next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3221,9 +3221,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 '
-            + 'agr2 agr1 >Run a=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/999/Yes agr2 '
+            + 'agr2 agr1 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/999/Yes agr2 '
             + '>ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3252,9 +3252,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run '
-            + 'a=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3283,9 +3283,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
             + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 '
-            + 'agr6 agr7 agr2 agr1 >Run b=2/999/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 '
+            + 'agr6 agr7 agr2 agr1 >Run b=2/999/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 '
             + 'n2=2/999/Yes agr2 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3315,9 +3315,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/999/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/999/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 '
-            + 'agr1 >Run b=2/20/Yes >next1 n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr1 >Run b=2/20/Yes >next:1 n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3348,10 +3348,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 act:2/999/1 agr2 agr2 agr4 agr6 agr2 >Run a=2/20/Yes agr2 '
-            + 'act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run b=2/20/Yes >next1 '
-            + 'n=3/30/No >first1 f=1/10/No >next1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run b=2/20/Yes >next:1 '
+            + 'n=3/30/No >first:1 f=1/10/No >next:1 n2=2/20/Yes agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3377,8 +3377,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/555/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next1 n=4/40/Yes >first1 f=2/20/Yes >next1 n2=4/40/Yes '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/555/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes '
             + 'agr4 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3405,8 +3405,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/555/1 '
-            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next1 n=4/40/Yes >first1 f=2/999/Yes >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/555/1 '
+            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 '
             + 'n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3433,8 +3433,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/555/1 agr2 agr2 '
-            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next1 n=4/40/Yes >first1 f=2/20/Yes >next1 n2=4/40/Yes '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/555/1 agr2 agr2 '
+            + 'agr4 agr6 agr2 >Run a=2/20/Yes >next:1 n=4/40/Yes >first:1 f=2/20/Yes >next:1 n2=4/40/Yes '
             + 'agr4 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3463,9 +3463,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/555/1 agr2 agr2 agr4 agr6 agr2 >Run '
-            + 'a=2/999/Yes >next1 n=4/40/Yes >first1 f=2/999/Yes >next1 n2=4/40/Yes agr4 >ok '
+            + 'a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 n2=4/40/Yes agr4 >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3492,9 +3492,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/555/0 '
-            + 'agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/999/Yes >next1 n=3/30/No >first1 '
-            + 'f=1/10/No >next1 n2=2/999/Yes agr2 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/555/0 '
+            + 'agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Run a=2/999/Yes >next:1 n=3/30/No >first:1 '
+            + 'f=1/10/No >next:1 n2=2/999/Yes agr2 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3520,8 +3520,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
-            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next1 n=4/40/Yes >first1 f=2/999/Yes >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
+            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 '
             + 'n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3548,8 +3548,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 om2:20>999 act:2/999/1 '
-            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next1 n=4/40/Yes >first1 f=2/999/Yes >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 om2:20>999 act:2/999/1 '
+            + 'agr2 agr2 agr4 agr6 agr2 >Run a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 '
             + 'n2=4/40/Yes agr4 >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3576,8 +3576,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto31 agr3 agr3 om3:30>999 act:3/999/1 '
-            + 'agr4 agr4 agr6 agr4 agr2 >Run a=4/40/Yes >next1 n=6/60/Yes >first1 f=2/20/Yes >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto3:1 agr3 agr3 om3:30>999 act:3/999/1 '
+            + 'agr4 agr4 agr6 agr4 agr2 >Run a=4/40/Yes >next:1 n=6/60/Yes >first:1 f=2/20/Yes >next:1 '
             + 'n2=4/40/Yes agr4 >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3604,8 +3604,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto31 agr3 agr3 om3:30>999 act:3/999/1 '
-            + 'agr4 agr4 agr6 agr4 agr2 >Run a=4/40/Yes >next1 n=6/60/Yes >first1 f=2/20/Yes >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >goto3:1 agr3 agr3 om3:30>999 act:3/999/1 '
+            + 'agr4 agr4 agr6 agr4 agr2 >Run a=4/40/Yes >next:1 n=6/60/Yes >first:1 f=2/20/Yes >next:1 '
             + 'n2=4/40/Yes agr4 >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3634,9 +3634,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/20/1 agr2 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/20/1 agr2 agr2 '
             + 'agr4 agr6 agr2 >Run agr2 om2:20>999 act:2/999/1 agr2 agr2 agr4 agr6 agr2 >Run '
-            + 'a=2/999/Yes >next1 n=4/40/Yes >first1 f=2/999/Yes >next1 n2=4/40/Yes agr4 >ok '
+            + 'a=2/999/Yes >next:1 n=4/40/Yes >first:1 f=2/999/Yes >next:1 n2=4/40/Yes agr4 >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3663,9 +3663,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'pom2:20>999 om2:20>999 act:2/999/0 agr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next1 '
-            + 'n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/999/0 agr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next:1 '
+            + 'n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3692,10 +3692,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run '
-            + 'a=2/20/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 '
-            + 'agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/20/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 '
+            + 'agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3723,10 +3723,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
-            + 'act:2/999/0 agr2 >Run a=2/999/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 '
-            + '>first1 f=2/999/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'act:2/999/0 agr2 >Run a=2/999/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 '
+            + '>first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3754,10 +3754,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 act:2/999/0 agr2 agr2 agr3 '
-            + 'agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run a=2/20/Yes agr3 agr3 agcr3 >next1 '
-            + 'n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run a=2/20/Yes agr3 agr3 agcr3 >next:1 '
+            + 'n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3786,10 +3786,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr2 act:2/999/0 agr2 agr2 '
             + 'agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/999/Yes agr3 agr3 agcr3 '
-            + '>next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes '
+            + '>next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes '
             + '>ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3819,10 +3819,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 '
             + 'agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 '
-            + 'agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 '
+            + 'agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 '
             + 'n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3854,11 +3854,11 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 act:2/999/1 agr2 agr2 agr4 '
             + 'agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 '
-            + 'agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 '
-            + 'agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 '
+            + 'agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3884,9 +3884,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next1 '
-            + 'n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3912,9 +3912,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'pom2:20>999 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next1 '
-            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 agr4 agcr4 >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next:1 '
+            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
             + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -3941,9 +3941,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next1 n=2/20/Yes agr1 agr2 '
-            + 'agr2 agcr2 >first1 f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'act:2/555/1 agr2 >Run a=2/555/Yes agr3 agr2 agr2 agcr2 >next:1 n=2/20/Yes agr1 agr2 '
+            + 'agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -3971,10 +3971,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
-            + 'act:2/555/1 agr2 >Run a=2/555/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 '
-            + '>first1 f=2/999/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'act:2/555/1 agr2 >Run a=2/555/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 '
+            + '>first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4000,9 +4000,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'pom2:20>999 om2:20>999 act:2/555/0 agr2 >Run a=2/555/Yes agr3 agr3 agcr3 >next1 '
-            + 'n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes >ok '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/555/0 agr2 >Run a=2/555/Yes agr3 agr3 agcr3 >next:1 '
+            + 'n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes >ok '
             + 'stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4029,9 +4029,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next1 '
-            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 agr4 agcr4 >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next:1 '
+            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
             + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4058,9 +4058,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next1 '
-            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 agr4 agcr4 >next1 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 >Run a=2/999/Yes agr3 agr2 agr2 agcr2 >next:1 '
+            + 'n=2/999/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
             + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4088,8 +4088,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
-            + 'agcr3 >goto31 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
-            + '>next1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next1 '
+            + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
+            + '>next:1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next:1 '
             + 'n2=2/20/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4117,8 +4117,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
-            + 'agcr3 >goto31 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
-            + '>next1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next1 '
+            + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 >Run a=3/30/Yes agr4 agcr4 '
+            + '>next:1 n=4/40/Yes agr1 agr2 agr2 agcr2 >first:1 f=2/20/Yes agr3 agr2 agr2 agcr2 >next:1 '
             + 'n2=2/20/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4147,10 +4147,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
-            + 'act:2/999/1 agr2 >Run a=2/999/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 '
-            + '>first1 f=2/999/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'act:2/999/1 agr2 >Run a=2/999/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 '
+            + '>first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4176,10 +4176,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 '
-            + 'agr2 agcr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 '
-            + 'f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr2 agcr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 '
+            + 'f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4205,10 +4205,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run '
-            + 'a=2/20/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 '
-            + 'agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/20/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 '
+            + 'agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4236,11 +4236,11 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
             + 'act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run '
-            + 'a=2/999/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 '
-            + 'agr2 agcr2 >next1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/999/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 '
+            + 'agr2 agcr2 >next:1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4268,10 +4268,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 act:2/999/0 agr2 agr2 agr3 '
-            + 'agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run a=2/20/Yes agr3 agr3 agcr3 >next1 '
-            + 'n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run a=2/20/Yes agr3 agr3 agcr3 >next:1 '
+            + 'n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4300,11 +4300,11 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run '
             + 'a=2/999/Yes agr2 act:2/999/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 '
-            + 'agcr2 >Run b=2/999/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 '
-            + 'f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agcr2 >Run b=2/999/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 '
+            + 'f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4333,10 +4333,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 '
             + 'agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 '
-            + 'agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 '
+            + 'agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 '
             + 'n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4368,11 +4368,11 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 act:2/999/1 agr2 agr2 agr4 '
             + 'agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr2 act:2/20/0 agr2 agr2 agr3 agr4 agr5 agr6 '
-            + 'agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 '
-            + 'agr1 agcr1 >first1 f=1/10/No agr2 agr2 agcr2 >next1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr7 agr2 agr1 agr2 agr2 agcr2 >Run b=2/20/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 '
+            + 'agr1 agcr1 >first:1 f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/20/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4398,9 +4398,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next1 '
-            + 'n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4426,10 +4426,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run '
-            + 'a=2/999/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 '
-            + 'agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/999/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 '
+            + 'agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4455,9 +4455,9 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
-            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next1 '
-            + 'n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
+            + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/20/Yes agr4 agr4 agcr4 >next:1 '
+            + 'n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4485,10 +4485,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
             + 'act:2/555/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/999/Yes agr4 agr4 agcr4 '
-            + '>next1 n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 agr4 agcr4 >next1 '
+            + '>next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
             + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4515,10 +4515,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/555/0 agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 agr2 '
-            + 'agr2 agcr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next1 n=3/30/No agr1 agr1 agcr1 >first1 '
-            + 'f=1/10/No agr2 agr2 agcr2 >next1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agr2 agcr2 >Run a=2/999/Yes agr3 agr3 agcr3 >next:1 n=3/30/No agr1 agr1 agcr1 >first:1 '
+            + 'f=1/10/No agr2 agr2 agcr2 >next:1 n2=2/999/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4544,10 +4544,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run '
-            + 'a=2/999/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 '
-            + 'agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/999/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 '
+            + 'agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4573,10 +4573,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'pom2:20>999 om2:20>999 act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run '
-            + 'a=2/999/Yes agr4 agr4 agcr4 >next1 n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 '
-            + 'agr4 agcr4 >next1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'a=2/999/Yes agr4 agr4 agcr4 >next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 '
+            + 'agr4 agcr4 >next:1 n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4603,9 +4603,9 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
-            + 'agcr3 >goto31 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 agr4 agr6 agr4 agr2 agr4 '
-            + 'agr4 agcr4 >Run a=4/40/Yes agr6 agr6 agcr6 >next1 n=6/60/Yes agr2 agr2 agcr2 >first1 '
-            + 'f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 agr4 agr6 agr4 agr2 agr4 '
+            + 'agr4 agcr4 >Run a=4/40/Yes agr6 agr6 agcr6 >next:1 n=6/60/Yes agr2 agr2 agcr2 >first:1 '
+            + 'f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4632,9 +4632,9 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 agr3 agr3 '
-            + 'agcr3 >goto31 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 agr4 agr6 agr4 agr2 agr4 '
-            + 'agr4 agcr4 >Run a=4/40/Yes agr6 agr6 agcr6 >next1 n=6/60/Yes agr2 agr2 agcr2 >first1 '
-            + 'f=2/20/Yes agr4 agr4 agcr4 >next1 n2=4/40/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
+            + 'agcr3 >goto3:1 agr3 pom3:30>999 om3:30>999 act:3/999/1 agr4 agr4 agr6 agr4 agr2 agr4 '
+            + 'agr4 agcr4 >Run a=4/40/Yes agr6 agr6 agcr6 >next:1 n=6/60/Yes agr2 agr2 agcr2 >first:1 '
+            + 'f=2/20/Yes agr4 agr4 agcr4 >next:1 n2=4/40/Yes >ok stored3:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
     [Test]
@@ -4662,10 +4662,10 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next1 agr2 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 agr1 agcr1 agr2 agr2 agcr2 >next:1 agr2 '
             + 'act:2/20/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run agr2 pom2:20>999 om2:20>999 '
             + 'act:2/999/1 agr2 agr2 agr4 agr6 agr2 agr2 agcr2 >Run a=2/999/Yes agr4 agr4 agcr4 '
-            + '>next1 n=4/40/Yes agr2 agr2 agcr2 >first1 f=2/999/Yes agr4 agr4 agcr4 >next1 '
+            + '>next:1 n=4/40/Yes agr2 agr2 agcr2 >first:1 f=2/999/Yes agr4 agr4 agcr4 >next:1 '
             + 'n2=4/40/Yes >ok stored2:999', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4778,7 +4778,7 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 >goto61 agr6 pgv6:60:x >setPV '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 >goto6:1 agr6 pgv6:60:x >setPV '
             + 's=6/60/Yes/x agr6 act:6/60/x agr6 agr6 agr7 agr6 agr5 agr4 agr3 agr2 agr1 >Noop '
             + 'a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4802,7 +4802,7 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 >goto21 agr2 pgv2:20:x >setPV '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 >goto2:1 agr2 pgv2:20:x >setPV '
             + 's=2/20/Yes/x agr2 act:2/20/x agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 >Noop '
             + 'a=2/20/Yes/x agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4827,8 +4827,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/1 agr2 agr2 agr4 '
-            + 'agr6 agr2 >Show >goto61 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x agr6 agr6 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 '
+            + 'agr6 agr2 >Show >goto6:1 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x agr6 agr6 '
             + 'agr4 agr2 >Noop a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4852,8 +4852,8 @@ codeunit 76411 "REC MarkedMoves Tests"
         AddStoredChanges();
 
         Assert.AreEqual(
-            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next1 agr2 agr2 act:2/1 agr2 agr2 agr4 '
-            + 'agr6 agr2 >Show >goto21 pgv2:20:x >setPV s=2/20/Yes/x agr2 act:2/20/x agr2 agr2 agr4 '
+            'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 >next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 '
+            + 'agr6 agr2 >Show >goto2:1 pgv2:20:x >setPV s=2/20/Yes/x agr2 act:2/20/x agr2 agr2 agr4 '
             + 'agr6 agr2 >Noop a=2/20/Yes/x >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -4877,7 +4877,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part2 part3 part4 part5 part6 part7 '
-            + 'part1 part1 pcur1 >next1 >goto61 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x '
+            + 'part1 part1 pcur1 >next:1 >goto6:1 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x '
             + 'agr6 agr6 agr7 agr6 agr5 agr4 agr3 agr2 agr1 part1 part2 part3 part4 part5 part6 part7 '
             + 'part1 part1 pcur1 >Noop a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4902,7 +4902,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part2 part3 part4 part5 part6 part7 '
-            + 'part1 part1 pcur1 >next1 >goto21 agr2 pgv2:20:x >setPV s=2/20/Yes/x agr2 act:2/20/x '
+            + 'part1 part1 pcur1 >next:1 >goto2:1 agr2 pgv2:20:x >setPV s=2/20/Yes/x agr2 act:2/20/x '
             + 'agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 part1 part2 part3 part4 part5 part6 part7 '
             + 'part1 part1 pcur1 >Noop a=2/20/Yes/x agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4928,8 +4928,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part2 part3 part4 part5 part6 part7 '
-            + 'part1 part1 pcur1 >next1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part1 part2 part3 '
-            + 'part4 part5 part6 part7 part1 part1 pcur1 >Show >goto61 agr6 pgv6:60:x >setPV '
+            + 'part1 part1 pcur1 >next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part1 part2 part3 '
+            + 'part4 part5 part6 part7 part1 part1 pcur1 >Show >goto6:1 agr6 pgv6:60:x >setPV '
             + 's=6/60/Yes/x agr6 act:6/60/x agr6 agr6 agr4 agr2 part1 part2 part3 part4 part5 part6 '
             + 'part7 part1 part1 pcur1 >Noop a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4955,8 +4955,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part2 part3 part4 part5 part6 part7 '
-            + 'part1 part1 pcur1 >next1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part1 part2 part3 '
-            + 'part4 part5 part6 part7 part1 part1 pcur1 >Show >goto21 pgv2:20:x >setPV s=2/20/Yes/x '
+            + 'part1 part1 pcur1 >next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part1 part2 part3 '
+            + 'part4 part5 part6 part7 part1 part1 pcur1 >Show >goto2:1 pgv2:20:x >setPV s=2/20/Yes/x '
             + 'agr2 act:2/20/x agr2 agr2 agr4 agr6 agr2 part1 part2 part3 part4 part5 part6 part7 '
             + 'part1 part1 pcur1 >Noop a=2/20/Yes/x >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -4981,8 +4981,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part1 pcur1 part2 part2 pcur2 '
-            + '>next1 part1 part1 pcur1 part2 part2 pcur2 part3 part3 pcur3 part4 part4 pcur4 part5 '
-            + 'part5 pcur5 part6 part6 pcur6 >goto61 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 '
+            + '>next:1 part1 part1 pcur1 part2 part2 pcur2 part3 part3 pcur3 part4 part4 pcur4 part5 '
+            + 'part5 pcur5 part6 part6 pcur6 >goto6:1 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 '
             + 'act:6/60/x agr6 agr6 agr7 agr6 agr5 agr4 agr3 agr2 agr1 part6 part6 pcur6 >Noop '
             + 'a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -5007,7 +5007,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part1 pcur1 part2 part2 pcur2 '
-            + '>next1 part1 part1 pcur1 part2 part2 pcur2 >goto21 agr2 pgv2:20:x >setPV s=2/20/Yes/x '
+            + '>next:1 part1 part1 pcur1 part2 part2 pcur2 >goto2:1 agr2 pgv2:20:x >setPV s=2/20/Yes/x '
             + 'agr2 act:2/20/x agr2 agr2 agr3 agr4 agr5 agr6 agr7 agr2 agr1 part2 part2 pcur2 >Noop '
             + 'a=2/20/Yes/x agr2 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
@@ -5033,8 +5033,8 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part1 pcur1 part2 part2 pcur2 '
-            + '>next1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part2 part2 pcur2 >Show part4 part4 '
-            + 'pcur4 part6 part6 pcur6 >goto61 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x '
+            + '>next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part2 part2 pcur2 >Show part4 part4 '
+            + 'pcur4 part6 part6 pcur6 >goto6:1 agr6 pgv6:60:x >setPV s=6/60/Yes/x agr6 act:6/60/x '
             + 'agr6 agr6 agr4 agr2 part6 part6 pcur6 >Noop a=6/60/Yes/x agr6 >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
 
@@ -5059,7 +5059,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
         Assert.AreEqual(
             'open agr1 agr2 agr3 agr4 agr5 agr6 agr7 agr1 part1 part1 pcur1 part2 part2 pcur2 '
-            + '>next1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part2 part2 pcur2 >Show >goto21 '
+            + '>next:1 agr2 agr2 act:2/1 agr2 agr2 agr4 agr6 agr2 part2 part2 pcur2 >Show >goto2:1 '
             + 'pgv2:20:x >setPV s=2/20/Yes/x agr2 act:2/20/x agr2 agr2 agr4 agr6 agr2 part2 part2 '
             + 'pcur2 >Noop a=2/20/Yes/x >ok', Log.Get(), 'Trigger order, rows shown and stored values');
     end;
