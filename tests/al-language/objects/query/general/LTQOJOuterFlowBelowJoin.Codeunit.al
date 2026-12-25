@@ -22,8 +22,8 @@
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
 //   data item's own table and over a table the query joins; Sum, Average, Min, Max and Lookup of each field type, of the key field, and of fields with a
 //   Caption or CaptionClass; negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
-//   FlowFields and source fields of a table extension; as column and as filter() element; in one data item, above a join, and one, two and three data items
-//   below the top one with each SqlJoinType; columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
+//   FlowFields and source fields of a table extension; as column and as filter() element; in one data item, above a join, one data item below the
+//   top one (no SqlJoinType, inner, left, right and full outer), two below (inner, left and right outer) and three below (inner and left outer); columns with Caption, ReverseSign, Method and ColumnFilter; a DataItemTableFilter; several filters at once.
 //   Facts:
 //   - The name is the caption of the field the CalcFormula reads: the field that Sum, Average, Min, Max and Lookup name, the first field of the primary
 //     key of the counted table for Count, and "timestamp" for Exist, also when negated. It is the same at every place in the query.
