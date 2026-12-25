@@ -2,6 +2,7 @@
 // Probe (an outside suite, issue 6924): Validate on a Decimal Sum FlowField: when it writes a source row, which values the row
 // gets from the CalcFormula conditions, which source keys it accepts, the errors, and a temporary parent.
 // BC versions: 27, 28, 29
+// local object: the source tables' key types, InitValues, triggers and the FlowFields' CalcFormulas are what is measured
 
 table 87600 "SV Code" { DataClassification = SystemMetadata; fields { field(1; K1; Code[10]) { } field(2; "Parent No."; Integer) { } field(3; Amount; Decimal) { } } keys { key(PK; K1) { } } }
 
@@ -59,7 +60,7 @@ codeunit 87601 "SVO Code"
 
   // CLAIM: a Validate that leaves the sum unchanged writes no row and does not check the source key.
   [Test]
-  procedure NoRowsZero()
+  procedure UnchangedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -69,9 +70,9 @@ codeunit 87601 "SVO Code"
     Observer.Verify();
   end;
 
-  // CLAIM: a source key that is not one Integer field gives FlowFieldValidation when a row is needed.
+  // CLAIM: a Code, two-Integer, Integer+Boolean, Guid or Option source key gives FlowFieldValidation when a row is needed.
   [Test]
-  procedure NoRowsDiff()
+  procedure NewSumWithoutRowsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -83,7 +84,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure EqualNonZero()
+  procedure UnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -94,7 +95,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure DiffToZero()
+  procedure ChangeToZeroRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -106,7 +107,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure ZeroSumRows()
+  procedure UnchangedZeroSumWithRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, -5);
@@ -117,7 +118,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure OneArgNoRows()
+  procedure OneArgumentWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -128,7 +129,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure OneArgCalced()
+  procedure OneArgumentAfterCalcFieldsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -139,7 +140,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure OneArgNotCalced()
+  procedure OneArgumentWithoutCalcFieldsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -151,7 +152,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure NegNoRowsZero()
+  procedure NegatedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -162,7 +163,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure NegEqual()
+  procedure NegatedUnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -173,7 +174,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure NegDiff()
+  procedure NegatedNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -185,7 +186,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure TempEqual()
+  procedure TemporaryParentUnchangedSumWritesNoRow()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -196,7 +197,7 @@ codeunit 87601 "SVO Code"
   end;
 
   [Test]
-  procedure TempDiff()
+  procedure TemporaryParentNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -227,7 +228,7 @@ codeunit 87604 "SVO Two"
   begin T := 'n=' + Format(S.Count()); if S.FindSet() then repeat T += ';' + Format(S."Parent No.") + '|' + Format(S.Amount, 0, 9); until S.Next() = 0; end;
 
   [Test]
-  procedure NoRowsZero()
+  procedure UnchangedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -238,7 +239,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure NoRowsDiff()
+  procedure NewSumWithoutRowsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -250,7 +251,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure EqualNonZero()
+  procedure UnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -261,7 +262,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure DiffToZero()
+  procedure ChangeToZeroRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -273,7 +274,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure ZeroSumRows()
+  procedure UnchangedZeroSumWithRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, -5);
@@ -284,7 +285,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure OneArgNoRows()
+  procedure OneArgumentWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -295,7 +296,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure OneArgCalced()
+  procedure OneArgumentAfterCalcFieldsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -306,7 +307,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure OneArgNotCalced()
+  procedure OneArgumentWithoutCalcFieldsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -318,7 +319,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure NegNoRowsZero()
+  procedure NegatedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -329,7 +330,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure NegEqual()
+  procedure NegatedUnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -340,7 +341,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure NegDiff()
+  procedure NegatedNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -352,7 +353,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure TempEqual()
+  procedure TemporaryParentUnchangedSumWritesNoRow()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -363,7 +364,7 @@ codeunit 87604 "SVO Two"
   end;
 
   [Test]
-  procedure TempDiff()
+  procedure TemporaryParentNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -394,7 +395,7 @@ codeunit 87606 "SVO IntBool"
   begin T := 'n=' + Format(S.Count()); if S.FindSet() then repeat T += ';' + Format(S."Parent No.") + '|' + Format(S.Amount, 0, 9); until S.Next() = 0; end;
 
   [Test]
-  procedure NoRowsZero()
+  procedure UnchangedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -405,7 +406,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure NoRowsDiff()
+  procedure NewSumWithoutRowsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -417,7 +418,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure EqualNonZero()
+  procedure UnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -428,7 +429,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure DiffToZero()
+  procedure ChangeToZeroRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -440,7 +441,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure ZeroSumRows()
+  procedure UnchangedZeroSumWithRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, -5);
@@ -451,7 +452,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure OneArgNoRows()
+  procedure OneArgumentWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -462,7 +463,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure OneArgCalced()
+  procedure OneArgumentAfterCalcFieldsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -473,7 +474,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure OneArgNotCalced()
+  procedure OneArgumentWithoutCalcFieldsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -485,7 +486,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure NegNoRowsZero()
+  procedure NegatedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -496,7 +497,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure NegEqual()
+  procedure NegatedUnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -507,7 +508,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure NegDiff()
+  procedure NegatedNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -519,7 +520,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure TempEqual()
+  procedure TemporaryParentUnchangedSumWritesNoRow()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -530,7 +531,7 @@ codeunit 87606 "SVO IntBool"
   end;
 
   [Test]
-  procedure TempDiff()
+  procedure TemporaryParentNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -561,7 +562,7 @@ codeunit 87608 "SVO Guid"
   begin T := 'n=' + Format(S.Count()); if S.FindSet() then repeat T += ';' + Format(S."Parent No.") + '|' + Format(S.Amount, 0, 9); until S.Next() = 0; end;
 
   [Test]
-  procedure NoRowsZero()
+  procedure UnchangedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -572,7 +573,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure NoRowsDiff()
+  procedure NewSumWithoutRowsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -584,7 +585,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure EqualNonZero()
+  procedure UnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -595,7 +596,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure DiffToZero()
+  procedure ChangeToZeroRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -607,7 +608,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure ZeroSumRows()
+  procedure UnchangedZeroSumWithRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, -5);
@@ -618,7 +619,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure OneArgNoRows()
+  procedure OneArgumentWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -629,7 +630,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure OneArgCalced()
+  procedure OneArgumentAfterCalcFieldsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -640,7 +641,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure OneArgNotCalced()
+  procedure OneArgumentWithoutCalcFieldsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -652,7 +653,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure NegNoRowsZero()
+  procedure NegatedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -663,7 +664,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure NegEqual()
+  procedure NegatedUnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -674,7 +675,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure NegDiff()
+  procedure NegatedNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -686,7 +687,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure TempEqual()
+  procedure TemporaryParentUnchangedSumWritesNoRow()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -697,7 +698,7 @@ codeunit 87608 "SVO Guid"
   end;
 
   [Test]
-  procedure TempDiff()
+  procedure TemporaryParentNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -728,7 +729,7 @@ codeunit 87609 "SVO Opt"
   begin T := 'n=' + Format(S.Count()); if S.FindSet() then repeat T += ';' + Format(S."Parent No.") + '|' + Format(S.Amount, 0, 9); until S.Next() = 0; end;
 
   [Test]
-  procedure NoRowsZero()
+  procedure UnchangedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -739,7 +740,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure NoRowsDiff()
+  procedure NewSumWithoutRowsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -751,7 +752,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure EqualNonZero()
+  procedure UnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -762,7 +763,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure DiffToZero()
+  procedure ChangeToZeroRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -774,7 +775,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure ZeroSumRows()
+  procedure UnchangedZeroSumWithRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, -5);
@@ -785,7 +786,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure OneArgNoRows()
+  procedure OneArgumentWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -796,7 +797,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure OneArgCalced()
+  procedure OneArgumentAfterCalcFieldsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -807,7 +808,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure OneArgNotCalced()
+  procedure OneArgumentWithoutCalcFieldsRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -819,7 +820,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure NegNoRowsZero()
+  procedure NegatedZeroSumWithoutRowsWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P);
@@ -830,7 +831,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure NegEqual()
+  procedure NegatedUnchangedSumWritesNoRow()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -841,7 +842,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure NegDiff()
+  procedure NegatedNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent";
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -853,7 +854,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure TempEqual()
+  procedure TemporaryParentUnchangedSumWritesNoRow()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -864,7 +865,7 @@ codeunit 87609 "SVO Opt"
   end;
 
   [Test]
-  procedure TempDiff()
+  procedure TemporaryParentNewSumRefusesTheSourceKey()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
   begin
     Init(P); Add(1, 5); Add(2, 5);
@@ -1010,7 +1011,11 @@ codeunit 87610 "SVO Full"
     Observer.Verify();
   end;
 
-  // CLAIM: a filter condition writes the lowest permitted value into the row.
+  // CLAIM: a filter condition or FlowFilter writes these values, or refuses with the filter text:
+  //   'A|B', 'B|A', 'F|A..C', 'A..C&<>B' write A; 'B'..'D', 'B..', '>=B', 'D..E|B..C' write B;
+  //   '..C', '<=C', 'D..E|..C', 'A..C&<>A', '<>A&A..C' write C; '' writes blank;
+  //   number filters: '7|3' writes 3, '9|4' writes 4, '9|2..4' writes 2, '>=4' and '<=4' write 4;
+  //   <>, <, > and wildcard filters (also combined with |) give the filter error.
   [Test]
   procedure FFiltOrNoRows()
   var P: Record "SVO Parent"; T: Record "SVO Parent" temporary;
@@ -1462,7 +1467,7 @@ codeunit 87610 "SVO Full"
     Observer.Verify();
   end;
 
-  // CLAIM: a filter with no single value or inclusive range refuses with the filter text.
+  // CLAIM: a <>, <, > or wildcard filter refuses with the filter text.
   [Test]
   procedure FFiltNeNoRowsDiff()
   var P: Record "SVO Parent";
@@ -1733,7 +1738,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure Rel()
+  procedure NewRowRunsTheTableRelationCheck()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1745,7 +1750,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure RelZero()
+  procedure UnchangedSumSkipsTheTableRelationCheck()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1755,9 +1760,9 @@ codeunit 87612 "SVO Edge"
     Observer.Verify();
   end;
 
-  // CLAIM: OnValidate of the FlowField runs before the row is written and before the errors.
+  // CLAIM: OnValidate of the FlowField runs before the row is written and before the source key error.
   [Test]
-  procedure CodeHookDiff()
+  procedure FlowFieldOnValidateErrorComesBeforeTheSourceKeyError()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1769,7 +1774,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure CodeHookFills()
+  procedure FlowFieldOnValidateRowsCountBeforeTheWrite()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1781,7 +1786,7 @@ codeunit 87612 "SVO Edge"
 
   // CLAIM: the filter error comes before the source key error.
   [Test]
-  procedure CodeNe()
+  procedure NotEqualFilterErrorComesBeforeTheSourceKeyError()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1793,7 +1798,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure BA()
+  procedure OrFilterBOrAWritesA()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1804,7 +1809,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure Mix()
+  procedure OrFilterFOrRangeAToCWritesA()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1815,7 +1820,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure OrNe()
+  procedure OrFilterWithNotEqualLastRefuses()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1827,7 +1832,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure NeOr()
+  procedure OrFilterWithNotEqualFirstRefuses()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1839,7 +1844,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure And()
+  procedure RangeWithoutBWritesA()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1850,7 +1855,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure Rev()
+  procedure ConstConditionBeforeTheLinkWritesItsValue()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1861,7 +1866,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure Num()
+  procedure NumberOrFilterSevenOrThreeWritesThree()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1872,7 +1877,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure NumFlowOr()
+  procedure NumberFlowFilterNineOrFourWritesFour()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1883,7 +1888,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure NumFlowNe()
+  procedure NumberFlowFilterNotEqualRefuses()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1895,7 +1900,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure NumFlowDown()
+  procedure NumberFlowFilterGreaterThanRefuses()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1907,7 +1912,7 @@ codeunit 87612 "SVO Edge"
   end;
 
   [Test]
-  procedure NumFlowOrRange()
+  procedure NumberFlowFilterOrWithRangeWritesTwo()
   var P: Record "SVO P2"; C: Record "SV Code";
   begin
     Init(P);
@@ -1940,7 +1945,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure Le()
+  procedure AtMostCFilterWritesC()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -1951,7 +1956,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure Ge()
+  procedure AtLeastBFilterWritesB()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -1962,7 +1967,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure Lt()
+  procedure LessThanCFilterRefuses()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -1974,7 +1979,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure Gt()
+  procedure GreaterThanBFilterRefuses()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -1986,7 +1991,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure AndLow()
+  procedure RangeAToCWithoutAWritesC()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -1997,7 +2002,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure AndNeFirst()
+  procedure NotAAndRangeAToCWritesC()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2008,7 +2013,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure Ranges()
+  procedure TwoRangesWriteTheLowerStart()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2019,7 +2024,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure OpenOr()
+  procedure OpenRangeInOrFilterWritesC()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2030,7 +2035,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure NotWild()
+  procedure NotEqualWildcardFilterRefuses()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2043,7 +2048,7 @@ codeunit 87613 "SVO Edge2"
 
   // CLAIM: the source key error names the table caption.
   [Test]
-  procedure Cap()
+  procedure SourceKeyErrorNamesTheTableCaption()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2055,7 +2060,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure TempRel()
+  procedure TemporaryParentRunsTheTableRelationCheck()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2067,29 +2072,29 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure TempAuto()
+  procedure TemporaryParentEmptyAutoIncrementSource()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
     T := P; T.Insert(); T.Validate(FAuto, 7);
-    Observer.Observe('r', StrSubstNo('ok v=%1 rows=%2', Format(P.FAuto, 0, 9), Rows()));
-    Observer.Expect('r', 'ok v=0 rows=');
+    Observer.Observe('r', StrSubstNo('ok v=%1 rows=%2', Format(T.FAuto, 0, 9), Rows()));
+    Observer.Expect('r', 'ok v=7 rows=');
     Observer.Verify();
   end;
 
   [Test]
-  procedure TempAutoFilled()
+  procedure TemporaryParentFilledAutoIncrementSource()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
     A.Init(); A."Entry No." := 9; A."Parent No." := 1; A.Amount := 2; A.Insert(); T := P; T.Insert(); T.Validate(FAuto, 7);
-    Observer.Observe('r', StrSubstNo('ok v=%1 rows=%2', Format(P.FAuto, 0, 9), Rows()));
-    Observer.Expect('r', 'ok v=0 rows=;A9|2');
+    Observer.Observe('r', StrSubstNo('ok v=%1 rows=%2', Format(T.FAuto, 0, 9), Rows()));
+    Observer.Expect('r', 'ok v=7 rows=;A9|2');
     Observer.Verify();
   end;
 
   [Test]
-  procedure NumLt()
+  procedure NumberFlowFilterLessThanRefuses()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2101,7 +2106,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure NumGe()
+  procedure NumberFlowFilterAtLeastFourWritesFour()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2112,7 +2117,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure NumLe()
+  procedure NumberFlowFilterAtMostFourWritesFour()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
@@ -2123,7 +2128,7 @@ codeunit 87613 "SVO Edge2"
   end;
 
   [Test]
-  procedure NumNeAnd()
+  procedure NumberFlowFilterTwoNotEqualsRefuses()
   var P: Record "SVO P3"; T: Record "SVO P3" temporary; A: Record "SV Auto";
   begin
     Init(P);
