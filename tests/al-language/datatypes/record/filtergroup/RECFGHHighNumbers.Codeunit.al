@@ -1,17 +1,23 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 83403 (FGH Row), 83404, 83459, 83475, 83478, 83540 (FGH codeunits)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 83403 (REC FGH Row), 83404, 83459, 83475, 83478, 83540 (REC FGH codeunits)
 // local object: own table with a FlowFilter and a FlowField.
 // Probe: al-runner issue 11354. Written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: a SetRange or SetFilter made while FilterGroup is 256 or higher reaches no reader and no write call, on a stored and on a
 //   temporary table, while FilterGroup() returns the number. Groups 0 to 255 and negative groups apply.
 //   CopyFilters copies the filters and makes the source's current filter group the current group of the target.
+//   CopyFilter puts the field's filter into the target's current group; into a group 256 or higher nothing arrives. From a source in group 256
+//   it adds no filter and removes the target's Info: k filter. Copy of a source in group 256 gives the target group 256 and no Info filter.
+//   With a filter in group 1, GetRangeMin("No.") called in group 256 returns 'A', the value of the group 1 filter.
+// The First_* and Prior_* cells were first calls on their table only in the standalone run, which had one table per cell. In this file the
+//   table is shared and earlier tests have used it; that earlier reads and writes do not change the answer rests on that run.
 // Filter group 1 stays on the table for the session (RECFG1OtherVariable.Codeunit.al). This table is used by this file only, Seed
 //   removes the group 1 filters first, and every test that sets one removes it at its end.
 // BC versions: 27.5, 28.5, 29.0 (27.5 and 29.0 are measured by the corpus CI)
 
-table 83403 "FGH Row"
+table 83403 "REC FGH Row"
 {
+    Caption = 'FGH Row'; // the error text of G256_RangeMin names the table by its caption
     DataClassification = SystemMetadata;
 
     fields
@@ -20,16 +26,16 @@ table 83403 "FGH Row"
         field(2; Info; Text[30]) { }
         field(3; Amt; Integer) { }
         field(4; "Info Filter"; Text[30]) { FieldClass = FlowFilter; }
-        field(5; Matches; Integer) { FieldClass = FlowField; CalcFormula = count("FGH Row" where(Info = field("Info Filter"))); }
+        field(5; Matches; Integer) { FieldClass = FlowField; CalcFormula = count("REC FGH Row" where(Info = field("Info Filter"))); }
     }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 83540 "FGH Lib"
+codeunit 83540 "REC FGH Lib"
 {
     procedure ClearGroup1()
     var
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         R.FilterGroup(1);
         R.SetRange("No.");
@@ -39,31 +45,31 @@ codeunit 83540 "FGH Lib"
 
     procedure Seed()
     var
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         ClearGroup1();
         R.DeleteAll();
         Fill(R);
     end;
 
-    procedure SeedTemp(var R: Record "FGH Row" temporary)
+    procedure SeedTemp(var R: Record "REC FGH Row" temporary)
     begin
         Fill(R);
     end;
 
-    local procedure Fill(var R: Record "FGH Row")
+    local procedure Fill(var R: Record "REC FGH Row")
     begin
         R.Init(); R."No." := 'A'; R.Info := 'i'; R.Amt := 1; R.Insert();
         R.Init(); R."No." := 'B'; R.Info := 'i'; R.Amt := 10; R.Insert();
         R.Init(); R."No." := 'C'; R.Info := 'k'; R.Amt := 100; R.Insert();
     end;
 
-    procedure S(var R: Record "FGH Row"): Text
+    procedure S(var R: Record "REC FGH Row"): Text
     begin
         exit(Format(R.Count()) + '/' + Ids(R) + '/' + Format(R.IsEmpty(), 0, 9) + '/' + Sum(R));
     end;
 
-    procedure Ids(var R: Record "FGH Row") V: Text
+    procedure Ids(var R: Record "REC FGH Row") V: Text
     begin
         if R.FindSet() then
             repeat
@@ -73,32 +79,32 @@ codeunit 83540 "FGH Lib"
             V := '-';
     end;
 
-    procedure Sum(var R: Record "FGH Row"): Text
+    procedure Sum(var R: Record "REC FGH Row"): Text
     begin
         R.CalcSums(Amt);
         exit(Format(R.Amt, 0, 9));
     end;
 
-    procedure Last(var R: Record "FGH Row"): Text
+    procedure Last(var R: Record "REC FGH Row"): Text
     begin
         if R.FindLast() then
             exit(R."No.");
         exit('-');
     end;
 
-    procedure Infos(var R: Record "FGH Row"): Text
+    procedure Infos(var R: Record "REC FGH Row"): Text
     begin
         exit(Info(R, 'A') + Info(R, 'B') + Info(R, 'C'));
     end;
 
-    local procedure Info(var R: Record "FGH Row"; N: Code[20]): Text
+    local procedure Info(var R: Record "REC FGH Row"; N: Code[20]): Text
     begin
         if R.Get(N) then
             exit(R.Info);
         exit('-');
     end;
 
-    procedure Min(var R: Record "FGH Row"): Text
+    procedure Min(var R: Record "REC FGH Row"): Text
     var
         V: Text;
     begin
@@ -108,21 +114,21 @@ codeunit 83540 "FGH Lib"
     end;
 
     [TryFunction]
-    local procedure TryMin(var R: Record "FGH Row"; var V: Text)
+    local procedure TryMin(var R: Record "REC FGH Row"; var V: Text)
     begin
         V := R.GetRangeMin("No.");
     end;
 
     procedure Fresh(): Text
     var
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         exit(S(R));
     end;
 
     procedure Probe(G: Integer; ClearIt: Boolean; var V: Text)
     var
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         R.FilterGroup(G);
         R.SetRange("No.", 'A');
@@ -131,26 +137,27 @@ codeunit 83540 "FGH Lib"
             R.SetRange("No.");
     end;
 
-    procedure State(var P: Record "FGH Row"): Text
+    procedure State(var P: Record "REC FGH Row"): Text
     begin
         exit('group ' + Format(P.FilterGroup()) + ', rows ' + Format(P.Count()) + ', filters [' + P.GetFilters() + ']');
     end;
 }
 
-codeunit 83404 "FGH Each Group"
+codeunit 83404 "REC FGH Each Group"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
         Got: Text;
+        Lib: Codeunit "REC FGH Lib";
 
     [Test]
     procedure Group_0()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(0));
         Observer.Expect('g', 'grp=0 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[No.: A]');
         Observer.Verify();
@@ -161,7 +168,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(1));
         Observer.Expect('g', 'grp=1 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -172,7 +179,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(2));
         Observer.Expect('g', 'grp=2 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -183,7 +190,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(3));
         Observer.Expect('g', 'grp=3 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -194,7 +201,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(4));
         Observer.Expect('g', 'grp=4 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -205,7 +212,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(5));
         Observer.Expect('g', 'grp=5 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -216,7 +223,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(6));
         Observer.Expect('g', 'grp=6 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -227,7 +234,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(7));
         Observer.Expect('g', 'grp=7 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -238,7 +245,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(8));
         Observer.Expect('g', 'grp=8 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -249,7 +256,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(9));
         Observer.Expect('g', 'grp=9 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -260,7 +267,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(10));
         Observer.Expect('g', 'grp=10 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -271,7 +278,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(254));
         Observer.Expect('g', 'grp=254 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -282,7 +289,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(255));
         Observer.Expect('g', 'grp=255 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -293,7 +300,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(256));
         Observer.Expect('g', 'grp=256 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -304,7 +311,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(257));
         Observer.Expect('g', 'grp=257 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -315,7 +322,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(258));
         Observer.Expect('g', 'grp=258 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -326,7 +333,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(265));
         Observer.Expect('g', 'grp=265 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -337,7 +344,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(266));
         Observer.Expect('g', 'grp=266 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -348,7 +355,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(511));
         Observer.Expect('g', 'grp=511 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -359,7 +366,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(512));
         Observer.Expect('g', 'grp=512 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -370,7 +377,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(1000));
         Observer.Expect('g', 'grp=1000 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -381,7 +388,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(65536));
         Observer.Expect('g', 'grp=65536 count=3 ids=ABC filters=[] filter=[] has=No g0count=3 g0filters=[]');
         Observer.Verify();
@@ -392,7 +399,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(-1));
         Observer.Expect('g', 'grp=-1 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -403,7 +410,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(-2));
         Observer.Expect('g', 'grp=-2 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -414,7 +421,7 @@ codeunit 83404 "FGH Each Group"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Init();
+        Lib.Seed();
         Observer.Observe('g', Probe(-256));
         Observer.Expect('g', 'grp=-256 count=1 ids=A filters=[No.: A] filter=[A] has=Yes g0count=1 g0filters=[]');
         Observer.Verify();
@@ -424,9 +431,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_Then_Group0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.FilterGroup(0);
@@ -446,9 +453,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_With_Group2()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(2);
         R.SetFilter("No.", 'A|B');
         R.FilterGroup(256);
@@ -470,9 +477,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_With_Group0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.SetFilter("No.", 'B|C');
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
@@ -490,14 +497,14 @@ codeunit 83404 "FGH Each Group"
     procedure G256_Reads()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         Observer.Observe('find', Format(R.FindFirst()) + R."No.");
         Observer.Observe('last', Format(R.FindLast()) + R."No.");
-        Observer.Observe('next', Ids(R));
+        Observer.Observe('next', Lib.Ids(R));
         Observer.Observe('empty', Format(R.IsEmpty()));
         Observer.Observe('get', Format(R.Get('B')));
         Observer.Expect('find', 'YesA');
@@ -512,9 +519,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_CalcSums()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.CalcSums(Amt);
@@ -527,9 +534,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_ModifyAll()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.ModifyAll(Info, 'x');
@@ -543,9 +550,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_DeleteAll()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.DeleteAll();
@@ -558,9 +565,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_Reset()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.Reset();
@@ -575,9 +582,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_SetFilter()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetFilter("No.", '>A');
         Observer.Observe('count', Format(R.Count()));
@@ -591,9 +598,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_FilterNoRow()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'Z');
         Observer.Observe('count', Format(R.Count()));
@@ -609,9 +616,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_RangeMin()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         asserterror Error('%1', R.GetRangeMin("No."));
@@ -625,9 +632,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_CopyFilters()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R.FilterGroup(0);
@@ -644,9 +651,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_CopyFiltersInGroup()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         R2.CopyFilters(R);
@@ -663,9 +670,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_SetView()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetView('where("No."=filter(A))');
         Observer.Observe('count', Format(R.Count()));
@@ -681,9 +688,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_GetView()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("No.", 'A');
         Observer.Observe('view', R.GetView(false));
@@ -697,9 +704,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_SetRecFilter()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.Get('A');
         R.FilterGroup(256);
         R.SetRecFilter();
@@ -714,12 +721,12 @@ codeunit 83404 "FGH Each Group"
     procedure G256_RecordRef()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
         RR: RecordRef;
         FR: FieldRef;
     begin
-        Init();
-        RR.Open(Database::"FGH Row");
+        Lib.Seed();
+        RR.Open(Database::"REC FGH Row");
         RR.FilterGroup(256);
         FR := RR.Field(1);
         FR.SetRange('A');
@@ -741,9 +748,9 @@ codeunit 83404 "FGH Each Group"
     procedure G256_FlowFilter()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
-        Init();
+        Lib.Seed();
         R.FilterGroup(256);
         R.SetRange("Info Filter", 'none');
         R.FilterGroup(0);
@@ -755,24 +762,6 @@ codeunit 83404 "FGH Each Group"
         Observer.Expect('matches', '3');
         Observer.Expect('filter', '');
         Observer.Verify();
-    end;
-
-    local procedure Init()
-    var
-        R: Record "FGH Row";
-    begin
-        R.DeleteAll();
-        R.Init(); R."No." := 'A'; R.Info := 'i'; R.Amt := 1; R.Insert();
-        R.Init(); R."No." := 'B'; R.Info := 'i'; R.Amt := 10; R.Insert();
-        R.Init(); R."No." := 'C'; R.Info := 'k'; R.Amt := 100; R.Insert();
-    end;
-
-    local procedure Ids(var R: Record "FGH Row") S: Text
-    begin
-        if R.FindSet() then
-            repeat
-                S += R."No.";
-            until R.Next() = 0;
     end;
 
     local procedure Probe(G: Integer): Text
@@ -787,13 +776,13 @@ codeunit 83404 "FGH Each Group"
     [TryFunction]
     local procedure TryProbe(G: Integer)
     var
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         R.FilterGroup(G);
         Got += 'grp=' + Format(R.FilterGroup(), 0, 9);
         R.SetRange("No.", 'A');
         Got += ' count=' + Format(R.Count());
-        Got += ' ids=' + Ids(R);
+        Got += ' ids=' + Lib.Ids(R);
         Got += ' filters=[' + R.GetFilters() + ']';
         Got += ' filter=[' + R.GetFilter("No.") + ']';
         Got += ' has=' + Format(R.HasFilter());
@@ -806,19 +795,19 @@ codeunit 83404 "FGH Each Group"
     end;
 }
 
-codeunit 83459 "FGH Dropped Filters"
+codeunit 83459 "REC FGH Dropped Filters"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Lib: Codeunit "FGH Lib";
+        Lib: Codeunit "REC FGH Lib";
 
     [Test]
     procedure Seq_255()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -846,7 +835,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_256()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -874,7 +863,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_257()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -902,7 +891,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_511()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -930,7 +919,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_512()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -958,7 +947,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_768()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -986,7 +975,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_65536()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1014,7 +1003,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus255()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1042,7 +1031,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus256()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1070,7 +1059,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus257()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1098,7 +1087,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure First_Count()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1116,7 +1105,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure First_FindSet()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1134,7 +1123,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure First_IsEmpty()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1152,7 +1141,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure First_CalcSums()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1170,7 +1159,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure First_FindLast()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1188,7 +1177,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Temp_Count()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1210,7 +1199,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Temp_FindSet()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1232,7 +1221,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Temp_IsEmpty()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1254,7 +1243,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Temp_CalcSums()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1276,7 +1265,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Temp_FindLast()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1298,7 +1287,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure ModifyAll_Stored()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1312,7 +1301,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure ModifyAll_StoredAfterRead()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1327,7 +1316,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure ModifyAll_Temp()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1343,7 +1332,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure ModifyAll_NewRecordUnderHigh()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2, R3: Record "FGH Row";
+        R, R2, R3: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1358,7 +1347,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure DeleteAll_Stored()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1372,7 +1361,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure DeleteAll_StoredAfterRead()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1387,7 +1376,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure DeleteAll_Temp()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "FGH Row" temporary;
+        Tmp: Record "REC FGH Row" temporary;
     begin
         Lib.Seed();
         Lib.SeedTemp(Tmp);
@@ -1403,7 +1392,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure DeleteAll_NewRecordUnderHigh()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2, R3: Record "FGH Row";
+        R, R2, R3: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1418,7 +1407,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Two_SameGroup()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1448,7 +1437,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Two_OtherGroup()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1471,7 +1460,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Two_OtherField()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1489,7 +1478,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure SameVar_OtherField()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange(Info, 'i');
@@ -1510,7 +1499,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure ClearVar()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1528,7 +1517,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Reset()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1546,7 +1535,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure SetFilterThenRange()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetFilter("No.", '>A');
@@ -1564,7 +1553,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure WithLowGroups()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetFilter("No.", 'A|B');
@@ -1583,7 +1572,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure FreshLowFilterUnderHigh()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'A');
@@ -1606,7 +1595,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_65535()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1634,7 +1623,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_65537()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1662,7 +1651,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_131073()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1690,7 +1679,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_2147483647()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1718,7 +1707,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus3()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1746,7 +1735,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus65536()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1774,7 +1763,7 @@ codeunit 83459 "FGH Dropped Filters"
     procedure Seq_Minus2147483647()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('start', Lib.Fresh());
@@ -1853,19 +1842,19 @@ codeunit 83459 "FGH Dropped Filters"
     end;
 }
 
-codeunit 83475 "FGH Earlier Calls"
+codeunit 83475 "REC FGH Earlier Calls"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Lib: Codeunit "FGH Lib";
+        Lib: Codeunit "REC FGH Lib";
 
     [Test]
     procedure Prior_None()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -1882,7 +1871,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_CountSameVar()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('pre', Format(R.Count()));
@@ -1904,7 +1893,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_CountOtherCodeunit()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         Observer.Observe('pre', Lib.Fresh());
@@ -1926,7 +1915,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low0ReadKeep()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(0); R2.SetRange("No.", 'A');
@@ -1945,7 +1934,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low0ReadClear()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(0); R2.SetRange("No.", 'A');
@@ -1965,7 +1954,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low5ReadKeep()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange("No.", 'A');
@@ -1984,7 +1973,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low5ReadClear()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange("No.", 'A');
@@ -2004,7 +1993,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low5WriteClearNoRead()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange("No.", 'A');
@@ -2023,7 +2012,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low5ClearOnly()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange("No.");
@@ -2041,7 +2030,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low0ClearOnly()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(0); R2.SetRange("No.");
@@ -2059,7 +2048,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_HighClearFirst()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(256); R2.SetRange("No.");
@@ -2077,7 +2066,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_LowClearSameVar()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(5); R.SetRange("No.", 'A');
@@ -2096,7 +2085,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_LowClearOtherField()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange(Info, 'i'); R2.SetRange(Info);
@@ -2114,7 +2103,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_None_255()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(255); R.SetRange("No.", 'B');
@@ -2134,7 +2123,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Prior_Low5ReadClear_255()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(5); R2.SetRange("No.", 'A');
@@ -2252,7 +2241,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_Keep()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(1); R2.SetRange("No.", 'A');
@@ -2282,7 +2271,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_Clear()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(1); R2.SetRange("No.", 'A');
@@ -2326,7 +2315,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_SameVar()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "FGH Row";
+        R: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(1); R.SetRange("No.", 'A');
@@ -2356,7 +2345,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_SetAfter()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256); R.SetRange("No.", 'B');
@@ -2380,7 +2369,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_Keep_255()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(1); R2.SetRange("No.", 'A');
@@ -2421,7 +2410,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_ModifyAll()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2, R3: Record "FGH Row";
+        R, R2, R3: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(1); R2.SetRange("No.", 'A');
@@ -2438,7 +2427,7 @@ codeunit 83475 "FGH Earlier Calls"
     procedure Global_DeleteAll()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2, R3: Record "FGH Row";
+        R, R2, R3: Record "REC FGH Row";
     begin
         Lib.Seed();
         R2.FilterGroup(1); R2.SetRange("No.", 'A');
@@ -2485,19 +2474,19 @@ codeunit 83475 "FGH Earlier Calls"
     end;
 }
 
-codeunit 83478 "FGH Filter Copies"
+codeunit 83478 "REC FGH Filter Copies"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Lib: Codeunit "FGH Lib";
+        Lib: Codeunit "REC FGH Lib";
 
     [Test]
     procedure CopyFilter_IntoGroup10()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2514,7 +2503,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilter_IntoGroup255()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2531,7 +2520,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilter_IntoGroup256()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2548,7 +2537,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilter_IntoGroup300()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2566,7 +2555,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilter_IntoGroup256_FilteredTarget()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2585,7 +2574,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilter_FromGroup256_FilteredTarget()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256);
@@ -2604,7 +2593,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group1_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(1);
@@ -2624,7 +2613,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group2_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(2);
@@ -2643,7 +2632,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group10_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(10);
@@ -2661,7 +2650,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group255_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(255);
@@ -2679,7 +2668,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group256_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256);
@@ -2697,7 +2686,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group0_IntoGroup10()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(0);
@@ -2715,7 +2704,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group0_IntoGroup256()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(0);
@@ -2733,7 +2722,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group10_IntoGroup20()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(10);
@@ -2751,7 +2740,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group256_IntoGroup10()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256);
@@ -2769,7 +2758,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group10_IntoGroup256()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(10);
@@ -2787,7 +2776,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_Group256_IntoGroup300()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256);
@@ -2805,7 +2794,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_GroupMinus1_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(-1);
@@ -2824,7 +2813,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure CopyFilters_UnfilteredGroup10_IntoGroup0()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.SetRange(Info, 'i');
@@ -2842,7 +2831,7 @@ codeunit 83478 "FGH Filter Copies"
     procedure Copy_FromGroup256()
     var
         Observer: Codeunit "Probe Observer";
-        R, R2: Record "FGH Row";
+        R, R2: Record "REC FGH Row";
     begin
         Lib.Seed();
         R.FilterGroup(256);
