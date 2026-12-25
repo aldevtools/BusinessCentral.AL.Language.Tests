@@ -4,12 +4,9 @@
 // request page handler returned.
 codeunit 98792 "RXE Run"
 {
-    var
-        Log: Codeunit "RXE Log";
-
     // Selection: '' none, C? a company row, T? a tenant row, D? or U a held design-time name, X* a company row of type
     // Custom Layout.
-    procedure Seed(Id: Integer; Selection: Text; Mode: Text)
+    procedure Seed(Id: Integer; Selection: Text)
     var
         Company: Record "Report Layout Selection";
         Tenant: Record "Tenant Report Layout Selection";
@@ -75,31 +72,15 @@ codeunit 98792 "RXE Run"
             Design.SetSelectedLayout(CopyStr(Selection, 2));
         if Selection = 'U' then
             Design.SetSelectedLayout('U1');
-        ClearLastError();
-        Log.Reset(Mode);
     end;
 
-    procedure Save(Id: Integer; Selection: Text; Format: ReportFormat; Mode: Text): Text
-    var
-        Blob: Record "RX Cnt Blob" temporary;
-        Design: Codeunit "Design-time Report Selection";
-        O: OutStream;
-        Result: Text;
-    begin
-        Seed(Id, Selection, Mode);
-        Blob.Data.CreateOutStream(O);
-        Result := Outcome(Report.SaveAs(Id, '', Format, O));
-        Design.SetSelectedLayout('');
-        exit(Result);
-    end;
-
-    procedure Outcome(Ok: Boolean): Text
+    procedure Outcome(Ok: Boolean; Seen: Text): Text
     begin
         if Ok then
-            exit('saved:' + Log.Get());
+            exit('saved:' + Seen);
         if GetLastErrorCode() in ['ReportNoLayout', 'ReportUnsupportedFormat'] then
-            exit('failed:' + Log.Get() + ':' + GetLastErrorCode());
-        exit('failed:' + Log.Get() + ':' + GetLastErrorCode() + ':' + GetLastErrorText());
+            exit('failed:' + Seen + ':' + GetLastErrorCode());
+        exit('failed:' + Seen + ':' + GetLastErrorCode() + ':' + GetLastErrorText());
     end;
 
     // The layout of the same name that report "RXE MC" declares.
