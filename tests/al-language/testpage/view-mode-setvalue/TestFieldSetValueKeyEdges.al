@@ -4,8 +4,8 @@
 //   codeunit 83972 - 83980)
 //   (writer TVE)
 // local object: the pages' own page types, parts and triggers are under test
-// Probe: al-runner issue 11491: SetValue on the key of a row stored with a blank key, what the ignored write does to the
-//   focus and a waiting header reread, and parts in FactBoxes or with part control properties.
+// Probe: al-runner issue 11491: SetValue on the key of a row stored with a blank key; and on a stored row, what the
+//   ignored key write does to the focus and a waiting header reread, and parts in FactBoxes or with part control properties.
 
 page 83972 "TVE List"
 {
@@ -234,6 +234,25 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
+    procedure TestField_SetValue_BlankKey_Worksheet_OpenNew_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Worksheet opened with OpenNew.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Worksheet";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenNew();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
     procedure TestField_SetValue_BlankKey_List_NewCall_NameFirst()
     // CLAIM: SetValue on the key after a field outside the key was typed first, List after New().
     var
@@ -319,7 +338,7 @@ codeunit 83980 "TVE Tests"
 
     [Test]
     procedure TestField_SetValue_Focus_List_KeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after New() and two writes.
+    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after each write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -329,10 +348,12 @@ codeunit 83980 "TVE Tests"
         Fill();
         P.OpenEdit();
         P.NameCtl.SetValue('a');
+        Seen := 'first=' + Rows();
         P.IdCtl.SetValue('K');
+        Seen += ';key=' + Rows();
         P.New();
         P.NameCtl.SetValue('b');
-        Seen := 'name=' + Rows();
+        Seen += ';name=' + Rows();
         P.Code2Ctl.SetValue('c');
         Seen += ';code2=' + Rows();
         P.Close();
@@ -342,7 +363,7 @@ codeunit 83980 "TVE Tests"
 
     [Test]
     procedure TestField_SetValue_Focus_List_NoKeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after New() and two writes.
+    // CLAIM: The control without a key write, List: rows stored after each write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -352,9 +373,10 @@ codeunit 83980 "TVE Tests"
         Fill();
         P.OpenEdit();
         P.NameCtl.SetValue('a');
+        Seen := 'first=' + Rows();
         P.New();
         P.NameCtl.SetValue('b');
-        Seen := 'name=' + Rows();
+        Seen += ';name=' + Rows();
         P.Code2Ctl.SetValue('c');
         Seen += ';code2=' + Rows();
         P.Close();
@@ -364,7 +386,7 @@ codeunit 83980 "TVE Tests"
 
     [Test]
     procedure TestField_SetValue_Focus_Card_KeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after New() and two writes.
+    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after each write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -374,10 +396,12 @@ codeunit 83980 "TVE Tests"
         Fill();
         P.OpenEdit();
         P.NameCtl.SetValue('a');
+        Seen := 'first=' + Rows();
         P.IdCtl.SetValue('K');
+        Seen += ';key=' + Rows();
         P.New();
         P.NameCtl.SetValue('b');
-        Seen := 'name=' + Rows();
+        Seen += ';name=' + Rows();
         P.Code2Ctl.SetValue('c');
         Seen += ';code2=' + Rows();
         P.Close();
@@ -387,7 +411,7 @@ codeunit 83980 "TVE Tests"
 
     [Test]
     procedure TestField_SetValue_Focus_Card_NoKeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after New() and two writes.
+    // CLAIM: The control without a key write, Card: rows stored after each write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -397,9 +421,10 @@ codeunit 83980 "TVE Tests"
         Fill();
         P.OpenEdit();
         P.NameCtl.SetValue('a');
+        Seen := 'first=' + Rows();
         P.New();
         P.NameCtl.SetValue('b');
-        Seen := 'name=' + Rows();
+        Seen += ';name=' + Rows();
         P.Code2Ctl.SetValue('c');
         Seen += ';code2=' + Rows();
         P.Close();
