@@ -5,7 +5,7 @@
 // Fixtures used: Probe Observer (codeunit 69160)
 // Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
 // values far outside, both error texts in English, German, Danish and French, which Windows
-// languages have a translation, after the call that set the language has ended, and inside a report, the call and assignment forms, the value types Integer, BigInteger,
+// languages have a translation, after the call that set the language has ended, inside a page background task and inside a report, the call and assignment forms, the value types Integer, BigInteger,
 // Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
 // Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
 // BC versions: 29 (27 and 28 by CI)
@@ -436,6 +436,39 @@ codeunit 72027 "LT HtT Test Messages"
         GlobalLanguage(1033);
         Observer.Expect('418', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
         Observer.Verify();
+    end;
+
+    // A page background task starts in the language that GlobalLanguage() answers in the test, also when a procedure that has returned set it.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_InsideABackgroundTask()
+    var
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        GlobalLanguage(1033);
+        Observer.Observe('1033', RefusedInTask(0));
+        SetLanguage(1031);
+        Observer.Observe('1031 set by a procedure', RefusedInTask(0));
+        GlobalLanguage(1031);
+        Observer.Observe('1031', RefusedInTask(0));
+        Observer.Observe('1031, 1030 set by the task', RefusedInTask(1030));
+        GlobalLanguage(Before);
+        Observer.Expect('1033', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('1031 set by a procedure', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031, 1030 set by the task', 'Værdien "418" er ikke en gyldig HTTP-statuskode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    local procedure RefusedInTask(TaskLanguage: Integer): Text
+    var
+        TaskPage: TestPage "HTTP Mock Status Task";
+    begin
+        TaskPage.OpenEdit();
+        TaskPage.Language.SetValue(TaskLanguage);
+        TaskPage.RunTask.Invoke();
+        exit(TaskPage.Seen.Value());
     end;
 
     local procedure SetLanguage(NewLanguage: Integer)
