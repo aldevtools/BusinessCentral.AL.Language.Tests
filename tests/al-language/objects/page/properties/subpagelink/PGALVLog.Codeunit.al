@@ -2257,6 +2257,134 @@ codeunit 64753 "PGA LV Link Validate Hosts"
         P.GoToKey('H1');
     end;
 
+    [TryFunction]
+    local procedure TryShape202(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryShape203(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        P.Filter.SetFilter("Code", 'H1');
+    end;
+
+    [TryFunction]
+    local procedure TryShape204(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Caption();
+    end;
+
+    [TryFunction]
+    local procedure TryShape205(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryShape206(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryShape207(var P: TestPage "PGA LV Card Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.GoToKey('H9'));
+    end;
+
+    [TryFunction]
+    local procedure TryShape208(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Previous());
+    end;
+
+    [TryFunction]
+    local procedure TryShape209(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        P.Filter.SetFilter("Code", 'H1');
+    end;
+
+    [TryFunction]
+    local procedure TryShape210(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := P.Caption();
+    end;
+
+    [TryFunction]
+    local procedure TryShape211(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryShape212(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Note.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryShape213(var P: TestPage "PGA LV Document Shape Both"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.GoToKey('H9'));
+    end;
+
+    [TryFunction]
+    local procedure TryShape214(var P: TestPage "PGA LV Card Host View"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryShape215(var P: TestPage "PGA LV Card Host View"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryShape216(var P: TestPage "PGA LV Card Host View"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
+    [TryFunction]
+    local procedure TryShape217(var P: TestPage "PGA LV Card Extended"; var Result: Text)
+    begin
+        Result := '';
+        Result := Format(P.Lines.Last());
+    end;
+
+    [TryFunction]
+    local procedure TryShape218(var P: TestPage "PGA LV Card Extended"; var Result: Text)
+    begin
+        Result := '';
+        P.Lines.Descr.SetValue('typed');
+    end;
+
+    [TryFunction]
+    local procedure TryShape219(var P: TestPage "PGA LV Card Extended"; var Result: Text)
+    begin
+        Result := '';
+        P.OpenEdit();
+        P.GoToKey('H1');
+    end;
+
     [Test]
     procedure Shape_CardNeither_LinkFails()
     var
@@ -5343,6 +5471,240 @@ codeunit 64753 "PGA LV Link Validate Hosts"
     end;
 
     [Test]
+    procedure Shape_Card_FilterHost()
+    var
+        P: TestPage "PGA LV Card Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape12(P, Result), Result);
+        ObserveStep('host-previous', TryShape202(P, Result), Result);
+        ObserveStep('last', TryShape10(P, Result), Result);
+        ObserveStep('host-filter', TryShape203(P, Result), Result);
+        ObserveStep('last', TryShape10(P, Result), Result);
+        ObserveStep('type', TryShape11(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('host-previous', 'ok No');
+        Observer.Expect('log-host-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('host-filter', 'ok ');
+        Observer.Expect('log-host-filter', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_Card_ReadHostState()
+    var
+        P: TestPage "PGA LV Card Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape12(P, Result), Result);
+        ObserveStep('caption', TryShape204(P, Result), Result);
+        ObserveStep('host-editable', TryShape205(P, Result), Result);
+        ObserveStep('host-field-editable', TryShape206(P, Result), Result);
+        ObserveStep('last', TryShape10(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('caption', 'ok PGA LV Card Shape Both - H1');
+        Observer.Expect('log-caption', '');
+        Observer.Expect('host-editable', 'ok Yes');
+        Observer.Expect('log-host-editable', '');
+        Observer.Expect('host-field-editable', 'ok No');
+        Observer.Expect('log-host-field-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_Card_GoToMissing()
+    var
+        P: TestPage "PGA LV Card Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape12(P, Result), Result);
+        ObserveStep('goto-missing', TryShape207(P, Result), Result);
+        ObserveStep('last', TryShape10(P, Result), Result);
+        ObserveStep('type', TryShape11(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('goto-missing', 'ok No');
+        Observer.Expect('log-goto-missing', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_Document_FilterHost()
+    var
+        P: TestPage "PGA LV Document Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape24(P, Result), Result);
+        ObserveStep('host-previous', TryShape208(P, Result), Result);
+        ObserveStep('last', TryShape22(P, Result), Result);
+        ObserveStep('host-filter', TryShape209(P, Result), Result);
+        ObserveStep('last', TryShape22(P, Result), Result);
+        ObserveStep('type', TryShape23(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('host-previous', 'ok No');
+        Observer.Expect('log-host-previous', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('host-filter', 'ok ');
+        Observer.Expect('log-host-filter', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_Document_ReadHostState()
+    var
+        P: TestPage "PGA LV Document Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape24(P, Result), Result);
+        ObserveStep('caption', TryShape210(P, Result), Result);
+        ObserveStep('host-editable', TryShape211(P, Result), Result);
+        ObserveStep('host-field-editable', TryShape212(P, Result), Result);
+        ObserveStep('last', TryShape22(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('caption', 'ok PGA LV Document Shape Both - H1');
+        Observer.Expect('log-caption', '');
+        Observer.Expect('host-editable', 'ok Yes');
+        Observer.Expect('log-host-editable', '');
+        Observer.Expect('host-field-editable', 'ok No');
+        Observer.Expect('log-host-field-editable', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_Document_GoToMissing()
+    var
+        P: TestPage "PGA LV Document Shape Both";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape24(P, Result), Result);
+        ObserveStep('goto-missing', TryShape213(P, Result), Result);
+        ObserveStep('last', TryShape22(P, Result), Result);
+        ObserveStep('type', TryShape23(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('goto-missing', 'ok No');
+        Observer.Expect('log-goto-missing', '');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_CardHostView()
+    var
+        P: TestPage "PGA LV Card Host View";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 2, '');
+        ObserveStep('open', TryShape216(P, Result), Result);
+        ObserveStep('last', TryShape214(P, Result), Result);
+        ObserveStep('type', TryShape215(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=)');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;H2:note 2;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Shape_CardExtended()
+    var
+        P: TestPage "PGA LV Card Extended";
+        Result: Text;
+    begin
+        Initialize(false);
+        SeedShapes('error', 1, '');
+        ObserveStep('open', TryShape219(P, Result), Result);
+        ObserveStep('last', TryShape217(P, Result), Result);
+        ObserveStep('type', TryShape218(P, Result), Result);
+        P.Close();
+        ObserveShapeEnd();
+        Observer.Expect('open', 'ok ');
+        Observer.Expect('log-open', 'V(H1 0 d=) NEW(H1 0 d=) AGCR(H1 0 d=) X.AGCR');
+        Observer.Expect('last', 'ok No');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('type|code', 'TestRowNotFound');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;]0');
+        Observer.Verify();
+    end;
+
+    [Test]
     [HandlerFunctions('CardRunLookupHandlerHandler')]
     procedure Shape_Card_RunLookupHandler()
     var
@@ -7566,7 +7928,53 @@ page 56669 "PGA LV Card Both Fail"
     }
 }
 
-page 56670 "PGA LV Part Card Part"
+page 56670 "PGA LV Part Extended"
+{
+    PageType = ListPart;
+    SourceTable = "PGA LV Shape Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Descr; Rec.Descr) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "PGA LV Shape Log";
+    begin
+        Log.Add('NEW(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ' d=' + Rec.Descr + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGA LV Shape Log";
+    begin
+        Log.Add('AGCR(' + Rec."Head Code" + ' ' + Format(Rec."Line No.") + ' d=' + Rec.Descr + ')');
+    end;
+}
+
+pageextension 56671 "PGA LV Part Extension" extends "PGA LV Part Extended"
+{
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "PGA LV Shape Log";
+    begin
+        Log.Add('X.AGCR');
+    end;
+}
+
+page 56672 "PGA LV Part Card Part"
 {
     PageType = CardPart;
     SourceTable = "PGA LV Shape Line";
@@ -7600,7 +8008,7 @@ page 56670 "PGA LV Part Card Part"
     end;
 }
 
-page 56671 "PGA LV Part Temporary"
+page 56673 "PGA LV Part Temporary"
 {
     PageType = ListPart;
     SourceTable = "PGA LV Shape Line";
@@ -7637,7 +8045,7 @@ page 56671 "PGA LV Part Temporary"
     end;
 }
 
-page 56672 "PGA LV Part Filtered"
+page 56674 "PGA LV Part Filtered"
 {
     PageType = ListPart;
     SourceTable = "PGA LV Shape Line";
@@ -7674,7 +8082,7 @@ page 56672 "PGA LV Part Filtered"
     end;
 }
 
-page 56673 "PGA LV Card Part Card Part"
+page 56675 "PGA LV Card Part Card Part"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7700,7 +8108,7 @@ page 56673 "PGA LV Card Part Card Part"
     }
 }
 
-page 56674 "PGA LV Card Part Temporary"
+page 56676 "PGA LV Card Part Temporary"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7726,7 +8134,7 @@ page 56674 "PGA LV Card Part Temporary"
     }
 }
 
-page 56675 "PGA LV Card Part Filtered"
+page 56677 "PGA LV Card Part Filtered"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7752,7 +8160,7 @@ page 56675 "PGA LV Card Part Filtered"
     }
 }
 
-page 56676 "PGA LV Card Part In Factbox"
+page 56678 "PGA LV Card Part In Factbox"
 {
     PageType = Card;
     SourceTable = "PGA LV Shape Head";
@@ -7772,6 +8180,59 @@ page 56676 "PGA LV Card Part In Factbox"
         area(FactBoxes)
         {
             part(Lines; "PGA LV Shape Both")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+}
+
+page 56679 "PGA LV Card Host View"
+{
+    PageType = Card;
+    SourceTable = "PGA LV Shape Head";
+    SourceTableView = sorting("Code") where(Note = const('note 1'));
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+            part(Lines; "PGA LV Shape Both")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Head Code" = field("Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+}
+
+page 56680 "PGA LV Card Extended"
+{
+    PageType = Card;
+    SourceTable = "PGA LV Shape Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+            part(Lines; "PGA LV Part Extended")
             {
                 ApplicationArea = All;
                 SubPageLink = "Head Code" = field("Code");
