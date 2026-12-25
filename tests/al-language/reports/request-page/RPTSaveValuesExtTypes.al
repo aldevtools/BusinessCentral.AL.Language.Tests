@@ -145,6 +145,36 @@ codeunit 87778 "RPT SVX Types Tests"
         Obs.Verify();
     end;
 
+    // A run without its request page starts from the stored values, as a run with it does.
+    [Test]
+    [HandlerFunctions('TypesHandler')]
+    procedure RunWithoutPage_AfterOk_AllTypes()
+    var
+        Rep: Report "RPT SVX Types";
+        Saved: Report "RPT SVX Types";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+    begin
+        Run(1, 'set');
+        Report.RunModal(Report::"RPT SVX Types", false);
+        Obs.Observe('static log', Log.Take());
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Obs.Observe('variable log', Log.Take());
+        TempBlob.CreateOutStream(OutStr);
+        Obs.Observe('SaveAs', Format(Saved.SaveAs('', ReportFormat::Xml, OutStr), 0, 9));
+        Obs.ObserveError('SaveAs error');
+        Obs.Observe('SaveAs log', Log.Take());
+        Obs.Expect('set log', 'ext OnPreReport int=7 dec=12.5 date=2031-03-17 opt=2 enum=2 code=ABC guid={11223344-5566-7788-99AA-BBCCDDEEFF00} datetime=2031-03-17T13:45:00Z;');
+        Obs.Expect('static log', 'ext OnPreReport int=7 dec=12.5 date=2031-03-17 opt=2 enum=2 code=ABC guid={11223344-5566-7788-99AA-BBCCDDEEFF00} datetime=2031-03-17T13:45:00Z;');
+        Obs.Expect('variable log', 'ext OnPreReport int=7 dec=12.5 date=2031-03-17 opt=2 enum=2 code=ABC guid={11223344-5566-7788-99AA-BBCCDDEEFF00} datetime=2031-03-17T13:45:00Z;');
+        Obs.Expect('SaveAs', 'false');
+        Obs.Expect('SaveAs error|text', 'Report 87772 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Obs.Expect('SaveAs error|code', 'ReportProcessingOnly');
+        Obs.Expect('SaveAs log', '');
+        Obs.Verify();
+    end;
+
     local procedure Run(NewMode: Integer; NewShapeName: Text)
     begin
         Commit();
