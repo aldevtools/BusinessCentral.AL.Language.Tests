@@ -2,7 +2,7 @@
 // (al-runner 6924). Each test seeds its selection, so a held design-time layout name is there for its one save.
 // Measured on the 28 series, minor 5. The log: 's' the column source ran, 'f' the format procedure ran, 'd' the
 // request page handler returned.
-codeunit 98796 "RXE All Rdlc Tests"
+codeunit 98805 "RXE All Rdlc Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

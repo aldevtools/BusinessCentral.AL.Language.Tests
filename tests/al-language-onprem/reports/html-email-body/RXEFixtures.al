@@ -44,7 +44,7 @@ report 98795 "RXE WP"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/html-email-body/RXEOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -62,7 +62,7 @@ report 98795 "RXE WP"
 report 98796 "RXE WO"
 {
     UsageCategory = None;
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/html-email-body/RXEOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -82,7 +82,7 @@ report 98797 "RXE BR"
     UsageCategory = None;
     DefaultLayout = RDLC;
     RDLCLayout = './reports/html-email-body/RxCnt.rdl';
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/html-email-body/RXEOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -102,7 +102,7 @@ report 98798 "RXE BW"
     UsageCategory = None;
     DefaultLayout = Word;
     RDLCLayout = './reports/html-email-body/RxCnt.rdl';
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/html-email-body/RXEOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -154,7 +154,7 @@ report 98800 "RXE LW"
     }
     rendering
     {
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXEOrder.docx'; }
     }
 
     var
@@ -221,7 +221,7 @@ report 98803 "RXE MR"
     rendering
     {
         layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXEOrder.docx'; }
         layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
         layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
         layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
@@ -247,7 +247,7 @@ report 98804 "RXE MW"
     rendering
     {
         layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXEOrder.docx'; }
         layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
         layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
         layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
@@ -273,7 +273,7 @@ report 98805 "RXE ME"
     rendering
     {
         layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXEOrder.docx'; }
         layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
         layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
         layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
@@ -299,7 +299,7 @@ report 98806 "RXE MC"
     rendering
     {
         layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXEOrder.docx'; }
         layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
         layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
         layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
