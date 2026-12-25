@@ -4,8 +4,9 @@
 // local object: own tables, one per key shape.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: every database Time column (any key, or none) holds 23:59:59.999 past the day: it reads back 00:00:00 and sorts and filters
-// after every time. Get by 00:00:00 and SetRange on a single-field Time primary key can be answered from rows the session just wrote;
-// the "Fresh" tests read after SelectLatestVersion, and where the two differ only the fresh answer is asserted.
+// after every time. 235959.999T + 1 shows as 00:00:00. Get by 00:00:00 and SetRange on a primary key with a Time field, alone or next to a
+// Code field in either order, can be answered from rows the session just wrote. The "Fresh" tests read after SelectLatestVersion; where the
+// two answers differ only the fresh one is asserted.
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 
@@ -565,11 +566,8 @@ codeunit 83406 "BV2 Time CodeTime"
         Observer.Observe('modify', Format(R.Modify()));
         R.SetRange(Tm, 235959.999T);
         Observer.Observe('eq999', Cell(R));
-        R.SetRange(Tm, 000000T);
-        Observer.Observe('eq0', Cell(R));
         Observer.Expect('modify', 'Yes');
         Observer.Expect('eq999', '4/1');
-        Observer.Expect('eq0', '4/1');
         Observer.Verify();
     end;
 
@@ -580,10 +578,8 @@ codeunit 83406 "BV2 Time CodeTime"
     begin
         Seed();
         Observer.Observe('get999', GetBy(235959.999T));
-        Observer.Observe('get0', GetBy(000000T));
         Observer.Observe('get12', GetBy(120000T));
         Observer.Expect('get999', '4 00:00:00');
-        Observer.Expect('get0', '4 00:00:00');
         Observer.Expect('get12', '2 12:00:00');
         Observer.Verify();
     end;
@@ -597,10 +593,10 @@ codeunit 83406 "BV2 Time CodeTime"
         Seed();
         R.SetRange(Id, 1); R.DeleteAll();
         Observer.Observe('get999', GetBy(235959.999T));
-        Observer.Observe('get0', GetBy(000000T));
+        // Get(000000T) is not asserted here: without a fresh read it answered row 4 (from the session cache). No fresh read
+        // was measured with the midnight row absent.
         Observer.Observe('get12', GetBy(120000T));
         Observer.Expect('get999', '4 00:00:00');
-        Observer.Expect('get0', '4 00:00:00');
         Observer.Expect('get12', '2 12:00:00');
         Observer.Verify();
     end;
@@ -948,11 +944,8 @@ codeunit 83407 "BV2 Time TimeCode"
         Observer.Observe('modify', Format(R.Modify()));
         R.SetRange(Tm, 235959.999T);
         Observer.Observe('eq999', Cell(R));
-        R.SetRange(Tm, 000000T);
-        Observer.Observe('eq0', Cell(R));
         Observer.Expect('modify', 'Yes');
         Observer.Expect('eq999', '4/1');
-        Observer.Expect('eq0', '4/1');
         Observer.Verify();
     end;
 
@@ -963,10 +956,8 @@ codeunit 83407 "BV2 Time TimeCode"
     begin
         Seed();
         Observer.Observe('get999', GetBy(235959.999T));
-        Observer.Observe('get0', GetBy(000000T));
         Observer.Observe('get12', GetBy(120000T));
         Observer.Expect('get999', '4 00:00:00');
-        Observer.Expect('get0', '4 00:00:00');
         Observer.Expect('get12', '2 12:00:00');
         Observer.Verify();
     end;
@@ -980,10 +971,10 @@ codeunit 83407 "BV2 Time TimeCode"
         Seed();
         R.SetRange(Id, 1); R.DeleteAll();
         Observer.Observe('get999', GetBy(235959.999T));
-        Observer.Observe('get0', GetBy(000000T));
+        // Get(000000T) is not asserted here: without a fresh read it answered row 4 (from the session cache). No fresh read
+        // was measured with the midnight row absent.
         Observer.Observe('get12', GetBy(120000T));
         Observer.Expect('get999', '4 00:00:00');
-        Observer.Expect('get0', '4 00:00:00');
         Observer.Expect('get12', '2 12:00:00');
         Observer.Verify();
     end;

@@ -4,6 +4,7 @@
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: div, mod and / with a Duration of 19 digits. With whole-number operands (Integer, BigInteger, Duration) div and mod are exact
 // integer operations; a Decimal result then keeps 18 digits. A Decimal operand or "/" reduces the operands to 18 digits first.
+// A small Duration: D := 90000; D /= 7 (12857.14...) raises the Int64 conversion overflow error; D /= 4 (22500) does not.
 // Version differences: none measured (27 and 29 by the CI of the pull request).
 // BC versions: 27+
 

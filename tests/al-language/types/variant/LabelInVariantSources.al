@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-istextconstant-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160, support app); own objects 83455-83458
-// local object: own event publisher, subscriber and log codeunits.
+// local object: own event publisher, subscriber and log codeunits. Label_RecordField uses the table "BV2 Dec Pk" (83401) of
+//   record/DecimalKeyCutWriteRoutes.al.
 // Probe: written against local BC 28.5 on Linux (standalone app); every literal asserted is what that tier produced.
 // Facts: a Label (or TextConst) put into a Variant by assignment, as an argument, a return value or an event argument is a TextConstant;
 // once it passed through a Text or Code value, a list of Text or a string function it is Text or Code.
