@@ -3,22 +3,23 @@
 // Fixtures used: Probe Observer (69160)
 //
 // What a filter the test set on a page (or on a part) does after page code changed the filters of Rec (al-runner 11805).
-// Fact (asserted cells, the same values on BC 27.5, 28.5 and 29.0). A walk lists one line more than Rec counts: the
-// fixture has one SADDLE and one WHEEL row, so 'SADDLE|SADDLE|' is that row and the line past it.
+// Fact (asserted cells, the same values on BC 27.5, 28.5 and 29.0). A walk can list a line past the last row: the
+// fixture has one SADDLE and one WHEEL row, so 'SADDLE|SADDLE|' is that row and the line past it. A walk stops at 8 lines.
 //   - A host action changes a part's Rec and calls no CurrPage.Update: the part still shows the rows of the test filter,
 //     Filter.GetFilter still answers it, and the part's next own action reads it back on Rec. Measured with Reset and a
 //     SetRange of another value on parts over stored and temporary tables, on hosts with and without a source table;
 //     with a cleared SetRange and Copy only on a temporary part on a host without a source table.
 //   - The same change followed by the part's own CurrPage.Update(false): the page shows the rows of Rec's new filters.
-//   - The same change from the part's own action (Reset, SetRange of another value) or a List's own action, with or
-//     without Update: the rows of Rec's new filters.
+//   - The same change from a List's own action, or from a part's own action, with or without Update: the rows of Rec's
+//     new filters. From a part's own action measured only with Reset (temporary part on a host without a source table,
+//     stored part on a host with one) and a SetRange of another value (that temporary part).
 //   - From OnFindRecord after the filter: the rows of Rec's new filters. From OnAfterGetRecord armed after the filter:
 //     the same after Reset and a cleared SetRange; after a SetRange of another value the walk shows SADDLE, WHEEL, WHEEL.
 //   - A trigger armed before the filter has already run during the arm action. A test filter set after page code set
 //     Rec to WHEEL shows SADDLE.
 //   - A FilterGroup(2) filter page code adds stays and narrows the rows the test filter shows.
 //   - Rec.Copy of an unfiltered record: a List's own action without Update shows a blank line first and Rec then counts
-//     a fifth row; from OnAfterGetRecord the walk shows BELL, CHAIN, SADDLE, a blank and then all four rows.
+//     a fifth row; from OnAfterGetRecord the walk shows BELL, CHAIN, SADDLE, a blank and then all four rows (up to the 8 lines).
 // Not measured: the full cross of the groups (each cell varies few facts from a base), the trigger pages over a temporary
 // source or a host with a source table, a second change, a CardPart, a SubPageLink, OpenView, OpenNew, RunModal and Trap.
 // Every cell: filter, walk, the change, walk, TestPage Filter.GetFilter, GoToKey('WHEEL'), walk, then an action that reads
