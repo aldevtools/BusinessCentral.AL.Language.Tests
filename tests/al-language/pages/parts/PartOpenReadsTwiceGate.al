@@ -4,8 +4,8 @@
 //   pages/parts/PartOpenReadsTwiceAfterMoves.al; own pages 68194 to 68202, test codeunit 68193
 // local object: where the part's OnOpenPage leaves Rec and what the calls after the open read are what the tests measure.
 // Probe (al-runner issue 10741, review of runner PR 11907): the open and the calls after it on more host row counts, the
-//   part whose procedure asks what the test set on other hosts and routes, OnOpenPage endings that leave the part's Rec on a
-//   key but not on its stored row, and one call after the second read on a Card by OpenEdit and a ListPlus by OpenView.
+//   part whose procedure asks what the test set on other hosts and routes, OnOpenPage endings that assign the part's Rec a key,
+//   change a field, mark the row or ask an Update, and one call after the second read on a Card by OpenEdit and a ListPlus by OpenView.
 // BC versions: 27-29
 
 codeunit 68193 "PAG AG Gate Tests"
@@ -226,6 +226,8 @@ codeunit 68193 "PAG AG Gate Tests"
         Host: TestPage "PAG AM Ask Host";
     begin
         Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
@@ -245,6 +247,8 @@ codeunit 68193 "PAG AG Gate Tests"
         Host: TestPage "PAG AG Ask Plus Host";
     begin
         Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenView();
         Host.Close();
@@ -264,6 +268,8 @@ codeunit 68193 "PAG AG Gate Tests"
         Host: TestPage "PAG AG Ask Plus Host";
     begin
         Initialize();
+        // The part's procedure keeps the rows.
+        Walker.SetAsk(1, false, true);
         // A warm open first, as PartOpenReadsTwiceOpenPage.al's cells.
         Host.OpenEdit();
         Host.Close();
@@ -365,7 +371,7 @@ codeunit 68193 "PAG AG Gate Tests"
         Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        Host.Lines.Next();
+        Observer.Observe('moved', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value());
         Observer.Observe('call', MovesSqueeze(Walker.Take()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
@@ -386,7 +392,7 @@ codeunit 68193 "PAG AG Gate Tests"
         Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        Host.Lines.Previous();
+        Observer.Observe('moved', Format(Host.Lines.Previous()) + '|' + Host.Lines."Day No.".Value());
         Observer.Observe('call', MovesSqueeze(Walker.Take()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
@@ -427,7 +433,7 @@ codeunit 68193 "PAG AG Gate Tests"
         Warm();
         Host.OpenView();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
-        Host.Lines.Next();
+        Observer.Observe('moved', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value());
         Observer.Observe('call', MovesSqueeze(Walker.Take()));
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
