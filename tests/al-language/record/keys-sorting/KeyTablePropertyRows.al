@@ -298,6 +298,98 @@ tableextension 83300 "LT Key Prop D Ext" extends "LT Key Prop D"
     }
 }
 
+table 83313 "LT Key Prop S"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Code[10]) { }
+        field(3; City; Code[10]) { }
+        field(4; "Amount, LCY"; Decimal) { }
+        field(5; "Say ""Hi"""; Decimal) { }
+        field(6; "Plain Amt"; Decimal) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") {  }
+        key(K2; Name, City) { SQLIndex = city, NAME; }
+        key(K3; City) { SumIndexFields = "amount, lcy", "PLAIN AMT"; }
+        key(K4; "Amount, LCY", City) { SQLIndex = city, "Amount, LCY"; }
+        key(K5; "Say ""Hi""", Name) { SQLIndex = "say ""hi""", name; }
+        key(K6; CITY, name, "plain amt") {  }
+        key(K7; Name) { SumIndexFields = "Say ""Hi""", "Amount, LCY"; }
+        key(K8; City, "Entry No.") { SQLIndex = "ENTRY NO.", city; MaintainSQLIndex = false; }
+        key(K9; Name, "Entry No.") { SQLIndex = "entry no.", NAME; Enabled = false; }
+        key(K10; City, "Plain Amt") { ObsoleteState = Removed; ObsoleteReason = 'r'; SQLIndex = "PLAIN AMT", CITY; SumIndexFields = "plain amt"; }
+        key(K11; "AMOUNT, LCY") {  }
+    }
+}
+
+table 83314 "LT Key Prop CRM"
+{
+    ExternalName = 'account';
+    TableType = CRM;
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; accountid; Guid) { ExternalName = 'accountid'; ExternalType = 'Uniqueidentifier'; ExternalAccess = Insert; }
+        field(2; name; Text[160]) { ExternalName = 'name'; ExternalType = 'String'; }
+        field(3; city; Text[80]) { ExternalName = 'city'; ExternalType = 'String'; }
+    }
+
+    keys
+    {
+        key(PK; accountid) { Clustered = true; }
+        key(K2; name) { SQLIndex = name; }
+        key(K3; city) { MaintainSQLIndex = false; SQLIndex = city; }
+    }
+}
+
+table 83315 "LT Key Prop CRMB"
+{
+    ExternalName = 'account';
+    TableType = CRM;
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; accountid; Guid) { ExternalName = 'accountid'; ExternalType = 'Uniqueidentifier'; ExternalAccess = Insert; }
+        field(2; name; Text[160]) { ExternalName = 'name'; ExternalType = 'String'; }
+        field(3; city; Text[80]) { ExternalName = 'city'; ExternalType = 'String'; }
+    }
+
+    keys
+    {
+        key(PK; accountid) {  }
+        key(K2; name) { Clustered = true; }
+    }
+}
+
+table 83316 "LT Key Prop CDS"
+{
+    ExternalName = 'account';
+    TableType = CDS;
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; accountid; Guid) { ExternalName = 'accountid'; ExternalType = 'Uniqueidentifier'; ExternalAccess = Insert; }
+        field(2; name; Text[160]) { ExternalName = 'name'; ExternalType = 'String'; }
+        field(3; city; Text[80]) { ExternalName = 'city'; ExternalType = 'String'; }
+    }
+
+    keys
+    {
+        key(PK; accountid) { Clustered = true; }
+        key(K2; name) { SQLIndex = name; }
+        key(K3; city) { MaintainSQLIndex = false; SQLIndex = city; }
+    }
+}
+
 codeunit 83300 "LT Key Property Rows"
 {
     Subtype = Test;
@@ -949,5 +1041,207 @@ codeunit 83300 "LT Key Property Rows"
     begin
         Ref.Open(Database::"LT Key Prop D", true);
         Assert.AreEqual(7, Ref.KeyCount(), 'KeyCount of a temporary record of a Normal table');
+    end;
+
+    [Test]
+    procedure Spellings_RowCount()
+    begin
+        Assert.AreEqual(12, RowCount(Database::"LT Key Prop S"), 'rows of the Key table');
+    end;
+
+    [Test]
+    procedure Spellings_Row01()
+    begin
+        Assert.AreEqual('Entry No.|||true|true|false|true|0', Row(Database::"LT Key Prop S", 1), 'key 1');
+    end;
+
+    [Test]
+    procedure Spellings_Row02()
+    begin
+        Assert.AreEqual('Name,City||City,Name|true|true|false|false|0', Row(Database::"LT Key Prop S", 2), 'key 2');
+    end;
+
+    [Test]
+    procedure Spellings_Row03()
+    begin
+        Assert.AreEqual('City|"Amount, LCY",Plain Amt||true|true|true|false|0', Row(Database::"LT Key Prop S", 3), 'key 3');
+    end;
+
+    [Test]
+    procedure Spellings_Row04()
+    begin
+        Assert.AreEqual('"Amount, LCY",City||City,"Amount, LCY"|true|true|false|false|0', Row(Database::"LT Key Prop S", 4), 'key 4');
+    end;
+
+    [Test]
+    procedure Spellings_Row05()
+    begin
+        Assert.AreEqual('Say "Hi",Name||Say "Hi",Name|true|true|false|false|0', Row(Database::"LT Key Prop S", 5), 'key 5');
+    end;
+
+    [Test]
+    procedure Spellings_Row06()
+    begin
+        Assert.AreEqual('City,Name,Plain Amt|||true|true|false|false|0', Row(Database::"LT Key Prop S", 6), 'key 6');
+    end;
+
+    [Test]
+    procedure Spellings_Row07()
+    begin
+        Assert.AreEqual('Name|Say "Hi","Amount, LCY"||true|true|true|false|0', Row(Database::"LT Key Prop S", 7), 'key 7');
+    end;
+
+    [Test]
+    procedure Spellings_Row08()
+    begin
+        Assert.AreEqual('City,Entry No.|||true|false|false|false|0', Row(Database::"LT Key Prop S", 8), 'key 8');
+    end;
+
+    [Test]
+    procedure Spellings_Row09()
+    begin
+        Assert.AreEqual('Name,Entry No.||Entry No.,Name|false|false|false|false|0', Row(Database::"LT Key Prop S", 9), 'key 9');
+    end;
+
+    [Test]
+    procedure Spellings_Row10()
+    begin
+        Assert.AreEqual('City,Plain Amt|Plain Amt|Plain Amt,City|true|true|true|false|2', Row(Database::"LT Key Prop S", 10), 'key 10');
+    end;
+
+    [Test]
+    procedure Spellings_Row11()
+    begin
+        Assert.AreEqual('"Amount, LCY"|||true|true|false|false|0', Row(Database::"LT Key Prop S", 11), 'key 11');
+    end;
+
+    [Test]
+    procedure Spellings_Row12()
+    begin
+        Assert.AreEqual('$systemId||$systemId|true|true|false|false|0', Row(Database::"LT Key Prop S", 12), 'key 12');
+    end;
+
+    [Test]
+    procedure CrmClusteredPk_RowCount()
+    begin
+        Assert.AreEqual(3, RowCount(Database::"LT Key Prop CRM"), 'rows of the Key table');
+    end;
+
+    [Test]
+    procedure CrmClusteredPk_Row01()
+    begin
+        Assert.AreEqual('accountid|||true|true|false|true|0', Row(Database::"LT Key Prop CRM", 1), 'key 1');
+    end;
+
+    [Test]
+    procedure CrmClusteredPk_Row02()
+    begin
+        Assert.AreEqual('name||name|true|true|false|false|0', Row(Database::"LT Key Prop CRM", 2), 'key 2');
+    end;
+
+    [Test]
+    procedure CrmClusteredPk_Row03()
+    begin
+        Assert.AreEqual('city|||true|false|false|false|0', Row(Database::"LT Key Prop CRM", 3), 'key 3');
+    end;
+
+    [Test]
+    procedure CrmClusteredSecond_RowCount()
+    begin
+        Assert.AreEqual(2, RowCount(Database::"LT Key Prop CRMB"), 'rows of the Key table');
+    end;
+
+    [Test]
+    procedure CrmClusteredSecond_Row01()
+    begin
+        Assert.AreEqual('accountid|||true|true|false|false|0', Row(Database::"LT Key Prop CRMB", 1), 'key 1');
+    end;
+
+    [Test]
+    procedure CrmClusteredSecond_Row02()
+    begin
+        Assert.AreEqual('name|||true|true|false|true|0', Row(Database::"LT Key Prop CRMB", 2), 'key 2');
+    end;
+
+    [Test]
+    procedure Cds_RowCount()
+    begin
+        Assert.AreEqual(3, RowCount(Database::"LT Key Prop CDS"), 'rows of the Key table');
+    end;
+
+    [Test]
+    procedure Cds_Row01()
+    begin
+        Assert.AreEqual('accountid|||true|true|false|true|0', Row(Database::"LT Key Prop CDS", 1), 'key 1');
+    end;
+
+    [Test]
+    procedure Cds_Row02()
+    begin
+        Assert.AreEqual('name||name|true|true|false|false|0', Row(Database::"LT Key Prop CDS", 2), 'key 2');
+    end;
+
+    [Test]
+    procedure Cds_Row03()
+    begin
+        Assert.AreEqual('city|||true|false|false|false|0', Row(Database::"LT Key Prop CDS", 3), 'key 3');
+    end;
+
+    [Test]
+    procedure Temporarytype_SystemIdRowIsMissing()
+    var
+        KeyRow: Record "Key";
+    begin
+        KeyRow.SetRange(TableNo, Database::"LT Key Prop T");
+        KeyRow.SetRange("Key", '$systemId');
+        Assert.IsTrue(KeyRow.IsEmpty(), 'IsEmpty of the $systemId row');
+        Assert.IsFalse(KeyRow.Get(Database::"LT Key Prop T", 18), 'Get of the row after the declared keys');
+    end;
+
+    [Test]
+    procedure Ref_TemporaryTypeSetViewOnSystemId()
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Database::"LT Key Prop T");
+        Ref.SetView('SORTING(SystemId)');
+        Assert.AreEqual(1, Ref.CurrentKeyIndex(), 'CurrentKeyIndex');
+        Assert.AreEqual('VERSION(1) SORTING(Field1)', Ref.GetView(false), 'view');
+    end;
+
+    [Test]
+    procedure Ref_TemporaryTypeSetCurrentKeyOnSystemId()
+    var
+        Rec: Record "LT Key Prop T";
+        Ref: RecordRef;
+    begin
+        Rec.SetCurrentKey(SystemId);
+        Ref.GetTable(Rec);
+        Assert.AreEqual(-1, Ref.CurrentKeyIndex(), 'CurrentKeyIndex');
+        Assert.AreEqual('VERSION(1) SORTING(Field2000000000)', Ref.GetView(false), 'view');
+    end;
+
+    [Test]
+    procedure Ref_TemporaryTypeCurrentKeyIndexAboveCount()
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Database::"LT Key Prop T");
+        asserterror Ref.CurrentKeyIndex(Ref.KeyCount() + 1);
+        Assert.AreEqual('DB:KeyNotFound', GetLastErrorCode(), 'code');
+        Assert.AreEqual('The LT Key Prop T table does not have an active key at index 18.', GetLastErrorText(), 'text');
+        Assert.AreEqual(1, Ref.CurrentKeyIndex(), 'CurrentKeyIndex');
+    end;
+
+    [Test]
+    procedure Ref_TemporaryTypeKeyIndexAboveCount()
+    var
+        Ref: RecordRef;
+        KRef: KeyRef;
+    begin
+        Ref.Open(Database::"LT Key Prop T");
+        asserterror KRef := Ref.KeyIndex(Ref.KeyCount() + 1);
+        Assert.AreEqual('IndexOutOfBounds', GetLastErrorCode(), 'code');
+        Assert.AreEqual('Index out of bounds.', GetLastErrorText(), 'text');
     end;
 }
