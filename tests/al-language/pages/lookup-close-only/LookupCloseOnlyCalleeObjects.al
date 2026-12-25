@@ -61,7 +61,7 @@ table 51543 "LKV Host"
                 Log: Codeunit "LKV Log";
             begin
                 Log.Add('vSR');
-                Ref := 'C1';
+                Ref := 'C2';
             end;
         }
         field(3; SetsKey; Text[10])
@@ -86,6 +86,17 @@ table 51543 "LKV Host"
         }
         field(5; Other; Text[10]) { }
         field(6; CtlValue; Text[10]) { }
+        field(7; SetsRefFail; Text[10])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LKV Log";
+            begin
+                Log.Add('vSF');
+                Ref := 'C2';
+                Error('stop');
+            end;
+        }
         field(10; Ref; Code[20])
         {
             TableRelation = "LKS Rel"."No.";
@@ -150,6 +161,7 @@ page 51543 "LKV Host List"
                 field(SetsKey; Rec.SetsKey) { }
                 field(SetsOther; Rec.SetsOther) { }
                 field(Other; Rec.Other) { }
+                field(SetsRefFail; Rec.SetsRefFail) { }
                 field(CtlValue; Rec.CtlValue)
                 {
                     trigger OnValidate()
@@ -157,7 +169,7 @@ page 51543 "LKV Host List"
                         Log: Codeunit "LKV Log";
                     begin
                         Log.Add('cCtl');
-                        Rec.Ref := 'C1';
+                        Rec.Ref := 'C2';
                     end;
                 }
                 field(RefAgain; Rec.Ref) { }
@@ -208,7 +220,7 @@ table 51544 "LKV HostIns"
         Log: Codeunit "LKV Log";
     begin
         Log.Add('tIns');
-        Ref := 'C1';
+        Ref := 'C2';
     end;
 
     trigger OnModify()
@@ -237,6 +249,94 @@ page 51544 "LKV HostIns List"
 {
     PageType = List;
     SourceTable = "LKV HostIns";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field("No."; Rec."No.") { }
+                field(Ref; Rec.Ref) { }
+                field(Plain; Rec.Plain) { }
+            }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('pIns');
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('pMod');
+        exit(true);
+    end;
+}
+
+table 51549 "LKV HostKey"
+{
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Plain; Text[10])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LKV Log";
+            begin
+                Log.Add('vP');
+            end;
+        }
+        field(10; Ref; Code[20]) { TableRelation = "LKS Rel"."No."; }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('tIns');
+        "No." := 'Z1';
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('tMod');
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('tRen');
+    end;
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LKV Log";
+    begin
+        Log.Add('tDel');
+    end;
+}
+
+page 51549 "LKV HostKey List"
+{
+    PageType = List;
+    SourceTable = "LKV HostKey";
     ApplicationArea = All;
     UsageCategory = None;
 

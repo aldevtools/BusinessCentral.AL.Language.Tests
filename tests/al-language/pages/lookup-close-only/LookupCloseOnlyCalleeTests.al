@@ -4,11 +4,13 @@
 //   "LKS HostP List" and table "LKS HostP" of LookupCloseOnlyShapeObjects.al
 // Probe: al-runner issue 10499, what the code a lookup handler calls leaves behind, next to LookupCloseOnlyShapeTests.al. A List page opened with
 //   OpenEdit, Lookup() on its TableRelation field, a ModalPageHandler that raises an event and then only calls Close(); a manual subscriber of this
-//   codeunit sets one value on the host TestPage. The last four cells have no subscriber: an untouched new row and a property of the looked-up field.
+//   codeunit sets one value on the host TestPage. The last four cells (Prop_*) have no subscriber: an untouched new row and a property of the looked-up field.
 // A reading is, after Lookup(): l=<error code of Lookup()> h=<handler calls> s=<error code of the subscriber's SetValue> ref=<looked-up field on the
 //   page> key=<key on the page> set=<set field on the page> rows=<count>:<stored rows> log=<triggers since before Lookup()>; then, after
 //   List.Close(): c=<its error code> rows= log=. A row reads as its key (two fields as K1/K2) followed by the fields that are not empty: ref, sr, sk,
-//   so, o, c, p.
+//   so, o, c, p, sf.
+// A Prop_* reading is shorter: l= h= ref= rows= | c= rows=, with no s=, key=, set= or log=. A row there reads as "No." followed by the looked-up
+//   field when that is not empty.
 // Every expected value is a guess; the corpus CI run of this file is the measurement. The reason of each guess stands above its test.
 // BC versions: 27, 28, 29
 
@@ -27,6 +29,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Cell: Integer;
         GIns: TestPage "LKV HostIns List";
         GTwo: TestPage "LKV Host2 List";
+        GKey: TestPage "LKV HostKey List";
         Mode: Integer;
         SetOutcome: Text;
 
@@ -55,7 +58,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=a rows=1:H1 log=vSR | c=none rows=1:H1 ref=C1 sr=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=vSR | c=none rows=1:H1 ref=C2 sr=a log=pMod,tMod'); // guess
         Observer.Verify();
     end;
 
@@ -82,7 +85,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=N1 set=a rows=1:N1 log=pIns,tIns,vSR | c=none rows=1:N1 ref=C1 sr=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,vSR | c=none rows=1:N1 ref=C2 sr=a log=pMod,tMod'); // guess
         Observer.Verify();
     end;
 
@@ -220,7 +223,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' rows=' + Rows_Ins() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
         Observer.Expect('key set', 'none');
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=N1 set=a rows=1:N1 ref=C1 log=pIns,tIns,vP | c=none rows=1:N1 ref=C1 p=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 ref=C2 log=pIns,tIns,vP | c=none rows=1:N1 ref=C2 p=a log=pMod,tMod'); // guess
         Observer.Verify();
     end;
 
@@ -249,7 +252,116 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=a rows=1:H1 log=cCtl | c=none rows=1:H1 ref=C1 c=a log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=a rows=1:H1 log=cCtl | c=none rows=1:H1 ref=C2 c=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the row is inserted before the value is set, and the control trigger value is written at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure ControlValidateAssignsLookedUp_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 4;
+        Cell := 9;
+        GHost[Cell].OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=N1 set=a rows=1:N1 log=pIns,tIns,cCtl | c=none rows=1:N1 ref=C2 c=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the insert during the lookup stores the row under the key OnInsert gives it, and the page follows.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure OnInsertAssignsKey_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 10;
+        GKey.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Key('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Key());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Key() + ' key=' + Page_Key_Key() + ' set=' + Page_Set_Key();
+        Reading += ' rows=' + Rows_Key() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Key());
+        Reading += ' rows=' + Rows_Key() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=none ref= key=Z1 set=a rows=1:Z1 log=pIns,tIns,vP | c=none rows=1:Z1 p=a log=pMod,tMod'); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: a refused value takes the trigger assignments back with it and nothing is saved at close.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure ValidateAssignsLookedUpThenFails_Stored()
+    var
+        Host: Record "LKV Host";
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 9;
+        Cell := 11;
+        Host.Init();
+        Host."No." := 'H1';
+        Host.Insert(false);
+        GHost[Cell].OpenEdit();
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'l=none h=1 s=TestValidation ref= key=H1 set= rows=1:H1 log=vSF | c=none rows=1:H1 log='); // guess
+        Observer.Verify();
+    end;
+
+    // Guess: the row inserted before the refused value stays, without the assigned value.
+    [Test]
+    [HandlerFunctions('H_Raise')]
+    procedure ValidateAssignsLookedUpThenFails_NewTypedKey()
+    var
+        LookupCode: Text;
+        Reading: Text;
+    begin
+        Start();
+        Mode := 9;
+        Cell := 12;
+        GHost[Cell].OpenEdit();
+        Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
+        Log.Clear();
+        BindSubscription(this);
+        LookupCode := Outcome(TryLookup_Host());
+        UnbindSubscription(this);
+        Reading := 'l=' + LookupCode + ' h=' + Format(Log.HandlerCount()) + ' s=' + SetOutcome + ' ref=' + Page_Ref_Host() + ' key=' + Page_Key_Host() + ' set=' + Page_Set_Host();
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Reading += ' | c=' + Outcome(TryClose_Host());
+        Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('key set', 'none');
+        Observer.Expect('reading', 'l=none h=1 s=TestValidation ref= key=N1 set= rows=1:N1 log=pIns,tIns,vSF | c=none rows=1:N1 log='); // guess
         Observer.Verify();
     end;
 
@@ -264,7 +376,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
     begin
         Start();
         Mode := 5;
-        Cell := 9;
+        Cell := 13;
         Host.Init();
         Host."No." := 'H1';
         Host.Insert(false);
@@ -292,7 +404,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
     begin
         Start();
         Mode := 5;
-        Cell := 10;
+        Cell := 14;
         GHost[Cell].OpenEdit();
         Observer.Observe('key set', Outcome(TrySetKey_Host('N1')));
         Log.Clear();
@@ -346,7 +458,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
     begin
         Start();
         Mode := 6;
-        Cell := 12;
+        Cell := 16;
         Host.Init();
         Host."No." := 'H1';
         Host.Insert(false);
@@ -360,7 +472,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Reading += ' | c=' + Outcome(TryClose_Host());
         Reading += ' rows=' + Rows_Host() + ' log=' + Log.Take();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'l=none h=1 s=none ref=C1 key=H1 set=C1 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C1 log=pMod,tMod'); // guess
+        Observer.Expect('reading', 'l=none h=1 s=none ref=C2 key=H1 set=C2 rows=1:H1 log=vRef | c=none rows=1:H1 ref=C2 log=pMod,tMod'); // guess
         Observer.Verify();
     end;
 
@@ -459,12 +571,14 @@ codeunit 51547 "LKV Lookup Callee Tests"
     local procedure OnWorkSubscriber()
     begin
         case Mode of
-            1 .. 6:
+            1 .. 6, 9:
                 SetOutcome := Outcome(TrySet_Host());
             7:
                 SetOutcome := Outcome(TrySet_Ins());
             8:
                 SetOutcome := Outcome(TrySet_Two());
+            10:
+                SetOutcome := Outcome(TrySet_Key());
         end;
     end;
 
@@ -483,7 +597,9 @@ codeunit 51547 "LKV Lookup Callee Tests"
             5:
                 GHost[Cell]."No.".SetValue('N2');
             6:
-                GHost[Cell].RefAgain.SetValue('C1');
+                GHost[Cell].RefAgain.SetValue('C2');
+            9:
+                GHost[Cell].SetsRefFail.SetValue('a');
         end;
     end;
 
@@ -491,6 +607,12 @@ codeunit 51547 "LKV Lookup Callee Tests"
     local procedure TrySet_Ins()
     begin
         GIns.Plain.SetValue('a');
+    end;
+
+    [TryFunction]
+    local procedure TrySet_Key()
+    begin
+        GKey.Plain.SetValue('a');
     end;
 
     [TryFunction]
@@ -504,6 +626,7 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Rel: Record "LKS Rel";
         Host: Record "LKV Host";
         HostIns: Record "LKV HostIns";
+        HostKey: Record "LKV HostKey";
         Host2: Record "LKV Host2";
         HostP: Record "LKS HostP";
     begin
@@ -513,11 +636,17 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Rel.DeleteAll();
         Host.DeleteAll();
         HostIns.DeleteAll();
+        HostKey.DeleteAll();
         Host2.DeleteAll();
         HostP.DeleteAll();
         Rel.Init();
         Rel."No." := 'C1';
         Rel.Name := 'Name 1';
+        Rel.Insert();
+        // The lookup page stands on C1. Every trigger and the subscriber assign C2, so a reading tells the two apart.
+        Rel.Init();
+        Rel."No." := 'C2';
+        Rel.Name := 'Name 2';
         Rel.Insert();
         Log.Clear();
         Mode := 0;
@@ -559,6 +688,8 @@ codeunit 51547 "LKV Lookup Callee Tests"
                 T += ' o=' + R.Other;
             if R.CtlValue <> '' then
                 T += ' c=' + R.CtlValue;
+            if R.SetsRefFail <> '' then
+                T += ' sf=' + R.SetsRefFail;
         until R.Next() = 0;
     end;
 
@@ -638,6 +769,8 @@ codeunit 51547 "LKV Lookup Callee Tests"
                 Value := GHost[Cell]."No.".Value();
             6:
                 Value := GHost[Cell].RefAgain.Value();
+            9:
+                Value := GHost[Cell].SetsRefFail.Value();
         end;
     end;
 
@@ -809,6 +942,90 @@ codeunit 51547 "LKV Lookup Callee Tests"
         Value := GTwo.Plain.Value();
     end;
 
+    local procedure Rows_Key() T: Text
+    var
+        R: Record "LKV HostKey";
+    begin
+        T := Format(R.Count()) + ':';
+        if not R.FindSet() then
+            exit;
+        repeat
+            if T[StrLen(T)] <> ':' then
+                T += ';';
+            T += R."No.";
+            if R.Ref <> '' then
+                T += ' ref=' + R.Ref;
+            if R.Plain <> '' then
+                T += ' p=' + R.Plain;
+        until R.Next() = 0;
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Key()
+    begin
+        GKey.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_Key()
+    begin
+        GKey.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySetKey_Key(NewValue: Text)
+    begin
+        GKey."No.".SetValue(NewValue);
+    end;
+
+    local procedure Page_Ref_Key(): Text
+    var
+        Value: Text;
+    begin
+        if TryRef_Key(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryRef_Key(var Value: Text)
+    begin
+        Value := GKey.Ref.Value();
+    end;
+
+    local procedure Page_Key_Key(): Text
+    var
+        Value: Text;
+    begin
+        if TryKey_Key(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TryKey_Key(var Value: Text)
+    begin
+        Value := GKey."No.".Value();
+    end;
+
+    local procedure Page_Set_Key(): Text
+    var
+        Value: Text;
+    begin
+        if TrySetRead_Key(Value) then
+            exit(Value);
+        ClearLastError();
+        exit('?');
+    end;
+
+    [TryFunction]
+    local procedure TrySetRead_Key(var Value: Text)
+    begin
+        Value := GKey.Plain.Value();
+    end;
+
     local procedure Rows_HostP() T: Text
     var
         R: Record "LKS HostP";
@@ -816,7 +1033,16 @@ codeunit 51547 "LKV Lookup Callee Tests"
         T := Format(R.Count()) + ':';
         if R.FindSet() then
             repeat
-                T += R."No." + ';';
+                T += R."No.";
+                if R.NotBlankRef <> '' then
+                    T += ' NotBlankRef=' + R.NotBlankRef;
+                if R.NoValidate <> '' then
+                    T += ' NoValidate=' + R.NoValidate;
+                if R.NoTest <> '' then
+                    T += ' NoTest=' + R.NoTest;
+                if R.NumericRef <> '' then
+                    T += ' NumericRef=' + R.NumericRef;
+                T += ';';
             until R.Next() = 0;
     end;
 
