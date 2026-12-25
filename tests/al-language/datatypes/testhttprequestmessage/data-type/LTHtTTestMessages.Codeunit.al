@@ -4,7 +4,7 @@
 // TestHttpRequestMessage and TestHttpResponseMessage members usable without a handler (compile errors here are expected to be fixed by the lead).
 // Fixtures used: Probe Observer (codeunit 69160)
 // Area covered by TestResponse_SetStatus_*: HttpStatusCode set at run time on a response variable: every Integer from -1000 to 5000 and ten
-// values far outside, both error texts in English, German and Danish, the call and assignment forms, the value types Integer, BigInteger,
+// values far outside, both error texts in English, German and Danish and inside a report, the call and assignment forms, the value types Integer, BigInteger,
 // Decimal, Option and Variant, what a refused value leaves behind, and the default ReasonPhrase of every accepted code.
 // Skipped: `+=` (AL0129) and literals (AL0883, AL0884).
 // BC versions: 29 (27 and 28 by CI)
@@ -292,6 +292,38 @@ codeunit 72027 "LT HtT Test Messages"
         Observer.Expect('1031', 'Der Wert „399“ liegt außerhalb des zulässigen Bereichs für simulierte HTTP-Statuscodes. Weiterleitungs-Statuscodes (3**) sind nicht zulässig.|InvalidValue / Der Wert „425“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
         Observer.Expect('1030', 'Værdien "399" er uden for det tilladte interval for simulerede HTTP-statuskoder. Omdirigeringsstatuskoder (3**) er ikke tilladt.|InvalidValue / Værdien "425" er ikke en gyldig HTTP-statuskode.|InvalidValue');
         Observer.Verify();
+    end;
+
+    // Inside a report the text follows the session language too, not CurrReport.Language.
+    [Test]
+    procedure TestResponse_SetStatus_RefusedCodes_InsideAReport()
+    var
+        Before: Integer;
+    begin
+        Initialize();
+        Before := GlobalLanguage();
+        Observer.Observe('1033, none', RefusedInReport(0, 418));
+        Observer.Observe('1033, 1031 not valid', RefusedInReport(1031, 418));
+        Observer.Observe('1033, 1031 redirect', RefusedInReport(1031, 399));
+        GlobalLanguage(1031);
+        Observer.Observe('1031, none', RefusedInReport(0, 418));
+        Observer.Observe('1031, 1033', RefusedInReport(1033, 418));
+        GlobalLanguage(Before);
+        Observer.Expect('1033, none', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('1033, 1031 not valid', 'The value ''418'' is not a valid HTTP status code.|InvalidValue');
+        Observer.Expect('1033, 1031 redirect', 'The value ''399'' is outside the allowed range for mocked HTTP status codes. Redirect (3**) status codes are not permitted.|InvalidValue');
+        Observer.Expect('1031, none', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Expect('1031, 1033', 'Der Wert „418“ ist kein zulässiger HTTP-Statuscode.|InvalidValue');
+        Observer.Verify();
+    end;
+
+    local procedure RefusedInReport(ReportLanguage: Integer; Status: Integer): Text
+    var
+        Rep: Report "HTTP Mock Status Rep";
+    begin
+        Rep.Prepare(ReportLanguage, Status);
+        asserterror Rep.Run();
+        exit(GetLastErrorText());
     end;
 
     [TryFunction]
