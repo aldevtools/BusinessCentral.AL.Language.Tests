@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffObjects.al (95500-95506); Permissions Mock (131006) from
+// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffObjects.al (95500-95507); Permissions Mock (131006) from
 // the dependency.
 // Probe for al-runner issue 11796: a FlowField of a temporary record when the session's permission sets give no read on the
 // CalcFormula table. Each case reseeds with no set assigned, assigns one set, runs one operation in a TryFunction and records the value
@@ -13,6 +13,7 @@
 // empty CalcFormula table its Sum is 0 without error.
 // Not measured: CalcSums, another company, IsEmpty, FindSet and FindLast over a filtered FlowField, a RecordRef filter, reports,
 // xmlports and queries.
+// OtherCallers is in its observe round.
 // BC versions: 27, 28, 29
 
 codeunit 95500 "LT TFF Tests"
@@ -194,6 +195,22 @@ codeunit 95500 "LT TFF Tests"
     end;
 
     [Test]
+    procedure OtherCallers()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('temp_table_trigger', 'LT TFF Parent R', 70);
+        RunCase('temp_event_subscriber', 'LT TFF Parent R', 71);
+        RunCase('temp_page_open', 'LT TFF Parent R', 72);
+        RunCase('temp_page_action', 'LT TFF Parent R', 73);
+        RunCase('temp_average_decimal', 'LT TFF Parent R', 74);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure StoredEmptyTable()
     var
         WasStarted: Boolean;
@@ -278,10 +295,12 @@ codeunit 95500 "LT TFF Tests"
         Child.Id := 1;
         Child.ParentId := 1;
         Child.Amount := 5;
+        Child.DecAmount := 5.5;
         Child.Insert();
         Child.Id := 2;
         Child.ParentId := 1;
         Child.Amount := 7;
+        Child.DecAmount := 7;
         Child.Insert();
         Grand.Id := 1;
         Grand.ChildId := 1;
@@ -313,6 +332,9 @@ codeunit 95500 "LT TFF Tests"
         TempCard: TestPage "LT TFF Temp Card";
         BufferCard: TestPage "LT TFF Buffer Card";
         TempType: Record "LT TFF Temp Type";
+        OpenCard: TestPage "LT TFF Open Card";
+        Events: Codeunit "LT TFF Events";
+        Inserted: Record "LT TFF Parent" temporary;
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
@@ -506,6 +528,37 @@ codeunit 95500 "LT TFF Tests"
                     Stored.UserCount := 99;
                     Stored.CalcFields(UserCount);
                     Got := Format(Stored.UserCount = UserTotal);
+                end;
+            70:
+                begin
+                    Inserted.Id := 1;
+                    Inserted.SumAmount := 99;
+                    Inserted.Insert(true);
+                    Got := Format(Inserted.SumAmount);
+                end;
+            71:
+                begin
+                    Events.Raise(Temp);
+                    Got := Format(Temp.SumAmount);
+                end;
+            72:
+                begin
+                    OpenCard.OpenView();
+                    Got := OpenCard.ShownCtl.Value();
+                    OpenCard.Close();
+                end;
+            73:
+                begin
+                    OpenCard.OpenView();
+                    OpenCard.Recalc.Invoke();
+                    Got := OpenCard.ShownCtl.Value();
+                    OpenCard.Close();
+                end;
+            74:
+                begin
+                    Temp.AvgDecimal := 99;
+                    Temp.CalcFields(AvgDecimal);
+                    Got := Format(Temp.AvgDecimal, 0, 9);
                 end;
         end;
     end;

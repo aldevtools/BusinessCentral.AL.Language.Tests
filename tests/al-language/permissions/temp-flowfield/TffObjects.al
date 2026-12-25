@@ -59,8 +59,18 @@ table 95500 "LT TFF Parent"
             FieldClass = FlowField;
             CalcFormula = count(User);
         }
+        field(11; AvgDecimal; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = average("LT TFF Child".DecAmount where(ParentId = field(Id)));
+        }
     }
     keys { key(PK; Id) { Clustered = true; } }
+
+    trigger OnInsert()
+    begin
+        CalcFields(SumAmount);
+    end;
 
     procedure CalcSumHere(): Integer
     begin
@@ -95,6 +105,7 @@ table 95502 "LT TFF Child"
             FieldClass = FlowField;
             CalcFormula = exist("LT TFF Grand" where(ChildId = field(Id)));
         }
+        field(5; DecAmount; Decimal) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
@@ -224,4 +235,71 @@ permissionset 95505 "LT TFF Grand R"
 {
     Assignable = true;
     Permissions = tabledata "LT TFF Grand" = R;
+}
+
+// CalcFields in a page's OnOpenPage and in an action trigger.
+page 95507 "LT TFF Open Card"
+{
+    PageType = Card;
+    SourceTable = "LT TFF Parent";
+    SourceTableTemporary = true;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(ShownCtl; Shown) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Recalc)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.CalcFields(CountChild);
+                    Shown := Rec.CountChild;
+                end;
+            }
+        }
+    }
+
+    var
+        Shown: Integer;
+
+    trigger OnOpenPage()
+    begin
+        Rec.Id := 1;
+        Rec.Insert();
+        Rec.CalcFields(SumAmount);
+        Shown := Rec.SumAmount;
+    end;
+}
+
+codeunit 95501 "LT TFF Events"
+{
+    procedure Raise(var Parent: Record "LT TFF Parent")
+    begin
+        OnCalculate(Parent);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCalculate(var Parent: Record "LT TFF Parent")
+    begin
+    end;
+}
+
+codeunit 95502 "LT TFF Subscriber"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT TFF Events", 'OnCalculate', '', false, false)]
+    local procedure CalculateOnCalculate(var Parent: Record "LT TFF Parent")
+    begin
+        Parent.CalcFields(SumAmount);
+    end;
 }
