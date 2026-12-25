@@ -1118,7 +1118,9 @@ codeunit 71005 "PG NR2 A Tests"
         Observer.Expect('toH2', 'p.new=H2/0//0;p.curr=H2/99/NEW/7;');
         Observer.Expect('readH2', 'p.read=H2/99/NEW/7;p.new=H2/0//0;p.curr=H2/99/NEW/7;');
         Observer.Expect('toH1', 'p.new=H1/0//0;p.curr=H1/99/NEW/7;');
-        Observer.Expect('read4', 'p.read=H1/');
+        Observer.Expect('read4', 'p.read=H1/99/NEW/7;p.new=H1/0//0;p.curr=H1/99/NEW/7;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
         Observer.Verify();
     end;
 
@@ -1633,7 +1635,9 @@ codeunit 71005 "PG NR2 A Tests"
         Observer.Expect('toH2', 'p.new=H2/0//0;p.curr=H2/99/NEW/7;');
         Observer.Expect('readH2', 'p.read=H2/99/NEW/7;p.new=H2/0//0;p.curr=H2/99/NEW/7;');
         Observer.Expect('toH1', 'p.new=H1/0//0;p.curr=H1/99/NEW/7;');
-        Observer.Expect('read4', 'p.read=H1/');
+        Observer.Expect('read4', 'p.read=H1/99/NEW/7;p.new=H1/0//0;p.curr=H1/99/NEW/7;');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '');
         Observer.Verify();
     end;
 

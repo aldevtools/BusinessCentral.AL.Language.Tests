@@ -5,7 +5,7 @@
 //   the one test codeunit of this file.
 // Probe (al-runner issues 11746, 11777): what PopulateAllFields puts on Rec of a part without a row.
 // Measured on BC 28.5:
-// - A SubPageLink const() or field() term and a SubPageView const() with one value go on Rec, key or non-key field.
+// - With PopulateAllFields = true, a SubPageLink const() or field() term and a SubPageView const() with one value go on Rec, key or non-key field.
 // - A filter() with several values adds nothing. Where link and view conflict, the link value wins.
 // - With PopulateAllFields left at false, a non-key const() of SubPageLink does not go on Rec (one cell: Card, OpenEdit).
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.

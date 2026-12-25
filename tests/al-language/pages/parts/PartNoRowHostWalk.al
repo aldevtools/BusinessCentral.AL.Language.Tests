@@ -6,7 +6,7 @@
 // Probe (al-runner issues 11746, 11777): what a part without a row runs when GoToRecord or GoToKey passes rows of a List host.
 // Measured on BC 28.5:
 // - A forward move (H1 to H3) runs every part at H2 and at H3, one part after the other in page order; at each of these
-// -   rows a host OnAfterGetCurrRecord runs first. The move back from H3 to H1 runs them at H1 only.
+//   rows a host OnAfterGetCurrRecord runs first. The move back from H3 to H1 runs them at H1 only.
 // - GoToRecord or GoToKey to the current row runs nothing, and Rec keeps what OnNewRecord set.
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
