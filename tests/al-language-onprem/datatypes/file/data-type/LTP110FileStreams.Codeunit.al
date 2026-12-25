@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); P110 File.CreateInStream CreateOutStream
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probe (aldevtools/BusinessCentral.AL.Runner#11695): the tests from File_OutStreamWriteTextLength_Utf8_WritesWholeText on, OutStream.Write(Text, Length) on a File
-//   of every encoding. Measured locally on 28.5.54976.60507; 27.5 and 29.0 by CI.
+//   of every encoding, new or opened with Open and WriteMode. Measured locally on 28.5.54976.60507; 27.5 and 29.0 by CI.
 // BC versions: 29 (27 and 28 by CI)
 codeunit 61269 "LT P110 File Streams"
 {
@@ -395,5 +395,179 @@ codeunit 61269 "LT P110 File Streams"
         end;
         F.Close();
         Observer.Observe(Name, Result);
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedFile_Utf8_WritesWholeText()
+    // CLAIM: on a stream of an existing file, opened with TextEncoding::UTF8 and WriteMode, Write(Text, Length) writes the whole text and its terminator for every Length, from the start of the file; the content behind it stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EachLengthOpened(Observer, 'Utf8');
+        Observer.Expect('ascii_0', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_2', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_5', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('latin_2', '7/20:61C3A9C3BC62005A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('pair_2', '7/20:61F09F988062005A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedFile_Utf16_WritesWholeText()
+    // CLAIM: on a stream of an existing file, opened with TextEncoding::UTF16 and WriteMode, Write(Text, Length) writes the whole text and its terminator for every Length, from the start of the file; the content behind it stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EachLengthOpened(Observer, 'Utf16');
+        Observer.Expect('ascii_0', '12/20:6100620063006400650000005A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_2', '12/20:6100620063006400650000005A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_5', '12/20:6100620063006400650000005A5A5A5A5A5A5A5A');
+        Observer.Expect('latin_2', '10/20:6100E900FC00620000005A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('pair_2', '10/20:61003DD800DE620000005A5A5A5A5A5A5A5A5A5A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedFile_Windows_CutsAtLength()
+    // CLAIM: on a stream of an existing file, opened with TextEncoding::Windows and WriteMode, Write(Text, Length) writes the first Length characters and a zero byte, from the start of the file; the content behind it stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EachLengthOpened(Observer, 'Windows');
+        Observer.Expect('ascii_0', '1/20:005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_2', '3/20:6162005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_5', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('latin_2', '3/20:61E9005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('pair_2', '3/20:613F005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedFile_MsDos_CutsAtLength()
+    // CLAIM: on a stream of an existing file, opened with TextEncoding::MSDos and WriteMode, Write(Text, Length) writes the first Length characters and a zero byte, from the start of the file; the content behind it stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EachLengthOpened(Observer, 'MsDos');
+        Observer.Expect('ascii_0', '1/20:005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_2', '3/20:6162005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_5', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('latin_2', '3/20:6182005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('pair_2', '3/20:613F005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedFile_Default_CutsAtLength()
+    // CLAIM: on a stream of an existing file, opened without an encoding and WriteMode, Write(Text, Length) writes the first Length characters and a zero byte, from the start of the file; the content behind it stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EachLengthOpened(Observer, 'Default');
+        Observer.Expect('ascii_0', '1/20:005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_2', '3/20:6162005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('ascii_5', '6/20:6162636465005A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('latin_2', '3/20:6182005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Expect('pair_2', '3/20:613F005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure File_OutStreamWriteTextLength_OpenedAgainOrShorter_SameRule()
+    // CLAIM: a file that is shorter than the write, an empty one, one opened again with the variable that made it, one opened with TextMode, and one that Create makes again give the same bytes of Write(Text, Length).
+    var
+        F: File;
+        Again: File;
+        Observer: Codeunit "Probe Observer";
+        P: Text;
+    begin
+        P := Existing(2);
+        F.WriteMode(true);
+        F.Open(P, TextEncoding::UTF8);
+        WriteAndRead(Observer, F, 'short_utf8', 'abcde', 2);
+        Cleanup(P);
+        P := Existing(0);
+        F.WriteMode(true);
+        F.Open(P, TextEncoding::UTF8);
+        WriteAndRead(Observer, F, 'empty_utf8', 'abcde', 2);
+        Cleanup(P);
+        P := TempName();
+        MakeFile(Again, P, 12);
+        Again.WriteMode(true);
+        Again.Open(P, TextEncoding::UTF8);
+        WriteAndRead(Observer, Again, 'again_utf8', 'abcde', 2);
+        Cleanup(P);
+        P := Existing(12);
+        F.TextMode(true);
+        F.WriteMode(true);
+        F.Open(P, TextEncoding::UTF8);
+        WriteAndRead(Observer, F, 'textmode_utf8', 'abcde', 2);
+        Cleanup(P);
+        P := Existing(12);
+        F.Create(P, TextEncoding::UTF8);
+        WriteAndRead(Observer, F, 'created_utf8', 'abcde', 2);
+        Cleanup(P);
+        Observer.Expect('short_utf8', '6/6:616263646500');
+        Observer.Expect('empty_utf8', '6/6:616263646500');
+        Observer.Expect('again_utf8', '6/12:6162636465005A5A5A5A5A5A');
+        Observer.Expect('textmode_utf8', '6/12:6162636465005A5A5A5A5A5A');
+        Observer.Expect('created_utf8', '6/6:616263646500');
+        Observer.Verify();
+    end;
+
+    local procedure EachLengthOpened(var Observer: Codeunit "Probe Observer"; Encoding: Text)
+    var
+        Pair: Text;
+    begin
+        Opened(Observer, Encoding, 'ascii', 'abcde', 0);
+        Opened(Observer, Encoding, 'ascii', 'abcde', 2);
+        Opened(Observer, Encoding, 'ascii', 'abcde', 5);
+        Opened(Observer, Encoding, 'latin', 'aéüb', 2);
+        Pair := 'a--b';
+        Pair[2] := 55357;
+        Pair[3] := 56832;
+        Opened(Observer, Encoding, 'pair', Pair, 2);
+    end;
+
+    // Writes to a file that holds 20 times the letter Z.
+    local procedure Opened(var Observer: Codeunit "Probe Observer"; Encoding: Text; Name: Text; V: Text; Len: Integer)
+    var
+        F: File;
+        P: Text;
+    begin
+        P := Existing(20);
+        F.WriteMode(true);
+        case Encoding of
+            'Utf8':
+                F.Open(P, TextEncoding::UTF8);
+            'Utf16':
+                F.Open(P, TextEncoding::UTF16);
+            'Windows':
+                F.Open(P, TextEncoding::Windows);
+            'MsDos':
+                F.Open(P, TextEncoding::MSDos);
+            else
+                F.Open(P);
+        end;
+        WriteAndRead(Observer, F, Name + '_' + Format(Len, 0, 9), V, Len);
+        Cleanup(P);
+    end;
+
+    local procedure Existing(Size: Integer) P: Text
+    var
+        F: File;
+    begin
+        P := TempName();
+        MakeFile(F, P, Size);
+    end;
+
+    local procedure MakeFile(var F: File; P: Text; Size: Integer)
+    var
+        OutS: OutStream;
+    begin
+        F.Create(P, TextEncoding::Windows);
+        F.CreateOutStream(OutS);
+        OutS.WriteText(PadStr('', Size, 'Z'));
+        F.Close();
     end;
 }
