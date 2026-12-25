@@ -20,6 +20,9 @@
 //   28.5, checked by the CI on 27.5, 28.5 and 29.0). Area: the same failing link value with one changed fact per test: page type of the host, AutoSplitKey
 //   and DelayedInsert, the part and its control, code on the host and on the part, the kind of the error and what OnValidate did before it, the
 //   number of hosts and parts, the way the page opens, and the calls afterwards.
+//   One step differs between the versions: GoToKey onto the row the host stands on, after a line was inserted (Shape_*_LineInserted_GoToSame).
+//   BC 29.0 build 54011.55816, which the CI uses, reads the part again and shows the line; 27.5, 28.5 and the newer 29.0 build 54011.60511
+//   (local run) do not.
 // A second link on a field outside the key of the part's table (Shape_CardTwoLinks_SecondLinkNotValidated) never runs that field's OnValidate, so
 //   nothing fails there. Two links on key fields (Shape_*_TwoKeyLinks_*) are validated in the order of the links until the first one fails.
 // Not kept, because BC ends the test with "Unexpected CLR exception thrown.", which neither a TryFunction nor asserterror catches:
@@ -4697,6 +4700,15 @@ codeunit 64753 "PGA LV Link Validate Hosts"
         Observer.Expect('insert', 'ok ');
         Observer.Expect('log-insert', '');
         Observer.Expect('goto-h1', 'ok Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when GoToKey stays on the row, and shows the new line
+        Observer.Expect('log-goto-h1', 'AGCR(H1 10000 d=stored) AGCR(H1 10000 d=stored)');
+        Observer.Expect('last', 'ok Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;H1:10000:typed;]0');
+#else
         Observer.Expect('log-goto-h1', '');
         Observer.Expect('last', 'ok No');
         Observer.Expect('log-last', '');
@@ -4705,6 +4717,7 @@ codeunit 64753 "PGA LV Link Validate Hosts"
         Observer.Expect('log-type', '');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', '[H1:note 1;H1:10000:stored;]0');
+#endif
         Observer.Verify();
     end;
 
@@ -5388,6 +5401,15 @@ codeunit 64753 "PGA LV Link Validate Hosts"
         Observer.Expect('insert', 'ok ');
         Observer.Expect('log-insert', '');
         Observer.Expect('goto-h1', 'ok Yes');
+#if BC29PLUS // BC 29.0 (build 54011.55816) reads the part again when GoToKey stays on the row, and shows the new line
+        Observer.Expect('log-goto-h1', 'AGCR(H1 10000 d=stored) AGCR(H1 10000 d=stored)');
+        Observer.Expect('last', 'ok Yes');
+        Observer.Expect('log-last', '');
+        Observer.Expect('type', 'ok ');
+        Observer.Expect('log-type', '');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', '[H1:note 1;H1:10000:typed;]0');
+#else
         Observer.Expect('log-goto-h1', '');
         Observer.Expect('last', 'ok No');
         Observer.Expect('log-last', '');
@@ -5396,6 +5418,7 @@ codeunit 64753 "PGA LV Link Validate Hosts"
         Observer.Expect('log-type', '');
         Observer.Expect('log-close', '');
         Observer.Expect('stored', '[H1:note 1;H1:10000:stored;]0');
+#endif
         Observer.Verify();
     end;
 
