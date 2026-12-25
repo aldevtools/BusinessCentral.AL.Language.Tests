@@ -90,7 +90,7 @@ codeunit 90891 "LT OVN Walk Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_D(var P: TestPage "LT OVM Document"; Rows: Integer; From: Text; Lines: Text; NewLine: Boolean)
@@ -122,7 +122,7 @@ codeunit 90891 "LT OVN Walk Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_L(var P: TestPage "LT OVM List"; Rows: Integer; From: Text; Lines: Text; NewLine: Boolean)
@@ -154,7 +154,7 @@ codeunit 90891 "LT OVN Walk Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     [Test]

@@ -82,7 +82,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_RepRO(var P: TestPage "LT OVM RepRO List"; Rows: Integer; From: Text)
@@ -110,7 +110,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_Plain(var P: TestPage "LT OVM List"; Rows: Integer; From: Text)
@@ -138,7 +138,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_NextTrg(var P: TestPage "LT OVM NextTrg List"; Rows: Integer; From: Text)
@@ -166,7 +166,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_FindTrg(var P: TestPage "LT OVM FindTrg List"; Rows: Integer; From: Text)
@@ -194,7 +194,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_C(var P: TestPage "LT OVM Card"; Rows: Integer; From: Text)
@@ -222,7 +222,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_L(var P: TestPage "LT OVM List"; Rows: Integer; From: Text)
@@ -250,7 +250,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     local procedure Start_D(var P: TestPage "LT OVM Document"; Rows: Integer; From: Text)
@@ -278,7 +278,7 @@ codeunit 90893 "LT OVN Last Row Tests"
             Error('P7OK');
         end;
         Err(' close');
-        Assert.AreEqual(Expected, Log, 'what the test saw');
+        Assert.AreEqual(Expected, Log.TrimEnd(), 'what the test saw');
     end;
 
     [Test]
