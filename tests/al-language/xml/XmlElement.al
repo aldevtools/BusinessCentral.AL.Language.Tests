@@ -1633,7 +1633,7 @@ codeunit 73401 "LT XmT Element"
 
     [Test]
     procedure XmlElement_Add_LabelDateFormulaByteAndVariantContent()
-    // CLAIM: a Label, a DateFormula, a Byte and a Variant that holds a value are written as that value
+    // CLAIM: a Label, a DateFormula and a Variant that holds a value are written as that value; a Byte 65 is written as the character A
     var
         E: XmlElement;
         C: XmlElement;
@@ -1824,11 +1824,17 @@ codeunit 73401 "LT XmT Element"
         C := XmlElement.Create('c');
         E.Add(C);
         asserterror C.AddBeforeSelf(D, XmlAttribute.Create('n', 'v'));
+        Observer.ObserveError('beside an element error');
+        Observer.Expect('beside an element error|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('beside an element error|code', 'Argument');
         ObserveNodes('beside an element', E, 'T[x]E[c]');
         E := XmlElement.Create('r');
         X := XmlText.Create('x');
         E.Add(X);
         asserterror X.AddAfterSelf(D, XmlAttribute.Create('n', 'v'));
+        Observer.ObserveError('beside a text error');
+        Observer.Expect('beside a text error|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('beside a text error|code', 'Argument');
         ObserveNodes('beside a text', E, 'T[x]');
         Observer.Verify();
     end;

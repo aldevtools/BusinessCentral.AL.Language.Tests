@@ -1249,7 +1249,7 @@ codeunit 73406 "LT XmT Content Values"
 
     [Test]
     procedure Content_ClosingDateTimeDurationDecimalOption()
-    // CLAIM: a closing date is written as its date; Time with milliseconds, negative, long and zero Duration, a negative zero Decimal and an Option field
+    // CLAIM: a closing date is written as its date; Time with milliseconds, negative, long and zero Duration, a zero Decimal written as -0.00 and an Option field
     var
         E: XmlElement;
         DV: Date;
@@ -1643,7 +1643,7 @@ codeunit 73406 "LT XmT Content Values"
 
     [Test]
     procedure Content_EmptyValueWithAttributeAndDocumentTypeCalls()
-    // CLAIM: an empty value next to an attribute writes the attribute and an empty text; a document type raises an Argument error in Create, and in ReplaceNodes behind a string after that string is written
+    // CLAIM: an empty value next to an attribute writes the attribute, adds no child node and leaves the element not empty; a document type raises an Argument error in Create, and in ReplaceNodes behind a string after that string is written
     var
         E: XmlElement;
     begin
