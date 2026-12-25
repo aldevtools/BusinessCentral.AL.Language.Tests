@@ -2,9 +2,17 @@
 // Scope: in-scope
 // local object: further reads of a part after a first AssertEquals while the part's refill has run
 // Fixtures used: Probe Observer (codeunit 69160); tables and pages of PartRefillCardAction.al ("LT PFU Round Card"); own test codeunit 79095
-// Probe (al-runner issue 11748, follow-up of PartRefillCardAction.al): observe round. On the Round Card, after the test's filter,
-//   First() and a host step (the action, GoToRecord, or none as the control), a first AssertEquals or AsInteger is followed by a
-//   second read (AssertEquals, Value or AsInteger of the same or another control), and by a chain of seven reads.
+// Probe (al-runner issue 11748, follow-up of PartRefillCardAction.al). On the Round Card of "LT PFU Tests", OpenEdit and OpenView,
+//   the test filters the part on Component No. to SADDLE, calls First(), takes a host step (the action, GoToRecord to the shown
+//   row, or none as the control) and reads the part: a first AssertEquals (of Component No., of Round, or a failing one of Round)
+//   or AsInteger() of Round, then a second read (AssertEquals of either control, a failing one, Value() of either, or
+//   AsInteger()), and a chain of seven reads. Every read runs inside a [TryFunction]; codeunit 79077 reads directly in the test
+//   body, and its first-read cells show the same values.
+// Fact: every read shows the same row, SADDLE, at one round: 5 after the action, 3 after GoToRecord and 2 with no step. A
+//   further read changes nothing, also after a failing AssertEquals, which raises the usual error (code TestAssertEquals) with
+//   that round as Actual. Asserted from the observe run of this pull request on BC 27.5, 28.5 and 29.0, which agree.
+// Not measured: hosts other than the Round Card; host steps other than the action and GoToRecord; a second filter or a move
+//   between the reads; Value() as the first read; other As* methods; a trapped Page.Run.
 // BC versions: 27, 28, 29
 
 codeunit 79095 "LT PFU Reread Tests"
@@ -84,7 +92,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -98,7 +109,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -112,7 +126,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -126,7 +144,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -140,7 +161,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +178,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -168,7 +195,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -182,7 +212,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -196,7 +229,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +247,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -224,7 +264,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +281,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -252,7 +298,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -266,7 +316,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -280,7 +334,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +353,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -308,7 +371,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,7 +389,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -336,7 +407,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +424,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -364,7 +441,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -378,7 +459,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -392,7 +476,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,7 +493,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -421,7 +511,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +529,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +547,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +566,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -481,7 +584,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -496,7 +602,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -511,7 +620,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -526,7 +638,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -541,7 +656,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -556,7 +675,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -571,7 +693,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -586,7 +711,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -601,7 +729,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -616,7 +748,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -631,7 +767,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -646,7 +787,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -661,7 +806,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -676,7 +825,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -691,7 +844,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -706,7 +862,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -721,7 +880,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -736,7 +899,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -751,7 +917,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -766,7 +935,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -779,7 +951,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -792,7 +967,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -805,7 +983,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -818,7 +1000,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -831,7 +1016,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -844,7 +1032,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -857,7 +1048,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -870,7 +1064,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -883,7 +1080,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -896,7 +1097,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -909,7 +1113,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -922,7 +1129,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -935,7 +1145,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -948,7 +1162,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -961,7 +1179,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -974,7 +1197,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -987,7 +1214,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1000,7 +1231,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1013,7 +1248,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1026,7 +1264,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1039,7 +1280,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1052,7 +1297,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1065,7 +1313,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1078,7 +1329,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1092,7 +1346,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1106,7 +1363,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1120,7 +1380,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1134,7 +1398,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1148,7 +1415,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1162,7 +1432,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1176,7 +1449,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1190,7 +1466,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1204,7 +1483,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1218,7 +1501,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1232,7 +1518,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1246,7 +1535,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1260,7 +1552,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1274,7 +1570,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1288,7 +1588,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1302,7 +1607,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1316,7 +1625,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1330,7 +1643,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1344,7 +1661,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1358,7 +1678,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1372,7 +1695,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AssertFails, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1386,7 +1713,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1400,7 +1730,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::ValueRound, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1414,7 +1747,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 5);
         Read(Card, 'read2', Kind::AsInteger, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '5');
+        Observer.Expect('read2', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1429,7 +1765,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1444,7 +1783,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1459,7 +1801,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1474,7 +1820,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1489,7 +1838,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1504,7 +1856,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1519,7 +1874,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1534,7 +1892,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1549,7 +1910,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1564,7 +1929,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1579,7 +1947,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1594,7 +1965,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1609,7 +1983,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1624,7 +2002,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1639,7 +2021,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1654,7 +2041,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1669,7 +2060,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1684,7 +2079,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1699,7 +2098,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1714,7 +2116,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1729,7 +2134,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AssertFails, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1744,7 +2153,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1759,7 +2171,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::ValueRound, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1774,7 +2189,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 3);
         Read(Card, 'read2', Kind::AsInteger, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '3');
+        Observer.Expect('read2', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1787,7 +2205,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1800,7 +2221,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1813,7 +2237,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1826,7 +2254,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1839,7 +2270,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1852,7 +2286,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertComponent, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1865,7 +2302,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1878,7 +2318,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1891,7 +2334,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1904,7 +2351,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1917,7 +2367,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1930,7 +2383,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertRound, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1943,7 +2399,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1956,7 +2416,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1969,7 +2433,12 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1982,7 +2451,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1995,7 +2468,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2008,7 +2485,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AssertFails, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read1|code', 'TestAssertEquals');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2021,7 +2502,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2034,7 +2518,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2047,7 +2534,11 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AssertFails, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read2|code', 'TestAssertEquals');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2060,7 +2551,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2073,7 +2567,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::ValueRound, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2086,7 +2583,10 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read1', Kind::AsInteger, 2);
         Read(Card, 'read2', Kind::AsInteger, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', '2');
+        Observer.Expect('read2', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2105,7 +2605,16 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 5);
         Read(Card, 'read7', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '5');
+        Observer.Expect('read5', '5');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2125,7 +2634,16 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 3);
         Read(Card, 'read7', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '3');
+        Observer.Expect('read5', '3');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2143,7 +2661,16 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 2);
         Read(Card, 'read7', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '2');
+        Observer.Expect('read5', '2');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2162,7 +2689,16 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 5);
         Read(Card, 'read7', Kind::ValueComponent, 5);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''5''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '5');
+        Observer.Expect('read5', '5');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2182,7 +2718,16 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 3);
         Read(Card, 'read7', Kind::ValueComponent, 3);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''3''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '3');
+        Observer.Expect('read5', '3');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2200,6 +2745,15 @@ codeunit 79095 "LT PFU Reread Tests"
         Read(Card, 'read6', Kind::AssertComponent, 2);
         Read(Card, 'read7', Kind::ValueComponent, 2);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('found', 'true');
+        Observer.Expect('read1', 'ok');
+        Observer.Expect('read2', 'ok');
+        Observer.Expect('read3|text', 'AssertEquals for Field: Round Expected = ''999'', Actual = ''2''');
+        Observer.Expect('read3|code', 'TestAssertEquals');
+        Observer.Expect('read4', '2');
+        Observer.Expect('read5', '2');
+        Observer.Expect('read6', 'ok');
+        Observer.Expect('read7', 'SADDLE');
+        Observer.Verify();
     end;
 }
