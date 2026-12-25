@@ -13,37 +13,37 @@ codeunit 79722 "BVRC Sub A"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnStored', '', false, false)]
     local procedure HStored(Got: Record "BVRC Row")
     begin
-        Log.Add('s1', Log.Describe(Got));
+        Log.Add('s', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnTemp', '', false, false)]
     local procedure HTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('s1', Log.Describe(Got));
+        Log.Add('s', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnDeclaredTemp', '', false, false)]
     local procedure HDeclaredTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('ds1', Log.Describe(Got));
+        Log.Add('ds', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnVarStored', '', false, false)]
     local procedure HVarStored(Got: Record "BVRC Row")
     begin
-        Log.Add('vs1', Log.Describe(Got));
+        Log.Add('vs', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnVarTemp', '', false, false)]
     local procedure HVarTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('vs1', Log.Describe(Got));
+        Log.Add('vs', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnBuffer', '', false, false)]
     local procedure HBuffer(Got: Record "BVRC Buffer")
     begin
-        Log.Add('s1', Log.DescribeBuffer(Got));
+        Log.Add('s', Log.DescribeBuffer(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnMode', '', false, false)]
@@ -198,37 +198,37 @@ codeunit 79723 "BVRC Sub B"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnStored', '', false, false)]
     local procedure HStored(Got: Record "BVRC Row")
     begin
-        Log.Add('s2', Log.Describe(Got));
+        Log.Add('s', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnTemp', '', false, false)]
     local procedure HTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('s2', Log.Describe(Got));
+        Log.Add('s', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnDeclaredTemp', '', false, false)]
     local procedure HDeclaredTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('ds2', Log.Describe(Got));
+        Log.Add('ds', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnVarStored', '', false, false)]
     local procedure HVarStored(Got: Record "BVRC Row")
     begin
-        Log.Add('vs2', Log.Describe(Got));
+        Log.Add('vs', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnVarTemp', '', false, false)]
     local procedure HVarTemp(Got: Record "BVRC Row" temporary)
     begin
-        Log.Add('vs2', Log.Describe(Got));
+        Log.Add('vs', Log.Describe(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnBuffer', '', false, false)]
     local procedure HBuffer(Got: Record "BVRC Buffer")
     begin
-        Log.Add('s2', Log.DescribeBuffer(Got));
+        Log.Add('s', Log.DescribeBuffer(Got));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVRC Events", 'OnMode', '', false, false)]

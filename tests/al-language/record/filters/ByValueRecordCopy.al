@@ -1,12 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 // Scope: in-scope
+// BC versions: 27, 28, 29
 // local object: each object is under test (the record is passed by value by and to these objects, events and publishers)
 // Fixtures used: none; objects 79700 (report, page), 79703..79706 (tables), 79710..79727 (codeunits)
 // What this measures: a record passed by value is a copy with a state of its own. It carries the current row and the field
-// values, stands on a fresh view (key Id, ascending, no filters, no marks) and is as temporary as the parameter. Each cell
+// values, stands on a fresh view (key Id, ascending, no filters, no marks) and is as temporary as the parameter. Each state cell
 // asserts the whole state the callee reads, for a source and a parameter that are stored or temporary, for several callers
 // and callee kinds (codeunit, table, report, page, interface, event subscribers), for two parameters of one call, and for what
-// a second subscriber sees after the first one changed its copy.
+// a second subscriber reads after the first one changed the caller's record through the var parameter, or its own copy
+// (`OwnCopyChanged`). A temporary parameter holds no rows, also when the source is temporary and holds rows.
 
 codeunit 79727 "BVRC Tests"
 {
@@ -1331,117 +1333,117 @@ codeunit 79727 "BVRC Tests"
     begin
         case Name of
             'Plain_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'Plain_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'Plain_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'Plain_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'FiltersGroup0And2_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'FiltersGroup0And2_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'FiltersGroup0And2_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'FiltersGroup0And2_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'KeyDescending_StoredToStored':
-                exit('own:ld=Yes t=S3 q=30 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S3 q=30 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'KeyDescending_StoredToTemporary':
-                exit('own:ld=Yes t=S3 q=30 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S3 q=30 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'KeyDescending_TemporaryToStored':
-                exit('own:ld=Yes t=T3 q=30 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T3 q=30 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'KeyDescending_TemporaryToTemporary':
-                exit('own:ld=Yes t=T3 q=30 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T3 q=30 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'MarkedOnly_StoredToStored':
-                exit('own:ld=Yes t=S2 q=20 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S2 q=20 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'MarkedOnly_StoredToTemporary':
-                exit('own:ld=Yes t=S2 q=20 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S2 q=20 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'MarkedOnly_TemporaryToStored':
-                exit('own:ld=Yes t=T2 q=20 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T2 q=20 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'MarkedOnly_TemporaryToTemporary':
-                exit('own:ld=Yes t=T2 q=20 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T2 q=20 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'LoadFieldsThenGet_StoredToStored':
-                exit('own:ld=No t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=No t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'LoadFieldsThenGet_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= before ld=No id=1 tot=0 tmp=No grp=0 v=VERSION(1) SORTING(Id) mo=No mk=No ses=Yes iso=Default ld=No after ld=Yes id=1 tot=0 tmp=No grp=0 v=VERSION(1) SORTING(Id) mo=No mk=No ses=Yes iso=Default ld=Yes;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= before ld=No id=1 tot=0 tmp=No grp=0 v=VERSION(1) SORTING(Id) mo=No mk=No ses=Yes iso=Default ld=No after ld=Yes id=1 tot=0 tmp=No grp=0 v=VERSION(1) SORTING(Id) mo=No mk=No ses=Yes iso=Default ld=Yes;');
             'LoadFieldsThenGet_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'LoadFieldsThenGet_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'GetThenLoadFields_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'GetThenLoadFields_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'GetThenLoadFields_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'GetThenLoadFields_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'AutoCalcThenGet_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'AutoCalcThenGet_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'AutoCalcThenGet_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'AutoCalcThenGet_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'GetThenAutoCalc_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'GetThenAutoCalc_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'GetThenAutoCalc_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'GetThenAutoCalc_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'OtherCompany_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'OtherCompany_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'OtherCompany_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'OtherCompany_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'RepeatableRead_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'RepeatableRead_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'RepeatableRead_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'RepeatableRead_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'UpdLockAndFilter_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'UpdLockAndFilter_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'UpdLockAndFilter_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'UpdLockAndFilter_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'CalcFields_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'CalcFields_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'CalcFields_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'CalcFields_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'FilterGroup4_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'FilterGroup4_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'FilterGroup4_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'FilterGroup4_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=0 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'Together_StoredToStored':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'Together_StoredToTemporary':
-                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=S1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'Together_TemporaryToStored':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s1:= s2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= oth:= tab:= rep:= pag:= s:= s:= vs:= vs:= caller=same;');
             'Together_TemporaryToTemporary':
-                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s1:= s2:= ds1:= ds2:= vs1:= vs2:= caller=same;');
+                exit('own:ld=Yes t=T1 q=10 tot=7 tmp=Yes grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=0 get=0/Yes/new oth:= oth:= tab:= rep:= pag:= s:= s:= ds:= ds:= vs:= vs:= caller=same;');
             'Callers_FiltersGroup0And2':
                 exit('oth:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
             'Callers_KeyDescending':
@@ -1457,17 +1459,17 @@ codeunit 79727 "BVRC Tests"
             'Callers_FilterGroup4':
                 exit('oth:ld=Yes t=S1 q=10 tot=0 tmp=No grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default f0={} f2={} f4={} n=3 get=0/Yes/S1 oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:= oth:= oth:= tab:=');
             'Buffer_Plain':
-                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Buffer_KeyDescending':
-                exit('own:t=B3 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B3 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Buffer_AutoCalc':
-                exit('own:t=B1 tot=7 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B1 tot=7 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Buffer_RepeatableRead':
-                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Buffer_Filter':
-                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Buffer_LoadFields':
-                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s1:= s2:=');
+                exit('own:t=B1 tot=0 grp=0 key=Id asc=Yes mo=No mk=No ses=Yes iso=Default ld=Yes f0={} n=0 get=0/Yes s:= s:=');
             'Pair_Codeunit':
                 exit('got=own;got=own+;got=own++;after=own+++');
             'Pair_TemporaryParameter':
