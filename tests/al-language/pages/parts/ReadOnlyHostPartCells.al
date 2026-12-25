@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81616, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81620, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -80,7 +80,7 @@
 //   after OpenEdit and OpenView, after a second Next() that answers No, a GoToKey() that finds nothing, a filter that leaves
 //   no row and on a host that shows no row (81615), and after First(), Previous() (answers No), GoToKey() and a filter on
 //   either part after OpenEdit. On 81616 the measured calls are Next(), Last(), a filter and a host that shows no row.
-//   Third round: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
+//   Further 11681 cells: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
 //   Last() and GoToKey() on a host that shows no row, after Next() and Last() on the host without a source table, on hosts
 //   81619 (both pages with a Caption) and 81620 (part with ModifyAllowed false), each by OpenEdit and OpenView.
 // BC versions: 27-29
