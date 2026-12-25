@@ -4,14 +4,17 @@
 // Fixtures used: Probe Observer (69160)
 // Area: what Format writes in a report whose trigger sets a language, a format region or both. The first-use and region tests of
 //   ReportVariableFirstUse.al are the next cells.
-//   FirstUse: OnInitReport sets them and the first use of the report variable (a read of Language) runs it. Run, SaveAs: OnPreReport sets them,
-//   in a Report.Run and in a SaveAs to Xml. Words: Option, Enum, the long date and <Month Text> in one test. Names: OnInitReport sets a
-//   language and formats every month and weekday name.
+//   FirstUse: OnInitReport sets them and the first use of the report variable (a read of Language) runs it. Run, SaveAs (Words): OnPreReport sets them,
+//   in a Report.Run and in a SaveAs to Xml. Words: Option, Enum, the long date and <Month Text> in one test. Names (FirstUse and Run): OnInitReport
+//   sets a language and formats every month and weekday name.
 // Facts: words follow the language, patterns follow the region. A Boolean, a month name and a weekday name are in the language of the report; the
 //   order and the separators of a Date, a DateTime, a Time and a Decimal are those of the region. The caption of an Option and an Enum value
 //   without a translation is the same in all of them.
 // local object: the tests check the triggers and the values of the reports.
-// Probe: written against a local BC 28.5; every literal asserted below is what that tier produced.
+// Probe: written against a local BC 28.5; every literal asserted below is what that tier produced, with one exception. In six tests
+//   the BC error text was cut off and the rest of the expected value was completed by hand: FirstUse_L1031_Names, Run_L1031_Names,
+//   FirstUse_L1036_Names, Run_L1036_Names, FirstUse_L2067_Names, Run_L2067_Names (the last long dates, and L= in the three FirstUse
+//   ones). Those parts are not observed yet; the CI run measures them.
 // BC versions: 27, 28, 29
 
 enum 67000 "LT RRW Kind"
