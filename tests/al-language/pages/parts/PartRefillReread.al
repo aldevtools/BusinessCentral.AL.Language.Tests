@@ -1,0 +1,2205 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-assertequals-method
+// Scope: in-scope
+// local object: further reads of a part after a first AssertEquals while the part's refill has run
+// Fixtures used: Probe Observer (codeunit 69160); tables and pages of PartRefillCardAction.al ("LT PFU Round Card"); own test codeunit 79095
+// Probe (al-runner issue 11748, follow-up of PartRefillCardAction.al): observe round. On the Round Card, after the test's filter,
+//   First() and a host step (the action, GoToRecord, or none as the control), a first AssertEquals or AsInteger is followed by a
+//   second read (AssertEquals, Value or AsInteger of the same or another control), and by a chain of seven reads.
+// BC versions: 27, 28, 29
+
+codeunit 79095 "LT PFU Reread Tests"
+{
+    Subtype = Test;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: Record "LT PFU Host";
+        Kind: Option AssertComponent,AssertRound,AssertFails,ValueComponent,ValueRound,AsInteger;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT PFU Line";
+        RoundLine: Record "LT PFU Round Line";
+        SelectLine: Record "LT PFU Select Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        RoundLine.DeleteAll();
+        SelectLine.DeleteAll();
+        Host."No." := 'KIT';
+        Host.Insert();
+    end;
+
+    local procedure Open(var Card: TestPage "LT PFU Round Card"; Edit: Boolean)
+    begin
+        Host.Get('KIT');
+        if Edit then
+            Card.OpenEdit()
+        else
+            Card.OpenView();
+        Card.GoToRecord(Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Observer.Observe('found', Format(Card.Lines.First(), 0, 9));
+    end;
+
+    local procedure Read(var Card: TestPage "LT PFU Round Card"; Name: Text; ReadKind: Option; Round: Integer)
+    var
+        Result: Text;
+    begin
+        ClearLastError();
+        if TryRead(Card, ReadKind, Round, Result) then
+            Observer.Observe(Name, Result)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryRead(var Card: TestPage "LT PFU Round Card"; ReadKind: Option; Round: Integer; var Result: Text)
+    begin
+        Result := 'ok';
+        case ReadKind of
+            Kind::AssertComponent:
+                Card.Lines."Component No.".AssertEquals('SADDLE');
+            Kind::AssertRound:
+                Card.Lines.Round.AssertEquals(Round);
+            Kind::AssertFails:
+                Card.Lines.Round.AssertEquals(999);
+            Kind::ValueComponent:
+                Result := Card.Lines."Component No.".Value();
+            Kind::ValueRound:
+                Result := Card.Lines.Round.Value();
+            Kind::AsInteger:
+                Result := Format(Card.Lines.Round.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertRound, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertFails, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AssertFails, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::ValueRound, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AsInteger, 5);
+        Read(Card, 'read2', Kind::AsInteger, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertRound, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertFails, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AssertFails, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::ValueRound, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AsInteger, 3);
+        Read(Card, 'read2', Kind::AsInteger, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertComponent_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertRound_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertRound, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AssertFails_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertFails, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenAssertComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenAssertRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenAssertFails()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AssertFails, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenValueComponent()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenValueRound()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::ValueRound, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_AsInteger_ThenAsInteger()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AsInteger, 2);
+        Read(Card, 'read2', Kind::AsInteger, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_Action_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Read(Card, 'read3', Kind::AssertFails, 5);
+        Read(Card, 'read4', Kind::ValueRound, 5);
+        Read(Card, 'read5', Kind::AsInteger, 5);
+        Read(Card, 'read6', Kind::AssertComponent, 5);
+        Read(Card, 'read7', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_GoToRecord_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Read(Card, 'read3', Kind::AssertFails, 3);
+        Read(Card, 'read4', Kind::ValueRound, 3);
+        Read(Card, 'read5', Kind::AsInteger, 3);
+        Read(Card, 'read6', Kind::AssertComponent, 3);
+        Read(Card, 'read7', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_NoStep_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, true);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Read(Card, 'read3', Kind::AssertFails, 2);
+        Read(Card, 'read4', Kind::ValueRound, 2);
+        Read(Card, 'read5', Kind::AsInteger, 2);
+        Read(Card, 'read6', Kind::AssertComponent, 2);
+        Read(Card, 'read7', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_Action_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Card.UpdateLines.Invoke();
+        Read(Card, 'read1', Kind::AssertComponent, 5);
+        Read(Card, 'read2', Kind::AssertRound, 5);
+        Read(Card, 'read3', Kind::AssertFails, 5);
+        Read(Card, 'read4', Kind::ValueRound, 5);
+        Read(Card, 'read5', Kind::AsInteger, 5);
+        Read(Card, 'read6', Kind::AssertComponent, 5);
+        Read(Card, 'read7', Kind::ValueComponent, 5);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_GoToRecord_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Host.Get('KIT');
+        Card.GoToRecord(Host);
+        Read(Card, 'read1', Kind::AssertComponent, 3);
+        Read(Card, 'read2', Kind::AssertRound, 3);
+        Read(Card, 'read3', Kind::AssertFails, 3);
+        Read(Card, 'read4', Kind::ValueRound, 3);
+        Read(Card, 'read5', Kind::AsInteger, 3);
+        Read(Card, 'read6', Kind::AssertComponent, 3);
+        Read(Card, 'read7', Kind::ValueComponent, 3);
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_NoStep_ChainOfReads()
+    var
+        Card: TestPage "LT PFU Round Card";
+    begin
+        Initialize();
+        Open(Card, false);
+        Read(Card, 'read1', Kind::AssertComponent, 2);
+        Read(Card, 'read2', Kind::AssertRound, 2);
+        Read(Card, 'read3', Kind::AssertFails, 2);
+        Read(Card, 'read4', Kind::ValueRound, 2);
+        Read(Card, 'read5', Kind::AsInteger, 2);
+        Read(Card, 'read6', Kind::AssertComponent, 2);
+        Read(Card, 'read7', Kind::ValueComponent, 2);
+        Card.Close();
+        Observer.Finish();
+    end;
+}
