@@ -132,6 +132,7 @@ codeunit 79282 "LT NCF Subs"
         MsTables('3901', 3901, First, Last);
         MsTables('8888', 8888, First, Last);
         MsTables('50', 50, First, Last);
+        MsTables('308', 308, First, Last);
     end;
 
     local procedure Head(Other: Text[30]; Name: Code[10]; Number: Integer)
