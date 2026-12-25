@@ -842,4 +842,228 @@ codeunit 95906 "LT JsZ ReadFrom ZeroByte"
         Observer.Expect('new Date(1) text, statement', 'error JSON tokens of type ''Constructor'' are not supported by this implementation.');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure JsonObject_ZeroByte_Bytes_ControlCharBesideString_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('{"a":"x~y","b":"u|v"} bytes, used', ReadObject('{"a":"x~y","b":"u|v"}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":"u|v"}} bytes, used', ReadObject('{"a":"x~y","o":{"b":"u|v"}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","k|z":1} bytes, used', ReadObject('{"a":"x~y","k|z":1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"k|z":1}} bytes, used', ReadObject('{"a":"x~y","o":{"k|z":1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":''u|v''} bytes, used', ReadObject('{"a":"x~y","b":''u|v''}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":''u|v''}} bytes, used', ReadObject('{"a":"x~y","o":{"b":''u|v''}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y",''k|z'':1} bytes, used', ReadObject('{"a":"x~y",''k|z'':1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{''k|z'':1}} bytes, used', ReadObject('{"a":"x~y","o":{''k|z'':1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":"u&v"} bytes, used', ReadObject('{"a":"x~y","b":"u&v"}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":"u&v"}} bytes, used', ReadObject('{"a":"x~y","o":{"b":"u&v"}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","k&z":1} bytes, used', ReadObject('{"a":"x~y","k&z":1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"k&z":1}} bytes, used', ReadObject('{"a":"x~y","o":{"k&z":1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":''u&v''} bytes, used', ReadObject('{"a":"x~y","b":''u&v''}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":''u&v''}} bytes, used', ReadObject('{"a":"x~y","o":{"b":''u&v''}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y",''k&z'':1} bytes, used', ReadObject('{"a":"x~y",''k&z'':1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{''k&z'':1}} bytes, used', ReadObject('{"a":"x~y","o":{''k&z'':1}}', 'bytes', 'used'));
+        Observer.Expect('{"a":"x~y","b":"u|v"} bytes, used', '{"a":"x\u0000y","b":"u\tv"}');
+        Observer.Expect('{"a":"x~y","o":{"b":"u|v"}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\tv"}}');
+        Observer.Expect('{"a":"x~y","k|z":1} bytes, used', '{"a":"x\u0000y","k\tz":1}');
+        Observer.Expect('{"a":"x~y","o":{"k|z":1}} bytes, used', '{"a":"x\u0000y","o":{"k\tz":1}}');
+        Observer.Expect('{"a":"x~y","b":''u|v''} bytes, used', '{"a":"x\u0000y","b":"u\tv"}');
+        Observer.Expect('{"a":"x~y","o":{"b":''u|v''}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\tv"}}');
+        Observer.Expect('{"a":"x~y",''k|z'':1} bytes, used', '{"a":"x\u0000y","k\tz":1}');
+        Observer.Expect('{"a":"x~y","o":{''k|z'':1}} bytes, used', '{"a":"x\u0000y","o":{"k\tz":1}}');
+        Observer.Expect('{"a":"x~y","b":"u&v"} bytes, used', '{"a":"x\u0000y","b":"u\u0001v"}');
+        Observer.Expect('{"a":"x~y","o":{"b":"u&v"}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\u0001v"}}');
+        Observer.Expect('{"a":"x~y","k&z":1} bytes, used', '{"a":"x\u0000y","k\u0001z":1}');
+        Observer.Expect('{"a":"x~y","o":{"k&z":1}} bytes, used', '{"a":"x\u0000y","o":{"k\u0001z":1}}');
+        Observer.Expect('{"a":"x~y","b":''u&v''} bytes, used', '{"a":"x\u0000y","b":"u\u0001v"}');
+        Observer.Expect('{"a":"x~y","o":{"b":''u&v''}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\u0001v"}}');
+        Observer.Expect('{"a":"x~y",''k&z'':1} bytes, used', '{"a":"x\u0000y","k\u0001z":1}');
+        Observer.Expect('{"a":"x~y","o":{''k&z'':1}} bytes, used', '{"a":"x\u0000y","o":{"k\u0001z":1}}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonToken_ZeroByte_Bytes_ControlCharBesideString_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('{"a":"x~y","b":"u|v"} bytes, used', ReadToken('{"a":"x~y","b":"u|v"}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":"u|v"}} bytes, used', ReadToken('{"a":"x~y","o":{"b":"u|v"}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","k|z":1} bytes, used', ReadToken('{"a":"x~y","k|z":1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"k|z":1}} bytes, used', ReadToken('{"a":"x~y","o":{"k|z":1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":''u|v''} bytes, used', ReadToken('{"a":"x~y","b":''u|v''}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":''u|v''}} bytes, used', ReadToken('{"a":"x~y","o":{"b":''u|v''}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y",''k|z'':1} bytes, used', ReadToken('{"a":"x~y",''k|z'':1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{''k|z'':1}} bytes, used', ReadToken('{"a":"x~y","o":{''k|z'':1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":"u&v"} bytes, used', ReadToken('{"a":"x~y","b":"u&v"}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":"u&v"}} bytes, used', ReadToken('{"a":"x~y","o":{"b":"u&v"}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","k&z":1} bytes, used', ReadToken('{"a":"x~y","k&z":1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"k&z":1}} bytes, used', ReadToken('{"a":"x~y","o":{"k&z":1}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","b":''u&v''} bytes, used', ReadToken('{"a":"x~y","b":''u&v''}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{"b":''u&v''}} bytes, used', ReadToken('{"a":"x~y","o":{"b":''u&v''}}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y",''k&z'':1} bytes, used', ReadToken('{"a":"x~y",''k&z'':1}', 'bytes', 'used'));
+        Observer.Observe('{"a":"x~y","o":{''k&z'':1}} bytes, used', ReadToken('{"a":"x~y","o":{''k&z'':1}}', 'bytes', 'used'));
+        Observer.Expect('{"a":"x~y","b":"u|v"} bytes, used', '{"a":"x\u0000y","b":"u\tv"}');
+        Observer.Expect('{"a":"x~y","o":{"b":"u|v"}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\tv"}}');
+        Observer.Expect('{"a":"x~y","k|z":1} bytes, used', '{"a":"x\u0000y","k\tz":1}');
+        Observer.Expect('{"a":"x~y","o":{"k|z":1}} bytes, used', '{"a":"x\u0000y","o":{"k\tz":1}}');
+        Observer.Expect('{"a":"x~y","b":''u|v''} bytes, used', '{"a":"x\u0000y","b":"u\tv"}');
+        Observer.Expect('{"a":"x~y","o":{"b":''u|v''}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\tv"}}');
+        Observer.Expect('{"a":"x~y",''k|z'':1} bytes, used', '{"a":"x\u0000y","k\tz":1}');
+        Observer.Expect('{"a":"x~y","o":{''k|z'':1}} bytes, used', '{"a":"x\u0000y","o":{"k\tz":1}}');
+        Observer.Expect('{"a":"x~y","b":"u&v"} bytes, used', '{"a":"x\u0000y","b":"u\u0001v"}');
+        Observer.Expect('{"a":"x~y","o":{"b":"u&v"}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\u0001v"}}');
+        Observer.Expect('{"a":"x~y","k&z":1} bytes, used', '{"a":"x\u0000y","k\u0001z":1}');
+        Observer.Expect('{"a":"x~y","o":{"k&z":1}} bytes, used', '{"a":"x\u0000y","o":{"k\u0001z":1}}');
+        Observer.Expect('{"a":"x~y","b":''u&v''} bytes, used', '{"a":"x\u0000y","b":"u\u0001v"}');
+        Observer.Expect('{"a":"x~y","o":{"b":''u&v''}} bytes, used', '{"a":"x\u0000y","o":{"b":"u\u0001v"}}');
+        Observer.Expect('{"a":"x~y",''k&z'':1} bytes, used', '{"a":"x\u0000y","k\u0001z":1}');
+        Observer.Expect('{"a":"x~y","o":{''k&z'':1}} bytes, used', '{"a":"x\u0000y","o":{"k\u0001z":1}}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonArray_ZeroByte_Bytes_ControlCharBesideString_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('["x~y","u|v"] bytes, used', ReadArray('["x~y","u|v"]', 'bytes', 'used'));
+        Observer.Observe('["x~y",["u|v"]] bytes, used', ReadArray('["x~y",["u|v"]]', 'bytes', 'used'));
+        Observer.Observe('["x~y",{"k|z":1}] bytes, used', ReadArray('["x~y",{"k|z":1}]', 'bytes', 'used'));
+        Observer.Observe('["x~y",''u|v''] bytes, used', ReadArray('["x~y",''u|v'']', 'bytes', 'used'));
+        Observer.Observe('["x~y",[''u|v'']] bytes, used', ReadArray('["x~y",[''u|v'']]', 'bytes', 'used'));
+        Observer.Observe('["x~y",{''k|z'':1}] bytes, used', ReadArray('["x~y",{''k|z'':1}]', 'bytes', 'used'));
+        Observer.Observe('["x~y","u&v"] bytes, used', ReadArray('["x~y","u&v"]', 'bytes', 'used'));
+        Observer.Observe('["x~y",["u&v"]] bytes, used', ReadArray('["x~y",["u&v"]]', 'bytes', 'used'));
+        Observer.Observe('["x~y",{"k&z":1}] bytes, used', ReadArray('["x~y",{"k&z":1}]', 'bytes', 'used'));
+        Observer.Observe('["x~y",''u&v''] bytes, used', ReadArray('["x~y",''u&v'']', 'bytes', 'used'));
+        Observer.Observe('["x~y",[''u&v'']] bytes, used', ReadArray('["x~y",[''u&v'']]', 'bytes', 'used'));
+        Observer.Observe('["x~y",{''k&z'':1}] bytes, used', ReadArray('["x~y",{''k&z'':1}]', 'bytes', 'used'));
+        Observer.Expect('["x~y","u|v"] bytes, used', '["x\u0000y","u\tv"]');
+        Observer.Expect('["x~y",["u|v"]] bytes, used', '["x\u0000y",["u\tv"]]');
+        Observer.Expect('["x~y",{"k|z":1}] bytes, used', '["x\u0000y",{"k\tz":1}]');
+        Observer.Expect('["x~y",''u|v''] bytes, used', '["x\u0000y","u\tv"]');
+        Observer.Expect('["x~y",[''u|v'']] bytes, used', '["x\u0000y",["u\tv"]]');
+        Observer.Expect('["x~y",{''k|z'':1}] bytes, used', '["x\u0000y",{"k\tz":1}]');
+        Observer.Expect('["x~y","u&v"] bytes, used', '["x\u0000y","u\u0001v"]');
+        Observer.Expect('["x~y",["u&v"]] bytes, used', '["x\u0000y",["u\u0001v"]]');
+        Observer.Expect('["x~y",{"k&z":1}] bytes, used', '["x\u0000y",{"k\u0001z":1}]');
+        Observer.Expect('["x~y",''u&v''] bytes, used', '["x\u0000y","u\u0001v"]');
+        Observer.Expect('["x~y",[''u&v'']] bytes, used', '["x\u0000y",["u\u0001v"]]');
+        Observer.Expect('["x~y",{''k&z'':1}] bytes, used', '["x\u0000y",{"k\u0001z":1}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_ZeroByte_Bytes_ControlCharInRootString_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('"u|v"~ bytes, used', ReadValue('"u|v"~', 'bytes', 'used'));
+        Observer.Observe('''u|v''~ bytes, used', ReadValue('''u|v''~', 'bytes', 'used'));
+        Observer.Observe('"u&v"~ bytes, used', ReadValue('"u&v"~', 'bytes', 'used'));
+        Observer.Observe('''u&v''~ bytes, used', ReadValue('''u&v''~', 'bytes', 'used'));
+        Observer.Expect('"u|v"~ bytes, used', '"u\tv"');
+        Observer.Expect('''u|v''~ bytes, used', '"u\tv"');
+        Observer.Expect('"u&v"~ bytes, used', '"u\u0001v"');
+        Observer.Expect('''u&v''~ bytes, used', '"u\u0001v"');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonToken_ZeroByte_Bytes_ControlCharInRootString_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('"u|v"~ bytes, used', ReadToken('"u|v"~', 'bytes', 'used'));
+        Observer.Observe('''u|v''~ bytes, used', ReadToken('''u|v''~', 'bytes', 'used'));
+        Observer.Observe('"u&v"~ bytes, used', ReadToken('"u&v"~', 'bytes', 'used'));
+        Observer.Observe('''u&v''~ bytes, used', ReadToken('''u&v''~', 'bytes', 'used'));
+        Observer.Expect('"u|v"~ bytes, used', '"u\tv"');
+        Observer.Expect('''u|v''~ bytes, used', '"u\tv"');
+        Observer.Expect('"u&v"~ bytes, used', '"u\u0001v"');
+        Observer.Expect('''u&v''~ bytes, used', '"u\u0001v"');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonObject_ZeroByte_Bytes_UndefinedRoot_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe(',1~ bytes, used', ReadObject(',1~', 'bytes', 'used'));
+        Observer.Observe(',1~ bytes, statement', ReadObject(',1~', 'bytes', 'statement'));
+        Observer.Observe('~,1 bytes, used', ReadObject('~,1', 'bytes', 'used'));
+        Observer.Observe('~,1 bytes, statement', ReadObject('~,1', 'bytes', 'statement'));
+        Observer.Observe('undefined~ bytes, used', ReadObject('undefined~', 'bytes', 'used'));
+        Observer.Observe('undefined~ bytes, statement', ReadObject('undefined~', 'bytes', 'statement'));
+        Observer.Observe('~undefined bytes, used', ReadObject('~undefined', 'bytes', 'used'));
+        Observer.Observe('~undefined bytes, statement', ReadObject('~undefined', 'bytes', 'statement'));
+        Observer.Expect(',1~ bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect(',1~ bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~,1 bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~,1 bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('undefined~ bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('undefined~ bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~undefined bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~undefined bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonArray_ZeroByte_Bytes_UndefinedRoot_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe(',1~ bytes, used', ReadArray(',1~', 'bytes', 'used'));
+        Observer.Observe(',1~ bytes, statement', ReadArray(',1~', 'bytes', 'statement'));
+        Observer.Observe('~,1 bytes, used', ReadArray('~,1', 'bytes', 'used'));
+        Observer.Observe('~,1 bytes, statement', ReadArray('~,1', 'bytes', 'statement'));
+        Observer.Observe('undefined~ bytes, used', ReadArray('undefined~', 'bytes', 'used'));
+        Observer.Observe('undefined~ bytes, statement', ReadArray('undefined~', 'bytes', 'statement'));
+        Observer.Observe('~undefined bytes, used', ReadArray('~undefined', 'bytes', 'used'));
+        Observer.Observe('~undefined bytes, statement', ReadArray('~undefined', 'bytes', 'statement'));
+        Observer.Expect(',1~ bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect(',1~ bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~,1 bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~,1 bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('undefined~ bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('undefined~ bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~undefined bytes, used', 'false JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Expect('~undefined bytes, statement', 'error JSON tokens of type ''Undefined'' are not supported by this implementation.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonToken_ZeroByte_Bytes_LeadingComma_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe(',1~ bytes, used', ReadToken(',1~', 'bytes', 'used'));
+        Observer.Observe(',1~ bytes, statement', ReadToken(',1~', 'bytes', 'statement'));
+        Observer.Observe('~,1 bytes, used', ReadToken('~,1', 'bytes', 'used'));
+        Observer.Observe('~,1 bytes, statement', ReadToken('~,1', 'bytes', 'statement'));
+        Observer.Expect(',1~ bytes, used', 'undefined');
+        Observer.Expect(',1~ bytes, statement', 'undefined');
+        Observer.Expect('~,1 bytes, used', 'undefined');
+        Observer.Expect('~,1 bytes, statement', 'undefined');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure JsonValue_ZeroByte_Bytes_LeadingComma_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe(',1~ bytes, used', ReadValue(',1~', 'bytes', 'used'));
+        Observer.Observe(',1~ bytes, statement', ReadValue(',1~', 'bytes', 'statement'));
+        Observer.Observe('~,1 bytes, used', ReadValue('~,1', 'bytes', 'used'));
+        Observer.Observe('~,1 bytes, statement', ReadValue('~,1', 'bytes', 'statement'));
+        Observer.Expect(',1~ bytes, used', 'undefined');
+        Observer.Expect(',1~ bytes, statement', 'undefined');
+        Observer.Expect('~,1 bytes, used', 'undefined');
+        Observer.Expect('~,1 bytes, statement', 'undefined');
+        Observer.Verify();
+    end;
 }
