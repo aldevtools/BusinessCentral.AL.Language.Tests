@@ -1834,7 +1834,7 @@ codeunit 69861 "LT FSR Test"
     end;
 
     [Test]
-    procedure TrgList_One_SetRangeOther_OnAfterGetRecord_ViewChanges()
+    procedure TrgList_One_SetRangeOther_OnAfterGetRecord_ShowsSaddleThenWheel()
     // CLAIM: the part or page then shows SADDLE, WHEEL, WHEEL; TestPage Filter.GetFilter answers 'WHEEL;'.
     begin
         Run_TrgList_AGR('other', false, 'SADDLE', '-', '', true);
@@ -1866,7 +1866,7 @@ codeunit 69861 "LT FSR Test"
     end;
 
     [Test]
-    procedure TrgList_One_Copy_OnAfterGetRecord_ViewChanges()
+    procedure TrgList_One_Copy_OnAfterGetRecord_ShowsBlankLineThenAllRows()
     // CLAIM: the part or page then shows BELL, CHAIN, SADDLE, , BELL, CHAIN, SADDLE, WHEEL; TestPage Filter.GetFilter answers ';'.
     begin
         Run_TrgList_AGR('copy', false, 'SADDLE', '-', '', true);
@@ -2090,7 +2090,7 @@ codeunit 69861 "LT FSR Test"
     end;
 
     [Test]
-    procedure TrgPart_One_SetRangeOther_OnAfterGetRecord_ViewChanges()
+    procedure TrgPart_One_SetRangeOther_OnAfterGetRecord_ShowsSaddleThenWheel()
     // CLAIM: the part or page then shows SADDLE, WHEEL, WHEEL; TestPage Filter.GetFilter answers 'WHEEL;'.
     begin
         Run_TrgPart_AGR('other', false, 'SADDLE', '-', '', true);
@@ -2122,7 +2122,7 @@ codeunit 69861 "LT FSR Test"
     end;
 
     [Test]
-    procedure TrgPart_One_Copy_OnAfterGetRecord_ViewChanges()
+    procedure TrgPart_One_Copy_OnAfterGetRecord_ShowsBlankLineThenAllRows()
     // CLAIM: the part or page then shows BELL, CHAIN, SADDLE, , BELL, CHAIN, SADDLE, WHEEL; TestPage Filter.GetFilter answers ';'.
     begin
         Run_TrgPart_AGR('copy', false, 'SADDLE', '-', '', true);
