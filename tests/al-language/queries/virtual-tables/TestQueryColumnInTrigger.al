@@ -98,7 +98,7 @@ query 62025 "VTQ Col Filter Element"
     begin
         if Sw.Column() = 1 then begin
             Sw.Put('reading');
-            Sw.Put('value <' + Format(AmountFilter) + '>');
+            Sw.Put('value <' + Format(CurrQuery.AmountFilter) + '>');
         end;
     end;
 }
