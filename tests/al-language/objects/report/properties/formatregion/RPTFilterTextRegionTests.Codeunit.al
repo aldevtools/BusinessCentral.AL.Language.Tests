@@ -10,7 +10,7 @@
 //   the request page and the parameters text of RunRequestPage after SetTableView, with the property de-DE and without a region.
 //   Reading back: the text given to SetFilter of a record, a FieldRef and a query in the 14 regions, and to SetView with de-DE and sv-SE.
 //   A request page handler gives the text back to SetFilter, with the property de-DE and fr-FR.
-//   Year: 1950 (reading back only), 2026, 2031, 2038, 2039, 2045, 2049 and a range, and a closing date with de-DE only, before and after the region
+//   Year: 1950 (reading back only), 2026, 2031, 2038, 2039, 2045, 2049 and a range, and a closing date with de-DE and, after CurrReport.Language := 1034, es-ES_tradnl, before and after the region
 //   is set, in OnAfterGetRecord and OnPostReport.
 // Facts: the text of the date is the one Format(Date) gives at that moment: it follows the region and has a two-digit year from 2026 to 2049.
 //   SetFilter and SetView read a text in the order of the region, so each text gives its day again. A filter of SetTableView stays in force in a
@@ -690,6 +690,18 @@ codeunit 90008 "RPT FilterText Region Tests"
         Observer.Expect('after', 'C05.03.39 Format C05.03.39');
         Observer.Expect('row', 'C05.03.39 Format C05.03.39');
         Observer.Expect('post', 'C05.03.39 Format C05.03.39');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Report_FormatRegionSetEsESTradnlAfterLanguage1034_ClosingDateFilterText_AsFormat()
+    begin
+        Initialize();
+        RunSetterCells(1034, 'es-ES_tradnl', 1);
+        Observer.Expect('before', 'C03/05/39 Format C03/05/39');
+        Observer.Expect('after', 'U05/03/39 Format U05/03/39');
+        Observer.Expect('row', 'U05/03/39 Format U05/03/39');
+        Observer.Expect('post', 'U05/03/39 Format U05/03/39');
         Observer.Verify();
     end;
 

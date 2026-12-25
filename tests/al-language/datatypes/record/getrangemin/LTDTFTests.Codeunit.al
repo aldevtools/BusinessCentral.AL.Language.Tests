@@ -6,8 +6,8 @@
 //   Forms without a year take it from a date: WorkDate is set to a fixed date, the test is run with two different WorkDates, so the answers do not depend on the day the test runs.
 //   Corpus issue 576 item 4.
 // Area of the tests from GetFilter_SetRangeOfOneDay_YearsAround2049 on: the year in the text of a filter on a Date or DateTime (al-runner issue 11506),
-//   measured on a local BC 28.5.54976.60484. In every cell the year has two digits from 1950 to 2049 and four before and after, however the filter
-//   was set and read (GetView writes yyyy-mm-dd), and the text set again as a filter gives the same days. They also use ALT Universal, ALT List Page
+//   measured on a local BC 28.5.54976.60484. The year has two digits from 1950 to 2049 and four before and after, however the filter
+//   was set and read (GetView writes yyyy-mm-dd), and where a cell sets the text again, it gives the same days (a closing date shows a C). They also use ALT Universal, ALT List Page
 //   and the query "LT Y62 DFQ NotZero".
 // BC versions: 27, 28, 29
 
@@ -232,7 +232,15 @@ codeunit 67359 "LT DTF Tests"
     begin
         FilterText := Rec.GetFilter(Day);
         Again.SetFilter(Day, FilterText);
-        exit(FilterText + ' | ' + Format(Again.GetRangeMin(Day), 0, 9) + ' .. ' + Format(Again.GetRangeMax(Day), 0, 9));
+        exit(FilterText + ' | ' + DayText(Again.GetRangeMin(Day)) + ' .. ' + DayText(Again.GetRangeMax(Day)));
+    end;
+
+    // Format 9 writes a closing date as the normal date of that day.
+    local procedure DayText(Day: Date): Text
+    begin
+        if Day = ClosingDate(Day) then
+            exit('C' + Format(Day, 0, 9));
+        exit(Format(Day, 0, 9));
     end;
 
     local procedure TextOfDay(Day: Date): Text
@@ -414,13 +422,13 @@ codeunit 67359 "LT DTF Tests"
         Observer.Observe('c2049', TextOfDay(ClosingDate(20491231D)));
         Observer.Observe('c2050', TextOfDay(ClosingDate(20501231D)));
         Rec.SetRange(Day, 20391231D, ClosingDate(20391231D));
-        Observer.Observe('to_closing', Rec.GetFilter(Day));
-        Observer.Expect('c2030', 'C12/31/30 | 2030-12-31 .. 2030-12-31');
-        Observer.Expect('c2031', 'C12/31/31 | 2031-12-31 .. 2031-12-31');
-        Observer.Expect('c2039', 'C12/31/39 | 2039-12-31 .. 2039-12-31');
-        Observer.Expect('c2049', 'C12/31/49 | 2049-12-31 .. 2049-12-31');
-        Observer.Expect('c2050', 'C12/31/2050 | 2050-12-31 .. 2050-12-31');
-        Observer.Expect('to_closing', '12/31/39..C12/31/39');
+        Observer.Observe('to_closing', TextAndReadBack(Rec));
+        Observer.Expect('c2030', 'C12/31/30 | C2030-12-31 .. C2030-12-31');
+        Observer.Expect('c2031', 'C12/31/31 | C2031-12-31 .. C2031-12-31');
+        Observer.Expect('c2039', 'C12/31/39 | C2039-12-31 .. C2039-12-31');
+        Observer.Expect('c2049', 'C12/31/49 | C2049-12-31 .. C2049-12-31');
+        Observer.Expect('c2050', 'C12/31/2050 | C2050-12-31 .. C2050-12-31');
+        Observer.Expect('to_closing', '12/31/39..C12/31/39 | 2039-12-31 .. C2039-12-31');
         Observer.Verify();
     end;
 
@@ -492,6 +500,8 @@ codeunit 67359 "LT DTF Tests"
         ListPage.OpenView();
         ListPage.Filter.SetFilter("Date Field", '01/02/39..12/31/49');
         Observer.Observe('testpage', ListPage.Filter.GetFilter("Date Field"));
+        ListPage.Filter.SetFilter("Date Field", '2039-01-02..2049-12-31');
+        Observer.Observe('testpage_iso', ListPage.Filter.GetFilter("Date Field"));
         ListPage.Close();
         Rec.SetRange("Date Field", 20400102D);
         ListPage.Trap();
@@ -499,6 +509,7 @@ codeunit 67359 "LT DTF Tests"
         Observer.Observe('page_run', ListPage.Filter.GetFilter("Date Field"));
         ListPage.Close();
         Observer.Expect('testpage', '01/02/39..12/31/49');
+        Observer.Expect('testpage_iso', '01/02/39..12/31/49');
         Observer.Expect('page_run', '01/02/40');
         Observer.Verify();
     end;
