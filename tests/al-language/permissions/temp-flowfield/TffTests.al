@@ -8,12 +8,13 @@
 // Result (BC 27.5, 28.5, 29.0): CalcFields, FieldRef.CalcField, SetAutoCalcFields, a filter read by Count or FindFirst, a table
 // procedure and a page trigger calculate the FlowField of a temporary record without that read permission, also over a FlowField condition of the
 // CalcFormula table, over the system table User, and for a TableType = Temporary record. Average of an Integer field into a Decimal
-// FlowField raises the type mismatch error. A page control bound to the FlowField of a temporary source record is not on the page.
+// FlowField raises the type mismatch error. CalcFields in a table's OnInsert trigger, in an event subscriber, in OnOpenPage and in a
+// page action calculates it too, and the average of a Decimal field over 5.5 and 7 is 6.25. A page control
+// bound to the FlowField of a temporary source record is not on the page.
 // A stored record raises the IndirectRead error for Sum, Average, Min, Max, a Count over User and Sum over Purchase Line; over an
 // empty CalcFormula table its Sum is 0 without error.
 // Not measured: CalcSums, another company, IsEmpty, FindSet and FindLast over a filtered FlowField, a RecordRef filter, reports,
 // xmlports and queries.
-// OtherCallers is in its observe round.
 // BC versions: 27, 28, 29
 
 codeunit 95500 "LT TFF Tests"
@@ -207,7 +208,12 @@ codeunit 95500 "LT TFF Tests"
         RunCase('temp_average_decimal', 'LT TFF Parent R', 74);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('temp_table_trigger', '12');
+        Observer.Expect('temp_event_subscriber', '12');
+        Observer.Expect('temp_page_open', '12');
+        Observer.Expect('temp_page_action', '2');
+        Observer.Expect('temp_average_decimal', '6.25');
+        Observer.Verify();
     end;
 
     [Test]

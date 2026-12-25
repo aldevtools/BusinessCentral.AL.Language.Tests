@@ -64,7 +64,7 @@ table 95500 "LT TFF Parent"
             FieldClass = FlowField;
             CalcFormula = average("LT TFF Child".DecAmount where(ParentId = field(Id)));
         }
-        // What CalcFields returned inside OnInsert; Insert does not keep the FlowField itself.
+        // What CalcFields returned inside OnInsert.
         field(12; Seen; Integer) { }
     }
     keys { key(PK; Id) { Clustered = true; } }
