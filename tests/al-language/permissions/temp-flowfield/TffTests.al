@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffObjects.al (95500-95505); Permissions Mock (131006) from
+// Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935); TffObjects.al (95500-95506); Permissions Mock (131006) from
 // the dependency.
 // Probe for al-runner issue 11796: a FlowField of a temporary record when the session's permission sets give no read on the
 // CalcFormula table. Each case reseeds with no set assigned, assigns one set, runs one operation in a TryFunction and records the value
@@ -9,7 +9,8 @@
 // trigger calculate the FlowField of a temporary record without that read permission, also over a FlowField condition of the
 // CalcFormula table, over the system table User, and for a TableType = Temporary record. Average of an Integer field into a Decimal
 // FlowField raises the type mismatch error. A page control bound to the FlowField of a temporary source record is not on the page.
-// A stored record raises the IndirectRead error; over an empty CalcFormula table its Sum is 0 without error.
+// A stored record raises the IndirectRead error for Sum, Average, Min, Max, a Count over User and Sum over Purchase Line; over an
+// empty CalcFormula table its Sum is 0 without error.
 // Not measured: CalcSums, another company, IsEmpty, FindSet and FindLast over a filtered FlowField, a RecordRef filter, reports,
 // xmlports and queries.
 // BC versions: 27, 28, 29
@@ -70,7 +71,6 @@ codeunit 95500 "LT TFF Tests"
         RunCase('stored_min', 'LT TFF Parent R', 22);
         RunCase('stored_max', 'LT TFF Parent R', 23);
         RunCase('stored_sum_child_read', 'LT TFF Both R', 20);
-        RunCase('ms_stored_amount', 'LT TFF Other', 52);
         Y19Helper.RestoreMock(Mock, WasStarted);
         Cleanup();
         Observer.Expect('stored_sum|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
@@ -82,8 +82,6 @@ codeunit 95500 "LT TFF Tests"
         Observer.Expect('stored_max|text', 'Sorry, the current permissions prevented the action. (TableData 95502 LT TFF Child IndirectRead: AL Language Coverage Tests)');
         Observer.Expect('stored_max|code', 'DB:ClientReadDenied');
         Observer.Expect('stored_sum_child_read', '12');
-        Observer.Expect('ms_stored_amount|text', 'Sorry, the current permissions prevented the action. (TableData 39 Purchase Line IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('ms_stored_amount|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
 
@@ -221,6 +219,20 @@ codeunit 95500 "LT TFF Tests"
         Cleanup();
         Observer.Expect('stored_user_count|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User IndirectRead: AL Language Coverage Tests)');
         Observer.Expect('stored_user_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StoredPurchaseHeader()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Y19Helper.StartMock(Mock);
+        RunCase('ms_stored_amount', 'LT TFF Other', 52);
+        Y19Helper.RestoreMock(Mock, WasStarted);
+        Cleanup();
+        Observer.Expect('ms_stored_amount|text', 'Sorry, the current permissions prevented the action. (TableData 39 Purchase Line IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('ms_stored_amount|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
 
