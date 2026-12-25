@@ -1795,6 +1795,60 @@ codeunit 64503 "FFM Ops Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_WriteTakenBack()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a row of the same table is modified, which an asserterror takes back, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'takenback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'takenback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'takenback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'takenback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_LookedUpWriteTakenBack()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and a looked up row is modified, which an asserterror takes back, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'sourcetakenback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'sourcetakenback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'sourcetakenback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'sourcetakenback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FlowFieldSort_NextAfterLookupRead_SecondRow_RollbackAlone()
+    // CLAIM: in the order of a lookup and of a -lookup FlowField, the rows Next reads after FindSet and Next when the current row (H2) moves and an asserterror takes back nothing, without and with CalcFields of the FlowField before that.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('lookup.Plain', NextAfter(false, 'FindSetNext', 'rollback', false));
+        Observer.Observe('lookup.CalcFields', NextAfter(false, 'FindSetNext', 'rollback', true));
+        Observer.Observe('neglookup.Plain', NextAfter(true, 'FindSetNext', 'rollback', false));
+        Observer.Observe('neglookup.CalcFields', NextAfter(true, 'FindSetNext', 'rollback', true));
+        DeleteCommittedRows();
+        Observer.Expect('lookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('lookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.Plain', 'H2:H3,H4,H2,H5,');
+        Observer.Expect('neglookup.CalcFields', 'H2:H3,H4,H2,H5,');
+        Observer.Verify();
+    end;
+
     local procedure ChangeLoop(Negated: Boolean; Mode: Text; Change: Text): Text
     // Reads the rows H1..H5, whose key values are -50, -40, -30, -20 and -10, and makes the change once, at H2 (at H3 in the steps of two).
     var
@@ -1949,6 +2003,28 @@ codeunit 64503 "FFM Ops Tests"
                     H.Rank := 2;
                     H.Modify();
                 end;
+            'takenback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    H.Get('H4');
+                    H.Rank := 2;
+                    H.Modify();
+                    asserterror Error('taken back');
+                end;
+            'sourcetakenback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    SetKeyValue(Negated, 5, -9);
+                    asserterror Error('taken back');
+                end;
+            'rollback':
+                begin
+                    SetKeyValue(Negated, 2, -15);
+                    Commit();
+                    asserterror Error('nothing to take back');
+                end;
             'deletenext':
                 begin
                     H.Get('H3');
@@ -1965,6 +2041,16 @@ codeunit 64503 "FFM Ops Tests"
                     AddHeader('H25', 1);
                 end;
         end;
+    end;
+
+    local procedure DeleteCommittedRows()
+    var
+        D: Record "FFM Ops Detail";
+        H: Record "FFM Ops Header";
+    begin
+        D.DeleteAll();
+        H.DeleteAll();
+        Commit();
     end;
 
     local procedure LoopRows(Negated: Boolean)
