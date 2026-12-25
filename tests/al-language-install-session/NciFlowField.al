@@ -37,7 +37,7 @@ table 79285 "LT NCF Global Line"
     keys { key(PK; K, No) { Clustered = true; } }
 }
 
-table 79275 "LT NCF Shared"
+table 75431 "LT NCF Shared"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -52,7 +52,7 @@ table 79275 "LT NCF Shared"
     keys { key(PK; K) { Clustered = true; } }
 }
 
-table 79276 "LT NCF Shared Empty"
+table 75432 "LT NCF Shared Empty"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -66,7 +66,7 @@ table 79276 "LT NCF Shared Empty"
     keys { key(PK; K) { Clustered = true; } }
 }
 
-table 79277 "LT NCF Leaf"
+table 75433 "LT NCF Leaf"
 {
     DataClassification = SystemMetadata;
 
@@ -79,7 +79,7 @@ table 79277 "LT NCF Leaf"
     keys { key(PK; K, No) { Clustered = true; } }
 }
 
-table 79278 "LT NCF Mid"
+table 75435 "LT NCF Mid"
 {
     DataClassification = SystemMetadata;
 
