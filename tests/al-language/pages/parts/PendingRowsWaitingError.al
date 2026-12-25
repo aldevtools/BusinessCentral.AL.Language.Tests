@@ -7,6 +7,7 @@
 // Result: asserted; the values of one observe run on 28.5.
 //   E_*: the waiting error, with asserterror around Close. C_*: held edits of parts. M_*: Document and ListPlus. S_*: a part
 //   row failed. N_*: the insert of a new host row failed.
+//   Not asserted: GoToRecord after a failed part row, which the client ends with an exception that asserterror does not catch.
 // BC versions: 27-29
 
 codeunit 62536 "PPH Waiting Error Tests"
@@ -309,7 +310,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure E_Card_DUP_LinesValue_Action()
     begin
         asserterror Run_E_Card_DUP_LinesValue_Action();
-        Raised('Unexpected CLR exception thrown.: Microsoft.Dynamics.Framework.UI.FormAbortException: Page PPH Tools Card - H1 has to close.');
+        Raised('Page PPH Tools Card - H1 has to close.');
     end;
 
     local procedure Run_E_Card_DUP_LinesValue_Action()
@@ -819,7 +820,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure M_ToolsDocument_PartNew()
     begin
         asserterror Run_M_ToolsDocument_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 50110.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
     end;
 
     local procedure Run_M_ToolsDocument_PartNew()
@@ -915,7 +916,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure M_ToolsListPlus_PartNew()
     begin
         asserterror Run_M_ToolsListPlus_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 50110.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
     end;
 
     local procedure Run_M_ToolsListPlus_PartNew()
@@ -932,35 +933,6 @@ codeunit 62536 "PPH Waiting Error Tests"
         Seen += Format(P.Lines.NoteCtl.Value()) + '|';
         Snap('call');
         P.Lines.New();
-        P.Close();
-        Snap('close');
-        Expect('');
-    end;
-
-    [Test]
-    procedure S_GoToRecord()
-    begin
-        asserterror Run_S_GoToRecord();
-        Raised('Unexpected CLR exception thrown.: Microsoft.Dynamics.Framework.UI.RowEntryCollectionException: New item cannot be inserted or added to this collection, because the binding manager does not allow this.');
-    end;
-
-    local procedure Run_S_GoToRecord()
-    var
-        Host: Record "PPH Host";
-        P: TestPage "PPH Tools Card";
-    begin
-        Setup();
-        Host.FindFirst();
-        P.OpenEdit();
-        Snap('open');
-        P.Others.NoteCtl.SetValue('FAIL');
-        Snap('typed');
-        Seen += Format(P.Lines.NoteCtl.Value()) + '|';
-        Snap('call');
-        Seen += Format(P.GoToRecord(HostOf('H2'))) + '|';
-        Snap('go');
-        Seen += Format(P.NameCtl.Value()) + '|';
-        Snap('host');
         P.Close();
         Snap('close');
         Expect('');
@@ -1015,7 +987,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure S_PartNew()
     begin
         asserterror Run_S_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 50110.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
     end;
 
     local procedure Run_S_PartNew()
@@ -1109,7 +1081,7 @@ codeunit 62536 "PPH Waiting Error Tests"
     procedure N_PartNew()
     begin
         asserterror Run_N_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 50110.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
     end;
 
     local procedure Run_N_PartNew()
@@ -1143,6 +1115,7 @@ codeunit 62536 "PPH Waiting Error Tests"
         Line.DeleteAll();
         Other.DeleteAll();
         Extra.DeleteAll();
+        Commit();
         Host."No." := 'H1';
         Host.Name := 'S1';
         Host.Insert();

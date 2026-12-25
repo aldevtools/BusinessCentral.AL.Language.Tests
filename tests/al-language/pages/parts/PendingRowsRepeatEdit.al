@@ -375,6 +375,7 @@ codeunit 62533 "PPH Repeat Edit Tests"
         Line.DeleteAll();
         Other.DeleteAll();
         Extra.DeleteAll();
+        Commit();
         Host."No." := 'H1';
         Host.Name := 'S1';
         Host.Insert();

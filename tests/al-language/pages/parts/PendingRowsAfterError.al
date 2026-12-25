@@ -686,7 +686,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure M_PartNew()
     begin
         asserterror Run_M_PartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 50110.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Lines, Id = 62500.');
     end;
 
     local procedure Run_M_PartNew()
@@ -717,7 +717,7 @@ codeunit 62535 "PPH Later Call Tests"
     procedure M_OtherPartNew()
     begin
         asserterror Run_M_OtherPartNew();
-        Raised('New method failed because Insert is not allowed. Page = PPH Others, Id = 50111.');
+        Raised('New method failed because Insert is not allowed. Page = PPH Others, Id = 62501.');
     end;
 
     local procedure Run_M_OtherPartNew()
@@ -1317,6 +1317,7 @@ codeunit 62535 "PPH Later Call Tests"
         Line.DeleteAll();
         Other.DeleteAll();
         Extra.DeleteAll();
+        Commit();
         Host."No." := 'H1';
         Host.Name := 'S1';
         Host.Insert();

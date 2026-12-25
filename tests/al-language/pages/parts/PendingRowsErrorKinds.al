@@ -669,6 +669,7 @@ codeunit 62534 "PPH Error Kind Tests"
         Line.DeleteAll();
         Other.DeleteAll();
         Extra.DeleteAll();
+        Commit();
         Host."No." := 'H1';
         Host.Name := 'S1';
         Host.Insert();

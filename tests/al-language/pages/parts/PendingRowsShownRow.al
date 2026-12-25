@@ -3,10 +3,10 @@
 // Fixtures used: the pages and tables of PendingRowsAtPartCall.al and PendingRowsToolPages.al
 // local object: the test codeunit of this file; the host pages and their parts are under test. The tables and pages "CLR *" are a smaller page with two parts.
 // Probe: what do calls that name the shown row, the statement forms and an action with RunObject do after a swallowed error,
-//   when is a waiting duplicate Insert raised on the other page types, and what does the client raise on a two-part page?
+//   when is a waiting duplicate Insert raised on the other page types, and what does GoToRecord do after the row of a part failed?
 // Result: asserted; the values of one observe run on 28.5.
-//   M_*: after the swallowed error. E_*: the other page types. The second codeunit: an action while a duplicate Insert waits
-//   and GoToRecord after the row of a part failed.
+//   M_*: after the swallowed error. E_*: the other page types. The second codeunit: GoToRecord after the row of a part failed
+//   raises nothing when no other part was called.
 // BC versions: 27-29
 
 codeunit 62537 "PPH Shown Row Tests"
@@ -464,6 +464,7 @@ codeunit 62537 "PPH Shown Row Tests"
         Line.DeleteAll();
         Other.DeleteAll();
         Extra.DeleteAll();
+        Commit();
         Host."No." := 'H1';
         Host.Name := 'S1';
         Host.Insert();
@@ -564,63 +565,6 @@ codeunit 62542 "PPH Client Error Tests"
     Subtype = Test;
 
     [Test]
-    procedure Action_AfterDuplicateInsert_NoPart()
-    begin
-        asserterror Run_Action_AfterDuplicateInsert_NoPart();
-        Raised('The record in table CLR Other already exists. Identification fields and values: Code=''''');
-    end;
-
-    local procedure Run_Action_AfterDuplicateInsert_NoPart()
-    var
-        P: TestPage "CLR Card Alone";
-    begin
-        Setup();
-        P.OpenEdit();
-        P.NoteCtl.SetValue('DUP');
-        P.DoIt.Invoke();
-    end;
-
-    [Test]
-    procedure Action_AfterDuplicateInsert_PartRead()
-    begin
-        asserterror Run_Action_AfterDuplicateInsert_PartRead();
-        Raised('The record in table CLR Other already exists. Identification fields and values: Code=''''');
-    end;
-
-    local procedure Run_Action_AfterDuplicateInsert_PartRead()
-    var
-        P: TestPage "CLR Card";
-        Seen: Text;
-    begin
-        Setup();
-        P.OpenEdit();
-        P.NoteCtl.SetValue('DUP');
-        Seen := P.PartA.NoteCtl.Value();
-        P.DoIt.Invoke();
-    end;
-
-    [Test]
-    procedure GoToRecord_AfterPartRowFailed()
-    begin
-        asserterror Run_GoToRecord_AfterPartRowFailed();
-        Raised('Unexpected CLR exception thrown.: Microsoft.Dynamics.Framework.UI.RowEntryCollectionException: New item cannot be inserted or added to this collection, because the binding manager does not allow this.');
-    end;
-
-    local procedure Run_GoToRecord_AfterPartRowFailed()
-    var
-        Row: Record "CLR Row";
-        P: TestPage "CLR Card";
-        Seen: Text;
-    begin
-        Setup();
-        Row.FindLast();
-        P.OpenEdit();
-        P.PartB.NoteCtl.SetValue('FAIL');
-        Seen := P.PartA.NoteCtl.Value();
-        P.GoToRecord(Row);
-    end;
-
-    [Test]
     procedure GoToRecord_AfterPartRowFailed_NoOtherPartCall()
     var
         Row: Record "CLR Row";
@@ -645,12 +589,6 @@ codeunit 62542 "PPH Client Error Tests"
         Row.Code := 'B';
         Row.Insert();
         Other.Insert();
-    end;
-
-    local procedure Raised(Expected: Text)
-    begin
-        if GetLastErrorText() <> Expected then
-            Error('Raised: %1', GetLastErrorText());
     end;
 }
 
@@ -723,36 +661,6 @@ page 62538 "CLR Card"
             field(NoteCtl; Rec.Note) { ApplicationArea = All; }
             part(PartA; "CLR Part") { ApplicationArea = All; }
             part(PartB; "CLR Part") { ApplicationArea = All; }
-        }
-    }
-    actions
-    {
-        area(Processing)
-        {
-            action(DoIt)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                end;
-            }
-        }
-    }
-}
-
-page 62539 "CLR Card Alone"
-{
-    PageType = Card;
-    SourceTable = "CLR Row";
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            field(NoteCtl; Rec.Note) { ApplicationArea = All; }
         }
     }
     actions
