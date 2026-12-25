@@ -80,7 +80,7 @@ codeunit 67124 "PG CloseSave Log"
     end;
 }
 
-page 67282 "PG CloseSave Card Part"
+page 67284 "PG CloseSave Card Part"
 {
     PageType = CardPart;
     SourceTable = "PG CloseSave Row";
@@ -132,7 +132,7 @@ page 67282 "PG CloseSave Card Part"
     end;
 }
 
-page 67283 "PG CloseSave List Part"
+page 67285 "PG CloseSave List Part"
 {
     PageType = ListPart;
     SourceTable = "PG CloseSave Row";
@@ -181,7 +181,7 @@ page 67283 "PG CloseSave List Part"
     end;
 }
 
-page 67284 "PG CloseSave Plain Part"
+page 67286 "PG CloseSave Plain Part"
 {
     PageType = CardPart;
     SourceTable = "PG CloseSave Row";
@@ -216,7 +216,7 @@ page 67284 "PG CloseSave Plain Part"
     end;
 }
 
-page 67285 "PG CloseSave Card T"
+page 67287 "PG CloseSave Card T"
 {
     PageType = Card;
     SourceTable = "PG CloseSave Host Row";
@@ -245,7 +245,7 @@ page 67285 "PG CloseSave Card T"
     end;
 }
 
-page 67286 "PG CloseSave Card N"
+page 67288 "PG CloseSave Card N"
 {
     PageType = Card;
     SourceTable = "PG CloseSave Host Row";
@@ -260,7 +260,7 @@ page 67286 "PG CloseSave Card N"
     }
 }
 
-page 67287 "PG CloseSave Document T"
+page 67289 "PG CloseSave Document T"
 {
     PageType = Document;
     SourceTable = "PG CloseSave Host Row";
@@ -289,7 +289,7 @@ page 67287 "PG CloseSave Document T"
     end;
 }
 
-page 67288 "PG CloseSave Document N"
+page 67290 "PG CloseSave Document N"
 {
     PageType = Document;
     SourceTable = "PG CloseSave Host Row";
@@ -304,7 +304,7 @@ page 67288 "PG CloseSave Document N"
     }
 }
 
-page 67289 "PG CloseSave List T"
+page 67291 "PG CloseSave List T"
 {
     PageType = List;
     SourceTable = "PG CloseSave Host Row";
@@ -336,7 +336,7 @@ page 67289 "PG CloseSave List T"
     end;
 }
 
-page 67290 "PG CloseSave List N"
+page 67292 "PG CloseSave List N"
 {
     PageType = List;
     SourceTable = "PG CloseSave Host Row";
@@ -354,7 +354,7 @@ page 67290 "PG CloseSave List N"
     }
 }
 
-page 67291 "PG CloseSave Card T L"
+page 67293 "PG CloseSave Card T L"
 {
     PageType = Card;
     SourceTable = "PG CloseSave Host Row";
@@ -383,7 +383,7 @@ page 67291 "PG CloseSave Card T L"
     end;
 }
 
-page 67292 "PG CloseSave Document N L"
+page 67294 "PG CloseSave Document N L"
 {
     PageType = Document;
     SourceTable = "PG CloseSave Host Row";
@@ -398,7 +398,7 @@ page 67292 "PG CloseSave Document N L"
     }
 }
 
-page 67293 "PG CloseSave Card T Plain"
+page 67295 "PG CloseSave Card T Plain"
 {
     PageType = Card;
     SourceTable = "PG CloseSave Host Row";
@@ -427,7 +427,7 @@ page 67293 "PG CloseSave Card T Plain"
     end;
 }
 
-page 67294 "PG CloseSave ListPlus T"
+page 67296 "PG CloseSave ListPlus T"
 {
     PageType = ListPlus;
     SourceTable = "PG CloseSave Host Row";
@@ -459,7 +459,7 @@ page 67294 "PG CloseSave ListPlus T"
     end;
 }
 
-page 67295 "PG CloseSave Worksheet T"
+page 67297 "PG CloseSave Worksheet T"
 {
     PageType = Worksheet;
     SourceTable = "PG CloseSave Host Row";

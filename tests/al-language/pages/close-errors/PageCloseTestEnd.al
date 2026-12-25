@@ -388,7 +388,31 @@ page 67276 "PG CloseEnd ListPlus P"
     }
 }
 
-page 67277 "PG CloseEnd Worksheet P"
+page 67277 "PG CloseEnd ListPlus H"
+{
+    PageType = ListPlus;
+    SourceTable = "PG CloseEnd Row";
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+            field(Checked; Rec.Name)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Error('refused');
+                end;
+            }
+            field(Rel; Rec.Rel) { ApplicationArea = All; }
+        }
+    }
+}
+
+page 67278 "PG CloseEnd Worksheet P"
 {
     PageType = Worksheet;
     SourceTable = "PG CloseEnd Row";
@@ -407,6 +431,33 @@ page 67277 "PG CloseEnd Worksheet P"
     }
 }
 
+page 67279 "PG CloseEnd Worksheet H"
+{
+    PageType = Worksheet;
+    SourceTable = "PG CloseEnd Row";
+    layout
+    {
+        area(Content)
+        {
+            repeater(R)
+            {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+            field(Checked; Rec.Name)
+            {
+                ApplicationArea = All;
+
+                trigger OnValidate()
+                begin
+                    Error('refused');
+                end;
+            }
+            field(Rel; Rec.Rel) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
 table 67106 "PG CloseEnd Temp Row"
 {
     fields
@@ -420,7 +471,7 @@ table 67106 "PG CloseEnd Temp Row"
     }
 }
 
-page 67278 "PG CloseEnd Temp Card"
+page 67280 "PG CloseEnd Temp Card"
 {
     PageType = Card;
     SourceTable = "PG CloseEnd Temp Row";
@@ -466,7 +517,7 @@ page 67278 "PG CloseEnd Temp Card"
     end;
 }
 
-page 67279 "PG CloseEnd Temp Document"
+page 67281 "PG CloseEnd Temp Document"
 {
     PageType = Document;
     SourceTable = "PG CloseEnd Temp Row";
@@ -512,7 +563,7 @@ page 67279 "PG CloseEnd Temp Document"
     end;
 }
 
-page 67280 "PG CloseEnd Temp List"
+page 67282 "PG CloseEnd Temp List"
 {
     PageType = List;
     SourceTable = "PG CloseEnd Temp Row";
@@ -558,7 +609,7 @@ page 67280 "PG CloseEnd Temp List"
     end;
 }
 
-page 67281 "PG CloseEnd Temp ListPlus"
+page 67283 "PG CloseEnd Temp ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "PG CloseEnd Temp Row";
@@ -657,6 +708,29 @@ codeunit 67118 "PG CloseEnd Subs"
         Log.Add('h.ce');
     end;
 
+    [EventSubscriber(ObjectType::Page, Page::"PG CloseEnd ListPlus H", OnQueryClosePageEvent, '', false, false)]
+    local procedure Q8(var AllowClose: Boolean)
+    begin
+        Log.Add('h.qe');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PG CloseEnd ListPlus H", OnClosePageEvent, '', false, false)]
+    local procedure C9()
+    begin
+        Log.Add('h.ce');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PG CloseEnd Worksheet H", OnQueryClosePageEvent, '', false, false)]
+    local procedure Q10(var AllowClose: Boolean)
+    begin
+        Log.Add('h.qe');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"PG CloseEnd Worksheet H", OnClosePageEvent, '', false, false)]
+    local procedure C11()
+    begin
+        Log.Add('h.ce');
+    end;
 }
 
 codeunit 67119 "PG CloseEnd Tests"
