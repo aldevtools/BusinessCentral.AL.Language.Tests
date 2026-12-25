@@ -84,6 +84,11 @@
           <target>TLEC UnitPageOnly own DE</target>
           <note from="Xliff Generator" annotates="general" priority="3">Page TLEC UnitPageOnly - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 1409894215 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF xc base</source>
+          <target>TLCF xc base DE</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF XC Choice - EnumValue Ma - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

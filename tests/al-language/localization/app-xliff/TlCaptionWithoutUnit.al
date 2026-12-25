@@ -45,6 +45,7 @@ page 60354 "TLNU Own Card"
 enum 60250 "TLNU Enu Choice"
 {
     value(0; One) { Caption = 'TLNU enu value'; }
+    value(1; Two) { Caption = 'TLNU enu other'; }
 }
 
 table 60251 "TLNU Enu Row"
@@ -74,8 +75,17 @@ page 60250 "TLNU Enu Card"
                 ApplicationArea = All;
                 Caption = 'TLNU enu control';
             }
+            field(SeenCur; SeenCur) { ApplicationArea = All; }
         }
     }
+
+    trigger OnOpenPage()
+    begin
+        SeenCur := CurrPage.Caption();
+    end;
+
+    var
+        SeenCur: Text;
 }
 
 codeunit 60360 "TlCaption Without Unit"
