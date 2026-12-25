@@ -770,7 +770,7 @@ page 85139 "WLT H W-nac"
     end;
 }
 
-page 85140 "WLT H Wfn--"
+page 85181 "WLT H Wfn--"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -834,7 +834,7 @@ page 85140 "WLT H Wfn--"
     end;
 }
 
-page 85141 "WLT H Wfna-"
+page 85182 "WLT H Wfna-"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -905,7 +905,7 @@ page 85141 "WLT H Wfna-"
     end;
 }
 
-page 85142 "WLT H Wfn-c"
+page 85201 "WLT H Wfn-c"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -976,7 +976,7 @@ page 85142 "WLT H Wfn-c"
     end;
 }
 
-page 85143 "WLT H Wfnac"
+page 85202 "WLT H Wfnac"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -1054,7 +1054,7 @@ page 85143 "WLT H Wfnac"
     end;
 }
 
-page 85144 "WLT H Df---"
+page 85203 "WLT H Df---"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";
@@ -1086,7 +1086,7 @@ page 85144 "WLT H Df---"
     end;
 }
 
-page 85146 "WLT H Df--c"
+page 85204 "WLT H Df--c"
 {
     PageType = Worksheet;
     SourceTable = "WLT Line";

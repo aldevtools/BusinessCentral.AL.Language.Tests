@@ -1767,7 +1767,7 @@ page 85099 "WLP H cnW"
     end;
 }
 
-page 85100 "WLP H lnW"
+page 85180 "WLP H lnW"
 {
     PageType = Worksheet;
     SourceTable = "WLP Line";
