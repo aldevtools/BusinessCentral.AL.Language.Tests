@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
-// Fixtures used: table 68004 "LT PLN Head" (used by PartLockAfterChanges.al)
+// Fixtures used: table 68004 "LT PLN Head" (used by PartLockAfterChanges.al and PartLockTableProperty.al)
 // Probe (al-runner pull request 11844): the host table of the pages that are opened for view. "Line Count" is a
 //   FlowField that such a page holds as a hidden field.
 // BC versions: 27, 28, 29
