@@ -5,15 +5,20 @@
 // Probe: aldevtools/BusinessCentral.AL.Runner#10777. Continues MediaImportMimeSignatures.al: where the InStream stands after
 //        Media.ImportStream and MediaSet.ImportStream.
 // The 4-argument form: tests/al-language-onprem, MediaImportStreamPositionFour.al.
-// Facts (BC 27.5, 28.5): the import never moves the InStream. Position and EOS are the same after it, for an import that succeeds
-//        (used result and statement form) and for one that fails (used result and asserterror), for Media and MediaSet, with 2 and 3
-//        arguments, for image/png and text/plain, for a Temp Blob, a Blob field and an HttpContent, unread and partly read. The next
-//        read gets the byte at that position, and a second import gets the same bytes again. The same holds for the 4-argument form,
-//        for image/jpeg, a Word type, application/octet-stream and application/pdf, and for a resource and a Report.SaveAs Xml
-//        source (a File source: tests/al-language-onprem, MediaImportStreamPositionFile.al). The 4-argument form checks the bytes
-//        under a picture MIME type; with an empty MIME type a picture file name extension makes it check them.
-//        It also holds for an InStream over a Report.SaveAs Pdf or Word output, imported with an empty MIME type, and for a
-//        partly read Xml output imported into a MediaSet: CopyStream afterwards copies everything from the position on.
+// Facts (BC 27.5, 28.5): the import never moves the InStream. Position and EOS are the same after it. The next read gets the byte at
+//        that position. Cells:
+//        - Successful imports from a Temp Blob: Media, 3 arguments, image/png, used result and statement form, unread and partly
+//          read; partly read only: MediaSet with 2 and 3 arguments, Media with 2 arguments, and a text/plain import into a Media.
+//        - A Blob field and an HttpContent: only a successful, unread, 3-argument image/png import into a Media.
+//        - Failed imports from a Temp Blob, 3 arguments, image/png: used result for an unread Media and a partly read MediaSet;
+//          asserterror for a partly read Media only, after which a text/plain import of the same stream gets all its bytes.
+//        - A second import of the same InStream stores the same number of bytes (19) as the first one had to read.
+//        The same holds for the 4-argument form, for image/jpeg, a Word type, application/octet-stream and application/pdf, and for
+//        a resource and a Report.SaveAs Xml source (a File source: tests/al-language-onprem, MediaImportStreamPositionFile.al). The
+//        4-argument form checks the bytes under a picture MIME type; with an empty MIME type a picture file name extension makes it
+//        check them.
+//        It also holds for an InStream over a Report.SaveAs Pdf or Word output, imported with the 2-argument form (no MIME type),
+//        and for a partly read Xml output imported into a MediaSet: CopyStream afterwards copies everything from the position on.
 // Measured: BC 27.5 and 28.5 (standalone apps; the cells added last on BC 28.5); the corpus CI legs run BC 27, 28 and 29.
 // BC 29: the failed imports are not asserted there, for the reason given in MediaImportMimeValidation.al (Linux suspect).
 // BC versions: 27, 28, 29
@@ -226,7 +231,7 @@ codeunit 77655 "LT MSP Position"
         AssertNotMoved(InS, 1, 137, 'HttpContent');
     end;
 
-    // Expect: a second import of the same InStream stores the same 19 bytes as the first one.
+    // Expect: a second import of the same InStream stores 19 bytes, as many as the first one had to read.
     [Test]
     procedure ImportStream_Success_SecondImport_GetsTheSameBytes()
     var
