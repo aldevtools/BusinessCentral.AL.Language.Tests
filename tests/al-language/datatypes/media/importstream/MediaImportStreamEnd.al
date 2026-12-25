@@ -2,7 +2,7 @@
 //   dev-itpro/developer/methods-auto/media/media-importstream-method
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Assert (60021)
-// BC versions: 27.5+
+// BC versions: 27.5+ (the cells that expect the picture load error: 27 and 28)
 //
 // Media.ImportStream and MediaSet.ImportStream of a source with nothing left to read (AL Runner pull request 10779).
 // Empty: a Blob that was never written. ReadToEnd: ten bytes, all read. AtCutEnd: four of ten bytes read, then a whole
@@ -475,6 +475,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ' stream before pos=1,len=0,eos=1 after pos=1,len=0,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_Media_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -501,6 +502,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'me=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len=10,e'
             + 'os=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_Media_EmptyField_Used_Mime()
@@ -527,6 +529,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'eam before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_Media_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -553,6 +556,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'e=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len=10,eo'
             + 's=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_Media_EmptyField_Dropped_Mime()
@@ -579,6 +583,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'am before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_Media_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -607,6 +612,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'me=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len=10,e'
             + 'os=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_Media_FilledField_Used_Mime()
@@ -635,6 +641,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'eam before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_Media_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -663,6 +670,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'e=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len=10,eo'
             + 's=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_Media_FilledField_Dropped_Mime()
@@ -691,6 +699,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'am before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_MediaSet_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -717,6 +726,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 't=,mime=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len'
             + '=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_MediaSet_EmptyField_Used_Mime()
@@ -743,6 +753,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '| stream before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_MediaSet_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -769,6 +780,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=,mime=application/octet-stream,desc=new) | stream before pos=11,len=10,eos=1 after pos=11,len='
             + '10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_MediaSet_EmptyField_Dropped_Mime()
@@ -795,6 +807,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ' stream before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_MediaSet_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -823,6 +836,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'tent-12,mime=text/plain,desc=old) member2 (size=0,text=,mime=application/octet-stream,desc=new)'
             + ' | stream before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_MediaSet_FilledField_Used_Mime()
@@ -852,6 +866,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure ReadToEnd_MediaSet_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -880,6 +895,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '-content-12,mime=text/plain,desc=old) member2 (size=0,text=,mime=application/octet-stream,desc='
             + 'new) | stream before pos=11,len=10,eos=1 after pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure ReadToEnd_MediaSet_FilledField_Dropped_Mime()
@@ -909,6 +925,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ter pos=11,len=10,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_Media_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -935,6 +952,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'me=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1'
             + ' rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_Media_EmptyField_Used_Mime()
@@ -961,6 +979,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'eam before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_Media_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -987,6 +1006,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'e=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 '
             + 'rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_Media_EmptyField_Dropped_Mime()
@@ -1013,6 +1033,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'am before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_Media_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1041,6 +1062,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'me=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1'
             + ' rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_Media_FilledField_Used_Mime()
@@ -1069,6 +1091,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'eam before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_Media_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1097,6 +1120,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'e=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 '
             + 'rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_Media_FilledField_Dropped_Mime()
@@ -1125,6 +1149,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'am before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_MediaSet_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1151,6 +1176,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 't=,mime=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,'
             + 'eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_MediaSet_EmptyField_Used_Mime()
@@ -1177,6 +1203,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '| stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_MediaSet_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1203,6 +1230,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=,mime=application/octet-stream,desc=new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,e'
             + 'os=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_MediaSet_EmptyField_Dropped_Mime()
@@ -1229,6 +1257,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ' stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_MediaSet_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1257,6 +1286,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'tent-12,mime=text/plain,desc=old) member2 (size=0,text=,mime=application/octet-stream,desc=new)'
             + ' | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_MediaSet_FilledField_Used_Mime()
@@ -1286,6 +1316,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 's=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure AtCutEnd_MediaSet_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1314,6 +1345,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '-content-12,mime=text/plain,desc=old) member2 (size=0,text=,mime=application/octet-stream,desc='
             + 'new) | stream before pos=5,len=4,eos=1 after pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure AtCutEnd_MediaSet_FilledField_Dropped_Mime()
@@ -1343,6 +1375,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'r pos=5,len=4,eos=1 rest=0:', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_Media_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1369,6 +1402,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '23456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after pos=1'
             + ',len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_Media_EmptyField_Used_Mime()
@@ -1395,6 +1429,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_Media_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1421,6 +1456,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '3456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after pos=1,'
             + 'len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_Media_EmptyField_Dropped_Mime()
@@ -1447,6 +1483,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_Media_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1475,6 +1512,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '23456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after pos=1'
             + ',len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_Media_FilledField_Used_Mime()
@@ -1503,6 +1541,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_Media_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1531,6 +1570,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '3456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after pos=1,'
             + 'len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_Media_FilledField_Dropped_Mime()
@@ -1559,6 +1599,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_MediaSet_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1585,6 +1626,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'xt=0123456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after '
             + 'pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_MediaSet_EmptyField_Used_Mime()
@@ -1611,6 +1653,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ',desc=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_MediaSet_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1637,6 +1680,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 't=0123456789,mime=application/octet-stream,desc=new) | stream before pos=1,len=10,eos=0 after p'
             + 'os=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_MediaSet_EmptyField_Dropped_Mime()
@@ -1663,6 +1707,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'desc=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_MediaSet_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1691,6 +1736,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'tent-12,mime=text/plain,desc=old) member2 (size=10,text=0123456789,mime=application/octet-strea'
             + 'm,desc=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_MediaSet_FilledField_Used_Mime()
@@ -1720,6 +1766,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 's=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Unread_MediaSet_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1748,6 +1795,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '-content-12,mime=text/plain,desc=old) member2 (size=10,text=0123456789,mime=application/octet-s'
             + 'tream,desc=new) | stream before pos=1,len=10,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Unread_MediaSet_FilledField_Dropped_Mime()
@@ -1777,6 +1825,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '0,eos=0 after pos=1,len=10,eos=0 rest=10:0123456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_Media_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1803,6 +1852,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '789,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5,len='
             + '10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_Media_EmptyField_Used_Mime()
@@ -1829,6 +1879,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ' | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_Media_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1855,6 +1906,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '89,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5,len=1'
             + '0,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_Media_EmptyField_Dropped_Mime()
@@ -1881,6 +1933,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '| stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_Media_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1909,6 +1962,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '789,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5,len='
             + '10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_Media_FilledField_Used_Mime()
@@ -1937,6 +1991,7 @@ codeunit 97760 "REC MediaEos Tests"
             + ' | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_Media_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -1965,6 +2020,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '89,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5,len=1'
             + '0,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_Media_FilledField_Dropped_Mime()
@@ -1993,6 +2049,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '| stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_MediaSet_EmptyField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -2019,6 +2076,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 't=456789,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5'
             + ',len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_MediaSet_EmptyField_Used_Mime()
@@ -2045,6 +2103,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=new) | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_MediaSet_EmptyField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -2071,6 +2130,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=456789,mime=application/octet-stream,desc=new) | stream before pos=5,len=10,eos=0 after pos=5,'
             + 'len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_MediaSet_EmptyField_Dropped_Mime()
@@ -2097,6 +2157,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'new) | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_MediaSet_FilledField_Used_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -2125,6 +2186,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'tent-12,mime=text/plain,desc=old) member2 (size=6,text=456789,mime=application/octet-stream,des'
             + 'c=new) | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_MediaSet_FilledField_Used_Mime()
@@ -2154,6 +2216,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'fter pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure PartlyRead_MediaSet_FilledField_Dropped_TwoArgs()
     // CLAIM: what the call returns, the last error, the field and the stream after ImportStream of this source.
@@ -2182,6 +2245,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '-content-12,mime=text/plain,desc=old) member2 (size=6,text=456789,mime=application/octet-stream'
             + ',desc=new) | stream before pos=5,len=10,eos=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
+#endif
 
     [Test]
     procedure PartlyRead_MediaSet_FilledField_Dropped_Mime()
@@ -2211,6 +2275,7 @@ codeunit 97760 "REC MediaEos Tests"
             + '=0 after pos=5,len=10,eos=0 rest=6:456789', Obs, 'Result, error, field and stream after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Png()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2233,7 +2298,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Png()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2259,7 +2326,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Jpeg()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2282,7 +2351,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Jpeg()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2308,7 +2379,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Gif()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2331,7 +2404,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Gif()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2357,7 +2432,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Webp()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2380,7 +2457,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Webp()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2406,7 +2485,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Tiff()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2429,7 +2510,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Tiff()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2455,7 +2538,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Bmp()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2478,7 +2563,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Bmp()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2504,7 +2591,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_Icon()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2527,7 +2616,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_Icon()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2553,7 +2644,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_UpperPng()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2576,7 +2669,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'alid image type, such as JPEG, GIF, or PNG. | field hasvalue=0 id=null',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_UpperPng()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2602,6 +2697,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'ntent-12,mime=text/plain,desc=old)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Mime_End_Media_Empty_Pdf()
@@ -2848,6 +2944,7 @@ codeunit 97760 "REC MediaEos Tests"
             Obs, 'Result, error and field after ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Empty_NoMime()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2871,7 +2968,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'me=application/octet-stream,desc=new)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_MediaSet_Filled_NoMime()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -2897,7 +2996,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'tent-12,mime=text/plain,desc=old) member2 (size=0,text=,mime=application/octet-stream,desc=new)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Filled_PngDropped()
     // CLAIM: a statement of this MIME type raises this error when the source is read to its end.
@@ -2917,6 +3018,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'r PNG.',
             GetLastErrorText(), 'Error of ImportStream');
     end;
+#endif
 
     [Test]
     procedure Mime_End_Media_Filled_DocxDropped()
@@ -2978,6 +3080,7 @@ codeunit 97760 "REC MediaEos Tests"
             GetLastErrorText(), 'Error of ImportStream');
     end;
 
+#if not BC29PLUS
     [Test]
     procedure Mime_End_Media_Filled_NoMimeDropped()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -3002,7 +3105,9 @@ codeunit 97760 "REC MediaEos Tests"
             + 'e=application/octet-stream,desc=new)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_Unread_Media_Empty_NoMime()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -3026,7 +3131,9 @@ codeunit 97760 "REC MediaEos Tests"
             + '23456789,mime=application/octet-stream,desc=new)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
+#if not BC29PLUS
     [Test]
     procedure Mime_Unread_MediaSet_Filled_NoMime()
     // CLAIM: what the call returns, the last error and the field after ImportStream with this MIME type.
@@ -3053,6 +3160,7 @@ codeunit 97760 "REC MediaEos Tests"
             + 'm,desc=new)',
             Obs, 'Result, error and field after ImportStream');
     end;
+#endif
 
     [Test]
     procedure Mime_Empty_Media_Empty_Png()
