@@ -1,10 +1,10 @@
 // Scope: in-scope
 // Fixtures used: none (objects of HTShownTextTests.Codeunit.al)
-// local object: pages whose fields differ in one property, value source or page type each, used by one test codeunit (85123).
+// local object: pages whose fields differ in one property, value source or page type each, used by one test codeunit ("HT Shown Text Tests").
 // The page types of "HT Shown Group *", "HT Shown Rep *" and "HT Shown Host *" carry the same six controls.
 // BC versions: 27 - 29
 
-table 85125 "HT Shown Row"
+table 85700 "HT Shown Row"
 {
     DataClassification = SystemMetadata;
 
@@ -34,7 +34,7 @@ table 85125 "HT Shown Row"
     }
 }
 
-codeunit 85124 "HT Shown Text"
+codeunit 85701 "HT Shown Text"
 {
     SingleInstance = true;
 
@@ -71,7 +71,7 @@ codeunit 85124 "HT Shown Text"
     end;
 }
 
-page 85126 "HT Shown Card"
+page 85700 "HT Shown Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -438,7 +438,7 @@ page 85126 "HT Shown Card"
     end;
 }
 
-page 85127 "HT Shown Src"
+page 85704 "HT Shown Src"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -563,7 +563,7 @@ page 85127 "HT Shown Src"
     end;
 }
 
-pageextension 85128 "HT Shown Card Ext" extends "HT Shown Card"
+pageextension 85700 "HT Shown Card Ext" extends "HT Shown Card"
 {
     layout
     {
@@ -596,7 +596,7 @@ pageextension 85128 "HT Shown Card Ext" extends "HT Shown Card"
         ExtTxt: Text;
 }
 
-page 85130 "HT Shown Group Card"
+page 85706 "HT Shown Group Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -666,7 +666,7 @@ page 85130 "HT Shown Group Card"
     end;
 }
 
-page 85131 "HT Shown Group Document"
+page 85707 "HT Shown Group Document"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -736,7 +736,7 @@ page 85131 "HT Shown Group Document"
     end;
 }
 
-page 85132 "HT Shown Group ListPlus"
+page 85708 "HT Shown Group ListPlus"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -806,7 +806,7 @@ page 85132 "HT Shown Group ListPlus"
     end;
 }
 
-page 85133 "HT Shown Group StandardDialog"
+page 85709 "HT Shown Group StandardDialog"
 {
     PageType = StandardDialog;
     ApplicationArea = All;
@@ -876,7 +876,7 @@ page 85133 "HT Shown Group StandardDialog"
     end;
 }
 
-page 85134 "HT Shown Group ConfirmationDia"
+page 85710 "HT Shown Group ConfirmationDia"
 {
     PageType = ConfirmationDialog;
     ApplicationArea = All;
@@ -946,7 +946,7 @@ page 85134 "HT Shown Group ConfirmationDia"
     end;
 }
 
-page 85135 "HT Shown Group NavigatePage"
+page 85711 "HT Shown Group NavigatePage"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -1016,7 +1016,7 @@ page 85135 "HT Shown Group NavigatePage"
     end;
 }
 
-page 85136 "HT Shown Group Worksheet"
+page 85712 "HT Shown Group Worksheet"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -1086,7 +1086,7 @@ page 85136 "HT Shown Group Worksheet"
     end;
 }
 
-page 85137 "HT Shown Group List"
+page 85713 "HT Shown Group List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -1156,7 +1156,7 @@ page 85137 "HT Shown Group List"
     end;
 }
 
-page 85138 "HT Shown Rep Card"
+page 85714 "HT Shown Rep Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1226,7 +1226,7 @@ page 85138 "HT Shown Rep Card"
     end;
 }
 
-page 85139 "HT Shown Rep Document"
+page 85715 "HT Shown Rep Document"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -1296,7 +1296,7 @@ page 85139 "HT Shown Rep Document"
     end;
 }
 
-page 85140 "HT Shown Rep ListPlus"
+page 85716 "HT Shown Rep ListPlus"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -1366,7 +1366,7 @@ page 85140 "HT Shown Rep ListPlus"
     end;
 }
 
-page 85141 "HT Shown Rep Worksheet"
+page 85717 "HT Shown Rep Worksheet"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -1436,7 +1436,7 @@ page 85141 "HT Shown Rep Worksheet"
     end;
 }
 
-page 85142 "HT Shown Rep List"
+page 85718 "HT Shown Rep List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -1506,7 +1506,7 @@ page 85142 "HT Shown Rep List"
     end;
 }
 
-page 85143 "HT Shown Sub CardPart"
+page 85719 "HT Shown Sub CardPart"
 {
     PageType = CardPart;
     ApplicationArea = All;
@@ -1576,7 +1576,7 @@ page 85143 "HT Shown Sub CardPart"
     end;
 }
 
-page 85144 "HT Shown Host CardPart"
+page 85720 "HT Shown Host CardPart"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1595,7 +1595,7 @@ page 85144 "HT Shown Host CardPart"
 
 }
 
-page 85145 "HT Shown Sub ListPart"
+page 85721 "HT Shown Sub ListPart"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -1665,7 +1665,7 @@ page 85145 "HT Shown Sub ListPart"
     end;
 }
 
-page 85146 "HT Shown Host ListPart"
+page 85722 "HT Shown Host ListPart"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1684,7 +1684,7 @@ page 85146 "HT Shown Host ListPart"
 
 }
 
-pageextension 85129 "HT Shown List Ext" extends "HT Shown Rep List"
+pageextension 85701 "HT Shown List Ext" extends "HT Shown Rep List"
 {
     layout
     {
@@ -1712,7 +1712,7 @@ pageextension 85129 "HT Shown List Ext" extends "HT Shown Rep List"
         ExtTxt: Text;
 }
 
-report 85150 "HT Shown Request"
+report 85700 "HT Shown Request"
 {
     UsageCategory = None;
     ProcessingOnly = true;
@@ -1828,7 +1828,7 @@ report 85150 "HT Shown Request"
     end;
 }
 
-page 85151 "HT Shown Set"
+page 85723 "HT Shown Set"
 {
     PageType = Card;
     ApplicationArea = All;

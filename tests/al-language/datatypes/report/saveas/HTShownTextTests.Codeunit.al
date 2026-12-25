@@ -7,7 +7,7 @@
 // e = empty, b = ten bullets.
 // BC versions: 27 - 29
 
-codeunit 85123 "HT Shown Text Tests"
+codeunit 85702 "HT Shown Text Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
