@@ -16,6 +16,11 @@
 // @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
 // @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
 // @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
+// @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
+// @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
+// @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
+// @expect AL0133 | Argument 1: cannot convert from 'Char' to 'Text'
+// @expect AL0187 | Attribute 'HandlerFunctions' is valid only for normal methods.
 // @expect AL0187 | Attribute 'HandlerFunctions' is valid only for normal methods.
 // @expect AL0187 | Attribute 'HandlerFunctions' is valid only for normal methods.
 // @expect AL0187 | Attribute 'HandlerFunctions' is valid only for normal methods.
@@ -23,6 +28,8 @@
 // @expect AL0238 | No overload for attribute 'HandlerFunctions' expects 2 arguments
 // @expect AL0238 | No overload for attribute 'HandlerFunctions' expects 2 arguments
 // @expect AL0239 | Attribute HandlerFunctions is specified multiple times
+// @expect AL0243 | Attribute HandlerFunctions can only be used within a codeunit of subtype Test.
+// @expect AL0243 | Attribute HandlerFunctions can only be used within a codeunit of subtype Test.
 // @expect AL0243 | Attribute HandlerFunctions can only be used within a codeunit of subtype Test.
 // @expect AL0243 | Attribute HandlerFunctions can only be used within a codeunit of subtype Test.
 // @expect AL0245 | The signature of procedure 'LocalTest' does not match the signature required by attribute 'Test': procedure cannot be local.
@@ -36,8 +43,10 @@
 // @expect AL0313 | Attribute HandlerFunctions can only be used within Codeunit.
 // @expect AL0313 | Attribute HandlerFunctions can only be used within Codeunit.
 // @expect AL0313 | Attribute HandlerFunctions can only be used within Codeunit.
+// @expect AL0313 | Attribute HandlerFunctions can only be used within Codeunit.
+// @expect AL0313 | Attribute HandlerFunctions can only be used within Codeunit.
 // @expect AL0501 | Eventsubscribers in test codeunits must use manual binding. Set the property EventSubscriberInstance to Manual.
-// A one-character [HandlerFunctions] argument is AL0133 also where the attribute is refused: on triggers,
+// A one-character [HandlerFunctions] argument is AL0133 also where the attribute is refused: on object and request page triggers,
 // twice on one method, on a local [Test] method, on an event subscriber, outside test codeunits and
 // outside codeunits. With two arguments only the first one is converted: ('M', 'Mm') gives AL0133,
 // ('Mm', 'M') gives none.
@@ -209,4 +218,43 @@ controladdin "MNC Add-in"
 {
     [HandlerFunctions('M')]
     procedure P();
+}
+
+codeunit 50004 "MNC Upgrade"
+{
+    Subtype = Upgrade;
+
+    [HandlerFunctions('M')]
+    procedure P()
+    begin
+    end;
+}
+
+codeunit 50005 "MNC Runner"
+{
+    Subtype = TestRunner;
+
+    [HandlerFunctions('M')]
+    procedure P()
+    begin
+    end;
+}
+
+reportextension 50000 "MNC Report Ext" extends "MNC Report"
+{
+    [HandlerFunctions('M')]
+    procedure Q()
+    begin
+    end;
+}
+
+report 50001 "MNC Request Report"
+{
+    requestpage
+    {
+        [HandlerFunctions('M')]
+        trigger OnOpenPage()
+        begin
+        end;
+    }
 }
