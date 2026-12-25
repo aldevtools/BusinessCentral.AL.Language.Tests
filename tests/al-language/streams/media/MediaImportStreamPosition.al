@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), report "LT AM Word Rpt" (AMReports.al)
 // BC versions: 27.5, 28.5, 29.0
+// local object: the cells need their own row with Media fields (the field shape is part of what is measured)
 
 // Area: where the InStream stands after Media.ImportStream and MediaSet.ImportStream.
 table 59966 "LT Media Import Row"

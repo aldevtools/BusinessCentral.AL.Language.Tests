@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), resources under res/bi
 // BC versions: 27.5, 28.5, 29.0
+// local object: the cells need Blob, Media and MediaSet fields in one row (the field shape is part of what is measured)
 
 // Area: the position of an InStream after Media.ImportStream, per source and content.
 table 59967 "LT Media Source Row"
@@ -107,7 +108,14 @@ codeunit 59967 "LT Media Import Sources"
         end else begin
             Exp.CreateOutStream(ExpS);
             Row.Doc.ExportStream(ExpS);
-            R += '|media=' + Rel(Exp.Length(), Full);
+            // The stored length of a picture depends on the host (LTUSAppLogoMatrixImport.Codeunit.al), so only that it is stored is asserted.
+            if Content <> 'DOCX' then
+                R += '|stored=' + Format(Exp.Length() > 0)
+            else
+                if Half then
+                    R += '|medialen=' + Format(Exp.Length(), 0, 9)
+                else
+                    R += '|media=' + Rel(Exp.Length(), Full);
             Target.CreateOutStream(OutS);
             CopyStream(OutS, InS);
             R += StrSubstNo('|copy=%1|pos=%2|eos=%3', Format(Target.Length(), 0, 9), Format(InS.Position(), 0, 9), InS.EOS());
@@ -155,13 +163,13 @@ codeunit 59967 "LT Media Import Sources"
     [Test]
     procedure BLOB_PNG()
     begin
-        Cell('BLOB', 'PNG', false, false, 'len=73|pos=1>1|eos=No|media=other|copy=73|pos=74|eos=Yes');
+        Cell('BLOB', 'PNG', false, false, 'len=73|pos=1>1|eos=No|stored=Yes|copy=73|pos=74|eos=Yes');
     end;
 
     [Test]
     procedure BLOB_JPG()
     begin
-        Cell('BLOB', 'JPG', false, false, 'len=633|pos=1>1|eos=No|media=other|copy=633|pos=634|eos=Yes');
+        Cell('BLOB', 'JPG', false, false, 'len=633|pos=1>1|eos=No|stored=Yes|copy=633|pos=634|eos=Yes');
     end;
 
     [Test]
@@ -173,13 +181,13 @@ codeunit 59967 "LT Media Import Sources"
     [Test]
     procedure RES_PNG()
     begin
-        Cell('RES', 'PNG', false, false, 'len=73|pos=1>1|eos=No|media=other|copy=73|pos=1|eos=No');
+        Cell('RES', 'PNG', false, false, 'len=73|pos=1>1|eos=No|stored=Yes|copy=73|pos=1|eos=No');
     end;
 
     [Test]
     procedure RES_JPG()
     begin
-        Cell('RES', 'JPG', false, false, 'len=633|pos=1>1|eos=No|media=other|copy=633|pos=1|eos=No');
+        Cell('RES', 'JPG', false, false, 'len=633|pos=1>1|eos=No|stored=Yes|copy=633|pos=1|eos=No');
     end;
 
     [Test]
@@ -191,13 +199,13 @@ codeunit 59967 "LT Media Import Sources"
     [Test]
     procedure HTTP_PNG()
     begin
-        Cell('HTTP', 'PNG', false, false, 'len=73|pos=1>1|eos=No|media=other|copy=73|pos=1|eos=No');
+        Cell('HTTP', 'PNG', false, false, 'len=73|pos=1>1|eos=No|stored=Yes|copy=73|pos=1|eos=No');
     end;
 
     [Test]
     procedure HTTP_JPG()
     begin
-        Cell('HTTP', 'JPG', false, false, 'len=633|pos=1>1|eos=No|media=other|copy=633|pos=1|eos=No');
+        Cell('HTTP', 'JPG', false, false, 'len=633|pos=1>1|eos=No|stored=Yes|copy=633|pos=1|eos=No');
     end;
 
     [Test]
@@ -209,25 +217,25 @@ codeunit 59967 "LT Media Import Sources"
     [Test]
     procedure BLOB_PNG_HALF()
     begin
-        Cell('BLOB', 'PNG', true, false, 'len=73|pos=37>37|eos=No|media=other|copy=37|pos=74|eos=Yes');
+        Cell('BLOB', 'PNG', true, false, 'len=73|pos=37>37|eos=No|stored=Yes|copy=37|pos=74|eos=Yes');
     end;
 
     [Test]
     procedure RES_DOCX_HALF()
     begin
-        Cell('RES', 'DOCX', true, false, 'len=1711|pos=856>856|eos=No|media=other|copy=856|pos=1712|eos=Yes');
+        Cell('RES', 'DOCX', true, false, 'len=1711|pos=856>856|eos=No|medialen=856|copy=856|pos=1712|eos=Yes');
     end;
 
     [Test]
     procedure HTTP_JPG_HALF()
     begin
-        Cell('HTTP', 'JPG', true, false, 'len=633|pos=317>317|eos=No|media=other|copy=317|pos=634|eos=Yes');
+        Cell('HTTP', 'JPG', true, false, 'len=633|pos=317>317|eos=No|stored=Yes|copy=317|pos=634|eos=Yes');
     end;
 
     [Test]
     procedure RES_PNG_HALF()
     begin
-        Cell('RES', 'PNG', true, false, 'len=73|pos=37>37|eos=No|media=other|copy=37|pos=74|eos=Yes');
+        Cell('RES', 'PNG', true, false, 'len=73|pos=37>37|eos=No|stored=Yes|copy=37|pos=74|eos=Yes');
     end;
 
     [Test]

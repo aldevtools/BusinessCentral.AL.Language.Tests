@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // BC versions: 27.5, 28.5, 29.0
+// local object: the enum element type of the list is part of what is measured
 
 // Area: List calls with an index below 1, and changes of an Enum.Names() list, inside a foreach over the list.
 enum 59967 "LT List Probe Color"

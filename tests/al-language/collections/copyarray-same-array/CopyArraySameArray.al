@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // BC versions: 27.5, 28.5, 29.0
+// local object: the element types (record, SingleInstance codeunit state) are part of what is measured
 
 // Area: CopyArray with one array as destination and source.
 table 59963 "LT CopyArray Self Row"

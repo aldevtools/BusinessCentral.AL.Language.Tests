@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // BC versions: 27.5, 28.5, 29.0
+// local object: the enum type of the target array is part of what is measured
 
 // Area: the last error after HttpHeaders.GetValues answers false for a shorter array, and GetValues into Enum.Names().
 enum 59968 "LT Headers Probe Color"

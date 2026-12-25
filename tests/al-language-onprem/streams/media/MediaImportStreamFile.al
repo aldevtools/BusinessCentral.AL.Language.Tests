@@ -96,7 +96,14 @@ codeunit 98806 "LT Media Import File"
         end else begin
             Exp.CreateOutStream(ExpS);
             Row.Doc.ExportStream(ExpS);
-            R += '|media=' + Rel(Exp.Length(), Full);
+            // The stored length of a picture depends on the host (LTUSAppLogoMatrixImport.Codeunit.al), so only that it is stored is asserted.
+            if Content <> 'DOCX' then
+                R += '|stored=' + Format(Exp.Length() > 0)
+            else
+                if Half then
+                    R += '|medialen=' + Format(Exp.Length(), 0, 9)
+                else
+                    R += '|media=' + Rel(Exp.Length(), Full);
             Target.CreateOutStream(OutS);
             CopyStream(OutS, InS);
             R += StrSubstNo('|copy=%1|pos=%2|eos=%3', Format(Target.Length(), 0, 9), Format(InS.Position(), 0, 9), InS.EOS());
@@ -144,13 +151,13 @@ codeunit 98806 "LT Media Import File"
     [Test]
     procedure FILE_PNG()
     begin
-        Cell('FILE', 'PNG', false, false, 'len=73|pos=1>1|eos=No|media=other|copy=73|pos=74|eos=Yes');
+        Cell('FILE', 'PNG', false, false, 'len=73|pos=1>1|eos=No|stored=Yes|copy=73|pos=74|eos=Yes');
     end;
 
     [Test]
     procedure FILE_JPG()
     begin
-        Cell('FILE', 'JPG', false, false, 'len=633|pos=1>1|eos=No|media=other|copy=633|pos=634|eos=Yes');
+        Cell('FILE', 'JPG', false, false, 'len=633|pos=1>1|eos=No|stored=Yes|copy=633|pos=634|eos=Yes');
     end;
 
     [Test]
@@ -162,7 +169,7 @@ codeunit 98806 "LT Media Import File"
     [Test]
     procedure FILE_PNG_HALF()
     begin
-        Cell('FILE', 'PNG', true, false, 'len=73|pos=37>37|eos=No|media=other|copy=37|pos=74|eos=Yes');
+        Cell('FILE', 'PNG', true, false, 'len=73|pos=37>37|eos=No|stored=Yes|copy=37|pos=74|eos=Yes');
     end;
 
     [Test]
