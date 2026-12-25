@@ -3,20 +3,31 @@
 // Fixtures used: Probe Observer (codeunit 69160); own table 90670, single instance subscriber codeunit 90668 (events of the own table
 //   only), test codeunit 90669.
 // local object: the OnDelete trigger and the subscribers of the own table make the read whose effect on the order of DeleteAll is under test.
-// Area: row code of a DeleteAll over three rows with a Get, in OnDatabaseDelete, of a temporary "Change Log Setup (Table)" that holds the
-//   row it asks for (filled before the DeleteAll, held in a single instance codeunit). DeleteAll(true) and DeleteAll(false), Ascending(false);
-//   DeleteAll(true) ascending.
+// Area: row code of a DeleteAll with a Get, in OnDatabaseDelete, of a temporary "Change Log Setup (Table)" that holds the
+//   row it asks for (filled before the DeleteAll, held in a single instance codeunit). DeleteAll(true) and DeleteAll(false) over three rows, Ascending(false);
+//   DeleteAll(true) ascending. Over five rows, both values of RunTrigger, the other forms of the statement: Ascending(false) with a filter
+//   (on the primary key, on another field), on a secondary key, with MarkedOnly and on a RecordRef; SetAscending(Grp, false) of the
+//   secondary key field; the filter and MarkedOnly also with the secondary key.
 // Not in this area: a Get that finds no row, another place, another temporary table.
 //   Stored tables: codeunit 90667 "DRO Probe", RowCodeReads_*.
 // Fact: the Get gives true and does not change the order: descending gives rows 3,2,1, ascending 1,2,3, each row's code before the next row.
+//   In every other form too: Ascending(false) reverses the primary key inside equal key values, SetAscending(Grp, false) does not.
 // Probe: observed on BC 28.5 (BC on Linux); BC 27.5 and 29.0 by the corpus CI.
 // BC versions: 27, 28, 29
 
 table 90670 "DRO Setup Row"
 {
     DataClassification = SystemMetadata;
-    fields { field(1; Id; Integer) { } }
-    keys { key(PK; Id) { Clustered = true; } }
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Grp; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(ByGrp; Grp) { }
+    }
     trigger OnDelete()
     var
         Subs: Codeunit "DRO Setup Subs";
@@ -135,5 +146,141 @@ codeunit 90669 "DRO Setup Probe"
     procedure RowCodeReads_TempChangeLogSetupGet_Ascending_RunTriggerTrue()
     begin
         Check(false, true, 'B1,T1,d1=true,A1,B2,T2,d2=true,A2,B3,T3,d3=true,A3');
+    end;
+
+    // Rows 1 to 5 with Grp 2,3,1,2,3. A form stands for the calls on the record before its DeleteAll.
+    local procedure ObserveForm(var Observer: Codeunit "Probe Observer"; Form: Text; Run: Boolean; Order: Text; Left: Integer)
+    var
+        Row: Record "DRO Setup Row";
+        RecRef: RecordRef;
+        Subs: Codeunit "DRO Setup Subs";
+        Name: Text;
+        Id: Text;
+        Expected: Text;
+        i: Integer;
+    begin
+        Row.DeleteAll(false);
+        for i := 1 to 5 do begin
+            Row.Init();
+            Row.Id := i;
+            case i of
+                1, 4:
+                    Row.Grp := 2;
+                2, 5:
+                    Row.Grp := 3;
+                3:
+                    Row.Grp := 1;
+            end;
+            Row.Insert(false);
+        end;
+        Subs.Prepare();
+        Clear(Row);
+
+        if Form.StartsWith('recordref') then begin
+            RecRef.Open(Database::"DRO Setup Row");
+            if Form = 'recordref_filter' then
+                RecRef.Field(1).SetRange(2, 4);
+            if Form = 'recordref_secondary' then
+                RecRef.SetView('sorting(Grp) order(descending)')
+            else
+                RecRef.Ascending(false);
+            RecRef.DeleteAll(Run);
+        end else begin
+            if Form.StartsWith('marked') then begin
+                Row.Get(2);
+                Row.Mark(true);
+                Row.Get(4);
+                Row.Mark(true);
+                Row.MarkedOnly(true);
+            end;
+            if Form.Contains('secondary') then
+                Row.SetCurrentKey(Grp);
+            if Form.EndsWith('filter') then
+                Row.SetRange(Id, 2, 4);
+            if Form = 'filter_other_field' then
+                Row.SetRange(Grp, 2, 3);
+            if Form.StartsWith('setascending') then
+                Row.SetAscending(Grp, false)
+            else
+                Row.Ascending(false);
+            Row.DeleteAll(Run);
+        end;
+
+        foreach Id in Order.Split(',') do begin
+            if Expected <> '' then
+                Expected += ',';
+            Expected += 'B' + Id;
+            if Run then
+                Expected += ',T' + Id;
+            Expected += ',d' + Id + '=true,A' + Id;
+        end;
+        Row.Reset();
+        Name := Form + '_' + Format(Run, 0, 9);
+        Observer.Observe(Name, Subs.Take());
+        Observer.Observe(Name + '|left', Format(Row.Count()));
+        Observer.Expect(Name, Expected);
+        Observer.Expect(Name + '|left', Format(Left));
+    end;
+
+    [Test]
+    procedure RowCodeReads_TempChangeLogSetupGet_Filter_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveForm(Observer, 'filter', true, '4,3,2', 2);
+        ObserveForm(Observer, 'filter', false, '4,3,2', 2);
+        ObserveForm(Observer, 'filter_other_field', true, '5,4,2,1', 1);
+        ObserveForm(Observer, 'filter_other_field', false, '5,4,2,1', 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_TempChangeLogSetupGet_SecondaryKey_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveForm(Observer, 'secondary', true, '5,2,4,1,3', 0);
+        ObserveForm(Observer, 'secondary', false, '5,2,4,1,3', 0);
+        ObserveForm(Observer, 'secondary_filter', true, '2,4,3', 2);
+        ObserveForm(Observer, 'secondary_filter', false, '2,4,3', 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_TempChangeLogSetupGet_SetAscending_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveForm(Observer, 'setascending_secondary', true, '2,5,1,4,3', 0);
+        ObserveForm(Observer, 'setascending_secondary', false, '2,5,1,4,3', 0);
+        ObserveForm(Observer, 'setascending_secondary_filter', true, '2,4,3', 2);
+        ObserveForm(Observer, 'setascending_secondary_filter', false, '2,4,3', 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_TempChangeLogSetupGet_MarkedOnly_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveForm(Observer, 'marked', true, '4,2', 3);
+        ObserveForm(Observer, 'marked', false, '4,2', 3);
+        ObserveForm(Observer, 'marked_secondary', true, '2,4', 3);
+        ObserveForm(Observer, 'marked_secondary', false, '2,4', 3);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RowCodeReads_TempChangeLogSetupGet_RecordRef_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveForm(Observer, 'recordref', true, '5,4,3,2,1', 0);
+        ObserveForm(Observer, 'recordref', false, '5,4,3,2,1', 0);
+        ObserveForm(Observer, 'recordref_filter', true, '4,3,2', 2);
+        ObserveForm(Observer, 'recordref_filter', false, '4,3,2', 2);
+        ObserveForm(Observer, 'recordref_secondary', true, '5,2,4,1,3', 0);
+        ObserveForm(Observer, 'recordref_secondary', false, '5,2,4,1,3', 0);
+        Observer.Verify();
     end;
 }
