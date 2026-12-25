@@ -4873,7 +4873,7 @@ codeunit 54200 "LT XSM Tests"
     //   rows (Code|Name|Name 2). PAGE lines: Code|Name|Country/Region Code of Rec and xRec.
     // Not measured: whether insert triggers ran before SetValue of Name raises, a part without SubPageLink, a link field in the primary key, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
     //   part, the chains of Location_Chain_*, Modify, Rename and Delete from a part.
-    // Results (BC 27.5, 28.5 and 29.0 gave the same values; the cells with 0 rows had a demo data row in place of XPA):
+    // Results (BC 27.5, 28.5 and 29.0 gave the same values):
     //   - Within one insert every insert trigger of every extension reads the same xRec, in a local procedure (x=) and in a table extension procedure (rp=).
     //   - The page inserts the row when the row is left (New() on the next row, or Close): xRec is the row the part stood on before New() (XPT1 after First(),
     //     XPT2 after Last(), the first new row as stored for the second new row). With no row in the part it is the row that the part showed for the country
@@ -4884,6 +4884,7 @@ codeunit 54200 "LT XSM Tests"
     //   - The link field "Country/Region Code" is not in the primary key and no part sets PopulateAllFields: it is blank on the new row (PAGE.IR), so the
     //     new row is outside the link of the part. Typing Name after the key in the parts Plain, New and Trig raises for that reason, and in part Var
     //     Name 2 goes to another row than Name (0 rows: a second new row; 2 rows: XPT2).
+    //     The caught error rolls the new row back. When Page.RunModal opened the host, Page.RunModal then raises that Location XPT5 does not exist.
 
     local procedure StartXpt(TwoRows: Boolean)
     var
