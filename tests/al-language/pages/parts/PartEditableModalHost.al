@@ -16,7 +16,15 @@
 //   <Free Enabled()><"No." Editable()><"No." Enabled()> as Y or N. Quantity is a field of Rec, Free shows a page variable, "No." has Editable = false. Part controls: EdFlag (Editable = Flag), EnFlag (Enabled = Flag),
 //   EdLit (Editable = false), Plain (no property). host: Editable() of the page and of a host field with Editable = not Flag.
 // Not measured: a CardPart, unlinked parts, a host without a source table, List and Worksheet hosts, a part in a group.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+// Results (BC 27.5, 28.5 and 29.0 gave the same values; one rule fits all 72 cells):
+//   - The way the host is opened, the page type and the number of rows in the part change nothing: every route reads as OpenEdit does.
+//   - Part control EdFlag: with the variable false no field of the part is editable, Free included; with true the fields read as in the part Plain.
+//     Enabled() stays true for all three fields.
+//   - Part control EnFlag: with the variable false no field is enabled; Editable() reads as in the part Plain. "No." is never editable.
+//   - EdLit reads as EdFlag with the variable false.
+//   - After the host action has turned the variable around, the parts read as if the page had opened with the new value.
+//   - CurrPage.Editable := true changes nothing. CurrPage.Editable := false and Editable(false) of the page variable make Quantity not editable in every part,
+//     but Free, which shows a page variable, stays editable where the part control allows it.
 // BC versions: 27, 28, 29
 
 page 50207 "LT PMH Lines"
@@ -390,8 +398,8 @@ codeunit 50212 "LT PMH Tests"
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagFalse()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -399,13 +407,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagTrue()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -413,13 +424,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableRunModal_FlagFalse()
-    // CLAIM: Card host opened by SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableRunModal_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -429,13 +443,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableRunModal_FlagTrue()
-    // CLAIM: Card host opened by SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableRunModal_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -445,13 +462,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableLookupMode_FlagFalse()
-    // CLAIM: Card host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableLookupMode_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -462,13 +482,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableLookupMode_FlagTrue()
-    // CLAIM: Card host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableLookupMode_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -479,13 +502,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableEditableFalse_FlagFalse()
-    // CLAIM: Card host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableEditableFalse_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -496,13 +522,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_VariableEditableFalse_FlagTrue()
-    // CLAIM: Card host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_VariableEditableFalse_FlagTrue_OnlyPageVariableEditable()
+    // CLAIM: Card host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -513,13 +542,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCard')]
-    procedure PartEditable_Card_RunHandler_FlagFalse()
-    // CLAIM: Card host opened by Page.Run(Id, Rec) with a page handler, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunHandler_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by Page.Run(Id, Rec) with a page handler, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -527,13 +559,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', true);
         Page.Run(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCard')]
-    procedure PartEditable_Card_RunHandler_FlagTrue()
-    // CLAIM: Card host opened by Page.Run(Id, Rec) with a page handler, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunHandler_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by Page.Run(Id, Rec) with a page handler, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -541,12 +576,15 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', true);
         Page.Run(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_RunTrap_FlagFalse()
-    // CLAIM: Card host opened by Page.Run(Id, Rec) after Trap, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunTrap_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by Page.Run(Id, Rec) after Trap, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -558,12 +596,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_RunTrap_FlagTrue()
-    // CLAIM: Card host opened by Page.Run(Id, Rec) after Trap, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunTrap_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by Page.Run(Id, Rec) after Trap, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -575,13 +616,16 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagFalse()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -593,13 +637,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagTrue()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -611,13 +658,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCard')]
-    procedure PartEditable_Card_ActionRunObject_FlagFalse()
-    // CLAIM: Card host opened by an action of another page with RunObject, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionRunObject_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by an action of another page with RunObject, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -629,13 +679,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.ObjectCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleCard')]
-    procedure PartEditable_Card_ActionRunObject_FlagTrue()
-    // CLAIM: Card host opened by an action of another page with RunObject, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionRunObject_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by an action of another page with RunObject, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -647,12 +700,15 @@ codeunit 50212 "LT PMH Tests"
         Caller.ObjectCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagFalse()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagFalse_NoFieldEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -664,12 +720,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagTrue()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagTrue_FieldsEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -681,13 +740,16 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagFalse_PageEditableTrue()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -695,13 +757,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, 'true', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagFalse_PageEditableFalse()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -709,13 +774,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, 'false', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagFalse_NoRow()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -723,13 +791,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', false);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagTrue_PageEditableTrue()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -737,13 +808,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, 'true', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagTrue_PageEditableFalse()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -751,13 +825,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, 'false', true);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_RunModal_FlagTrue_NoRow()
-    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_RunModal_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Card host opened by Page.RunModal(Id, Rec), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -765,13 +842,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', false);
         Page.RunModal(Page::"LT PMH Card", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagFalse_PageEditableTrue()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -783,13 +863,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagFalse_PageEditableFalse()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -801,13 +884,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagFalse_NoRow()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -819,13 +905,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagTrue_PageEditableTrue()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -837,13 +926,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagTrue_PageEditableFalse()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -855,13 +947,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalCard')]
-    procedure PartEditable_Card_ActionCode_FlagTrue_NoRow()
-    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_ActionCode_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Card host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -873,12 +968,15 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeCard.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagFalse_PageEditableTrue()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -890,12 +988,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagFalse_PageEditableFalse()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -907,12 +1008,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagFalse_NoRow()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -924,12 +1028,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagTrue_PageEditableTrue()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -941,12 +1048,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagTrue_PageEditableFalse()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -958,12 +1068,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Card_OpenEdit_FlagTrue_NoRow()
-    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Card_OpenEdit_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Card host opened by OpenEdit of the test (control), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -975,13 +1088,16 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceCard(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagFalse()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -989,13 +1105,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagTrue()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1003,13 +1122,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableRunModal_FlagFalse()
-    // CLAIM: Document host opened by SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableRunModal_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1019,13 +1141,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableRunModal_FlagTrue()
-    // CLAIM: Document host opened by SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableRunModal_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1035,13 +1160,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableLookupMode_FlagFalse()
-    // CLAIM: Document host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableLookupMode_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1052,13 +1180,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableLookupMode_FlagTrue()
-    // CLAIM: Document host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableLookupMode_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by LookupMode(true), SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1069,13 +1200,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableEditableFalse_FlagFalse()
-    // CLAIM: Document host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableEditableFalse_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1086,13 +1220,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_VariableEditableFalse_FlagTrue()
-    // CLAIM: Document host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_VariableEditableFalse_FlagTrue_OnlyPageVariableEditable()
+    // CLAIM: Document host opened by Editable(false), SetRecord and RunModal of a page variable, the variable is true, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1103,13 +1240,16 @@ codeunit 50212 "LT PMH Tests"
         HostPage.SetRecord(Head);
         HostPage.RunModal();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocument')]
-    procedure PartEditable_Document_RunHandler_FlagFalse()
-    // CLAIM: Document host opened by Page.Run(Id, Rec) with a page handler, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunHandler_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by Page.Run(Id, Rec) with a page handler, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1117,13 +1257,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', true);
         Page.Run(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocument')]
-    procedure PartEditable_Document_RunHandler_FlagTrue()
-    // CLAIM: Document host opened by Page.Run(Id, Rec) with a page handler, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunHandler_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by Page.Run(Id, Rec) with a page handler, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1131,12 +1274,15 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', true);
         Page.Run(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_RunTrap_FlagFalse()
-    // CLAIM: Document host opened by Page.Run(Id, Rec) after Trap, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunTrap_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by Page.Run(Id, Rec) after Trap, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1148,12 +1294,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_RunTrap_FlagTrue()
-    // CLAIM: Document host opened by Page.Run(Id, Rec) after Trap, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunTrap_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by Page.Run(Id, Rec) after Trap, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1165,13 +1314,16 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagFalse()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1183,13 +1335,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagTrue()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1201,13 +1356,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocument')]
-    procedure PartEditable_Document_ActionRunObject_FlagFalse()
-    // CLAIM: Document host opened by an action of another page with RunObject, the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionRunObject_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by an action of another page with RunObject, the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1219,13 +1377,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.ObjectDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleDocument')]
-    procedure PartEditable_Document_ActionRunObject_FlagTrue()
-    // CLAIM: Document host opened by an action of another page with RunObject, the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionRunObject_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by an action of another page with RunObject, the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1237,12 +1398,15 @@ codeunit 50212 "LT PMH Tests"
         Caller.ObjectDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagFalse()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagFalse_NoFieldEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1254,12 +1418,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagTrue()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagTrue_FieldsEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1271,13 +1438,16 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagFalse_PageEditableTrue()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1285,13 +1455,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, 'true', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagFalse_PageEditableFalse()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1299,13 +1472,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, 'false', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagFalse_NoRow()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1313,13 +1489,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, false, '', false);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagTrue_PageEditableTrue()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1327,13 +1506,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, 'true', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagTrue_PageEditableFalse()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1341,13 +1523,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, 'false', true);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_RunModal_FlagTrue_NoRow()
-    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_RunModal_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Document host opened by Page.RunModal(Id, Rec), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1355,13 +1540,16 @@ codeunit 50212 "LT PMH Tests"
         Initialize(Head, true, '', false);
         Page.RunModal(Page::"LT PMH Document", Head);
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagFalse_PageEditableTrue()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1373,13 +1561,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagFalse_PageEditableFalse()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1391,13 +1582,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagFalse_NoRow()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1409,13 +1603,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagTrue_PageEditableTrue()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1427,13 +1624,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagTrue_PageEditableFalse()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1445,13 +1645,16 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModalDocument')]
-    procedure PartEditable_Document_ActionCode_FlagTrue_NoRow()
-    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_ActionCode_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Document host opened by an action of another page that calls Page.RunModal(Id, Rec), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1463,12 +1666,15 @@ codeunit 50212 "LT PMH Tests"
         Caller.CodeDocument.Invoke();
         Caller.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagFalse_PageEditableTrue()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagFalse_PageEditableTrue_NoFieldEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1480,12 +1686,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagFalse_PageEditableFalse()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagFalse_PageEditableFalse_NoFieldEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1497,12 +1706,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagFalse_NoRow()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagFalse_NoRow_NoFieldEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is false, no row in the part: in the part EdFlag neither Quantity nor Free is editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1514,12 +1726,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Expect('turned', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagTrue_PageEditableTrue()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagTrue_PageEditableTrue_FieldsEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := true in OnOpenPage, one row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1531,12 +1746,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagTrue_PageEditableFalse()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagTrue_PageEditableFalse_OnlyPageVariableEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, CurrPage.Editable := false in OnOpenPage, one row in the part: in the part EdFlag Free is editable and Quantity is not at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1548,12 +1766,15 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag NYYYNY EnFlag NYYYNY EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag NNYNNN EdLit NYNYNY Plain NYYYNY host NN');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartEditable_Document_OpenEdit_FlagTrue_NoRow()
-    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, no row in the part: Editable() and Enabled() of the fields of the parts.
+    procedure PartEditable_Document_OpenEdit_FlagTrue_NoRow_FieldsEditable()
+    // CLAIM: Document host opened by OpenEdit of the test (control), the variable is true, no row in the part: in the part EdFlag Quantity and Free are editable at the open; the action turns the variable around.
     var
         Head: Record "LT PEM Head";
         Observer: Codeunit "Probe Observer";
@@ -1565,6 +1786,9 @@ codeunit 50212 "LT PMH Tests"
         ReadTwiceDocument(Host);
         Host.Close();
         Mode.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('reads', '2');
+        Observer.Expect('open', 'EdFlag YYYYNY EnFlag YYYYNY EdLit NYNYNY Plain YYYYNY host YN');
+        Observer.Expect('turned', 'EdFlag NYNYNY EnFlag YNYNNN EdLit NYNYNY Plain YYYYNY host YY');
+        Observer.Verify();
     end;
 }
