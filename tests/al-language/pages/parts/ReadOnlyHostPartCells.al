@@ -80,7 +80,8 @@
 //   after OpenEdit and OpenView, after a second Next() that answers No, a GoToKey() that finds nothing, a filter that leaves
 //   no row and on a host that shows no row (81615), and after First(), Previous() (answers No), GoToKey() and a filter on
 //   either part after OpenEdit. On 81616 the measured calls are Next(), Last(), a filter and a host that shows no row.
-//   Observe round: First(), Previous() and GoToRecord() on a host that shows no row (81615).
+//   Observe round: First(), Previous() and GoToRecord() on a host that shows no row (81615), and First() and Previous() on the
+//   host without a source table.
 //   Further 11681 cells: every read is No too after First() and Previous() from the second row, after GoToRecord(), after Next(),
 //   Last() and GoToKey() on a host that shows no row, after Next() and Last() on the host without a source table, on hosts
 //   81619 (both pages with a Caption) and 81620 (part with ModifyAllowed false), each by OpenEdit and OpenView.
@@ -9346,6 +9347,62 @@ codeunit 80792 "LT RHP Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure Bare_OpenEdit_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then First() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'First', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Bare_OpenEdit_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenEdit then Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        StepBareHost(Host, 'Previous', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostFirst()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then First() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'First', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Bare_OpenView_HostPrevious()
+    // CLAIM: Editable() of the fields of parts on the read-only Card without a source table, OpenView then Previous() on the host.
+    var
+        Host: TestPage "LT RHP RO Bare Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        StepBareHost(Host, 'Previous', Observer);
+        ReadBareHost(Host, Observer);
+        Observer.Finish();
+    end;
+
     [TryFunction]
     local procedure TryReadBareHostBare(var Host: TestPage "LT RHP RO Bare Host"; var Result: Text)
     begin
@@ -9362,6 +9419,10 @@ codeunit 80792 "LT RHP Tests"
     local procedure TryStepBareHost(var Host: TestPage "LT RHP RO Bare Host"; What: Text; var Result: Text)
     begin
         case What of
+            'First':
+                Result := Format(Host.First());
+            'Previous':
+                Result := Format(Host.Previous());
             'Next':
                 Result := Format(Host.Next());
             'Last':
