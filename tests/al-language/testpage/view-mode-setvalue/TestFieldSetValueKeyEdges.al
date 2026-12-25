@@ -1,0 +1,581 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
+// Scope: in-scope
+// Fixtures used: none (table "TVM Row" of TestFieldSetValueViewMode.al; pages of TestFieldSetValueKeyState.al; own pages and
+//   codeunit 83972 - 83980)
+//   (writer TVE)
+// local object: the pages' own page types, parts and triggers are under test
+// Probe: al-runner issue 11491: SetValue on the key of a row stored with a blank key, what the ignored write does to the
+//   focus and a waiting header reread, and parts in FactBoxes or with part control properties.
+
+page 83972 "TVE List"
+{
+    PageType = List;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(Code2Ctl; Rec.Code2) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 83973 "TVE Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(Code2Ctl; Rec.Code2) { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83974 "TVE FactBox Host"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "TVS Stored Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83975 "TVE FactBox Card Host"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "TVS Temp Card Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83976 "TVE Locked Part Host"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            part(Lines; "TVS Stored Part") { ApplicationArea = All; Editable = false; }
+        }
+    }
+}
+
+page 83977 "TVE Disabled Part Host"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            part(Lines; "TVS Stored Part") { ApplicationArea = All; Enabled = false; }
+        }
+    }
+}
+
+page 83978 "TVE Drill Part"
+{
+    PageType = CardPart;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(NameCtl; Rec.Name)
+            {
+                ApplicationArea = All;
+
+                trigger OnDrillDown()
+                var
+                    Row: Record "TVM Row";
+                begin
+                    Row.Get('H');
+                    Row.Name := 'drilled';
+                    Row.Modify();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+}
+
+page 83979 "TVE Drill Host"
+{
+    PageType = Document;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(IdCtl; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            part(Lines; "TVE Drill Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+codeunit 83980 "TVE Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_List_OpenNew_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, List opened with OpenNew.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenNew();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_Card_OpenNew_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Card opened with OpenNew.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenNew();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_Document_OpenNew_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Document opened with OpenNew.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Document";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenNew();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_List_NewCall_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, List after New().
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE List";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_Card_NewCall_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Card after New().
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_Document_NewCall_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Document after New().
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Document";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_BlankKey_Worksheet_NewCall_NameFirst()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Worksheet after New().
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVS Worksheet";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        P.NameCtl.SetValue('typed');
+        Seen := 'typed=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';value=' + P.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Focus_List_KeyWrite_ThenNew()
+    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after New() and two writes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE List";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.NameCtl.SetValue('a');
+        P.IdCtl.SetValue('K');
+        P.New();
+        P.NameCtl.SetValue('b');
+        Seen := 'name=' + Rows();
+        P.Code2Ctl.SetValue('c');
+        Seen += ';code2=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Focus_List_NoKeyWrite_ThenNew()
+    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after New() and two writes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE List";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.NameCtl.SetValue('a');
+        P.New();
+        P.NameCtl.SetValue('b');
+        Seen := 'name=' + Rows();
+        P.Code2Ctl.SetValue('c');
+        Seen += ';code2=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Focus_Card_KeyWrite_ThenNew()
+    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after New() and two writes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.NameCtl.SetValue('a');
+        P.IdCtl.SetValue('K');
+        P.New();
+        P.NameCtl.SetValue('b');
+        Seen := 'name=' + Rows();
+        P.Code2Ctl.SetValue('c');
+        Seen += ';code2=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Focus_Card_NoKeyWrite_ThenNew()
+    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after New() and two writes.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.NameCtl.SetValue('a');
+        P.New();
+        P.NameCtl.SetValue('b');
+        Seen := 'name=' + Rows();
+        P.Code2Ctl.SetValue('c');
+        Seen += ';code2=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Drill_KeyWrite_HeaderRead()
+    // CLAIM: A header read after a part's DrillDown changed the header, with and without a key write.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Drill Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.Lines.NameCtl.DrillDown();
+        Seen := 'before=' + Rows();
+        P.IdCtl.SetValue('K');
+        Seen += ';name=' + P.NameCtl.Value() + ';after=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_Drill_NoKeyWrite_HeaderRead()
+    // CLAIM: A header read after a part's DrillDown changed the header, with and without a key write.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Drill Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.Lines.NameCtl.DrillDown();
+        Seen := 'before=' + Rows();
+        Seen += ';name=' + P.NameCtl.Value() + ';after=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_FactBoxListPart_PartKey_Other()
+    // CLAIM: SetValue on the key of a part row, FactBoxListPart.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE FactBox Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        Seen := 'at=' + P.Lines.IdCtl.Value();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFactBoxListPart(P));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_FactBoxCardPart_PartKey_Other()
+    // CLAIM: SetValue on the key of a part row, FactBoxCardPart.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE FactBox Card Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        Seen := 'at=' + P.Lines.IdCtl.Value();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFactBoxCardPart(P));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_NotEditablePart_PartKey_Other()
+    // CLAIM: SetValue on the key of a part row, NotEditablePart.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Locked Part Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        Seen := 'at=' + P.Lines.IdCtl.Value();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetNotEditablePart(P));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure TestField_SetValue_DisabledPart_PartKey_Other()
+    // CLAIM: SetValue on the key of a part row, DisabledPart.
+    var
+        Row: Record "TVM Row";
+        P: TestPage "TVE Disabled Part Host";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        Seen := 'at=' + P.Lines.IdCtl.Value();
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDisabledPart(P));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.IdCtl.Value() + ';written=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows();
+        Error('%1', Seen);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFactBoxListPart(var P: TestPage "TVE FactBox Host")
+    begin
+        P.Lines.IdCtl.SetValue('K');
+    end;
+
+    [TryFunction]
+    local procedure TrySetFactBoxCardPart(var P: TestPage "TVE FactBox Card Host")
+    begin
+        P.Lines.IdCtl.SetValue('K');
+    end;
+
+    [TryFunction]
+    local procedure TrySetNotEditablePart(var P: TestPage "TVE Locked Part Host")
+    begin
+        P.Lines.IdCtl.SetValue('K');
+    end;
+
+    [TryFunction]
+    local procedure TrySetDisabledPart(var P: TestPage "TVE Disabled Part Host")
+    begin
+        P.Lines.IdCtl.SetValue('K');
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "TVM Row";
+    begin
+        Row.DeleteAll();
+    end;
+
+    local procedure Fill()
+    var
+        Row: Record "TVM Row";
+    begin
+        Row.Init();
+        Row."No." := 'H';
+        Row.Name := 'name';
+        Row.Insert();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Row: Record "TVM Row";
+        Result: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Result += Row."No." + '/' + Row.Name + '/' + Row.Code2 + ',';
+            until Row.Next() = 0;
+        exit(Result);
+    end;
+}
