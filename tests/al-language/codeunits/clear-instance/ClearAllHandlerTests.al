@@ -4,8 +4,8 @@
 // Probe: written against BC 28.5 (al-runner issue 11920), observed first, then asserted. BC versions: 27, 28, 29
 // Facts: ClearAll() in a ConfirmHandler of a Test codeunit does to the globals of that codeunit, and to a
 //   codeunit that it holds, what it does in the test method. In a MessageHandler it does the same to the
-//   globals of the Test codeunit (held codeunits not measured). A ConfirmHandler that calls a plain codeunit
-//   that calls ClearAll() gives the same result.
+//   globals of the Test codeunit (a held codeunit: ClearAllVariableKindHandlerTests.al). A ConfirmHandler that
+//   calls a plain codeunit that calls ClearAll() gives the same result.
 
 codeunit 62677 "CTY Handler Tests"
 {

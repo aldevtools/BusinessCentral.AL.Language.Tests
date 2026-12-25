@@ -11,8 +11,9 @@
 //   - The same for the globals of the codeunit that calls ClearAll() (plain, SingleInstance, Test) and for a
 //     codeunit that it holds. A ConfirmHandler that calls a SingleInstance codeunit that calls ClearAll()
 //     gives the same result (the SingleInstance tests).
+// Arrays of these variables, a Dialog with a field and a report with a data item: ClearAllVariableKindTests.al.
 // Not measured: a page variable that was run (Run, RunModal) or got a record or a filter, a report variable
-//   that was run, a Dialog with fields, a report with data items, an XmlPort variable.
+//   that was run, an XmlPort variable.
 
 codeunit 62671 "CTY Direct Plain Tests"
 {
