@@ -13,6 +13,7 @@
 //   - Rows that a Disabled hub codeunit renamed, deleted and inserted again, or modified are read as changed by later hub codeunits.
 //   - The login runs once per session: the time and GUID it kept in a SingleInstance codeunit are those of its one row.
 //   - From runner 130450, the hub session is not active and StopSession of its id returns false without an error.
+//   - An unfiltered read of the Session table lists only the session's own row, in the hub session and under runner 130450.
 // Not asserted: the rows of Active Session in the hub session (it listed one more session of the Web Service client type).
 // Object ids 89610-89620.
 // BC versions: 27.5, 28.5, 29.0
@@ -100,6 +101,24 @@ codeunit 89610 "HLS Cell Probe"
         Observer.Observe('active sessions of the hub id', Format(Active.Count(), 0, 9));
     end;
 
+    procedure ObserveSessionTable(var Observer: Codeunit "Probe Observer")
+    var
+        SessionRow: Record Session;
+        Total: Integer;
+        Mine: Integer;
+    begin
+        if SessionRow.FindSet() then
+            repeat
+                Total += 1;
+                if SessionRow."Connection ID" = SessionId() then
+                    Mine += 1;
+            until SessionRow.Next() = 0;
+        Observer.Observe('session table rows', Format(Total, 0, 9));
+        Observer.Observe('session table own connection rows', Format(Mine, 0, 9));
+        if SessionRow.FindFirst() then;
+        Observer.Observe('session table first row is mine', Format(SessionRow."My Session", 0, 9));
+    end;
+
     procedure ObserveStop(var Observer: Codeunit "Probe Observer"; Id: Integer; What: Text)
     var
         Result: Boolean;
@@ -167,6 +186,16 @@ codeunit 89611 "HLS Cell Hub Anchor"
         Probe.ObserveAsks(Observer);
         Observer.Expect('asks for the table the login wrote', '1');
         Observer.Expect('asks for the table the login did not write', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HLSC_Anchor_SessionTable()
+    begin
+        Probe.ObserveSessionTable(Observer);
+        Observer.Expect('session table rows', '1');
+        Observer.Expect('session table own connection rows', '1');
+        Observer.Expect('session table first row is mine', 'true');
         Observer.Verify();
     end;
 }
@@ -455,6 +484,16 @@ codeunit 89616 "HLS Cell Run First"
         Observer.Expect('unknown id stop returns', 'false');
         Observer.Expect('unknown id last error', '');
         Observer.Expect('unknown id active after', 'false');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HLSC_RunFirst_SessionTable()
+    begin
+        Probe.ObserveSessionTable(Observer);
+        Observer.Expect('session table rows', '1');
+        Observer.Expect('session table own connection rows', '1');
+        Observer.Expect('session table first row is mine', 'true');
         Observer.Verify();
     end;
 }
