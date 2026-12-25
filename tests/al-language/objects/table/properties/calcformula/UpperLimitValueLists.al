@@ -811,6 +811,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcBigF());
         Header.SetFilter(BigF, '<%1|%2', 3, 3);
         Observer.Observe('<3|3', CalcBigF());
+        Observer.Expect('2|3', '3');
+        Observer.Expect('3|2', '3');
+        Observer.Expect('4|2', 'more than one range: 2|4');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', '4');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', '4');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: 2..3|6');
+        Observer.Expect('..3|4', '4');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: >=2');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_BigIntegerComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(BigF, '<%1|%2', 3, 2);
         Observer.Observe('<3|2', CalcBigF());
         Header.SetFilter(BigF, '>%1|%2', 3, 3);
@@ -825,19 +845,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcBigF());
         Header.SetFilter(BigF, '%1..%2|%3', 4, 2, 5);
         Observer.Observe('4..2|5', CalcBigF());
-        Observer.Expect('2|3', '3');
-        Observer.Expect('3|2', '3');
-        Observer.Expect('4|2', 'more than one range: 2|4');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', '4');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', '4');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: 2..3|6');
-        Observer.Expect('..3|4', '4');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: >=2');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(BigF, '>=%1|%2', 3, 2);
+        Observer.Observe('>=3|2', CalcBigF());
+        Header.SetFilter(BigF, '<=%1|%2', 3, 2);
+        Observer.Observe('<=3|2', CalcBigF());
+        Header.SetFilter(BigF, '>%1|%2', 3, 4);
+        Observer.Observe('>3|4', CalcBigF());
+        Header.SetFilter(BigF, '<>%1|%2', 3, 2);
+        Observer.Observe('<>3|2', CalcBigF());
+        Header.SetFilter(BigF, '<>%1|<>%2', 3, 4);
+        Observer.Observe('<>3|<>4', CalcBigF());
+        Header.SetFilter(BigF, '<>%1|<>%2', 3, 5);
+        Observer.Observe('<>3|<>5', CalcBigF());
         Observer.Expect('<3|2', 'more than one range: <3');
         Observer.Expect('>3|3', 'more than one range: >=3');
         Observer.Expect('<3|>3', 'more than one range: <>3');
@@ -845,6 +864,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: 4..2|5');
+        Observer.Expect('>=3|2', 'more than one range: >=2');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >3');
+        Observer.Expect('<>3|2', 'more than one range: <>3');
+        Observer.Expect('<>3|<>4', 'more than one range: <4|>3');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -878,6 +903,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcDurF());
         Header.SetFilter(DurF, '<%1|%2', 3, 3);
         Observer.Observe('<3|3', CalcDurF());
+        Observer.Expect('2|3', '3');
+        Observer.Expect('3|2', '3');
+        Observer.Expect('4|2', 'more than one range: 2 milliseconds|4 milliseconds');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', '4');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', '4');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: 2 milliseconds..3 milliseconds|6 milliseconds');
+        Observer.Expect('..3|4', '4');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: >=2 milliseconds');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_DurationComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(DurF, '<%1|%2', 3, 2);
         Observer.Observe('<3|2', CalcDurF());
         Header.SetFilter(DurF, '>%1|%2', 3, 3);
@@ -892,19 +937,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcDurF());
         Header.SetFilter(DurF, '%1..%2|%3', 4, 2, 5);
         Observer.Observe('4..2|5', CalcDurF());
-        Observer.Expect('2|3', '3');
-        Observer.Expect('3|2', '3');
-        Observer.Expect('4|2', 'more than one range: 2 milliseconds|4 milliseconds');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', '4');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', '4');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: 2 milliseconds..3 milliseconds|6 milliseconds');
-        Observer.Expect('..3|4', '4');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: >=2 milliseconds');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(DurF, '>=%1|%2', 3, 2);
+        Observer.Observe('>=3|2', CalcDurF());
+        Header.SetFilter(DurF, '<=%1|%2', 3, 2);
+        Observer.Observe('<=3|2', CalcDurF());
+        Header.SetFilter(DurF, '>%1|%2', 3, 4);
+        Observer.Observe('>3|4', CalcDurF());
+        Header.SetFilter(DurF, '<>%1|%2', 3, 2);
+        Observer.Observe('<>3|2', CalcDurF());
+        Header.SetFilter(DurF, '<>%1|<>%2', 3, 4);
+        Observer.Observe('<>3|<>4', CalcDurF());
+        Header.SetFilter(DurF, '<>%1|<>%2', 3, 5);
+        Observer.Observe('<>3|<>5', CalcDurF());
         Observer.Expect('<3|2', 'more than one range: <3 milliseconds');
         Observer.Expect('>3|3', 'more than one range: >=3 milliseconds');
         Observer.Expect('<3|>3', 'more than one range: <>3 milliseconds');
@@ -912,6 +956,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: 4 milliseconds..2 milliseconds|5 milliseconds');
+        Observer.Expect('>=3|2', 'more than one range: >=2 milliseconds');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >3 milliseconds');
+        Observer.Expect('<>3|2', 'more than one range: <>3 milliseconds');
+        Observer.Expect('<>3|<>4', 'more than one range: <4 milliseconds|>3 milliseconds');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -939,6 +989,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('2..3|6', CalcDateF());
         Header.SetFilter(DateF, '..%1|%2', DMY2Date(13, 1, 2026), DMY2Date(14, 1, 2026));
         Observer.Observe('..3|4', CalcDateF());
+        Header.SetFilter(DateF, '..%1|%2', DMY2Date(14, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('..4|3', CalcDateF());
+        Header.SetFilter(DateF, '%1..|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('3..|2', CalcDateF());
+        Header.SetFilter(DateF, '<%1|%2', DMY2Date(13, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('<3|3', CalcDateF());
         Observer.Expect('2|3', 'more than one range: 01/12/26|01/13/26');
         Observer.Expect('3|2', 'more than one range: 01/12/26|01/13/26');
         Observer.Expect('4|2', 'more than one range: 01/12/26|01/14/26');
@@ -949,6 +1005,9 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('2..4|3..5', '5');
         Observer.Expect('2..3|6', 'more than one range: 01/12/26..01/13/26|01/16/26');
         Observer.Expect('..3|4', 'more than one range: <=01/13/26|01/14/26');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: 01/12/26|>=01/13/26');
+        Observer.Expect('<3|3', '3');
         Observer.Verify();
     end;
 
@@ -956,12 +1015,6 @@ codeunit 91487 "REC UpperLimit List Tests"
     procedure UpperLimit_DateComparisonLists_Joined()
     begin
         Initialize();
-        Header.SetFilter(DateF, '..%1|%2', DMY2Date(14, 1, 2026), DMY2Date(13, 1, 2026));
-        Observer.Observe('..4|3', CalcDateF());
-        Header.SetFilter(DateF, '%1..|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
-        Observer.Observe('3..|2', CalcDateF());
-        Header.SetFilter(DateF, '<%1|%2', DMY2Date(13, 1, 2026), DMY2Date(13, 1, 2026));
-        Observer.Observe('<3|3', CalcDateF());
         Header.SetFilter(DateF, '<%1|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
         Observer.Observe('<3|2', CalcDateF());
         Header.SetFilter(DateF, '>%1|%2', DMY2Date(13, 1, 2026), DMY2Date(13, 1, 2026));
@@ -976,9 +1029,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcDateF());
         Header.SetFilter(DateF, '%1..%2|%3', DMY2Date(14, 1, 2026), DMY2Date(12, 1, 2026), DMY2Date(15, 1, 2026));
         Observer.Observe('4..2|5', CalcDateF());
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: 01/12/26|>=01/13/26');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(DateF, '>=%1|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('>=3|2', CalcDateF());
+        Header.SetFilter(DateF, '<=%1|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('<=3|2', CalcDateF());
+        Header.SetFilter(DateF, '>%1|%2', DMY2Date(13, 1, 2026), DMY2Date(14, 1, 2026));
+        Observer.Observe('>3|4', CalcDateF());
+        Header.SetFilter(DateF, '<>%1|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('<>3|2', CalcDateF());
+        Header.SetFilter(DateF, '<>%1|<>%2', DMY2Date(13, 1, 2026), DMY2Date(14, 1, 2026));
+        Observer.Observe('<>3|<>4', CalcDateF());
+        Header.SetFilter(DateF, '<>%1|<>%2', DMY2Date(13, 1, 2026), DMY2Date(15, 1, 2026));
+        Observer.Observe('<>3|<>5', CalcDateF());
         Observer.Expect('<3|2', 'more than one range: <01/13/26');
         Observer.Expect('>3|3', 'more than one range: >=01/13/26');
         Observer.Expect('<3|>3', 'more than one range: <>01/13/26');
@@ -986,6 +1048,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: 01/14/26..01/12/26|01/15/26');
+        Observer.Expect('>=3|2', 'more than one range: 01/12/26|>=01/13/26');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >01/13/26');
+        Observer.Expect('<>3|2', 'more than one range: <>01/13/26');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1019,6 +1087,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcTimeF());
         Header.SetFilter(TimeF, '<%1|%2', 080000T + 3000, 080000T + 3000);
         Observer.Observe('<3|3', CalcTimeF());
+        Observer.Expect('2|3', 'more than one range:  8:00:02 AM| 8:00:03 AM');
+        Observer.Expect('3|2', 'more than one range:  8:00:02 AM| 8:00:03 AM');
+        Observer.Expect('4|2', 'more than one range:  8:00:02 AM| 8:00:04 AM');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', 'more than one range:  8:00:02 AM| 8:00:03 AM| 8:00:04 AM');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', 'more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:04 AM');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:06 AM');
+        Observer.Expect('..3|4', 'more than one range: <= 8:00:03 AM| 8:00:04 AM');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range:  8:00:02 AM|>= 8:00:03 AM');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_TimeComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(TimeF, '<%1|%2', 080000T + 3000, 080000T + 2000);
         Observer.Observe('<3|2', CalcTimeF());
         Header.SetFilter(TimeF, '>%1|%2', 080000T + 3000, 080000T + 3000);
@@ -1033,19 +1121,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcTimeF());
         Header.SetFilter(TimeF, '%1..%2|%3', 080000T + 4000, 080000T + 2000, 080000T + 5000);
         Observer.Observe('4..2|5', CalcTimeF());
-        Observer.Expect('2|3', 'more than one range:  8:00:02 AM| 8:00:03 AM');
-        Observer.Expect('3|2', 'more than one range:  8:00:02 AM| 8:00:03 AM');
-        Observer.Expect('4|2', 'more than one range:  8:00:02 AM| 8:00:04 AM');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', 'more than one range:  8:00:02 AM| 8:00:03 AM| 8:00:04 AM');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', 'more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:04 AM');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:06 AM');
-        Observer.Expect('..3|4', 'more than one range: <= 8:00:03 AM| 8:00:04 AM');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range:  8:00:02 AM|>= 8:00:03 AM');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(TimeF, '>=%1|%2', 080000T + 3000, 080000T + 2000);
+        Observer.Observe('>=3|2', CalcTimeF());
+        Header.SetFilter(TimeF, '<=%1|%2', 080000T + 3000, 080000T + 2000);
+        Observer.Observe('<=3|2', CalcTimeF());
+        Header.SetFilter(TimeF, '>%1|%2', 080000T + 3000, 080000T + 4000);
+        Observer.Observe('>3|4', CalcTimeF());
+        Header.SetFilter(TimeF, '<>%1|%2', 080000T + 3000, 080000T + 2000);
+        Observer.Observe('<>3|2', CalcTimeF());
+        Header.SetFilter(TimeF, '<>%1|<>%2', 080000T + 3000, 080000T + 4000);
+        Observer.Observe('<>3|<>4', CalcTimeF());
+        Header.SetFilter(TimeF, '<>%1|<>%2', 080000T + 3000, 080000T + 5000);
+        Observer.Observe('<>3|<>5', CalcTimeF());
         Observer.Expect('<3|2', 'more than one range: < 8:00:03 AM');
         Observer.Expect('>3|3', 'more than one range: >= 8:00:03 AM');
         Observer.Expect('<3|>3', 'more than one range: <> 8:00:03 AM');
@@ -1053,6 +1140,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range:  8:00:04 AM.. 8:00:02 AM| 8:00:05 AM');
+        Observer.Expect('>=3|2', 'more than one range:  8:00:02 AM|>= 8:00:03 AM');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: > 8:00:03 AM');
+        Observer.Expect('<>3|2', 'more than one range: <> 8:00:03 AM');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1080,6 +1173,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('2..3|6', CalcDateTimeF());
         Header.SetFilter(DateTimeF, '..%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000));
         Observer.Observe('..3|4', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '..%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('..4|3', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '%1..|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('3..|2', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '<%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('<3|3', CalcDateTimeF());
         Observer.Expect('2|3', 'more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
         Observer.Expect('3|2', 'more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
         Observer.Expect('4|2', 'more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:04 AM');
@@ -1090,6 +1189,9 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('2..4|3..5', '5');
         Observer.Expect('2..3|6', 'more than one range: 01/10/26 08:00:02 AM..01/10/26 08:00:03 AM|01/10/26 08:00:06 AM');
         Observer.Expect('..3|4', 'more than one range: <=01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: 01/10/26 08:00:02 AM|>=01/10/26 08:00:03 AM');
+        Observer.Expect('<3|3', '3');
         Observer.Verify();
     end;
 
@@ -1097,12 +1199,6 @@ codeunit 91487 "REC UpperLimit List Tests"
     procedure UpperLimit_DateTimeComparisonLists_Joined()
     begin
         Initialize();
-        Header.SetFilter(DateTimeF, '..%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
-        Observer.Observe('..4|3', CalcDateTimeF());
-        Header.SetFilter(DateTimeF, '%1..|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
-        Observer.Observe('3..|2', CalcDateTimeF());
-        Header.SetFilter(DateTimeF, '<%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
-        Observer.Observe('<3|3', CalcDateTimeF());
         Header.SetFilter(DateTimeF, '<%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
         Observer.Observe('<3|2', CalcDateTimeF());
         Header.SetFilter(DateTimeF, '>%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
@@ -1117,9 +1213,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcDateTimeF());
         Header.SetFilter(DateTimeF, '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 5000));
         Observer.Observe('4..2|5', CalcDateTimeF());
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: 01/10/26 08:00:02 AM|>=01/10/26 08:00:03 AM');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(DateTimeF, '>=%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('>=3|2', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '<=%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('<=3|2', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '>%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000));
+        Observer.Observe('>3|4', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '<>%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('<>3|2', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '<>%1|<>%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000));
+        Observer.Observe('<>3|<>4', CalcDateTimeF());
+        Header.SetFilter(DateTimeF, '<>%1|<>%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 5000));
+        Observer.Observe('<>3|<>5', CalcDateTimeF());
         Observer.Expect('<3|2', 'more than one range: <01/10/26 08:00:03 AM');
         Observer.Expect('>3|3', 'more than one range: >=01/10/26 08:00:03 AM');
         Observer.Expect('<3|>3', 'more than one range: <>01/10/26 08:00:03 AM');
@@ -1127,6 +1232,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: 01/10/26 08:00:04 AM..01/10/26 08:00:02 AM|01/10/26 08:00:05 AM');
+        Observer.Expect('>=3|2', 'more than one range: 01/10/26 08:00:02 AM|>=01/10/26 08:00:03 AM');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >01/10/26 08:00:03 AM');
+        Observer.Expect('<>3|2', 'more than one range: <>01/10/26 08:00:03 AM');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1160,6 +1271,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcCodeF());
         Header.SetFilter(CodeF, '<%1|%2', 'A3', 'A3');
         Observer.Observe('<3|3', CalcCodeF());
+        Observer.Expect('2|3', 'more than one range: A2|A3');
+        Observer.Expect('3|2', 'more than one range: A2|A3');
+        Observer.Expect('4|2', 'more than one range: A2|A4');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', 'more than one range: A2|A3|A4');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', 'more than one range: A2..A3|A4');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: A2..A3|A6');
+        Observer.Expect('..3|4', 'more than one range: <=A3|A4');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: A2|>=A3');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_CodeComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(CodeF, '<%1|%2', 'A3', 'A2');
         Observer.Observe('<3|2', CalcCodeF());
         Header.SetFilter(CodeF, '>%1|%2', 'A3', 'A3');
@@ -1174,19 +1305,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcCodeF());
         Header.SetFilter(CodeF, '%1..%2|%3', 'A4', 'A2', 'A5');
         Observer.Observe('4..2|5', CalcCodeF());
-        Observer.Expect('2|3', 'more than one range: A2|A3');
-        Observer.Expect('3|2', 'more than one range: A2|A3');
-        Observer.Expect('4|2', 'more than one range: A2|A4');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', 'more than one range: A2|A3|A4');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', 'more than one range: A2..A3|A4');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: A2..A3|A6');
-        Observer.Expect('..3|4', 'more than one range: <=A3|A4');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: A2|>=A3');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(CodeF, '>=%1|%2', 'A3', 'A2');
+        Observer.Observe('>=3|2', CalcCodeF());
+        Header.SetFilter(CodeF, '<=%1|%2', 'A3', 'A2');
+        Observer.Observe('<=3|2', CalcCodeF());
+        Header.SetFilter(CodeF, '>%1|%2', 'A3', 'A4');
+        Observer.Observe('>3|4', CalcCodeF());
+        Header.SetFilter(CodeF, '<>%1|%2', 'A3', 'A2');
+        Observer.Observe('<>3|2', CalcCodeF());
+        Header.SetFilter(CodeF, '<>%1|<>%2', 'A3', 'A4');
+        Observer.Observe('<>3|<>4', CalcCodeF());
+        Header.SetFilter(CodeF, '<>%1|<>%2', 'A3', 'A5');
+        Observer.Observe('<>3|<>5', CalcCodeF());
         Observer.Expect('<3|2', 'more than one range: <A3');
         Observer.Expect('>3|3', 'more than one range: >=A3');
         Observer.Expect('<3|>3', 'more than one range: <>A3');
@@ -1194,6 +1324,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: A4..A2|A5');
+        Observer.Expect('>=3|2', 'more than one range: A2|>=A3');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >A3');
+        Observer.Expect('<>3|2', 'more than one range: <>A3');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1227,6 +1363,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcTextF());
         Header.SetFilter(TextF, '<%1|%2', 'cx', 'cx');
         Observer.Observe('<3|3', CalcTextF());
+        Observer.Expect('2|3', 'more than one range: bx|cx');
+        Observer.Expect('3|2', 'more than one range: bx|cx');
+        Observer.Expect('4|2', 'more than one range: bx|dx');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', 'more than one range: bx|cx|dx');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', 'more than one range: bx..cx|dx');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: bx..cx|fx');
+        Observer.Expect('..3|4', 'more than one range: <=cx|dx');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: bx|>=cx');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_TextComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(TextF, '<%1|%2', 'cx', 'bx');
         Observer.Observe('<3|2', CalcTextF());
         Header.SetFilter(TextF, '>%1|%2', 'cx', 'cx');
@@ -1241,19 +1397,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcTextF());
         Header.SetFilter(TextF, '%1..%2|%3', 'dx', 'bx', 'ex');
         Observer.Observe('4..2|5', CalcTextF());
-        Observer.Expect('2|3', 'more than one range: bx|cx');
-        Observer.Expect('3|2', 'more than one range: bx|cx');
-        Observer.Expect('4|2', 'more than one range: bx|dx');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', 'more than one range: bx|cx|dx');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', 'more than one range: bx..cx|dx');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: bx..cx|fx');
-        Observer.Expect('..3|4', 'more than one range: <=cx|dx');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: bx|>=cx');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(TextF, '>=%1|%2', 'cx', 'bx');
+        Observer.Observe('>=3|2', CalcTextF());
+        Header.SetFilter(TextF, '<=%1|%2', 'cx', 'bx');
+        Observer.Observe('<=3|2', CalcTextF());
+        Header.SetFilter(TextF, '>%1|%2', 'cx', 'dx');
+        Observer.Observe('>3|4', CalcTextF());
+        Header.SetFilter(TextF, '<>%1|%2', 'cx', 'bx');
+        Observer.Observe('<>3|2', CalcTextF());
+        Header.SetFilter(TextF, '<>%1|<>%2', 'cx', 'dx');
+        Observer.Observe('<>3|<>4', CalcTextF());
+        Header.SetFilter(TextF, '<>%1|<>%2', 'cx', 'ex');
+        Observer.Observe('<>3|<>5', CalcTextF());
         Observer.Expect('<3|2', 'more than one range: <cx');
         Observer.Expect('>3|3', 'more than one range: >=cx');
         Observer.Expect('<3|>3', 'more than one range: <>cx');
@@ -1261,6 +1416,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: dx..bx|ex');
+        Observer.Expect('>=3|2', 'more than one range: bx|>=cx');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >cx');
+        Observer.Expect('<>3|2', 'more than one range: <>cx');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1294,6 +1455,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcOptionF());
         Header.SetFilter(OptionF, '<%1|%2', Header.OptionF::Three, Header.OptionF::Three);
         Observer.Observe('<3|3', CalcOptionF());
+        Observer.Expect('2|3', '3');
+        Observer.Expect('3|2', '3');
+        Observer.Expect('4|2', 'more than one range: Two|Four');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', '4');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', '4');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: Two..Three|Six');
+        Observer.Expect('..3|4', '4');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: >=Two');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_OptionComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(OptionF, '<%1|%2', Header.OptionF::Three, Header.OptionF::Two);
         Observer.Observe('<3|2', CalcOptionF());
         Header.SetFilter(OptionF, '>%1|%2', Header.OptionF::Three, Header.OptionF::Three);
@@ -1308,19 +1489,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcOptionF());
         Header.SetFilter(OptionF, '%1..%2|%3', Header.OptionF::Four, Header.OptionF::Two, Header.OptionF::Five);
         Observer.Observe('4..2|5', CalcOptionF());
-        Observer.Expect('2|3', '3');
-        Observer.Expect('3|2', '3');
-        Observer.Expect('4|2', 'more than one range: Two|Four');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', '4');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', '4');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: Two..Three|Six');
-        Observer.Expect('..3|4', '4');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: >=Two');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(OptionF, '>=%1|%2', Header.OptionF::Three, Header.OptionF::Two);
+        Observer.Observe('>=3|2', CalcOptionF());
+        Header.SetFilter(OptionF, '<=%1|%2', Header.OptionF::Three, Header.OptionF::Two);
+        Observer.Observe('<=3|2', CalcOptionF());
+        Header.SetFilter(OptionF, '>%1|%2', Header.OptionF::Three, Header.OptionF::Four);
+        Observer.Observe('>3|4', CalcOptionF());
+        Header.SetFilter(OptionF, '<>%1|%2', Header.OptionF::Three, Header.OptionF::Two);
+        Observer.Observe('<>3|2', CalcOptionF());
+        Header.SetFilter(OptionF, '<>%1|<>%2', Header.OptionF::Three, Header.OptionF::Four);
+        Observer.Observe('<>3|<>4', CalcOptionF());
+        Header.SetFilter(OptionF, '<>%1|<>%2', Header.OptionF::Three, Header.OptionF::Five);
+        Observer.Observe('<>3|<>5', CalcOptionF());
         Observer.Expect('<3|2', 'more than one range: <Three');
         Observer.Expect('>3|3', 'more than one range: >=Three');
         Observer.Expect('<3|>3', 'more than one range: <>Three');
@@ -1328,6 +1508,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: Four..Two|Five');
+        Observer.Expect('>=3|2', 'more than one range: >=Two');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >Three');
+        Observer.Expect('<>3|2', 'more than one range: <>Three');
+        Observer.Expect('<>3|<>4', 'more than one range: <Four|>Three');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
@@ -1361,6 +1547,26 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('3..|2', CalcEnumF());
         Header.SetFilter(EnumF, '<%1|%2', Header.EnumF::Xray, Header.EnumF::Xray);
         Observer.Observe('<3|3', CalcEnumF());
+        Observer.Expect('2|3', '3');
+        Observer.Expect('3|2', '3');
+        Observer.Expect('4|2', 'more than one range: Yankee|Whiskey');
+        Observer.Expect('3|3', '3');
+        Observer.Expect('4|2|3', 'more than one range: Yankee..Xray|Whiskey');
+        Observer.Expect('2..4|3', '4');
+        Observer.Expect('2..3|4', 'more than one range: Yankee..Xray|Whiskey');
+        Observer.Expect('2..4|3..5', '5');
+        Observer.Expect('2..3|6', 'more than one range: Yankee..Xray|Uniform');
+        Observer.Expect('..3|4', 'more than one range: <=Xray|Whiskey');
+        Observer.Expect('..4|3', '4');
+        Observer.Expect('3..|2', 'more than one range: >=Yankee');
+        Observer.Expect('<3|3', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure UpperLimit_EnumComparisonLists_Joined()
+    begin
+        Initialize();
         Header.SetFilter(EnumF, '<%1|%2', Header.EnumF::Xray, Header.EnumF::Yankee);
         Observer.Observe('<3|2', CalcEnumF());
         Header.SetFilter(EnumF, '>%1|%2', Header.EnumF::Xray, Header.EnumF::Xray);
@@ -1375,19 +1581,18 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Observe('4..2|3', CalcEnumF());
         Header.SetFilter(EnumF, '%1..%2|%3', Header.EnumF::Whiskey, Header.EnumF::Yankee, Header.EnumF::Victor);
         Observer.Observe('4..2|5', CalcEnumF());
-        Observer.Expect('2|3', '3');
-        Observer.Expect('3|2', '3');
-        Observer.Expect('4|2', 'more than one range: Yankee|Whiskey');
-        Observer.Expect('3|3', '3');
-        Observer.Expect('4|2|3', 'more than one range: Yankee..Xray|Whiskey');
-        Observer.Expect('2..4|3', '4');
-        Observer.Expect('2..3|4', 'more than one range: Yankee..Xray|Whiskey');
-        Observer.Expect('2..4|3..5', '5');
-        Observer.Expect('2..3|6', 'more than one range: Yankee..Xray|Uniform');
-        Observer.Expect('..3|4', 'more than one range: <=Xray|Whiskey');
-        Observer.Expect('..4|3', '4');
-        Observer.Expect('3..|2', 'more than one range: >=Yankee');
-        Observer.Expect('<3|3', '3');
+        Header.SetFilter(EnumF, '>=%1|%2', Header.EnumF::Xray, Header.EnumF::Yankee);
+        Observer.Observe('>=3|2', CalcEnumF());
+        Header.SetFilter(EnumF, '<=%1|%2', Header.EnumF::Xray, Header.EnumF::Yankee);
+        Observer.Observe('<=3|2', CalcEnumF());
+        Header.SetFilter(EnumF, '>%1|%2', Header.EnumF::Xray, Header.EnumF::Whiskey);
+        Observer.Observe('>3|4', CalcEnumF());
+        Header.SetFilter(EnumF, '<>%1|%2', Header.EnumF::Xray, Header.EnumF::Yankee);
+        Observer.Observe('<>3|2', CalcEnumF());
+        Header.SetFilter(EnumF, '<>%1|<>%2', Header.EnumF::Xray, Header.EnumF::Whiskey);
+        Observer.Observe('<>3|<>4', CalcEnumF());
+        Header.SetFilter(EnumF, '<>%1|<>%2', Header.EnumF::Xray, Header.EnumF::Victor);
+        Observer.Observe('<>3|<>5', CalcEnumF());
         Observer.Expect('<3|2', 'more than one range: <Xray');
         Observer.Expect('>3|3', 'more than one range: >=Xray');
         Observer.Expect('<3|>3', 'more than one range: <>Xray');
@@ -1395,6 +1600,12 @@ codeunit 91487 "REC UpperLimit List Tests"
         Observer.Expect('<>3|3', 'more than one range: ==');
         Observer.Expect('4..2|3', '3');
         Observer.Expect('4..2|5', 'more than one range: Whiskey..Yankee|Victor');
+        Observer.Expect('>=3|2', 'more than one range: >=Yankee');
+        Observer.Expect('<=3|2', '3');
+        Observer.Expect('>3|4', 'more than one range: >Xray');
+        Observer.Expect('<>3|2', 'more than one range: <>Xray');
+        Observer.Expect('<>3|<>4', 'more than one range: ==');
+        Observer.Expect('<>3|<>5', 'more than one range: ==');
         Observer.Verify();
     end;
 
