@@ -3,6 +3,7 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Assert (60021), the table, log codeunit and part of MarkedOnlyActionRows.al
 // BC versions: 27.5+
+// local object: the page actions, variables, parts and triggers are what the tests check.
 //
 // A save by a page action and what follows it in the same or a second action (AL Runner issue 10550).
 // The action "Run" executes the steps of the script the test sets: move = Rec.FindLast, chg/chg2 = Rec.Val assignment,

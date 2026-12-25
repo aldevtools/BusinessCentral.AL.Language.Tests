@@ -1480,6 +1480,7 @@ codeunit 76411 "REC MarkedMoves Tests"
     [Test]
     procedure MarkedOnly_SetValueOnEmptyView_InsertsANewRecordAtClose()
     // CLAIM (R9): SetValue on the empty view of a database table writes a new record.
+    // The trace shows the stored record after OK; it does not show at which call BC writes it.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1633,7 +1634,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h1_db_m0_first_next()
-    // CLAIM: cell h1_db_m0_first_next of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, no row marked, the calls Show, setVal(500), next, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1657,7 +1658,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h1_db_m3_first_first()
-    // CLAIM: cell h1_db_m3_first_first of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, rows 2,3,4 marked, the calls Show, setVal(500), first, goto(2), ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1684,7 +1685,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h1_db_m3_first_prev()
-    // CLAIM: cell h1_db_m3_first_prev of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, rows 2,3,4 marked, the calls Show, setVal(500), prev, goto(2), ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1711,7 +1712,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h1_db_m3_first_next_prev()
-    // CLAIM: cell h1_db_m3_first_next_prev of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, rows 2,3,4 marked, the calls Show, setVal(500), next, prev, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1735,7 +1736,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h2_agcr_last_n7_246_s5()
-    // CLAIM: cell h2_agcr_last_n7_246_s5 of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves CurrRec" with 7 rows, rows 2,4,6 marked, the calls goto(5), Show, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves CurrRec";
     begin
@@ -1761,7 +1762,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h3_ClearAfter_s5()
-    // CLAIM: cell h3_ClearAfter_s5 of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 7 rows, rows 2,4,6 marked, the calls goto(5), ClearAfter, next, first, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1789,7 +1790,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h3_LoopUpdT_s5()
-    // CLAIM: cell h3_LoopUpdT_s5 of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 7 rows, no row marked, the calls goto(5), LoopUpdT, next, first, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1818,7 +1819,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h3_Plain_s1()
-    // CLAIM: cell h3_Plain_s1 of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 7 rows, rows 2,4,6 marked, the calls goto(1), Plain, next, first, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1846,7 +1847,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h4_n60_first_gotofar()
-    // CLAIM: cell h4_n60_first_gotofar of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 60 rows, rows 1,30,60 marked, the calls Show, goto(1), Show, goto(59), ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1877,7 +1878,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h4_n60_last_gotofar()
-    // CLAIM: cell h4_n60_last_gotofar of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 60 rows, rows 1,30,60 marked, the calls Show, goto(60), Show, goto(2), ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1908,7 +1909,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h4_n60_last_last()
-    // CLAIM: cell h4_n60_last_last of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 60 rows, rows 1,30,60 marked, the calls Show, goto(60), Show, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1939,7 +1940,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h4_n60_last_next()
-    // CLAIM: cell h4_n60_last_next of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 60 rows, rows 1,30,60 marked, the calls Show, goto(60), Show, nextn(25), ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -1970,7 +1971,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h4_n60_mid_first()
-    // CLAIM: cell h4_n60_mid_first of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 60 rows, rows 1,30,60 marked, the calls Show, goto(30), Show, first, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -2001,7 +2002,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_h5_none_Show_Val()
-    // CLAIM: cell h5_none_Show_Val of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, rows 2 marked, the calls goto(3), setVal(500), Show, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -2025,7 +2026,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_l1_Keep_m0_next()
-    // CLAIM: cell l1_Keep_m0_next of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, no row marked, the calls Show, Keep, next, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin
@@ -2049,7 +2050,7 @@ codeunit 76411 "REC MarkedMoves Tests"
 
     [Test]
     procedure Cell_l1_Keep_m1_last()
-    // CLAIM: cell l1_Keep_m1_last of the matrix behind al-runner issue 10550.
+    // CLAIM: on page "REC MarkedMoves Plain" with 5 rows, rows 2 marked, the calls Show, Keep, last, ok give this trigger order, these rows and these stored values.
     var
         P: TestPage "REC MarkedMoves Plain";
     begin

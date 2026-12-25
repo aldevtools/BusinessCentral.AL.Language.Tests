@@ -3,6 +3,7 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Assert (60021), the objects of this file
 // BC versions: 27.5+
+// local object: the page actions, the page triggers and the table trigger are what the tests check.
 //
 // A page action saves (SaveRecord, Update(true), Update(false)), then changes the row (nothing, assignment,
 // Modify, ModifyAll, Delete), then the test uses the list (AL Runner issue 10550). Names are
@@ -447,6 +448,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -461,6 +463,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -474,6 +477,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -488,6 +492,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -502,6 +507,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -516,6 +522,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -529,6 +536,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -543,6 +551,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -557,6 +566,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -571,6 +581,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -584,6 +595,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -598,6 +610,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -612,6 +625,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -626,6 +640,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -640,6 +655,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -654,6 +670,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -668,6 +685,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -682,6 +700,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -695,6 +714,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -709,6 +729,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_SR_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -723,6 +744,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -737,6 +759,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -751,6 +774,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -765,6 +789,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -779,6 +804,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -793,6 +819,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -807,6 +834,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -821,6 +849,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -835,6 +864,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -849,6 +879,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -863,6 +894,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -877,6 +909,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -891,6 +924,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -905,6 +939,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -919,6 +954,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -933,6 +969,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -947,6 +984,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -961,6 +999,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -975,6 +1014,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -989,6 +1029,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UT_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(true) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1003,6 +1044,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1016,6 +1058,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1029,6 +1072,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1042,6 +1086,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1056,6 +1101,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1069,6 +1115,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1082,6 +1129,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1095,6 +1143,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1109,6 +1158,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1122,6 +1172,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1135,6 +1186,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1148,6 +1200,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1162,6 +1215,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1176,6 +1230,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1189,6 +1244,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1202,6 +1258,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1216,6 +1273,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1229,6 +1287,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1242,6 +1301,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1255,6 +1315,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure V_UF_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly on, an action does CurrPage.Update(false) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1268,6 +1329,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1281,6 +1343,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1294,6 +1357,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1307,6 +1371,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1321,6 +1386,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1334,6 +1400,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1347,6 +1414,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1360,6 +1428,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1374,6 +1443,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1387,6 +1457,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1400,6 +1471,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1413,6 +1485,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1427,6 +1500,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1440,6 +1514,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1453,6 +1528,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1467,6 +1543,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1481,6 +1558,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1494,6 +1572,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1507,6 +1586,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1520,6 +1600,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_SR_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1534,6 +1615,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1548,6 +1630,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1562,6 +1645,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1576,6 +1660,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1590,6 +1675,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1604,6 +1690,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1618,6 +1705,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1632,6 +1720,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1646,6 +1735,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1660,6 +1750,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1674,6 +1765,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1688,6 +1780,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1702,6 +1795,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1716,6 +1810,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1730,6 +1825,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1744,6 +1840,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1758,6 +1855,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1772,6 +1870,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1785,6 +1884,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1799,6 +1899,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UT_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(true) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1813,6 +1914,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_None_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1826,6 +1928,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_None_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1839,6 +1942,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_None_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1852,6 +1956,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_None_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1866,6 +1971,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Asg_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1879,6 +1985,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Asg_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1892,6 +1999,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Asg_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1905,6 +2013,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Asg_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1919,6 +2028,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Mod_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1932,6 +2042,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Mod_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1945,6 +2056,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Mod_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1958,6 +2070,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Mod_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1972,6 +2085,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_All_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1985,6 +2099,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_All_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -1998,6 +2113,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_All_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2012,6 +2128,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_All_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2026,6 +2143,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Del_Nx()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2039,6 +2157,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Del_Go()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2052,6 +2171,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Del_Fl()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2065,6 +2185,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure M_UF_Del_Ac()
+    // CLAIM: on a list with marked rows and MarkedOnly off, an action does CurrPage.Update(false) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2079,6 +2200,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_None_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2092,6 +2214,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_None_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2105,6 +2228,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_None_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2118,6 +2242,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_None_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2132,6 +2257,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Asg_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2145,6 +2271,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Asg_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2158,6 +2285,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Asg_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2171,6 +2299,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Asg_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2185,6 +2314,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Mod_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2198,6 +2328,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Mod_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2211,6 +2342,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Mod_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2224,6 +2356,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Mod_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2238,6 +2371,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_All_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2251,6 +2385,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_All_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2264,6 +2399,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_All_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2278,6 +2414,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_All_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2292,6 +2429,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Del_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2305,6 +2443,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Del_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2318,6 +2457,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Del_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2331,6 +2471,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_SR_Del_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.SaveRecord and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2345,6 +2486,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_None_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2359,6 +2501,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_None_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2373,6 +2516,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_None_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2387,6 +2531,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_None_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2401,6 +2546,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Asg_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2415,6 +2561,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Asg_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2429,6 +2576,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Asg_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2443,6 +2591,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Asg_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2457,6 +2606,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Mod_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2471,6 +2621,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Mod_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2485,6 +2636,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Mod_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2499,6 +2651,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Mod_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2513,6 +2666,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_All_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2527,6 +2681,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_All_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2541,6 +2696,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_All_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2555,6 +2711,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_All_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2569,6 +2726,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Del_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2583,6 +2741,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Del_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2596,6 +2755,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Del_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2610,6 +2770,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UT_Del_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(true) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2624,6 +2785,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_None_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then no change of the row; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2637,6 +2799,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_None_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then no change of the row; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2650,6 +2813,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_None_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then no change of the row; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2663,6 +2827,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_None_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then no change of the row; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2677,6 +2842,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Asg_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a second assignment on Rec; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2690,6 +2856,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Asg_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a second assignment on Rec; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2703,6 +2870,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Asg_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a second assignment on Rec; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2716,6 +2884,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Asg_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a second assignment on Rec; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2730,6 +2899,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Mod_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a Modify of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2743,6 +2913,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Mod_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a Modify of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2756,6 +2927,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Mod_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2769,6 +2941,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Mod_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a Modify of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2783,6 +2956,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_All_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a ModifyAll; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2796,6 +2970,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_All_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a ModifyAll; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2809,6 +2984,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_All_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a ModifyAll; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2823,6 +2999,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_All_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a ModifyAll; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2837,6 +3014,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Del_Nx()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a delete of the row through another variable; Next, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2850,6 +3028,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Del_Go()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a delete of the row through another variable; GoToRecord and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2863,6 +3042,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Del_Fl()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a delete of the row through another variable; a filter, First and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin
@@ -2876,6 +3056,7 @@ codeunit 76421 "REC SaveThen Tests"
 
     [Test]
     procedure P_UF_Del_Ac()
+    // CLAIM: on a list without marks, an action does CurrPage.Update(false) and then a delete of the row through another variable; a second action and Next then give this trace and these stored texts.
     var
         P: TestPage "REC SaveThen List";
     begin

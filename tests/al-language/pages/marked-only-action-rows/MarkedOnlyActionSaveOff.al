@@ -3,6 +3,7 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: Assert (60021), the objects of this file
 // BC versions: 27.5+
+// local object: the page actions, the page triggers and the table trigger are what the tests check.
 //
 // A page action turns MarkedOnly off, then saves (SaveRecord or Update(true)); AL Runner issue 10550.
 // The log holds the trigger order, the values read and the stored texts.
@@ -318,6 +319,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_S_C_Save()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec stays on its row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -337,6 +339,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_S_C_UpdT()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.Update(true) while Rec stays on its row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -356,6 +359,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_S_U_Save()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec stays on its row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -374,6 +378,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_S_U_UpdT()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.Update(true) while Rec stays on its row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -393,6 +398,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_L_C_Save()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec is on the last row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -412,6 +418,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_L_C_UpdT()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.Update(true) while Rec is on the last row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -431,6 +438,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_L_U_Save()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec is on the last row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -450,6 +458,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_L_U_UpdT()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.Update(true) while Rec is on the last row; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -469,6 +478,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_G_C_Save()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec is on row 6; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -488,6 +498,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_G_C_UpdT()
+    // CLAIM: an action changes Txt, turns MarkedOnly off and calls CurrPage.Update(true) while Rec is on row 6; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -507,6 +518,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_G_U_Save()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.SaveRecord while Rec is on row 6; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
@@ -526,6 +538,7 @@ codeunit 76423 "REC SaveOff Tests"
 
     [Test]
     procedure T_Off_G_U_UpdT()
+    // CLAIM: an action changes no field, turns MarkedOnly off and calls CurrPage.Update(true) while Rec is on row 6; the trace and stored texts are these.
     var
         P: TestPage "REC SaveOff List";
     begin
