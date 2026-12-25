@@ -3,7 +3,7 @@ report 98772 "RX Row W"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/layouts-saveas/RXAfpOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -25,7 +25,7 @@ report 98773 "RX Row WNone"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/layouts-saveas/RXAfpOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -47,8 +47,8 @@ report 98774 "RX Row Both"
 {
     UsageCategory = None;
     DefaultLayout = RDLC;
-    RDLCLayout = './reports/html-email-body/RxCnt.rdl';
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    RDLCLayout = './reports/layouts-saveas/RxCnt.rdl';
+    WordLayout = './reports/layouts-saveas/RXAfpOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -82,8 +82,8 @@ report 98775 "RX Row RendR"
     }
     rendering
     {
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
     }
     trigger OnInitReport() begin Log.Add('init'); end;
     trigger OnPreReport() begin Log.Add('pre'); end;
@@ -108,8 +108,8 @@ report 98776 "RX Row RendW"
     }
     rendering
     {
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
     }
     trigger OnInitReport() begin Log.Add('init'); end;
     trigger OnPreReport() begin Log.Add('pre'); end;
@@ -142,7 +142,7 @@ report 98778 "RX Row RpL"
 {
     UsageCategory = None;
     DefaultLayout = RDLC;
-    RDLCLayout = './reports/html-email-body/RxCnt.rdl';
+    RDLCLayout = './reports/layouts-saveas/RxCnt.rdl';
     dataset
     {
         dataitem(Head; Integer)
@@ -178,9 +178,9 @@ report 98782 "RX Row ExD"
 
     rendering
     {
-        layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
+        layout(E) { Type = Excel; LayoutFile = './reports/layouts-saveas/RXRowExcel.xlsx'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
     }
 
     var

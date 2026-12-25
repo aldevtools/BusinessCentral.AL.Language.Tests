@@ -353,8 +353,11 @@ codeunit 98781 "RX Row Chosen Tests"
 
     local procedure Check(Ok: Boolean; Expected: Text)
     var
+        Design: Codeunit "Design-time Report Selection";
         Code: Text;
     begin
+        // The held name of a DESIGN cell must not reach a later test.
+        Design.SetSelectedLayout('');
         if not Ok then
             Code := GetLastErrorCode();
         Assert.AreEqual(Expected, StrSubstNo('try=%1 ret=%2 len=%3 log=%4 err=%5', Ok, Ret, Len, Log.Get(), Code), 'outcome');

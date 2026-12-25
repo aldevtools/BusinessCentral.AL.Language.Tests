@@ -66,7 +66,7 @@ report 98760 "RX Cnt Word"
 {
     UsageCategory = None;
     DefaultLayout = Word;
-    WordLayout = './reports/html-email-body/RXAfpOrder.docx';
+    WordLayout = './reports/layouts-saveas/RXAfpOrder.docx';
     dataset
     {
         dataitem(Head; Integer)
@@ -84,7 +84,7 @@ report 98761 "RX Cnt Rdlc"
 {
     UsageCategory = None;
     DefaultLayout = RDLC;
-    RDLCLayout = './reports/html-email-body/RxCnt.rdl';
+    RDLCLayout = './reports/layouts-saveas/RxCnt.rdl';
     dataset
     {
         dataitem(Head; Integer)
@@ -127,7 +127,7 @@ report 98763 "RX Cnt Rendering"
             column(ColA; Log.Src()) { AutoFormatType = 1; AutoFormatExpression = Log.Fmt(); }
         }
     }
-    rendering { layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; } }
+    rendering { layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; } }
     var
         Log: Codeunit "RX Cnt Log";
 }

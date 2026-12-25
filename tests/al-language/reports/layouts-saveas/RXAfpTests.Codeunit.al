@@ -1,5 +1,5 @@
 // The log of a report save: `rec<n>` is the data item's OnAfterGetRecord, `src<x>` the source procedure of column x, `fmt<x>` the
-// procedure its AutoFormatExpression calls. Business Central evaluates the expression once per value that is a Decimal at run time,
+// procedure its AutoFormatExpression calls. Business Central evaluates the expression once per value that is a Decimal at run time with a Word or Custom layout, and twice with an RDLC or Excel layout,
 // right after the source, when the column itself states an AutoFormatType other than 0. An error of the expression is the error of
 // the column's source expression. TestRequestPage.SaveAsXml evaluates it twice per value: "RX AFP Request Tests" in the OnPrem app.
 codeunit 80410 "RX AFP Tests"

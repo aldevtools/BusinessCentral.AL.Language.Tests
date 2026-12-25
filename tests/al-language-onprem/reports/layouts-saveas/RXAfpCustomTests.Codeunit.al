@@ -81,7 +81,7 @@ report 98789 "RX Cnt Cus"
 
     rendering
     {
-        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
+        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/layouts-saveas/RXAfpCust.xml'; }
     }
 
     var
@@ -106,8 +106,8 @@ report 98790 "RX Cnt Cus Def"
 
     rendering
     {
-        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
+        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/layouts-saveas/RXAfpCust.xml'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
     }
 
     var
@@ -132,8 +132,8 @@ report 98791 "RX Cnt Cus Sel"
 
     rendering
     {
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/layouts-saveas/RXAfpCust.xml'; }
     }
 
     var
@@ -158,10 +158,10 @@ report 98792 "RX Cnt Cus All"
 
     rendering
     {
-        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/html-email-body/RXAfpCust.xml'; }
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
-        layout(E) { Type = Excel; LayoutFile = './reports/html-email-body/RXRowExcel.xlsx'; }
+        layout(C) { Type = Custom; MimeType = 'application/xml'; LayoutFile = './reports/layouts-saveas/RXAfpCust.xml'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
+        layout(E) { Type = Excel; LayoutFile = './reports/layouts-saveas/RXRowExcel.xlsx'; }
     }
 
     var
@@ -240,10 +240,14 @@ codeunit 98789 "RX Cnt Custom Tests"
     var
         Blob: Record "RX Cnt Blob" temporary;
         O: OutStream;
+        Design: Codeunit "Design-time Report Selection";
+        Result: Text;
     begin
         Seed(Id, Selection, Mode);
         Blob.Data.CreateOutStream(O);
-        exit(Outcome(Report.SaveAs(Id, '', Format, O)));
+        Result := Outcome(Report.SaveAs(Id, '', Format, O));
+        Design.SetSelectedLayout('');
+        exit(Result);
     end;
 
     local procedure SaveByVariable(): Text

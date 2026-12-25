@@ -40,6 +40,7 @@ codeunit 98779 "RX Row Company Tests"
     begin
         Start(98777, 'COWORD');
         Report.SaveAsXml(98777, TemporaryPath() + 'rxrow.xml');
+        Assert.AreEqual('init;pre;predata;row;src;fmt;row;src;fmt;post;', Log.Get(), 'calls');
     end;
 
     [Test]
@@ -71,6 +72,7 @@ codeunit 98779 "RX Row Company Tests"
     begin
         Start(98778, 'COWORD');
         Report.SaveAsXml(98778, TemporaryPath() + 'rxrow.xml');
+        Assert.AreEqual('init;pre;predata;row;src;fmt;row;src;fmt;post;', Log.Get(), 'calls');
     end;
 
     [Test]
@@ -102,6 +104,7 @@ codeunit 98779 "RX Row Company Tests"
     begin
         Start(98777, 'CORDLC');
         Report.SaveAsXml(98777, TemporaryPath() + 'rxrow.xml');
+        Assert.AreEqual('init;pre;predata;row;src;fmt;row;src;fmt;post;', Log.Get(), 'calls');
     end;
 
     [Test]
@@ -109,6 +112,7 @@ codeunit 98779 "RX Row Company Tests"
     begin
         Start(98778, 'CORDLC');
         Report.SaveAsPdf(98778, TemporaryPath() + 'rxrow.pdf');
+        Assert.AreEqual('init;pre;predata;row;src;fmt;fmt;row;src;fmt;fmt;post;', Log.Get(), 'calls');
     end;
 
     [Test]

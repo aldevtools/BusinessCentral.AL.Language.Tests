@@ -1,4 +1,4 @@
-// The selection tests count calls in their own log: a SingleInstance codeunit is not shared between test codeunits.
+// The selection tests count calls in their own log: a SingleInstance codeunit must not be shared between test codeunits.
 codeunit 98770 "RX Cnt Sel Log"
 {
     SingleInstance = true;
@@ -49,9 +49,9 @@ report 98766 "RX Cnt Sel Rdlc"
 
     rendering
     {
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
-        layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
+        layout(U) { Type = Word; LayoutFile = './reports/layouts-saveas/RxSelUser.docx'; }
     }
 
     var
@@ -75,9 +75,9 @@ report 98767 "RX Cnt Sel Word"
 
     rendering
     {
-        layout(R) { Type = RDLC; LayoutFile = './reports/html-email-body/RxCnt.rdl'; }
-        layout(W) { Type = Word; LayoutFile = './reports/html-email-body/RXAfpOrder.docx'; }
-        layout(U) { Type = Word; LayoutFile = './reports/html-email-body/RxSelUser.docx'; }
+        layout(R) { Type = RDLC; LayoutFile = './reports/layouts-saveas/RxCnt.rdl'; }
+        layout(W) { Type = Word; LayoutFile = './reports/layouts-saveas/RXAfpOrder.docx'; }
+        layout(U) { Type = Word; LayoutFile = './reports/layouts-saveas/RxSelUser.docx'; }
     }
 
     var
