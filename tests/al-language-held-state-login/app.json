@@ -1,0 +1,37 @@
+{
+  "id": "9a11d7b0-1b90-53af-80e0-645cbc57f3e8",
+  "name": "AL Language Held State Login",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "The login subscriber of the held-login session state probe (al-runner PR 11666).",
+  "description": "Its login changes the language, the application area and other session state of every session, so only the CI job test-held-state publishes it.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 86650,
+      "to": 86659
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}
