@@ -902,6 +902,56 @@ codeunit 85702 "HT Shown Text Tests"
         Observer.Verify();
     end;
 
+    // A page with no PageType property, a plain field over a Text variable and over a table field.
+    // Cells on BC 28.5: None_Plain_* and None_FromTable_* for LF, CR LF and two LF, run in a standalone app.
+    [Test]
+    procedure ShownBreaks_Place_NoPageType()
+    var
+        Observer: Codeunit "Probe Observer";
+        PlacePage: TestPage "HT Shown No Page Type";
+        I: Integer;
+    begin
+        Clear(Letters);
+        for I := 1 to 9 do begin
+            SetRow(I);
+            PlacePage.OpenEdit();
+            Put('P', PlacePage.P.Value());
+            Put('T', PlacePage.T.Value());
+            ClearLastError();
+            asserterror begin
+                PlacePage.P.AssertEquals(Txt(I));
+                Error('PASSED');
+            end;
+            PutEquals('raw P');
+            ClearLastError();
+            asserterror begin
+                PlacePage.P.AssertEquals(Spaced(Txt(I)));
+                Error('PASSED');
+            end;
+            PutEquals('spaced P');
+            ClearLastError();
+            asserterror begin
+                PlacePage.T.AssertEquals(Txt(I));
+                Error('PASSED');
+            end;
+            PutEquals('raw T');
+            ClearLastError();
+            asserterror begin
+                PlacePage.T.AssertEquals(Spaced(Txt(I)));
+                Error('PASSED');
+            end;
+            PutEquals('spaced T');
+            PlacePage.Close();
+        end;
+        Check(Observer, 'P', 'sssssssss');
+        Check(Observer, 'T', 'sssssssss');
+        Check(Observer, 'raw P', 'NNNNNNNNN');
+        Check(Observer, 'spaced P', 'YYYYYYYYY');
+        Check(Observer, 'raw T', 'NNNNNNNNN');
+        Check(Observer, 'spaced T', 'YYYYYYYYY');
+        Observer.Verify();
+    end;
+
     // The same six controls on: GroupDocument.
     [Test]
     procedure ShownBreaks_Place_GroupDocument()

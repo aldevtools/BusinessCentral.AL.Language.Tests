@@ -71,6 +71,32 @@ codeunit 85701 "HT Shown Text"
     end;
 }
 
+table 85701 "HT Size Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer)
+        {
+        }
+        field(2; Amount; Integer)
+        {
+        }
+        field(3; Txt; Text[30])
+        {
+        }
+    }
+
+    keys
+    {
+        key(PK; Id)
+        {
+            Clustered = true;
+        }
+    }
+}
+
 page 85700 "HT Shown Card"
 {
     PageType = Card;
@@ -594,6 +620,46 @@ pageextension 85700 "HT Shown Card Ext" extends "HT Shown Card"
     var
         ExtHeld: Codeunit "HT Shown Text";
         ExtTxt: Text;
+}
+
+// No PageType property: the page is a Card.
+page 85724 "HT Shown No Page Type"
+{
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "HT Shown Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(P; BodyTxt)
+            {
+                ApplicationArea = All;
+            }
+            field(T; Rec.Txt)
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Held.Fill(BodyTxt, Sized, Cod, Arr);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Held.Fill(BodyTxt, Sized, Cod, Arr);
+    end;
+
+    var
+        Held: Codeunit "HT Shown Text";
+        BodyTxt: Text;
+        Sized: Text[100];
+        Cod: Code[100];
+        Arr: array[2] of Text;
 }
 
 page 85706 "HT Shown Group Card"

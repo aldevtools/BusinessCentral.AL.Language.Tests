@@ -200,7 +200,6 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Observe('Decimal copy <=', Format(D <= A));
         Observer.Observe('Decimal copy >', Format(D > A));
         Observer.Observe('Decimal copy >=', Format(D >= A));
-        Observer.Observe('<= MaxInt', Format(A <= 2147483647));
         Observer.Expect('copy =', 'Yes');
         Observer.Expect('copy <>', 'No');
         Observer.Expect('copy <', 'No');
@@ -219,7 +218,6 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Expect('Decimal copy <=', 'Yes');
         Observer.Expect('Decimal copy >', 'No');
         Observer.Expect('Decimal copy >=', 'Yes');
-        Observer.Expect('<= MaxInt', 'Yes');
         Observer.Verify();
     end;
 
@@ -244,10 +242,73 @@ codeunit 75210 "HT Rendered Text Tests"
         Observer.Observe('< itself', Format(InS.Length() < InS.Length()));
         Observer.Observe('A - B = 0', Format(A - B = 0));
         Observer.Observe('> MaxInt', Format(A > 2147483647));
+        Observer.Observe('<= MaxInt', Format(InS.Length() <= 2147483647));
         Observer.Expect('= itself', 'Yes');
         Observer.Expect('< itself', 'No');
         Observer.Expect('A - B = 0', 'Yes');
         Observer.Expect('> MaxInt', 'No');
+        Observer.Expect('<= MaxInt', 'Yes');
+        Observer.Verify();
+    end;
+
+    // Modify of another field of a stored row that holds the byte size of the saved body writes the row and keeps the size.
+    // Cell on BC 28.5: ModifyRowHoldingSize, run in a standalone app with Blob.Length of the same save.
+    [Test]
+    procedure Size_ModifyRowHoldingIt()
+    var
+        SizeRow: Record "HT Size Row";
+        Observer: Codeunit "Probe Observer";
+        N: Integer;
+    begin
+        N := StoreSize(SizeRow);
+        SizeRow.Get(1);
+        SizeRow.Txt := 'x';
+        SizeRow.Modify();
+        ObserveSizeRow(Observer, N);
+    end;
+
+    // The same with ModifyAll.
+    // Cell on BC 28.5: ModifyAllOfRowHoldingSize, run in a standalone app with Blob.Length of the same save.
+    [Test]
+    procedure Size_ModifyAllOfRowHoldingIt()
+    var
+        SizeRow: Record "HT Size Row";
+        Observer: Codeunit "Probe Observer";
+        N: Integer;
+    begin
+        N := StoreSize(SizeRow);
+        SizeRow.ModifyAll(Txt, 'x');
+        ObserveSizeRow(Observer, N);
+    end;
+
+    local procedure StoreSize(var SizeRow: Record "HT Size Row"): Integer
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Saved: Boolean;
+        N: Integer;
+    begin
+        Rows(2);
+        TrySaveHtml(Report::"HT Word Rpt", TempBlob, Saved);
+        N := TempBlob.Length();
+        SizeRow.DeleteAll();
+        SizeRow.Init();
+        SizeRow.Id := 1;
+        SizeRow.Amount := N;
+        SizeRow.Insert();
+        exit(N);
+    end;
+
+    local procedure ObserveSizeRow(var Observer: Codeunit "Probe Observer"; N: Integer)
+    var
+        SizeRow: Record "HT Size Row";
+    begin
+        Observer.Observe('rows', Format(SizeRow.Count()));
+        SizeRow.Get(1);
+        Observer.Observe('Txt', SizeRow.Txt);
+        Observer.Observe('size kept', Format(SizeRow.Amount = N));
+        Observer.Expect('rows', '1');
+        Observer.Expect('Txt', 'x');
+        Observer.Expect('size kept', 'Yes');
         Observer.Verify();
     end;
 
