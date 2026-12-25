@@ -11,15 +11,23 @@
 // Cells: the test name is NewHost_Page_Rows_Call.
 //   Page: LP = ListPlus, List, Worksheet, Card, Document. Content or FactBox is the area of the part. RO = the part page has Editable,
 //     InsertAllowed, ModifyAllowed and DeleteAllowed = false; without RO it can be edited. Trace = RO, and the part page logs its page triggers.
+//     Suite = RO, in the shape of a partner page: OnOpenPage of both pages sets CurrPage.Editable to true; the host has RefreshOnActivate, nested groups,
+//     a key control with OnValidate and OnAssistEdit, an action and the hidden system parts Links and Notes; the part has CardPageId and SaveValues = false.
 //   Rows: BlankRows = two part rows with the blank link value and one of host A; OtherRow = only the one of host A;
 //     StoredHost = the rows of BlankRows, and host A is stored.
 //     The link field is not part of the key of the part table.
 //   Call: NoCall (nothing, and the page stays open), CloseOnly, PartValue, PartFirst, PartVisible, HostValue (a host field is read).
 //   A Worksheet cannot be opened with OpenNew, so it has one test: NewHost_WorksheetFactBoxRO_BlankRows_OpenNew.
+//   The end of the name says whether the new host is stored after the call (after the open for NoCall).
+// Results, the same on 27.5, 28.5 and 29.0: the part shows the rows with the blank link value. With only a row of another host, First() answers No.
+//   OpenNew and Close insert no host. The first call on a part in the content area does (Value, First, Visible): OnInsertRecord of the page,
+//   then OnInsert of the table, with a blank key. That holds on ListPlus, List, Card and Document, for an editable part, and on
+//   ListPlus also for a read-only one and with another host stored. A call on a part in the FactBox area, or on a field of the host, inserts none.
+//   The five LPFactBoxSuite cells were added after that measurement, with the values of LPFactBoxRO.
 // Observed: open = the triggers of OpenNew and the stored hosts; call = the answer, the part row shown after First(), the triggers and the stored
 //   hosts; close = the triggers of Close, the stored hosts and the part rows.
-// Log: H.I / H.M = OnInsert / OnModify of the host table; N / I = OnNewRecord / OnInsertRecord of the host page (all hosts but LPFactBox and
-//   LPFactBoxRO, which have no page triggers); O / R / C = its OnOpenPage / OnAfterGetRecord / OnAfterGetCurrRecord (LPFactBoxTrace only);
+// Log: H.I / H.M = OnInsert / OnModify of the host table; N / I = OnNewRecord / OnInsertRecord of the host page (all hosts but LPFactBox,
+//   LPFactBoxRO and LPFactBoxSuite); O / R / C = its OnOpenPage / OnAfterGetRecord / OnAfterGetCurrRecord (LPFactBoxTrace only);
 //   p.O / p.R / p.C = OnOpenPage / OnAfterGetRecord / OnAfterGetCurrRecord of the part page (LPFactBoxTrace only).
 // Not measured: a typed value, New(), more than one part, a stored host with the blank key, a CardPart, a part page that inserts rows, Editable() of
 //   the part, a NavigatePage or StandardDialog host, a read-only content part on another page type than ListPlus.
@@ -567,6 +575,128 @@ page 84564 "NHP DocumentContent"
         Log: Codeunit "SH Trace";
 }
 
+page 84567 "NHP Lines Suite"
+{
+    PageType = ListPart;
+    SourceTable = "NHP Line";
+    UsageCategory = None;
+    CardPageId = "NHP CardContent";
+    Editable = false;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
+    SaveValues = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable := true;
+    end;
+}
+
+page 84566 "NHP LPFactBoxSuite"
+{
+    PageType = ListPlus;
+    SourceTable = "NHP Host";
+    UsageCategory = None;
+    RefreshOnActivate = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                group(LeftColumn)
+                {
+                    ShowCaption = false;
+                    field(NoCtl; Rec."No.")
+                    {
+                        ApplicationArea = All;
+                        Importance = Promoted;
+                        ShowMandatory = true;
+
+                        trigger OnAssistEdit()
+                        begin
+                            CurrPage.Update();
+                        end;
+
+                        trigger OnValidate()
+                        begin
+                            CurrPage.Update();
+                        end;
+                    }
+                    field(NameCtl; Rec.Name) { ApplicationArea = All; }
+                }
+                group(RightColumn)
+                {
+                    ShowCaption = false;
+                    field(CreatedByCtl; Rec.SystemCreatedBy)
+                    {
+                        ApplicationArea = All;
+                        Visible = false;
+                    }
+                    field(CreatedAtCtl; Rec.SystemCreatedAt)
+                    {
+                        ApplicationArea = All;
+                        Editable = false;
+                    }
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "NHP Lines Suite")
+            {
+                ApplicationArea = All;
+                Caption = 'Lines';
+                SubPageLink = "Host No." = field("No.");
+            }
+            systempart(LinksPart; Links)
+            {
+                ApplicationArea = RecordLinks;
+                Visible = false;
+            }
+            systempart(NotesPart; Notes)
+            {
+                ApplicationArea = Notes;
+                Visible = false;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(CountHosts)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Message('%1', Rec.Count());
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable := true;
+    end;
+}
+
 codeunit 84565 "NHP Tests"
 {
     Subtype = Test;
@@ -928,342 +1058,475 @@ codeunit 84565 "NHP Tests"
         Observer.Observe('close', State() + Lines());
     end;
 
+    local procedure CellLPFactBoxSuite(CallName: Text)
+    var
+        P: TestPage "NHP LPFactBoxSuite";
+        Answer: Text;
+    begin
+        P.OpenNew();
+        Observer.Observe('open', State());
+        case CallName of
+            'PartValue':
+                Answer := P.Lines.CodeCtl.Value();
+            'PartFirst':
+                begin
+                    Answer := YN(P.Lines.First());
+                    Answer += ',' + P.Lines.CodeCtl.Value();
+                end;
+            'PartVisible':
+                Answer := YN(P.Lines.Visible());
+            'HostValue':
+                Answer := P.NoCtl.Value();
+        end;
+        Observer.Observe('call', Answer + ' ' + State());
+        if CallName = 'NoCall' then
+            exit;
+        P.Close();
+        Observer.Observe('close', State() + Lines());
+    end;
+
     [Test]
-    procedure NewHost_LPContent_BlankRows_NoCall()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContent('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContent('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_BlankRows_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_PartValue_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContent('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_PartFirst_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContent('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_PartVisible_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContent('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_BlankRows_HostValue()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContent_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContent('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_StoredHost_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value and another host are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContent_StoredHost_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value and another host are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, true);
         CellLPContent('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=1');
+        Observer.Expect('call', ' [] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContent_StoredHost_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value and another host are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPContent_StoredHost_PartValue_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, while rows with the blank link value and another host are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, true);
         CellLPContent('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=1');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=2');
+        Observer.Expect('close', '[] hosts=2 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_NoCall()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBox_BlankRows_HostValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBox_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBox('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_NoCall()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_BlankRows_HostValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxRO('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_OtherRow_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_OtherRow_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(false, false);
         CellLPFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_OtherRow_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_OtherRow_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: a part field is read, then Close. The part shows no row, and the new host is not inserted.
     begin
         Initialize(false, false);
         CellLPFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_OtherRow_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_OtherRow_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while only a row of another host is stored: First() of the part, then Close. The part shows no row, and the new host is not inserted.
     begin
         Initialize(false, false);
         CellLPFactBoxRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'N, [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_StoredHost_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value and another host are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_StoredHost_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value and another host are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, true);
         CellLPFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=1');
+        Observer.Expect('call', ' [] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxRO_StoredHost_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value and another host are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxRO_StoredHost_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, while rows with the blank link value and another host are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, true);
         CellLPFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[] hosts=1');
+        Observer.Expect('call', 'B1 [] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_NoCall()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: no call on the part and no Close. The rows the part reads, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: no call on the part, then Close. The rows the part reads, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: Visible() of the part, then Close. The rows the part reads, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPFactBoxTrace_BlankRows_HostValue()
-    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: a host field is read, then Close. The rows the part reads, the triggers and the stored hosts.
+    procedure NewHost_LPFactBoxTrace_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, with page triggers, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPFactBoxTrace('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[O;p.O;N;C:;p.R:B1;p.R:B2;p.R:B1;p.R:B1;p.C:B1;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_NoCall()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_PartValue()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListFactBoxRO_BlankRows_HostValue()
-    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListFactBoxRO_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListFactBoxRO('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_WorksheetFactBoxRO_BlankRows_OpenNew()
-    // CLAIM: OpenNew on a Worksheet with a linked FactBox part, read-only, while rows with the blank link value are stored: the error, the triggers and the stored hosts.
+    procedure NewHost_WorksheetFactBoxRO_BlankRows_OpenNew_Raises()
+    // CLAIM: OpenNew on a Worksheet with a linked FactBox part, read-only, while rows with the blank link value are stored: it raises, no trigger runs and no host is stored.
     var
         P: TestPage "NHP WorksheetFactBoxRO";
     begin
@@ -1271,330 +1534,493 @@ codeunit 84565 "NHP Tests"
         asserterror P.OpenNew();
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('open', State());
-        Observer.Finish();
+        Observer.Expect('error', 'The view mode ''Create'' is not supported by the page ID ''84558''.');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_NoCall()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_PartValue()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardFactBoxRO_BlankRows_HostValue()
-    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardFactBoxRO_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardFactBoxRO('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_NoCall()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_PartValue()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_PartVisible_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentFactBoxRO_BlankRows_HostValue()
-    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentFactBoxRO_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked FactBox part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentFactBoxRO('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_NoCall()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContentRO('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContentRO('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_PartValue()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_PartValue_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContentRO('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_PartFirst_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContentRO('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_PartVisible_HostInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: Visible() of the part, then Close. The call inserts the new host.
     begin
         Initialize(true, false);
         CellLPContentRO('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_LPContentRO_BlankRows_HostValue()
-    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_LPContentRO_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked content part, read-only, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellLPContentRO('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_NoCall()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListContent('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListContent('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_PartValue()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_PartValue_HostInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellListContent('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_PartFirst_HostInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellListContent('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_PartVisible_HostInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The call inserts the new host.
     begin
         Initialize(true, false);
         CellListContent('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_ListContent_BlankRows_HostValue()
-    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_ListContent_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a List with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellListContent('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_NoCall()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardContent('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardContent('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_PartValue()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_PartValue_HostInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellCardContent('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_PartFirst_HostInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellCardContent('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_PartVisible_HostInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The call inserts the new host.
     begin
         Initialize(true, false);
         CellCardContent('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_CardContent_BlankRows_HostValue()
-    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_CardContent_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a Card with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellCardContent('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_NoCall()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentContent('NoCall');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_CloseOnly()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentContent('CloseOnly');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_PartValue()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_PartValue_HostInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellDocumentContent('PartValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_PartFirst()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part row shown, the triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_PartFirst_HostInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the call inserts the new host.
     begin
         Initialize(true, false);
         CellDocumentContent('PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y,B1 [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_PartVisible()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_PartVisible_HostInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: Visible() of the part, then Close. The call inserts the new host.
     begin
         Initialize(true, false);
         CellDocumentContent('PartVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', 'Y [I;H.I:;] hosts=1');
+        Observer.Expect('close', '[] hosts=1 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NewHost_DocumentContent_BlankRows_HostValue()
-    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The triggers and the stored hosts.
+    procedure NewHost_DocumentContent_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a Document with a linked content part, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
     begin
         Initialize(true, false);
         CellDocumentContent('HostValue');
-        Observer.Finish();
+        Observer.Expect('open', '[N;] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewHost_LPFactBoxSuite_BlankRows_NoCall_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, in the shape of a partner page, while rows with the blank link value are stored: no call on the part and no Close. The new host is not inserted.
+    begin
+        Initialize(true, false);
+        CellLPFactBoxSuite('NoCall');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewHost_LPFactBoxSuite_BlankRows_CloseOnly_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, in the shape of a partner page, while rows with the blank link value are stored: no call on the part, then Close. The new host is not inserted.
+    begin
+        Initialize(true, false);
+        CellLPFactBoxSuite('CloseOnly');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewHost_LPFactBoxSuite_BlankRows_PartValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, in the shape of a partner page, while rows with the blank link value are stored: a part field is read, then Close. The part shows row B1, and the new host is not inserted.
+    begin
+        Initialize(true, false);
+        CellLPFactBoxSuite('PartValue');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewHost_LPFactBoxSuite_BlankRows_PartFirst_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, in the shape of a partner page, while rows with the blank link value are stored: First() of the part, then Close. The part shows row B1, and the new host is not inserted.
+    begin
+        Initialize(true, false);
+        CellLPFactBoxSuite('PartFirst');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', 'Y,B1 [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NewHost_LPFactBoxSuite_BlankRows_HostValue_HostNotInserted()
+    // CLAIM: OpenNew on a ListPlus with a linked FactBox part, read-only, in the shape of a partner page, while rows with the blank link value are stored: a host field is read, then Close. The new host is not inserted.
+    begin
+        Initialize(true, false);
+        CellLPFactBoxSuite('HostValue');
+        Observer.Expect('open', '[] hosts=0');
+        Observer.Expect('call', ' [] hosts=0');
+        Observer.Expect('close', '[] hosts=0 lines=A1/A,B1/,B2/,');
+        Observer.Verify();
     end;
 }
