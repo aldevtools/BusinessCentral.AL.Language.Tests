@@ -7,6 +7,7 @@
 // Measured on BC 28.5:
 // - A SubPageLink const() or field() term and a SubPageView const() with one value go on Rec, key or non-key field.
 // - A filter() with several values adds nothing. Where link and view conflict, the link value wins.
+// - With PopulateAllFields left at false, a non-key const() of SubPageLink does not go on Rec (one cell: Card, OpenEdit).
 // Log entries are <part>.<trigger>=<"Item No.">/<Line>/<Cat>/<Kind> of Rec, plus /S when "Show Line" is set.
 // BC versions: 27-29
 
@@ -205,6 +206,123 @@ page 71056 "PG NR2 E Card L1 N"
                 field(No; Rec."No.") { }
             }
             part(Lines; "PG NR2 E P N")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."), Cat = const('LX');
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(HostRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.ReadRec();
+                end;
+            }
+            action(HostNoop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 71027 "PG NR2 E P O"
+{
+    PageType = ListPart;
+    SourceTable = "PG NR2 Row";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(ItemNo; Rec."Item No.") { }
+                field(LineNo; Rec.Line) { }
+                field(Cat; Rec.Cat) { }
+                field(Kind; Rec.Kind) { }
+                field(ShowLine; Rec."Show Line") { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(PartRead)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    LogCu.Add('p.act', Rec);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        LogCu.Add('p.open', Rec);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        LogCu.Add('p.new', Rec);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        LogCu.Add('p.rec', Rec);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LogCu.Add('p.curr', Rec);
+    end;
+
+    procedure ReadRec()
+    begin
+        LogCu.Add('p.read', Rec);
+    end;
+
+    var
+        LogCu: Codeunit "PG NR2 E Log";
+}
+
+page 71029 "PG NR2 E Card L1 O"
+{
+    PageType = Card;
+    SourceTable = "PG NR2 Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(No; Rec."No.") { }
+            }
+            part(Lines; "PG NR2 E P O")
             {
                 ApplicationArea = All;
                 SubPageLink = "Item No." = field("No."), Cat = const('LX');
@@ -1160,6 +1278,30 @@ codeunit 71027 "PG NR2 E Tests"
         Observer.Expect('partact', 'p.act=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
         Observer.Expect('read2', 'p.read=H1/0/LX/0;p.new=H1/0/LX/0;p.curr=H1/0/LX/0;');
         Observer.Expect('ctl', 'H1/0/LX/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LinkNonKeyConst_Card_OpenEdit_PopulateOff()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "PG NR2 E Card L1 O";
+    begin
+        Initialize('none');
+        Host.OpenEdit();
+        Observer.Observe('opened', Log.Take());
+        Host.HostRead.Invoke();
+        Observer.Observe('read1', Log.Take());
+        Host.Lines.PartRead.Invoke();
+        Observer.Observe('partact', Log.Take());
+        Host.HostRead.Invoke();
+        Observer.Observe('read2', Log.Take());
+        Observer.Observe('ctl', StrSubstNo('%1/%2/%3/%4', Host.Lines.ItemNo.Value(), Host.Lines.LineNo.Value(), Host.Lines.Cat.Value(), Host.Lines.Kind.Value()));
+        Observer.Expect('opened', 'p.open=/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read1', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('partact', 'p.act=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('read2', 'p.read=H1/0//0;p.new=H1/0//0;p.curr=H1/0//0;');
+        Observer.Expect('ctl', '///');
         Observer.Verify();
     end;
 
