@@ -223,4 +223,19 @@ codeunit 59972 "LT CopyArray Self Types"
         CopyArray(A, A, 1);
         Check(StrSubstNo('%1,%2,%3', A[1].Id, A[1].Data.HasValue(), ReadBlob(A[1])), '7,Yes,unsaved');
     end;
+
+    [Test]
+    procedure VARIANT_DICTIONARY_P1()
+    var
+        D, B, Back : Dictionary of [Integer, Text];
+        A: array[2] of Variant;
+    begin
+        D.Add(1, 'a');
+        A[1] := D;
+        A[2] := 5;
+        CopyArray(A, A, 1);
+        D.Add(2, 'b');
+        Back := A[1];
+        Check(StrSubstNo('%1,%2,%3', D.Count(), Back.Count(), Format(A[2])), '2,2,5');
+    end;
 }
