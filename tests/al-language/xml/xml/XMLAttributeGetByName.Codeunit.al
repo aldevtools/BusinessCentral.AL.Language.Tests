@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlattributecollection/xmlattributecollection-get-string-xmlattribute-method
 // Scope: in-scope
 // Fixtures used: codeunit 69160 "Probe Observer", codeunit 60019 ALTFixtureCleanup
-// Probe: written for aldevtools/BusinessCentral.AL.Runner#8173, found by codeunit 77374 "COL List Search Xml Names"; measured with a small
+// Probe: written for aldevtools/BusinessCentral.AL.Runner#8173, found by codeunit 77374 "COL List Search Xml Names" (#2758); measured with a small
 //   standalone app on BC 28.5, then by the CI run of this pull request.
 //
 // The area: XmlAttributeCollection.Get(Name, var Attribute), the result used and as a statement, on an element that has attributes with the same
@@ -102,6 +102,23 @@ codeunit 77375 "XML Attribute Get By Name"
         Observer.Observe('the plain one removed', GetByName(E, 'a'));
         Observer.Expect('both', 'Yes plain | ok plain');
         Observer.Expect('the plain one removed', 'No held | ERR XmlNodeNotFound: The XML node with the name ''a'' could not be found. held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlAttributeCollection_Get_Parsed_NamespaceLast_FindsTheOneWithout()
+    // CLAIM: Get by name takes the attribute without a namespace when it stands first (Parsed).
+    var
+        Observer: Codeunit "Probe Observer";
+        D: XmlDocument;
+        E: XmlElement;
+    begin
+        Initialize();
+
+        XmlDocument.ReadFrom('<r xmlns:p="urn:p" a="plain" p:a="ns"/>', D);
+        D.GetRoot(E);
+        Observer.Observe('both', GetByName(E, 'a'));
+        Observer.Expect('both', 'Yes plain | ok plain');
         Observer.Verify();
     end;
 
