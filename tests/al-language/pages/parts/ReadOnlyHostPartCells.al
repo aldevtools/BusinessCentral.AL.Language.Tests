@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81614, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791, 80793 to 80798 and 81600 to 81616, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -74,6 +74,8 @@
 //   New() on the part raises DB:ClientInsertDenied on the read-only Card over a table and raises nothing on the one
 //   without; SetValue on the part's field of Rec raises nothing on either.
 //   Not measured again: a host that calls CurrPage.Editable(false), Document and ListPlus hosts.
+//   Observe round (hosts 81615, 81616): a part with both properties false, host moves that miss, filters that leave no row,
+//   the CurrPage.Editable(true) host with moves and no row, and calls on the part before the read.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -1253,6 +1255,55 @@ page 81614 "LT RHP RO Bare Prop Host"
             part(Props; "LT RHP Bare Prop Cells") { }
         }
     }
+}
+
+page 81615 "LT RHP RO Two Src Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Both; "LT RHP Cells") { }
+            part(Bare; "LT RHP Bare Cells") { }
+        }
+    }
+}
+
+page 81616 "LT RHP RO Two Code Host"
+{
+    PageType = Card;
+    SourceTable = "LT SPNB Header";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNo; Rec."No.") { }
+            }
+            part(Both; "LT RHP Cells") { }
+            part(Bare; "LT RHP Bare Cells") { }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
 }
 
 codeunit 80792 "LT RHP Tests"
@@ -7886,5 +7937,653 @@ codeunit 80792 "LT RHP Tests"
     local procedure TryBareProps(var Host: TestPage "LT RHP RO Bare Prop Host"; var Result: Text)
     begin
         Result := Host.Props."No.".Value() + ' ' + L(Host.Props.Qty.Editable()) + L(Host.Props.QtyEnOff.Editable()) + L(Host.Props.QtyEdVar.Editable()) + L(Host.Props.QtyVisVar.Editable()) + L(Host.Props.Plain.Editable()) + L(Host.Props.PlainEnOff.Editable()) + L(Host.Props.PlainEdVar.Editable()) + L(Host.Props.PlainEnVar.Editable()) + L(Host.Props.PlainVisVar.Editable()) + L(Host.Props.PlainTip.Editable()) + L(Host.Props.PlainCap.Editable()) + L(Host.Props.PlainAa.Editable());
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Next on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Last on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Last', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_GoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then GoToKey on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then Filter on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Filter', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NextPastEnd()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then two Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_GoToMiss()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then a GoToKey() that finds nothing.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'GoToMiss', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_FilterNone()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit then a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenEdit_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenEdit of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenEdit', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Next on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Last on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Last', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_GoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then GoToKey on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToKey', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then Filter on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Filter', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NextPastEnd()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then two Next() on the host.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'Next', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_GoToMiss()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then a GoToKey() that finds nothing.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'GoToMiss', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_FilterNone()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView then a filter that leaves no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwo(Host, 'OpenView', Observer);
+        StepTwo(Host, 'FilterNone', Observer);
+        StepTwo(Host, 'HostNo', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_OpenView_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, OpenView of a host that shows no row.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwo(Host, 'OpenView', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBothFirst()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after First on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothFirst', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBothPrevious()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Previous on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothPrevious', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBothGoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after GoToKey on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothGoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBothFilter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Filter on the Both part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BothFilter', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBareFirst()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after First on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareFirst', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBarePrevious()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Previous on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BarePrevious', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBareGoToKey()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after GoToKey on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareGoToKey', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Two_PartBareFilter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, after Filter on the Bare part.
+    var
+        Host: TestPage "LT RHP RO Two Src Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        StepTwo(Host, 'OpenEdit', Observer);
+        StepTwo(Host, 'BareFilter', Observer);
+        ReadTwo(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Next.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Next', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Last.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Last', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit then Filter.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        StepTwoCode(Host, 'Filter', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenEdit_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenEdit on no row.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwoCode(Host, 'OpenEdit', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Next()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Next.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Next', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Last()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Last.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Last', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_Filter()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView then Filter.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        AddHead('H2');
+        StepTwoCode(Host, 'OpenView', Observer);
+        StepTwoCode(Host, 'Filter', Observer);
+        StepTwoCode(Host, 'HostNo', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TwoCode_OpenView_NoRow()
+    // CLAIM: Editable() of the fields of a part with InsertAllowed and DeleteAllowed false and of one with neither, on the read-only Card, whose OnOpenPage calls CurrPage.Editable(true), OpenView on no row.
+    var
+        Host: TestPage "LT RHP RO Two Code Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        NoHeads();
+        StepTwoCode(Host, 'OpenView', Observer);
+        ReadTwoCode(Host, Observer);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoBoth(var Host: TestPage "LT RHP RO Two Src Host"; var Result: Text)
+    begin
+        Result := Host.Both."No.".Value() + ' ' + L(Host.Both.Qty.Editable()) + L(Host.Both.Plain.Editable()) + L(Host.Both.PlainOwnOn.Editable()) + L(Host.Both.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoBare(var Host: TestPage "LT RHP RO Two Src Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStepTwo(var Host: TestPage "LT RHP RO Two Src Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'GoToMiss':
+                Result := Format(Host.GoToKey('ZZ'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'FilterNone':
+                Host.Filter.SetFilter("No.", 'ZZ');
+            'HostNo':
+                Result := Host.HostNo.Value();
+            'BothFirst':
+                Result := Format(Host.Both.First());
+            'BothPrevious':
+                Result := Format(Host.Both.Previous());
+            'BothGoToKey':
+                Result := Format(Host.Both.GoToKey('C2'));
+            'BothFilter':
+                Host.Both.Filter.SetFilter("No.", 'C2');
+            'BareFirst':
+                Result := Format(Host.Bare.First());
+            'BarePrevious':
+                Result := Format(Host.Bare.Previous());
+            'BareGoToKey':
+                Result := Format(Host.Bare.GoToKey('C2'));
+            'BareFilter':
+                Host.Bare.Filter.SetFilter("No.", 'C2');
+        end;
+    end;
+
+    local procedure StepTwo(var Host: TestPage "LT RHP RO Two Src Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepTwo(Host, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    local procedure ReadTwo(var Host: TestPage "LT RHP RO Two Src Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadTwoBoth(Host, Result) then
+            Observer.Observe('Both', Result)
+        else
+            Observer.ObserveError('Both');
+        if TryReadTwoBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoCodeBoth(var Host: TestPage "LT RHP RO Two Code Host"; var Result: Text)
+    begin
+        Result := Host.Both."No.".Value() + ' ' + L(Host.Both.Qty.Editable()) + L(Host.Both.Plain.Editable()) + L(Host.Both.PlainOwnOn.Editable()) + L(Host.Both.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryReadTwoCodeBare(var Host: TestPage "LT RHP RO Two Code Host"; var Result: Text)
+    begin
+        Result := Host.Bare."No.".Value() + ' ' + L(Host.Bare.Qty.Editable()) + L(Host.Bare.Plain.Editable()) + L(Host.Bare.PlainOwnOn.Editable()) + L(Host.Bare.Cell1.Editable());
+    end;
+
+    [TryFunction]
+    local procedure TryStepTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'OpenEdit':
+                Host.OpenEdit();
+            'OpenView':
+                Host.OpenView();
+            'Next':
+                Result := Format(Host.Next());
+            'Last':
+                Result := Format(Host.Last());
+            'GoToKey':
+                Result := Format(Host.GoToKey('H2'));
+            'GoToMiss':
+                Result := Format(Host.GoToKey('ZZ'));
+            'Filter':
+                Host.Filter.SetFilter("No.", 'H2');
+            'FilterNone':
+                Host.Filter.SetFilter("No.", 'ZZ');
+            'HostNo':
+                Result := Host.HostNo.Value();
+            'BothFirst':
+                Result := Format(Host.Both.First());
+            'BothPrevious':
+                Result := Format(Host.Both.Previous());
+            'BothGoToKey':
+                Result := Format(Host.Both.GoToKey('C2'));
+            'BothFilter':
+                Host.Both.Filter.SetFilter("No.", 'C2');
+            'BareFirst':
+                Result := Format(Host.Bare.First());
+            'BarePrevious':
+                Result := Format(Host.Bare.Previous());
+            'BareGoToKey':
+                Result := Format(Host.Bare.GoToKey('C2'));
+            'BareFilter':
+                Host.Bare.Filter.SetFilter("No.", 'C2');
+        end;
+    end;
+
+    local procedure StepTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; What: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if not TryStepTwoCode(Host, What, Result) then
+            Observer.ObserveError(What + '-err')
+        else
+            if Result <> '' then
+                Observer.Observe(What, Result);
+    end;
+
+    local procedure ReadTwoCode(var Host: TestPage "LT RHP RO Two Code Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Result: Text;
+    begin
+        if TryReadTwoCodeBoth(Host, Result) then
+            Observer.Observe('Both', Result)
+        else
+            Observer.ObserveError('Both');
+        if TryReadTwoCodeBare(Host, Result) then
+            Observer.Observe('Bare', Result)
+        else
+            Observer.ObserveError('Bare');
     end;
 }
