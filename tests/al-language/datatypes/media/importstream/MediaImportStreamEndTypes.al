@@ -1807,7 +1807,7 @@ codeunit 97761 "REC MediaEos Type Tests"
     end;
 
     [Test]
-    procedure Nl_BlankAllDot_A4_ME_Drop()
+    procedure Nl_BlankAllTrailingDot_A4_ME_Drop()
     // CLAIM: the file name decides the type of a blank MIME type when the source is read to its end.
     begin
         Att('a.', false, 'ret=dropped err=/ | att mime=application/octet-stream|file=a.|desc=|len=0|h=0|w=0');
