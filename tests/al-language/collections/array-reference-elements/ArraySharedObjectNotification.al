@@ -1253,12 +1253,14 @@ codeunit 83086 "COL ASO NT Tests"
         O.HandNT(H);
         H.Fill();
         H.Replace(X);
+        Observer.Observe('f2', H.Read(2));
         O.DoClearAll();
         Observer.Observe('h1', H.Read(1));
         Observer.Observe('h2', H.Read(2));
         O.HandNT(H);
         Observer.Observe('o1', H.Read(1));
         Observer.Observe('o2', H.Read(2));
+        Observer.Expect('f2', 'x');
         Observer.Expect('h1', 'x');
         Observer.Expect('h2', 'x');
         Observer.Expect('o1', 'x');
