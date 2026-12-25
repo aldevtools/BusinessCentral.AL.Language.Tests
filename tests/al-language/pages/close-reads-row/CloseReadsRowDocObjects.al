@@ -18,7 +18,7 @@ page 78418 "CRR Doc Part Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -47,7 +47,7 @@ page 78419 "CRR Document Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -81,7 +81,7 @@ page 78420 "CRR Doc Part Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -110,7 +110,7 @@ page 78421 "CRR Document Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -144,7 +144,7 @@ page 78422 "CRR Doc Part Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -178,7 +178,7 @@ page 78423 "CRR Document Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin

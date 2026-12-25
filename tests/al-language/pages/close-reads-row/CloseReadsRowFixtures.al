@@ -31,7 +31,187 @@ table 78413 "CRR Host"
     }
 }
 
-codeunit 79107 "CRR Log"
+codeunit 79107 "CRR Find Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        StartKey: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ' ';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries.TrimEnd(' ');
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        StartKey := '';
+    end;
+
+    procedure SetStartKey(NewKey: Text)
+    begin
+        StartKey := NewKey;
+    end;
+
+    procedure GetStartKey(): Text
+    begin
+        exit(StartKey);
+    end;
+}
+
+codeunit 79114 "CRR Long Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        StartKey: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ' ';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries.TrimEnd(' ');
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        StartKey := '';
+    end;
+
+    procedure SetStartKey(NewKey: Text)
+    begin
+        StartKey := NewKey;
+    end;
+
+    procedure GetStartKey(): Text
+    begin
+        exit(StartKey);
+    end;
+}
+
+codeunit 79115 "CRR Tree Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        StartKey: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ' ';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries.TrimEnd(' ');
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        StartKey := '';
+    end;
+
+    procedure SetStartKey(NewKey: Text)
+    begin
+        StartKey := NewKey;
+    end;
+
+    procedure GetStartKey(): Text
+    begin
+        exit(StartKey);
+    end;
+}
+
+codeunit 79116 "CRR Doc Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        StartKey: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ' ';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries.TrimEnd(' ');
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        StartKey := '';
+    end;
+
+    procedure SetStartKey(NewKey: Text)
+    begin
+        StartKey := NewKey;
+    end;
+
+    procedure GetStartKey(): Text
+    begin
+        exit(StartKey);
+    end;
+}
+
+codeunit 79117 "CRR Sheet Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        StartKey: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ' ';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries.TrimEnd(' ');
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        StartKey := '';
+    end;
+
+    procedure SetStartKey(NewKey: Text)
+    begin
+        StartKey := NewKey;
+    end;
+
+    procedure GetStartKey(): Text
+    begin
+        exit(StartKey);
+    end;
+}
+
+codeunit 79118 "CRR Temp Log"
 {
     SingleInstance = true;
 

@@ -18,7 +18,7 @@ page 78409 "CRR Long List Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Long Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -57,7 +57,7 @@ page 78410 "CRR Long List Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Long Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -96,7 +96,7 @@ page 78411 "CRR Long List Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Long Log";
 
     trigger OnAfterGetRecord()
     begin

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 78412 and 78413 and the log codeunit (CloseReadsRowFixtures.al), the pages of CloseReadsRowDocObjects.al
-// local object: the two tables and the log codeunit are in CloseReadsRowFixtures.al and only the close-reads-row tests use them.
+// Fixtures used: Probe Observer (codeunit 69160); tables 78412 and 78413 and log codeunit 79116 (CloseReadsRowFixtures.al), the pages of CloseReadsRowDocObjects.al
+// local object: the two tables and the log codeunits are in CloseReadsRowFixtures.al and only the close-reads-row tests use them.
 // local object: the trigger declarations of the pages are what the tests check.
 // Probe: a Document page with a ListPart: Next or Last on the part, or Next on the host and then Next on the part past the end, then close.
 // Facts asserted:
@@ -25,7 +25,7 @@ codeunit 79111 "CRR Document Tests"
     var
         Row: Record "CRR Row";
         Observer: Codeunit "Probe Observer"; // global: a `_More` test reads the rest of a cut observation from it
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Doc Log";
 
     [Test]
     procedure PartNext_Get_Close()

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 78412 and 78413 and the log codeunit (CloseReadsRowFixtures.al), the pages of CloseReadsRowTempObjects.al
-// local object: the two tables and the log codeunit are in CloseReadsRowFixtures.al and only the close-reads-row tests use them.
+// Fixtures used: Probe Observer (codeunit 69160); tables 78412 and 78413 and log codeunit 79118 (CloseReadsRowFixtures.al), the pages of CloseReadsRowTempObjects.al
+// local object: the two tables and the log codeunits are in CloseReadsRowFixtures.al and only the close-reads-row tests use them.
 // local object: the trigger declarations of the pages are what the tests check.
 // Probe: a Worksheet page over a temporary source, run with Page.Run and a trap: a filter control then Last, or an action that refills the rows and then Next until it returns false.
 // Facts asserted:
@@ -25,7 +25,7 @@ codeunit 79113 "CRR Temp Sheet Tests"
     var
         Row: Record "CRR Row";
         Observer: Codeunit "Probe Observer"; // global: a `_More` test reads the rest of a cut observation from it
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Temp Log";
 
     [Test]
     procedure FilterLast_Get_Close()

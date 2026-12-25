@@ -48,7 +48,7 @@ page 78430 "CRR Temp Sheet Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Temp Log";
         GroupFilter: Code[10];
 
     local procedure Refill()
@@ -139,7 +139,7 @@ page 78431 "CRR Temp Sheet Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Temp Log";
         GroupFilter: Code[10];
 
     local procedure Refill()
@@ -230,7 +230,7 @@ page 78432 "CRR Temp Sheet Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Temp Log";
         GroupFilter: Code[10];
 
     local procedure Refill()

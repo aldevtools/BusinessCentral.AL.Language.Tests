@@ -20,7 +20,7 @@ page 78412 "CRR Tree List Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -61,7 +61,7 @@ page 78413 "CRR Tree List Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -102,7 +102,7 @@ page 78414 "CRR Tree List Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -149,7 +149,7 @@ page 78415 "CRR Temp Tree Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnOpenPage()
     var
@@ -203,7 +203,7 @@ page 78416 "CRR Temp Tree Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnOpenPage()
     var
@@ -257,7 +257,7 @@ page 78417 "CRR Temp Tree Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Tree Log";
 
     trigger OnOpenPage()
     var

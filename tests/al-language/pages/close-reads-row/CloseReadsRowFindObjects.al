@@ -18,7 +18,7 @@ page 78406 "CRR Find List Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Find Log";
 
     trigger OnOpenPage()
     begin
@@ -81,7 +81,7 @@ page 78407 "CRR Find List Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Find Log";
 
     trigger OnOpenPage()
     begin
@@ -144,7 +144,7 @@ page 78408 "CRR Find List Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Find Log";
 
     trigger OnOpenPage()
     begin

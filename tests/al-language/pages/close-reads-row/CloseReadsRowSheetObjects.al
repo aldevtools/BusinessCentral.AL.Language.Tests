@@ -18,7 +18,7 @@ page 78424 "CRR Sheet Part Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -68,7 +68,7 @@ page 78425 "CRR Sheet Get"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnAfterGetRecord()
     begin
@@ -107,7 +107,7 @@ page 78426 "CRR Sheet Part Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -157,7 +157,7 @@ page 78427 "CRR Sheet Curr"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -196,7 +196,7 @@ page 78428 "CRR Sheet Part Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -251,7 +251,7 @@ page 78429 "CRR Sheet Both"
     }
 
     var
-        Log: Codeunit "CRR Log";
+        Log: Codeunit "CRR Sheet Log";
 
     trigger OnAfterGetRecord()
     begin
