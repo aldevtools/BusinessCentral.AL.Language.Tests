@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); System Application codeunits "Cryptography Management", "Signature Key", RSA and RSACryptoServiceProvider
 // Probe (al-runner issue 11501): the AL error text and code when the key XML given to the RSA functions of the System Application is broken.
-//   The key goes to the .NET method FromXmlString, outside a TryFunction. Valid keys are made at run time.
-//   Test name: <call>_<key>.
+//   The System Application passes the key to FromXmlString outside a TryFunction, so the .NET error reaches AL. Valid keys are made at run time.
+//   Test name: <call>_<key>_<outcome>.
 //   Call CmSignPss: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream).
 //   Call CmSign: Cryptography Management.SignData(Text, key, SHA256, OutStream).
 //   Call CmVerify: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream).
@@ -23,18 +23,23 @@
 //   Key RootOnly: the root element without content.
 //   Key UnknownChild: the root element with an unknown element only.
 //   Key NoModulus: a public key without Modulus.
-//   Key ModulusEmpty: an empty Modulus.
 //   Key ModulusNotBase64: a Modulus that is not Base64.
-//   Key ModulusShort: a Modulus of three bytes.
 //   Key NoExponent: a public key without Exponent.
 //   Key ExponentNotBase64: an Exponent that is not Base64.
 //   Key DNotBase64: a public key with a D that is not Base64.
-//   Key DWithoutPrimes: a public key with a D but without P and Q.
 //   Key PublicOnly: a valid public key.
 //   Key Valid: a valid private key (control).
 //   Raises_*: the statement under asserterror instead of in a TryFunction.
-//   Decrypt gets data that no key encrypted, and Verify gets a signature that no key made.
-// Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+//   *_RoundTrip: Verify gets the signature, and Decrypt the cipher text, that the Sign or Encrypt call made with the same key. In the other
+//     Verify tests the signature is the text 'abc'.
+// Results (BC 27.5, 28.5 and 29.0 gave the same values, on Linux containers):
+//   A text that is not XML, and an empty one: "The provided XML could not be read." A key without a Modulus or Exponent element: an error about the
+//     encoding of that parameter. A part that is not Base64: the error of the Base-64 conversion. The text starts with "A call to
+//     System.Security.Cryptography.<class>.FromXmlString failed with this message:", and the code is DotNetInvoke with the name of the exception.
+//   The class is RSAWrapper for codeunit RSA and for the call with a padding, RSACryptoServiceProvider for the others.
+//   Not confirmed by BC yet: the *_RoundTrip_* tests and RsaEncrypt_OtherRoot_*.
+// Not measured: errors with a text of the operating system's crypto library. These are a signature with a public key only, a Modulus that is empty or
+//   three bytes long, a D without the primes, and Decrypt of data that no key encrypted. They need a reading on Windows too.
 // BC versions: 27, 28, 29
 
 codeunit 80090 "NET RSA Key Xml Tests"
@@ -83,56 +88,61 @@ codeunit 80090 "NET RSA Key Xml Tests"
             'NotClosed':
                 exit('<RSAKeyValue>');
             'OtherRoot':
-                exit(Pub.Replace('RSAKeyValue', 'OtherKey'));
+                exit(ReplaceIn(Pub, 'RSAKeyValue', 'OtherKey'));
             'RootOnly':
                 exit('<RSAKeyValue/>');
             'UnknownChild':
                 exit('<RSAKeyValue><Invalid>Data</Invalid></RSAKeyValue>');
             'NoModulus':
                 exit('<RSAKeyValue><Exponent>AQAB</Exponent></RSAKeyValue>');
-            'ModulusEmpty':
-                exit('<RSAKeyValue><Modulus></Modulus><Exponent>AQAB</Exponent></RSAKeyValue>');
             'ModulusNotBase64':
                 exit('<RSAKeyValue><Modulus>!!!</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>');
-            'ModulusShort':
-                exit('<RSAKeyValue><Modulus>AQAB</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>');
             'NoExponent':
-                exit(Pub.Replace('<Exponent>AQAB</Exponent>', ''));
+                exit(ReplaceIn(Pub, '<Exponent>AQAB</Exponent>', ''));
             'ExponentNotBase64':
-                exit(Pub.Replace('AQAB</Exponent>', '!!!</Exponent>'));
+                exit(ReplaceIn(Pub, 'AQAB</Exponent>', '!!!</Exponent>'));
             'DNotBase64':
-                exit(Pub.Replace('</RSAKeyValue>', '<D>!!!</D></RSAKeyValue>'));
-            'DWithoutPrimes':
-                exit(Pub.Replace('</RSAKeyValue>', '<D>AQAB</D></RSAKeyValue>'));
+                exit(ReplaceIn(Pub, '</RSAKeyValue>', '<D>!!!</D></RSAKeyValue>'));
             'PublicOnly':
                 exit(Pub);
         end;
         Error('Unknown key shape %1', Shape);
     end;
 
-    [TryFunction]
-    local procedure TryCall(CallName: Text; KeyXml: SecretText; var Outcome: Text)
+    local procedure ReplaceIn(KeyText: Text; OldText: Text; NewText: Text): Text
     begin
-        DoCall(CallName, KeyXml, Outcome);
+        if not KeyText.Contains(OldText) then
+            Error('The public key does not contain %1', OldText);
+        exit(KeyText.Replace(OldText, NewText));
     end;
 
-    local procedure DoCall(CallName: Text; KeyXml: SecretText; var Outcome: Text)
+    local procedure WriteText(var Blob: Codeunit "Temp Blob")
+    var
+        OutStr: OutStream;
+    begin
+        Blob.CreateOutStream(OutStr);
+        OutStr.WriteText('abc');
+    end;
+
+    [TryFunction]
+    local procedure TryCall(CallName: Text; KeyXml: SecretText; var InBlob: Codeunit "Temp Blob"; var SignatureBlob: Codeunit "Temp Blob"; var OutBlob: Codeunit "Temp Blob"; var Outcome: Text)
+    begin
+        DoCall(CallName, KeyXml, InBlob, SignatureBlob, OutBlob, Outcome);
+    end;
+
+    local procedure DoCall(CallName: Text; KeyXml: SecretText; var InBlob: Codeunit "Temp Blob"; var SignatureBlob: Codeunit "Temp Blob"; var OutBlob: Codeunit "Temp Blob"; var Outcome: Text)
     var
         CryptographyManagement: Codeunit "Cryptography Management";
         RSA: Codeunit RSA;
         RSACryptoServiceProvider: Codeunit RSACryptoServiceProvider;
         SignatureKey: Codeunit "Signature Key";
-        InBlob: Codeunit "Temp Blob";
-        OutBlob: Codeunit "Temp Blob";
         InStr: InStream;
         InStr2: InStream;
         OutStr: OutStream;
         Verified: Boolean;
     begin
-        InBlob.CreateOutStream(OutStr);
-        OutStr.WriteText('abc');
         InBlob.CreateInStream(InStr);
-        InBlob.CreateInStream(InStr2);
+        SignatureBlob.CreateInStream(InStr2);
         OutBlob.CreateOutStream(OutStr);
         case CallName of
             'CmSignPss':
@@ -142,7 +152,7 @@ codeunit 80090 "NET RSA Key Xml Tests"
             'CmVerify':
                 begin
                     SignatureKey.FromXmlString(KeyXml);
-                    Verified := CryptographyManagement.VerifyData('abc', SignatureKey, Enum::"Hash Algorithm"::SHA256, InStr);
+                    Verified := CryptographyManagement.VerifyData('abc', SignatureKey, Enum::"Hash Algorithm"::SHA256, InStr2);
                 end;
             'RsaSign':
                 RSA.SignData(KeyXml, InStr, Enum::"Hash Algorithm"::SHA256, Enum::"RSA Signature Padding"::Pss, OutStr);
@@ -166,735 +176,910 @@ codeunit 80090 "NET RSA Key Xml Tests"
 
     local procedure ObserveCall(CallName: Text; Shape: Text; var Observer: Codeunit "Probe Observer")
     var
+        InBlob: Codeunit "Temp Blob";
+        OutBlob: Codeunit "Temp Blob";
+    begin
+        WriteText(InBlob);
+        ObserveOne(CallName, KeyOf(Shape), InBlob, InBlob, OutBlob, Observer);
+    end;
+
+    local procedure ObserveRoundTrip(FirstCall: Text; SecondCall: Text; var Observer: Codeunit "Probe Observer")
+    var
+        InBlob: Codeunit "Temp Blob";
+        FirstBlob: Codeunit "Temp Blob";
+        OutBlob: Codeunit "Temp Blob";
         KeyXml: SecretText;
         Outcome: Text;
     begin
-        KeyXml := KeyOf(Shape);
+        WriteText(InBlob);
+        KeyXml := KeyOf('Valid');
+        DoCall(FirstCall, KeyXml, InBlob, InBlob, FirstBlob, Outcome);
+        if SecondCall.EndsWith('Decrypt') then
+            ObserveOne(SecondCall, KeyXml, FirstBlob, FirstBlob, OutBlob, Observer)
+        else
+            ObserveOne(SecondCall, KeyXml, InBlob, FirstBlob, OutBlob, Observer);
+    end;
+
+    local procedure ObserveOne(CallName: Text; KeyXml: SecretText; var InBlob: Codeunit "Temp Blob"; var SignatureBlob: Codeunit "Temp Blob"; var OutBlob: Codeunit "Temp Blob"; var Observer: Codeunit "Probe Observer")
+    var
+        Outcome: Text;
+    begin
         ClearLastError();
-        if TryCall(CallName, KeyXml, Outcome) then
+        if TryCall(CallName, KeyXml, InBlob, SignatureBlob, OutBlob, Outcome) then
             Observer.Observe('result', Outcome)
         else
             Observer.ObserveError('error');
     end;
 
     [Test]
-    procedure CmSignPss_Empty()
+    procedure CmSignPss_Empty_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_Blank()
+    procedure CmSignPss_Blank_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with one space: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'Blank', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_PlainText()
+    procedure CmSignPss_PlainText_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_NotClosed()
+    procedure CmSignPss_NotClosed_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with XML without the end tag: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'NotClosed', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_OtherRoot()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSignPss', 'OtherRoot', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSignPss_RootOnly()
+    procedure CmSignPss_RootOnly_ModulusMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with the root element without content: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'RootOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_UnknownChild()
+    procedure CmSignPss_UnknownChild_ModulusMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_NoModulus()
+    procedure CmSignPss_NoModulus_ModulusMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with a public key without Modulus: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'NoModulus', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_ModulusEmpty()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSignPss', 'ModulusEmpty', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSignPss_ModulusNotBase64()
+    procedure CmSignPss_ModulusNotBase64_NotBase64()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_ModulusShort()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSignPss', 'ModulusShort', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSignPss_NoExponent()
+    procedure CmSignPss_NoExponent_ExponentMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with a public key without Exponent: error about the encoding of the Exponent parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'NoExponent', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Exponent'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_ExponentNotBase64()
+    procedure CmSignPss_ExponentNotBase64_NotBase64()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with an Exponent that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'ExponentNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_DNotBase64()
+    procedure CmSignPss_DNotBase64_NotBase64()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with a public key with a D that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'DNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSignPss_DWithoutPrimes()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSignPss', 'DWithoutPrimes', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSignPss_PublicOnly()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSignPss', 'PublicOnly', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSignPss_Valid()
+    procedure CmSignPss_Valid_Length256()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSignPss', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSign_Empty()
+    procedure RsaEncrypt_OtherRoot_Length256()
+    // CLAIM: RSA.Encrypt with the elements of a valid public key in another root element: no error, and 256 bytes of output.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCall('RsaEncrypt', 'OtherRoot', Observer);
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CmSign_Empty_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, OutStream) with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSign', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSign_PlainText()
+    procedure CmSign_PlainText_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, OutStream) with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSign', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSign_UnknownChild()
+    procedure CmSign_UnknownChild_ModulusMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, OutStream) with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSign', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSign_ModulusNotBase64()
+    procedure CmSign_ModulusNotBase64_NotBase64()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, OutStream) with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSign', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmSign_PublicOnly()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CmSign', 'PublicOnly', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CmSign_Valid()
+    procedure CmSign_Valid_Length256()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, OutStream) with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmSign', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_Empty()
+    procedure CmVerify_Empty_XmlNotRead()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_PlainText()
+    procedure CmVerify_PlainText_XmlNotRead()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_UnknownChild()
+    procedure CmVerify_UnknownChild_ModulusMissing()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_ModulusNotBase64()
+    procedure CmVerify_ModulusNotBase64_NotBase64()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_PublicOnly()
+    procedure CmVerify_PublicOnly_NotVerified()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with a valid public key: no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'PublicOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CmVerify_Valid()
+    procedure CmVerify_Valid_NotVerified()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) with a valid private key (control): no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CmVerify', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaSign_Empty()
+    procedure RsaSign_Empty_XmlNotRead()
+    // CLAIM: RSA.SignData with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaSign', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaSign_PlainText()
+    procedure RsaSign_PlainText_XmlNotRead()
+    // CLAIM: RSA.SignData with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaSign', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaSign_UnknownChild()
+    procedure RsaSign_UnknownChild_ModulusMissing()
+    // CLAIM: RSA.SignData with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaSign', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaSign_ModulusNotBase64()
+    procedure RsaSign_ModulusNotBase64_NotBase64()
+    // CLAIM: RSA.SignData with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaSign', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaSign_PublicOnly()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('RsaSign', 'PublicOnly', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RsaSign_Valid()
+    procedure RsaSign_Valid_Length256()
+    // CLAIM: RSA.SignData with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaSign', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_Empty()
+    procedure RsaVerify_Empty_XmlNotRead()
+    // CLAIM: RSA.VerifyData with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_PlainText()
+    procedure RsaVerify_PlainText_XmlNotRead()
+    // CLAIM: RSA.VerifyData with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_UnknownChild()
+    procedure RsaVerify_UnknownChild_ModulusMissing()
+    // CLAIM: RSA.VerifyData with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_ModulusNotBase64()
+    procedure RsaVerify_ModulusNotBase64_NotBase64()
+    // CLAIM: RSA.VerifyData with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_PublicOnly()
+    procedure RsaVerify_PublicOnly_NotVerified()
+    // CLAIM: RSA.VerifyData with a valid public key: no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'PublicOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaVerify_Valid()
+    procedure RsaVerify_Valid_NotVerified()
+    // CLAIM: RSA.VerifyData with a valid private key (control): no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaVerify', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_Empty()
+    procedure RsaEncrypt_Empty_XmlNotRead()
+    // CLAIM: RSA.Encrypt with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_PlainText()
+    procedure RsaEncrypt_PlainText_XmlNotRead()
+    // CLAIM: RSA.Encrypt with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_UnknownChild()
+    procedure RsaEncrypt_UnknownChild_ModulusMissing()
+    // CLAIM: RSA.Encrypt with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_ModulusNotBase64()
+    procedure RsaEncrypt_ModulusNotBase64_NotBase64()
+    // CLAIM: RSA.Encrypt with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_PublicOnly()
+    procedure RsaEncrypt_PublicOnly_Length256()
+    // CLAIM: RSA.Encrypt with a valid public key: no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'PublicOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaEncrypt_Valid()
+    procedure RsaEncrypt_Valid_Length256()
+    // CLAIM: RSA.Encrypt with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaEncrypt', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaDecrypt_Empty()
+    procedure RsaDecrypt_Empty_XmlNotRead()
+    // CLAIM: RSA.Decrypt with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaDecrypt', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaDecrypt_PlainText()
+    procedure RsaDecrypt_PlainText_XmlNotRead()
+    // CLAIM: RSA.Decrypt with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaDecrypt', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaDecrypt_UnknownChild()
+    procedure RsaDecrypt_UnknownChild_ModulusMissing()
+    // CLAIM: RSA.Decrypt with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaDecrypt', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaDecrypt_ModulusNotBase64()
+    procedure RsaDecrypt_ModulusNotBase64_NotBase64()
+    // CLAIM: RSA.Decrypt with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('RsaDecrypt', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RsaDecrypt_PublicOnly()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('RsaDecrypt', 'PublicOnly', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RsaDecrypt_Valid()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('RsaDecrypt', 'Valid', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CspSign_Empty()
+    procedure CspSign_Empty_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.SignData with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspSign', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspSign_PlainText()
+    procedure CspSign_PlainText_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.SignData with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspSign', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspSign_UnknownChild()
+    procedure CspSign_UnknownChild_ModulusMissing()
+    // CLAIM: RSACryptoServiceProvider.SignData with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspSign', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspSign_ModulusNotBase64()
+    procedure CspSign_ModulusNotBase64_NotBase64()
+    // CLAIM: RSACryptoServiceProvider.SignData with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspSign', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspSign_PublicOnly()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveCall('CspSign', 'PublicOnly', Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CspSign_Valid()
+    procedure CspSign_Valid_Length256()
+    // CLAIM: RSACryptoServiceProvider.SignData with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspSign', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_Empty()
+    procedure CspVerify_Empty_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_PlainText()
+    procedure CspVerify_PlainText_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_UnknownChild()
+    procedure CspVerify_UnknownChild_ModulusMissing()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_ModulusNotBase64()
+    procedure CspVerify_ModulusNotBase64_NotBase64()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_PublicOnly()
+    procedure CspVerify_PublicOnly_NotVerified()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with a valid public key: no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'PublicOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspVerify_Valid()
+    procedure CspVerify_Valid_NotVerified()
+    // CLAIM: RSACryptoServiceProvider.VerifyData with a valid private key (control): no error, and the signature is not verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspVerify', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 0 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_Empty()
+    procedure CspEncrypt_Empty_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_PlainText()
+    procedure CspEncrypt_PlainText_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_UnknownChild()
+    procedure CspEncrypt_UnknownChild_ModulusMissing()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_ModulusNotBase64()
+    procedure CspEncrypt_ModulusNotBase64_NotBase64()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_PublicOnly()
+    procedure CspEncrypt_PublicOnly_Length256()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with a valid public key: no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'PublicOnly', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspEncrypt_Valid()
+    procedure CspEncrypt_Valid_Length256()
+    // CLAIM: RSACryptoServiceProvider.Encrypt with a valid private key (control): no error, and 256 bytes of output.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspEncrypt', 'Valid', Observer);
-        Observer.Finish();
+        Observer.Expect('result', 'length 256 verified false');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_Empty()
+    procedure CspDecrypt_Empty_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.Decrypt with an empty text: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspDecrypt', 'Empty', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_PlainText()
+    procedure CspDecrypt_PlainText_XmlNotRead()
+    // CLAIM: RSACryptoServiceProvider.Decrypt with text that is not XML: error "The provided XML could not be read."
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspDecrypt', 'PlainText', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_UnknownChild()
+    procedure CspDecrypt_UnknownChild_ModulusMissing()
+    // CLAIM: RSACryptoServiceProvider.Decrypt with the root element with an unknown element only: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspDecrypt', 'UnknownChild', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_ModulusNotBase64()
+    procedure CspDecrypt_ModulusNotBase64_NotBase64()
+    // CLAIM: RSACryptoServiceProvider.Decrypt with a Modulus that is not Base64: error about a text that is not Base-64.
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCall('CspDecrypt', 'ModulusNotBase64', Observer);
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSACryptoServiceProvider.FromXmlString failed with this message: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.');
+        Observer.Expect('error|code', 'DotNetInvoke:Format');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_PublicOnly()
+    procedure CmVerify_RoundTrip_Verified()
+    // CLAIM: "Signature Key".FromXmlString(key), then Cryptography Management.VerifyData(Text, "Signature Key", SHA256, InStream) on the output of the call CmSign with the same valid key: the signature is verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveCall('CspDecrypt', 'PublicOnly', Observer);
-        Observer.Finish();
+        ObserveRoundTrip('CmSign', 'CmVerify', Observer);
+        Observer.Expect('result', 'length 0 verified true');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CspDecrypt_Valid()
+    procedure RsaVerify_RoundTrip_Verified()
+    // CLAIM: RSA.VerifyData on the output of the call RsaSign with the same valid key: the signature is verified.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveCall('CspDecrypt', 'Valid', Observer);
-        Observer.Finish();
+        ObserveRoundTrip('RsaSign', 'RsaVerify', Observer);
+        Observer.Expect('result', 'length 0 verified true');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Raises_CmSignPss_Empty()
+    procedure CspVerify_RoundTrip_Verified()
+    // CLAIM: RSACryptoServiceProvider.VerifyData on the output of the call CspSign with the same valid key: the signature is verified.
     var
         Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRoundTrip('CspSign', 'CspVerify', Observer);
+        Observer.Expect('result', 'length 0 verified true');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RsaDecrypt_RoundTrip_Length3()
+    // CLAIM: RSA.Decrypt on the output of the call RsaEncrypt with the same valid key: no error, and 3 bytes of output.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRoundTrip('RsaEncrypt', 'RsaDecrypt', Observer);
+        Observer.Expect('result', 'length 3 verified false');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CspDecrypt_RoundTrip_Length3()
+    // CLAIM: RSACryptoServiceProvider.Decrypt on the output of the call CspEncrypt with the same valid key: no error, and 3 bytes of output.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRoundTrip('CspEncrypt', 'CspDecrypt', Observer);
+        Observer.Expect('result', 'length 3 verified false');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Raises_CmSignPss_Empty_XmlNotRead()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with an empty text, under asserterror: error "The provided XML could not be read."
+    var
+        Observer: Codeunit "Probe Observer";
+        InBlob: Codeunit "Temp Blob";
+        OutBlob: Codeunit "Temp Blob";
         KeyXml: SecretText;
         Outcome: Text;
     begin
         KeyXml := KeyOf('Empty');
+        WriteText(InBlob);
         ClearLastError();
-        asserterror DoCall('CmSignPss', KeyXml, Outcome);
+        asserterror DoCall('CmSignPss', KeyXml, InBlob, InBlob, OutBlob, Outcome);
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: The provided XML could not be read.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Raises_CmSignPss_UnknownChild()
+    procedure Raises_CmSignPss_UnknownChild_ModulusMissing()
+    // CLAIM: Cryptography Management.SignData(Text, key, SHA256, Pss, OutStream) with the root element with an unknown element only, under asserterror: error about the encoding of the Modulus parameter.
     var
         Observer: Codeunit "Probe Observer";
+        InBlob: Codeunit "Temp Blob";
+        OutBlob: Codeunit "Temp Blob";
         KeyXml: SecretText;
         Outcome: Text;
     begin
         KeyXml := KeyOf('UnknownChild');
+        WriteText(InBlob);
         ClearLastError();
-        asserterror DoCall('CmSignPss', KeyXml, Outcome);
+        asserterror DoCall('CmSignPss', KeyXml, InBlob, InBlob, OutBlob, Outcome);
         Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('error|text', 'A call to System.Security.Cryptography.RSAWrapper.FromXmlString failed with this message: Input string does not contain a valid encoding of the ''RSA'' ''Modulus'' parameter.');
+        Observer.Expect('error|code', 'DotNetInvoke:Cryptographic');
+        Observer.Verify();
     end;
 }
