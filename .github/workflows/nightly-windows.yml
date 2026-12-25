@@ -552,7 +552,7 @@ jobs:
               if ($outside.Count) {
                 $stop = "The codeunit range filter was not applied: call $call reported codeunits outside its chunk ($($outside[0..4] -join ', ')). Refusing to merge duplicate results."; break
               }
-              if (Test-Path $part) {
+              if ($got.Count -gt 0) {
                 [xml]$px = [IO.File]::ReadAllText($part)
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
               }
