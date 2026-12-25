@@ -203,6 +203,7 @@ codeunit 51968 "LT DR Route"
     end;
 
     // Claim: in a TryFunction whose result is used the write error comes before the permission denial, also over no matching row and over an empty table.
+    // The tests match the write error on its start: the rest of the text names the calling method of the test runner.
     [Test]
     procedure UsedTryFunction_WriteErrorFirst()
     begin
