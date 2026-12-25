@@ -92,9 +92,87 @@ table 62026 "LT TX QFE Src"
         {
             CaptionML = ENU = 'F Engl ML T ENU', FRA = 'F Engl ML T FRA';
         }
+        // Translation units whose <source> is, or is not, the Caption (files of this app in en-US, da-DK, de-DE and de-AT).
+        field(32; "W Good"; Text[50])
+        {
+            Caption = 'W Good T';
+        }
+        field(33; "W Old"; Text[50])
+        {
+            Caption = 'W Old T';
+        }
+        field(34; "W Case"; Text[50])
+        {
+            Caption = 'W Case T';
+        }
+        field(35; "W Space"; Text[50])
+        {
+            Caption = 'W Space T';
+        }
+        field(36; "W Name"; Text[50])
+        {
+            Caption = 'W Name T';
+        }
+        field(37; "W Missing"; Text[50])
+        {
+            Caption = 'W Missing T';
+        }
+        field(38; "W None"; Text[50]) { }
+        field(39; "W Empty"; Text[50])
+        {
+            Caption = '';
+        }
+        field(40; "W Old Dan"; Text[50])
+        {
+            Caption = 'W Old Dan T';
+        }
+        field(41; "W Old Engl"; Text[50])
+        {
+            Caption = 'W Old Engl T';
+        }
+        field(42; "W Old Austr"; Text[50])
+        {
+            Caption = 'W Old Austr T';
+        }
+        field(43; "W Ext Old"; Text[50])
+        {
+            Caption = 'W Ext Old T';
+        }
+        field(44; "W Ext Falls"; Text[50])
+        {
+            Caption = 'W Ext Falls T';
+        }
+        field(45; "W Ext Good"; Text[50])
+        {
+            Caption = 'W Ext Good T';
+        }
+        field(46; "W Ext None"; Text[50]) { }
     }
     keys
     {
         key(PK; "S Key") { Clustered = true; }
+    }
+}
+
+tableextension 62026 "LT TX QFE Own" extends "LT TX QFE Src"
+{
+    fields
+    {
+        modify("W Ext Old")
+        {
+            Caption = 'W Ext Old E';
+        }
+        modify("W Ext Falls")
+        {
+            Caption = 'W Ext Falls E';
+        }
+        modify("W Ext Good")
+        {
+            Caption = 'W Ext Good E';
+        }
+        modify("W Ext None")
+        {
+            Caption = 'W Ext None E';
+        }
     }
 }

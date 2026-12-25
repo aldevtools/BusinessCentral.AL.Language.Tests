@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/queryinstance-columncaption-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); own tables 66936, 66937, 66944, 66945, table extensions 66938-66943, queries 66946-66963,
-//   report 66968. In other apps: table 62026 "LT TX QFE Src" (AL Language TX T) with its extensions 62027 (TX R), 62028 (TX Q), 62029 (TX S1) and
+// Fixtures used: Probe Observer (codeunit 69160); own tables 66936, 66937, 66944, 66945, table extensions 66938-66943, queries 66946-66965,
+//   report 66968. In other apps: table 62026 "LT TX QFE Src" (AL Language TX T) with its extensions 62026 (TX T), 62027 (TX R), 62028 (TX Q), 62029 (TX S1) and
 //   62030 (TX S2); table extension 62031 (AL Language XApp C) of Base Application's table Union.
 // local object: the captions that tables and table extensions give fields are under test, and which object gives them.
 // BC versions: 27.0+
@@ -12,18 +12,22 @@
 //   Who sets the caption: the table, a table extension (one of three, two or all three of them), extensions in five apps, an extension in
 //     another app than the table, the extension that declares the field, and one that changes a field of another app's extension.
 //   How: Caption, CaptionML with other entries, a translation unit for either, nothing.
-//   In which language: 1033, 2057, 1031, 2055, 1036; with translation files also 1030 and 3079; for the cultures of files also 1034, 3082 and 2058;
+//   In which language: 1033, 2057, 1031, 2055, 1036; with translation files also 1030 and 3079; for the cultures and the sources of units also 1034, 3082 and 2058;
 //     in a report with CurrReport.Language.
 // A caption text names its field, the object that sets it (T table, E1-E3 and X1-X2 extensions here, XM R Q S1 S2 C extensions by app) and the language
 // code; "da", "de", "at", "es" and "en" end the text of a translation unit.
 // Facts:
 //   - Each language is searched on its own. Of all objects that have an entry for it, the last one in the order of the extensions gives the text. An
 //     extension without that entry leaves the entry of the table or of an earlier extension.
-//   - Order: the table (or the extension that declares the field), then the extensions by app and in one app by object id. An app comes after the apps
-//     it depends on; apps that do not depend on each other come by app id.
+//   - Order: the table (or the extension that declares the field), then the extensions by app and in one app by object id. The apps that
+//     extend the table are walked in ascending app id, and the apps an app depends on come before it: main, R, Q, S1, S2. R comes before
+//     S1 although its app id is higher, because Q depends on R and has the lower id ("O R S1" reads the S1 text).
 //   - An entry is a CaptionML text, a Caption (ENU), or the unit of the object's app for that culture. A unit counts for a Caption and for no Caption at
 //     all, not for a CaptionML. A file in en-US replaces the Caption.
-//   - Which entry a language takes: its own (DES, a de-CH file), else that of its main language (DEU, a de-DE file), else ENU, else the field name. A
+//   - A unit whose <source> is not the Caption of its object (another text, other letter case, a blank more, no <source>) is left out, and the search
+//     goes on as if the file did not have it: the unit of the main language, of an earlier object, then English. FieldCaption leaves it out too.
+//     Without a Caption, or with an empty one, the unit counts whatever its <source> says.
+//   - Which entry a language takes: its own (DES), else that of its main language (DEU, a de-DE file), else ENU, else the field name. A
 //     de-AT file counts under 3079 only, an es-ES file under 3082 only.
 //   - In a report: first the language of the report, then GlobalLanguage, then ENU, also for units.
 //   - Unit ids: an extension in the table's app writes "Table <table> - Field/Change <field>". All extensions of one app of another app's table write
@@ -1197,6 +1201,81 @@ table 66945 "LT QFE TX Host"
             CalcFormula = lookup("LT TX QFE Src"."F Engl ML");
             Editable = false;
         }
+        field(32; "H W Good"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Good");
+        }
+        field(33; "H W Old"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Old");
+        }
+        field(34; "H W Case"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Case");
+        }
+        field(35; "H W Space"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Space");
+        }
+        field(36; "H W Name"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Name");
+        }
+        field(37; "H W Missing"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Missing");
+        }
+        field(38; "H W None"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W None");
+        }
+        field(39; "H W Empty"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Empty");
+        }
+        field(40; "H W Old Dan"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Old Dan");
+        }
+        field(41; "H W Old Engl"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Old Engl");
+        }
+        field(42; "H W Old Austr"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Old Austr");
+        }
+        field(43; "H W Ext Old"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Ext Old");
+        }
+        field(44; "H W Ext Falls"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Ext Falls");
+        }
+        field(45; "H W Ext Good"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Ext Good");
+        }
+        field(46; "H W Ext None"; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LT TX QFE Src"."W Ext None");
+        }
     }
     keys
     {
@@ -1546,6 +1625,60 @@ query 66961 "LT QFE Normal UnitsAcrossApps"
             column(ADan; "A Dan") { }
             column(ABase; "A Base") { }
             column(ATwo; "A Two") { }
+        }
+    }
+}
+
+query 66964 "LT QFE Flow UnitSources"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Item; "LT QFE TX Host")
+        {
+            column(WGood; "H W Good") { }
+            column(WOld; "H W Old") { }
+            column(WCase; "H W Case") { }
+            column(WSpace; "H W Space") { }
+            column(WName; "H W Name") { }
+            column(WMissing; "H W Missing") { }
+            column(WNone; "H W None") { }
+            column(WEmpty; "H W Empty") { }
+            column(WOldDan; "H W Old Dan") { }
+            column(WOldEngl; "H W Old Engl") { }
+            column(WOldAustr; "H W Old Austr") { }
+            column(WExtOld; "H W Ext Old") { }
+            column(WExtFalls; "H W Ext Falls") { }
+            column(WExtGood; "H W Ext Good") { }
+            column(WExtNone; "H W Ext None") { }
+        }
+    }
+}
+
+query 66965 "LT QFE Normal UnitSources"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Item; "LT TX QFE Src")
+        {
+            column(WGood; "W Good") { }
+            column(WOld; "W Old") { }
+            column(WCase; "W Case") { }
+            column(WSpace; "W Space") { }
+            column(WName; "W Name") { }
+            column(WMissing; "W Missing") { }
+            column(WNone; "W None") { }
+            column(WEmpty; "W Empty") { }
+            column(WOldDan; "W Old Dan") { }
+            column(WOldEngl; "W Old Engl") { }
+            column(WOldAustr; "W Old Austr") { }
+            column(WExtOld; "W Ext Old") { }
+            column(WExtFalls; "W Ext Falls") { }
+            column(WExtGood; "W Ext Good") { }
+            column(WExtNone; "W Ext None") { }
         }
     }
 }
@@ -2001,9 +2134,9 @@ codeunit 66969 "LT QFE Caption Setters"
 
     local procedure Initialize()
     var
-        Cleanup: Codeunit "ALT Fixture Cleanup";
+        Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
     end;
 
     // The names the cells of `Shape` get in each of `Languages`; the session language is back before each observation.
@@ -2055,6 +2188,12 @@ codeunit 66969 "LT QFE Caption Setters"
                     Names := FlowFileCultures();
                 'NormalFileCultures':
                     Names := NormalFileCultures();
+                'FlowUnitSources':
+                    Names := FlowUnitSources();
+                'NormalUnitSources':
+                    Names := NormalUnitSources();
+                'FieldUnitSources':
+                    Names := FieldUnitSources();
             end;
             GlobalLanguage(SessionLanguage);
             Observer.Observe(Language, Names);
@@ -2388,5 +2527,120 @@ codeunit 66969 "LT QFE Caption Setters"
             ' | ' + Names.ColumnCaption(FEnglGerman) +
             ' | ' + Names.ColumnCaption(FEnglNone) +
             ' | ' + Names.ColumnCaption(FEnglML));
+    end;
+
+    local procedure FlowUnitSources(): Text
+    var
+        Names: Query "LT QFE Flow UnitSources";
+    begin
+        Names.SetFilter(WGood, 'X');
+        Names.SetFilter(WExtNone, 'X');
+        exit(Names.GetFilters() + ' / ' + Names.ColumnCaption(WGood) +
+            ' | ' + Names.ColumnCaption(WOld) +
+            ' | ' + Names.ColumnCaption(WCase) +
+            ' | ' + Names.ColumnCaption(WSpace) +
+            ' | ' + Names.ColumnCaption(WName) +
+            ' | ' + Names.ColumnCaption(WMissing) +
+            ' | ' + Names.ColumnCaption(WNone) +
+            ' | ' + Names.ColumnCaption(WEmpty) +
+            ' | ' + Names.ColumnCaption(WOldDan) +
+            ' | ' + Names.ColumnCaption(WOldEngl) +
+            ' | ' + Names.ColumnCaption(WOldAustr) +
+            ' | ' + Names.ColumnCaption(WExtOld) +
+            ' | ' + Names.ColumnCaption(WExtFalls) +
+            ' | ' + Names.ColumnCaption(WExtGood) +
+            ' | ' + Names.ColumnCaption(WExtNone));
+    end;
+
+    local procedure NormalUnitSources(): Text
+    var
+        Names: Query "LT QFE Normal UnitSources";
+    begin
+        Names.SetFilter(WGood, 'X');
+        Names.SetFilter(WExtNone, 'X');
+        exit(Names.GetFilters() + ' / ' + Names.ColumnCaption(WGood) +
+            ' | ' + Names.ColumnCaption(WOld) +
+            ' | ' + Names.ColumnCaption(WCase) +
+            ' | ' + Names.ColumnCaption(WSpace) +
+            ' | ' + Names.ColumnCaption(WName) +
+            ' | ' + Names.ColumnCaption(WMissing) +
+            ' | ' + Names.ColumnCaption(WNone) +
+            ' | ' + Names.ColumnCaption(WEmpty) +
+            ' | ' + Names.ColumnCaption(WOldDan) +
+            ' | ' + Names.ColumnCaption(WOldEngl) +
+            ' | ' + Names.ColumnCaption(WOldAustr) +
+            ' | ' + Names.ColumnCaption(WExtOld) +
+            ' | ' + Names.ColumnCaption(WExtFalls) +
+            ' | ' + Names.ColumnCaption(WExtGood) +
+            ' | ' + Names.ColumnCaption(WExtNone));
+    end;
+
+    local procedure FieldUnitSources(): Text
+    var
+        Source: Record "LT TX QFE Src";
+    begin
+        exit(Source.FieldCaption("W Good") +
+            ' | ' + Source.FieldCaption("W Old") +
+            ' | ' + Source.FieldCaption("W Case") +
+            ' | ' + Source.FieldCaption("W Space") +
+            ' | ' + Source.FieldCaption("W Name") +
+            ' | ' + Source.FieldCaption("W Missing") +
+            ' | ' + Source.FieldCaption("W None") +
+            ' | ' + Source.FieldCaption("W Empty") +
+            ' | ' + Source.FieldCaption("W Old Dan") +
+            ' | ' + Source.FieldCaption("W Old Engl") +
+            ' | ' + Source.FieldCaption("W Old Austr") +
+            ' | ' + Source.FieldCaption("W Ext Old") +
+            ' | ' + Source.FieldCaption("W Ext Falls") +
+            ' | ' + Source.FieldCaption("W Ext Good") +
+            ' | ' + Source.FieldCaption("W Ext None"));
+    end;
+
+    [Test]
+    procedure ColumnCaption_FlowField_SourceOfTheUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowUnitSources', '1033,2057,1030,1031,3079,1036');
+        Observer.Expect('1033', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('2057', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('1030', 'W Good T da: X, W Ext None T da: X / W Good T da | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T da | W Empty T da | W Old Dan T en | W Old Engl T da | W Old Austr T | W Ext Old E | W Ext Falls T da | W Ext Good E da | W Ext None T da');
+        Observer.Expect('1031', 'W Good T de: X, W Ext None T de: X / W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('3079', 'W Good T de: X, W Ext None T de: X / W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('1036', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_NormalField_SourceOfTheUnit_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalUnitSources', '1033,2057,1030,1031,3079,1036');
+        Observer.Expect('1033', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('2057', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('1030', 'W Good T da: X, W Ext None T da: X / W Good T da | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T da | W Empty T da | W Old Dan T en | W Old Engl T da | W Old Austr T | W Ext Old E | W Ext Falls T da | W Ext Good E da | W Ext None T da');
+        Observer.Expect('1031', 'W Good T de: X, W Ext None T de: X / W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('3079', 'W Good T de: X, W Ext None T de: X / W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('1036', 'W Good T en: X, W Ext None E: X / W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_SourceOfTheUnit_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FieldUnitSources', '1033,2057,1030,1031,3079,1036');
+        Observer.Expect('1033', 'W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('2057', 'W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Expect('1030', 'W Good T da | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T da | W Empty T da | W Old Dan T en | W Old Engl T da | W Old Austr T | W Ext Old E | W Ext Falls T da | W Ext Good E da | W Ext None T da');
+        Observer.Expect('1031', 'W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('3079', 'W Good T de | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T de | W Empty T de | W Old Dan T de | W Old Engl T | W Old Austr T de | W Ext Old E | W Ext Falls T de | W Ext Good E de | W Ext None T de');
+        Observer.Expect('1036', 'W Good T en | W Old T | W Case T | W Space T | W Name T | W Missing T | W None T en | W Empty T en | W Old Dan T en | W Old Engl T | W Old Austr T | W Ext Old E | W Ext Falls E | W Ext Good E en | W Ext None E');
+        Observer.Verify();
     end;
 }

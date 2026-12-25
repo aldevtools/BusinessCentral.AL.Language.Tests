@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65326, 65329, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835, report 65358,
-//   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
+//   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097, codeunit 66966
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
 //   column over a FlowField of a data item joined directly below the top data item. This probe asks the same one level deeper:
@@ -7942,5 +7942,132 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('1036 inside it', '1036: Créé par | Créé par | S Two ENU | S Two ENU');
         Observer.Expect('1031 here, then 1033 in the called procedure', '1033: Erstellt von | Erstellt von | S Two ENU | S Two ENU');
         Observer.Verify();
+    end;
+
+    // An error that is caught ends what the failed code set for the platform's own texts, although GlobalLanguage() keeps the value.
+    [Test]
+    procedure GetFilters_SystemFieldCaptions_LanguageSetBeforeAnError()
+    var
+        Observer: Codeunit "Probe Observer";
+        SessionLanguage: Integer;
+        Names: array[9] of Text;
+    begin
+        Initialize();
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        asserterror SetLanguageAndFail(1031);
+        Names[1] := LanguageAndNames();
+        GlobalLanguage(1036);
+        asserterror SetLanguageAndFail(1031);
+        Names[2] := LanguageAndNames();
+        GlobalLanguage(1033);
+        if TrySetLanguageAndFail(1031) then;
+        Names[3] := LanguageAndNames();
+        GlobalLanguage(1036);
+        if TrySetLanguageAndFail(1031) then;
+        Names[4] := LanguageAndNames();
+        GlobalLanguage(1036);
+        if TrySetLanguage(1031) then;
+        Names[5] := LanguageAndNames();
+        GlobalLanguage(1036);
+        asserterror Codeunit.Run(Codeunit::"LT QFN Language And Fail");
+        Names[6] := LanguageAndNames();
+        GlobalLanguage(1036);
+        asserterror begin
+            GlobalLanguage(1031);
+            Error('x');
+        end;
+        Names[7] := LanguageAndNames();
+        GlobalLanguage(1036);
+        asserterror begin
+            GlobalLanguage(1031);
+            asserterror begin
+                GlobalLanguage(1033);
+                Error('x');
+            end;
+            Names[8] := LanguageAndNames();
+            Error('x');
+        end;
+        GlobalLanguage(1036);
+        asserterror begin
+            GlobalLanguage(1033);
+            Error('x');
+        end;
+        GlobalLanguage(1031);
+        Names[9] := LanguageAndNames();
+        GlobalLanguage(SessionLanguage);
+        Observer.Observe('asserterror on a procedure', Names[1]);
+        Observer.Observe('1036 here, then asserterror on a procedure', Names[2]);
+        Observer.Observe('TryFunction that fails', Names[3]);
+        Observer.Observe('1036 here, then a TryFunction that fails', Names[4]);
+        Observer.Observe('TryFunction that ends', Names[5]);
+        Observer.Observe('Codeunit.Run that fails', Names[6]);
+        Observer.Observe('1036 here, then an asserterror block', Names[7]);
+        Observer.Observe('inside an asserterror block', Names[8]);
+        Observer.Observe('set again after the block', Names[9]);
+        Observer.Expect('asserterror on a procedure', '1031: Created By | Created By | S Two DEU | S Two DEU');
+        Observer.Expect('1036 here, then asserterror on a procedure', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
+        Observer.Expect('TryFunction that fails', '1031: Created By | Created By | S Two DEU | S Two DEU');
+        Observer.Expect('1036 here, then a TryFunction that fails', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
+        Observer.Expect('TryFunction that ends', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
+        Observer.Expect('Codeunit.Run that fails', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
+        Observer.Expect('1036 here, then an asserterror block', '1031: Créé par | Créé par | S Two DEU | S Two DEU');
+        Observer.Expect('inside an asserterror block', '1033: Erstellt von | Erstellt von | S Two ENU | S Two ENU');
+        Observer.Expect('set again after the block', '1031: Erstellt von | Erstellt von | S Two DEU | S Two DEU');
+        Observer.Verify();
+    end;
+
+    // This test leaves the session in German for the next one.
+    [Test]
+    procedure GetFilters_SystemFieldCaptions_LanguageSetForTheNextTest()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        GlobalLanguage(1031);
+        Observer.Observe('1031 set here', LanguageAndNames());
+        Observer.Expect('1031 set here', '1031: Erstellt von | Erstellt von | S Two DEU | S Two DEU');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_SystemFieldCaptions_LanguageSetInThePreviousTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        Names: Text;
+    begin
+        Initialize();
+        Names := LanguageAndNames();
+        GlobalLanguage(1033);
+        Observer.Observe('1031 set in the previous test', Names);
+        Observer.Expect('1031 set in the previous test', '1031: Created By | Created By | S Two DEU | S Two DEU');
+        Observer.Verify();
+    end;
+
+    local procedure SetLanguageAndFail(LanguageId: Integer)
+    begin
+        GlobalLanguage(LanguageId);
+        Error('x');
+    end;
+
+    [TryFunction]
+    local procedure TrySetLanguageAndFail(LanguageId: Integer)
+    begin
+        SetLanguageAndFail(LanguageId);
+    end;
+
+    [TryFunction]
+    local procedure TrySetLanguage(LanguageId: Integer)
+    begin
+        GlobalLanguage(LanguageId);
+    end;
+}
+
+codeunit 66966 "LT QFN Language And Fail"
+{
+    trigger OnRun()
+    begin
+        GlobalLanguage(1031);
+        Error('x');
     end;
 }

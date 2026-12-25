@@ -15,6 +15,12 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field F Both German - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3378252776 - Field 3008158155 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>W Old Austr T at</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT TX QFE Src - Field W Old Austr - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
