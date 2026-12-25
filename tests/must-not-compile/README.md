@@ -843,5 +843,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6090 to 6095 | AL0937 and AL0166 | `Record.ModifyAll` with several pairs (BC 30, `@from 30`, so no CI leg runs them yet; measured with AL compiler 30.0.47.38153-beta): a field named twice (6090), a variable (6091) or a literal (6092) where a field is named, a field of another variable of the same table in the second (6093) or first pair (6094), a field of another table (6095). |
 | 6096 | AL0118 | `Record.ModifyAll` with two field and value pairs up to BC 29 (`@until 29`): the second field name is not resolved as a field. |
 | 6097 to 6099 | AL0166 | `Record.ModifyAll` with two pairs (BC 30, `@from 30`): the second field named through a variable when the receiver is a function result (6097), through a function result (6098), and a bare name only the enclosing table has (6099). |
+| 6220 | AL0133 | `[HandlerFunctions]` with a one-character literal: it is a Char, not a Text (seven shapes). (7 diagnostics) |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.
