@@ -45,6 +45,8 @@ codeunit 95508 "LT TFF Route Tests"
     begin
         WasStarted := Y19Helper.StartMock(Mock);
         RunCase('user_perm', 10);
+        // Without a User row for the session every comparison below would read No.
+        Observer.Observe('user_row', Format(MyName <> 'no user row'));
         RunCase('temp_access_control', 11);
         RunCase('stored_access_control', 12);
         RunCase('temp_personalization', 13);
