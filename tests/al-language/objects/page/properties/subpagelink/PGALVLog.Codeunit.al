@@ -24,7 +24,7 @@
 //   BC 29.0 build 54011.55816, which the CI uses, reads the part again and shows the line; 27.5, 28.5 and the newer 29.0 build 54011.60511
 //   (local run) do not.
 // A second link on a field outside the key of the part's table (Shape_CardTwoLinks_SecondLinkNotValidated) never runs that field's OnValidate, so
-//   nothing fails there. Two links on key fields (Shape_*_TwoKeyLinks_*) are validated in the order of the links until the first one fails.
+//   nothing fails there. Two links on key fields (Shape_*_TwoKeyLinks_*) are validated in the order of the primary key until the first one fails.
 // Not kept, because BC ends the test with "Unexpected CLR exception thrown.", which neither a TryFunction nor asserterror catches:
 //   - FormAbortException "Page <caption> has to close.": OnValidate fails with TestField or a division by zero; after the failed link value
 //     OnNewRecord or OnAfterGetCurrRecord of the part fails with TestField; the host opens with OpenNew;
