@@ -2,7 +2,7 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // local object: each object is under test (the loaded fields of this table are under test)
-// Fixtures used: none; table and codeunit 79750, codeunit 79755
+// Fixtures used: none; table 79750, codeunits 79755, 79756
 // What this measures: which fields a partial record has loaded after a read of a field that code or a Validate assigned.
 
 table 79750 "BVRA Row"
@@ -46,7 +46,7 @@ table 79750 "BVRA Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 79750 "BVRA Taker"
+codeunit 79756 "BVRA Taker"
 {
     SingleInstance = true;
 
