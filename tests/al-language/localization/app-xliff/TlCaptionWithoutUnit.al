@@ -5,6 +5,8 @@
 //   object of this file or of the two XApp A objects. Under GlobalLanguage 1031 the table caption of the foreign-extended
 //   base table, a page caption and a control CaptionClass text give their source text. A page extension's own Caption
 //   replaces the caption of the page it extends.
+// The app's en-US file holds a unit for each text of table 60251, page 60250 and enum 60250; the de-DE file holds none.
+//   Under 1031 these read the en-US unit.
 // Values: measured on a local BC 28 series, minor 5, under GlobalLanguage 1031, with a base app without a translation
 //   file and an extending app whose de-DE file holds no unit; not pinned by a CI run on this pull request.
 
@@ -35,6 +37,42 @@ page 60354 "TLNU Own Card"
             {
                 ApplicationArea = All;
                 CaptionClass = '3,TLNU class caption';
+            }
+        }
+    }
+}
+
+enum 60250 "TLNU Enu Choice"
+{
+    value(0; One) { Caption = 'TLNU enu value'; }
+}
+
+table 60251 "TLNU Enu Row"
+{
+    Caption = 'TLNU enu table';
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Fld; Integer) { Caption = 'TLNU enu field'; }
+    }
+    keys { key(PK; "No.") { } }
+}
+
+page 60250 "TLNU Enu Card"
+{
+    PageType = Card;
+    SourceTable = "TLNU Enu Row";
+    Caption = 'TLNU enu page';
+
+    layout
+    {
+        area(Content)
+        {
+            field(OwnCaption; Rec."No.")
+            {
+                ApplicationArea = All;
+                Caption = 'TLNU enu control';
             }
         }
     }
@@ -124,6 +162,100 @@ codeunit 60360 "TlCaption Without Unit"
         Card.Close();
         GlobalLanguage(Saved);
         Observer.Expect('page_caption', 'TLNU caption of the page extension');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableCaption_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "TLNU Enu Row";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('table_caption', R.TableCaption());
+        GlobalLanguage(Saved);
+        Observer.Expect('table_caption', 'TLNU enu table US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldCaption_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "TLNU Enu Row";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('field_caption', R.FieldCaption(Fld));
+        GlobalLanguage(Saved);
+        Observer.Expect('field_caption', 'TLNU enu field US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageCaption_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "TLNU Enu Card";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Card.OpenView();
+        Observer.Observe('page_caption', Card.Caption());
+        GlobalLanguage(Saved);
+        Observer.Expect('page_caption', 'TLNU enu page US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ControlCaption_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "TLNU Enu Card";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Card.OpenView();
+        Observer.Observe('control_caption', Card.OwnCaption.Caption());
+        GlobalLanguage(Saved);
+        Observer.Expect('control_caption', 'TLNU enu control US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EnumFormat_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        Choice: Enum "TLNU Enu Choice";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Choice := Choice::One;
+        Observer.Observe('enum_format', Format(Choice));
+        GlobalLanguage(Saved);
+        Observer.Expect('enum_format', 'TLNU enu value US');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordIdFormat_EnUsUnitOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "TLNU Enu Row";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        R."No." := 1;
+        Observer.Observe('record_id', Format(R.RecordId(), 0, 1));
+        GlobalLanguage(Saved);
+        Observer.Expect('record_id', 'TLNU enu table US: 1');
         Observer.Verify();
     end;
 }

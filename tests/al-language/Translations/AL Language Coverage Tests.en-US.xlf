@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language Coverage Tests">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 1069925537 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu table</source>
+          <target>TLNU enu table US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TLNU Enu Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1069925537 - Field 3731481282 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu field</source>
+          <target>TLNU enu field US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TLNU Enu Row - Field Fld - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4080477931 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu page</source>
+          <target>TLNU enu page US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page TLNU Enu Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4080477931 - Control 2523546036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu control</source>
+          <target>TLNU enu control US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page TLNU Enu Card - Control OwnCaption - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 630494602 - EnumValue 3592160600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLNU enu value</source>
+          <target>TLNU enu value US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLNU Enu Choice - EnumValue One - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
