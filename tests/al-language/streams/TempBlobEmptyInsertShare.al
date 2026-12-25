@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 97752, 97742,
-//   helper codeunit 75232; test codeunits 75235 to 75238
+// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 97752, 97742;
+//   ALT Blob (table 60008); helper codeunit 75232; test codeunits 75235 to 75238
 // Probe: written against real BC for al-runner issue 6924 (an outside reporter's Excel import that failed only on the
 //   runner). Related pins: streams/TestBlobUncommittedWriteIsolation.al (same key, write after Insert),
 //   streams/TestBlobCalcFieldsUncommittedWrite.al (Clear then Get, same key), streams/BlobCopyNeighbors.al.
@@ -29,8 +29,10 @@
 // Added later (al-runner issue 6924, an import whose sheet has 8 short cells before the long one): 3 and 8 empty rows
 //   before the write, empty rows between written ones, two more variables on the table, an array element, a Code primary
 //   key (ALT Blob), and ReadSheet of a sheet with 8 short cells before the long cell and of one with two long cells.
-//   'rows' = the values of the keys in order, each followed by a comma. These values are the rule above applied to more
-//   rows; the PR run checks them on 27.5, 28.5 and 29.0.
+//   'rows' = the values of the keys in order, each followed by a comma.
+//   What BC did, the same on 27.5, 28.5 and 29.0: every row inserted with an empty Blob stays empty (nohv) when a later
+//   key writes its Blob, with 1, 3 and 8 empty rows and in each of these shapes; every written row keeps its own text.
+//   ReadSheet gives a Blob value only to the 510-character cells.
 // BC versions: 27.5+
 
 codeunit 75232 "LT TBS Lib"
@@ -883,7 +885,7 @@ codeunit 75238 "LT TBS Excel Read"
         exit(T);
     end;
 
-    // A minimal workbook, written by hand: sheet Sheet1, shared strings, D1 = a 55-character text,
+    // A minimal workbook, written by hand: sheet Sheet1, shared strings, D1 = a 54-character text,
     // C2 = 'C2VALUE', D2 = LongText() (510 characters).
     local procedure BuildBook(var Blob: Codeunit "Temp Blob")
     var
