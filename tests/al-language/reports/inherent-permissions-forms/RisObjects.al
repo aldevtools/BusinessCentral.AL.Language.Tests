@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
 // Fixtures used: own objects of this file; RDLC layout _fixtures/layouts/FixtureLayout.rdlc (an Xml save does not render it)
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - twin reports without and with InherentPermissions, InherentEntitlements and both, for the starts of RisTests.al.
 // BC versions: 27 - 29
+// local object: the twin reports must carry the inherent properties, or not, as compiled, with one object per start form.
 
 table 62100 "LT RIS Row"
 {

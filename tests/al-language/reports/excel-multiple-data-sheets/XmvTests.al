@@ -5,7 +5,9 @@
 // Facts:
 //   - a report variable of a report with ExcelLayoutMultipleDataSheets = true (no layout, Word layout, Excel layout) saves the same
 //     Xml dataset as the report without it, also Report.SaveAs with a RecordRef;
-//   - Run and RunModal of the variable raise the same errors as the static calls of LTXMSMultipleDataSheets.Codeunit.al.
+//   - Run and RunModal of the variable raise the same errors as the static calls of LTXMSMultipleDataSheets.Codeunit.al, for the
+//     two reports without a layout (76405, 76406) and the Excel layout report (76408). Run and RunModal of the Word layout
+//     report's variable (76407) are not measured.
 // BC versions: 27 - 29
 
 codeunit 61928 "LT XMV Tests"
@@ -171,18 +173,6 @@ codeunit 61928 "LT XMV Tests"
         TempBlob.CreateOutStream(OutS);
         Saved := Report.SaveAs(76407, '', ReportFormat::Xml, OutS, Ref);
         exit(Format(Saved) + '|' + Normalize(TempBlob, 'LT XMS Multi Word', 76407));
-    end;
-
-    local procedure VarRun2(Modal: Boolean)
-    var
-        Rep: Report "LT XMS Multi Word";
-    begin
-        Rep.UseRequestPage(false);
-        if Modal then
-            Rep.RunModal()
-        else
-            Rep.Run();
-        Error('no error');
     end;
 
     local procedure VarDataset3(): Text

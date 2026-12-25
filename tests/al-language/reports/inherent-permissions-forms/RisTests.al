@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects of RisObjects.al; company 'LT RIS Co' (inserted when missing)
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - with TestPermissions = Disabled, a report with InherentPermissions = X, InherentEntitlements = X or both gives the same log
 //     (triggers, rows, filters, loaded fields, read isolation, company, writes) as its twin without them for: a record or RecordRef

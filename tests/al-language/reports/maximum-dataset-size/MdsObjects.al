@@ -5,6 +5,7 @@
 // Facts:
 //   - tables and the log codeunit of the maximum-dataset-size probe.
 // BC versions: 27 - 29
+// local object: the tables and the trigger log shape the rows that the limit counts.
 
 table 61900 "LT MDS Row"
 {

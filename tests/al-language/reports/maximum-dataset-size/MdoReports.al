@@ -1,12 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maximumdatasetsize-property
 // Scope: in-scope
 // Fixtures used: tables of MdsObjects.al
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - objects of the outer SaveAs cells (MdoTests.al): reports whose triggers run a report over its limit, or raise an error, at the
 //     planned trigger. No layout, an RDLC, a Word and an Excel layout, each also with a reportextension that has triggers only; a
 //     processing-only report and a report whose data item finds no row.
 // BC versions: 27 - 29
+// local object: each outer report needs MaximumDatasetSize, its triggers and its layouts as compiled.
 
 codeunit 61965 "LT MDO Log"
 {

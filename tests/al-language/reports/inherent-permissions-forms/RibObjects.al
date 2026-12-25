@@ -5,6 +5,7 @@
 // Facts:
 //   - tables, the four twin reports and a calling codeunit.
 // BC versions: 27 - 29
+// local object: the twin reports must carry the inherent properties, or not, as compiled; their tables belong to the trace.
 
 table 61920 "LT RIB Row"
 {

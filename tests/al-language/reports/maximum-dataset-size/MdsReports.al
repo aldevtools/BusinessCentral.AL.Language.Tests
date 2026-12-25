@@ -5,6 +5,7 @@
 // Facts:
 //   - the reports of the maximum-dataset-size probe.
 // BC versions: 27 - 29
+// local object: each report needs its own MaximumDatasetSize and data item shape as compiled.
 
 report 61905 "LT MDS Flat"
 {

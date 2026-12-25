@@ -1,11 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
 // Fixtures used: own objects; tables of RibObjects.al
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - objects of the TestPermissions matrix (RtpTests.al): four processing-only reports and four dataset reports, the twin N without
 //     the inherent properties, X with InherentPermissions = X, E with InherentEntitlements = X, B with both.
 // BC versions: 27 - 29
+// local object: the twin reports of the TestPermissions matrix must carry the inherent properties, or not, as compiled.
 
 // The reports write through this publisher, so each test codeunit reads only what its own log instance collected.
 codeunit 61951 "LT RTP Events"

@@ -7,8 +7,9 @@
 //     a parent without child rows gives one row; skipped records and data items without rows count nothing; limit 0 is no limit;
 //   - the first row over the limit cancels the report: the error text and code, no OnPostDataItem, no OnPostReport; rows written
 //     before stay when SaveAs answers false;
-//   - BC 27 only, and not in every run: after SaveAs with a used result (false) or a failed Run, the next report run of the session
-//     can fail once with the same error. Two runs of the same cells on BC 27.5 did not agree on which cells. BC 28 and 29 never do.
+//   - after a limit error the next report run of the session can fail once more with the same error. Seen on BC 27.5 (two runs of the
+//     same cells did not agree on which) and on BC 28.5, with no rule by start form. The tests accept either answer for that next run,
+//     on every version.
 // BC versions: 27 - 29
 
 codeunit 61904 "LT MDS Tests"

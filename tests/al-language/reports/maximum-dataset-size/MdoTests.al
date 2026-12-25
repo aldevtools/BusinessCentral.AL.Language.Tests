@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maximumdatasetsize-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects of MdoReports.al, MdsObjects.al and MdsReports.al
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - a trigger of an outer report that runs a report over its MaximumDatasetSize (Report.Run, or Report.SaveAs as a statement) passes
 //     the cancel on: Report.SaveAs of the outer report with its result used answers false with the limit error as the last error, as a

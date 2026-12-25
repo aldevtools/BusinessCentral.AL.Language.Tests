@@ -1,11 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects of RtpObjects.al
-// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; 27.5 and 29.0 by the corpus CI.
+// Probe: al-runner issue 10589 (report properties). Measured in a standalone app on BC 28.5; the corpus CI legs run BC 27, 28 and 29.
 // Facts:
 //   - a report with InherentPermissions = X, InherentEntitlements = X or both runs as its twin without them, for Report.Run and for
 //     Report.SaveAs as Xml with the result used, whatever TestPermissions the test codeunit has (none, Restrictive, NonRestrictive,
 //     InheritFromTestCodeunit, Disabled) and whatever [TestPermissions] the test method has (the same five).
+//   - the equality holds for the rights the host gives each of these tests. No cell shows that a setting lowered a right: the rights
+//     are taken out of the twin's trace before it is compared with the fixed text.
 // BC versions: 27 - 29
 
 codeunit 61960 "LT RTP Absent"

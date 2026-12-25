@@ -6,6 +6,7 @@
 //   - twin reports without and with InherentPermissions, InherentEntitlements and both, processing-only and with a dataset,
 //     and the objects that start them.
 // BC versions: 27 - 29
+// local object: the twin reports must carry the inherent properties, or not, as compiled, with their own starters.
 
 table 61930 "LT RIF Row"
 {
