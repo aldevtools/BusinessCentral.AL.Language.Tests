@@ -926,8 +926,6 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Verify();
     end;
 
-    [TryFunction]
-
     [Test]
     procedure TestPageListReads_Rows2_Last()
     // CLAIM: the same reads as Agr_Last_View on two rows
@@ -1046,6 +1044,7 @@ codeunit 65501 "TPG LRD Tests"
         Observer.Verify();
     end;
 
+    [TryFunction]
     local procedure TryPeek(var List: TestPage "TPG LRD CloseErr")
     begin
         List.Peek.Invoke();
