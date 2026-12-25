@@ -11,7 +11,7 @@ codeunit 61898 "Query Save Permissions"
     var
         Assert: Codeunit Assert;
         H: Codeunit "VTQ Change Helper";
-        Sw: Codeunit "VTQ Change Switch";
+        Sw: Codeunit "VTQ Perm Count";
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;

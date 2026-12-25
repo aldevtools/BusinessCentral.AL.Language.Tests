@@ -13,6 +13,125 @@ table 61952 "VTQ Change Log"
     fields { field(1; Id; Integer) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
+query 61967 "VTQ Plain"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    
+    
+}
+query 61968 "VTQ Trg Filter"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin CurrQuery.SetRange(Id, 2, 3); end;
+    
+}
+query 61969 "VTQ Switching"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin Sw.Mark(); if Sw.Filter() then CurrQuery.SetRange(Id, 2, 3); if Sw.Fail() then Error('boom'); end;
+    var Sw: Codeunit "VTQ Change Switch";
+}
+query 61970 "VTQ Own Trg"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin Sw.Mark(); end;
+    var Sw: Codeunit "VTQ Perm Count";
+}
+query 61971 "VTQ Log Fail"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin AddLog(); Error('boom'); end;
+    local procedure AddLog() var Log: Record "VTQ Change Log"; begin Log.Id := 1; Log.Insert(); end;
+}
+query 61972 "VTQ Log Ok"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin AddLog(); end;
+    local procedure AddLog() var Log: Record "VTQ Change Log"; begin Log.Id := 1; Log.Insert(); end;
+}
+query 61981 "VTQ Result Failing"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin Error('boom'); end;
+}
+query 61973 "VTQ Trg Top"
+{
+    OrderBy = ascending(Id);
+    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
+    trigger OnBeforeOpen() begin CurrQuery.TopNumberOfRows(1); end;
+    
+}
+query 61974 "VTQ Virt Trg"
+{
+    elements { dataitem(N; Integer) { column(No; Number) { } filter(F; Number) { ColumnFilter = F = const(1); } } }
+    trigger OnBeforeOpen() begin Sw.Mark(); end;
+    var Sw: Codeunit "VTQ Perm Count";
+}
+query 61975 "VTQ Virt"
+{
+    elements { dataitem(N; Integer) { column(No; Number) { } filter(F; Number) { ColumnFilter = F = const(1); } } }
+}
+query 61976 "VTQ Field Plain"
+{
+    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
+}
+query 61977 "VTQ Field Count"
+{
+    elements { dataitem(F; Field) { filter(TableNo; TableNo) { } column(Cnt) { Method = Count; } } }
+}
+query 61978 "VTQ Field Trg Filter"
+{
+    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
+    trigger OnBeforeOpen() begin CurrQuery.SetRange(TableNo, Database::"VTQ Change Row"); end;
+}
+query 61979 "VTQ Field Trg Empty"
+{
+    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
+    trigger OnBeforeOpen() begin end;
+}
+query 61980 "VTQ Field Cross"
+{
+    elements
+    {
+        dataitem(C; "VTQ Change Row")
+        {
+            column(Id; Id) { }
+            dataitem(F; Field)
+            {
+                SqlJoinType = CrossJoin;
+                column(No; "No.") { }
+                filter(TableNo; TableNo) { }
+            }
+        }
+    }
+}
+query 62005 "VTQ Field Top Prop"
+{
+    TopNumberOfRows = 1;
+    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
+}
+permissionset 61890 "VTQ FULL"
+{
+    Assignable = true;
+    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Perm Count" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, tabledata "VTQ Change Row" = RIMD, query "VTQ Own Trg" = X, query "VTQ Virt Trg" = X, query "VTQ Virt" = X;
+}
+permissionset 61891 "VTQ NOEXEC"
+{
+    Assignable = true;
+    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Perm Count" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, tabledata "VTQ Change Row" = RIMD;
+}
+permissionset 61892 "VTQ NOREAD"
+{
+    Assignable = true;
+    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Perm Count" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, query "VTQ Own Trg" = X, query "VTQ Virt Trg" = X, query "VTQ Virt" = X;
+}
 codeunit 61894 "VTQ Change Switch"
 {
     SingleInstance = true;
@@ -27,6 +146,16 @@ codeunit 61894 "VTQ Change Switch"
     procedure SetFail(F: Boolean; W: Boolean) begin FailNow := F; WithFilter := W; end;
     procedure Fail(): Boolean begin exit(FailNow); end;
     procedure Filter(): Boolean begin exit(WithFilter); end;
+}
+codeunit 61902 "VTQ Perm Count"
+{
+    SingleInstance = true;
+    var
+        Runs: Integer;
+
+    procedure Mark() begin Runs += 1; end;
+    procedure Count(): Integer begin exit(Runs); end;
+    procedure Reset() begin Runs := 0; end;
 }
 codeunit 61895 "VTQ Change Helper"
 {
@@ -80,117 +209,4 @@ codeunit 61895 "VTQ Change Helper"
         end;
         exit('{' + GetLastErrorCode() + ':' + Message + '}');
     end;
-}
-query 61967 "VTQ Plain"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    
-    
-}
-query 61968 "VTQ Trg Filter"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin Sw.Mark(); CurrQuery.SetRange(Id, 2, 3); end;
-    var Sw: Codeunit "VTQ Change Switch";
-}
-query 61969 "VTQ Switching"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin Sw.Mark(); if Sw.Filter() then CurrQuery.SetRange(Id, 2, 3); if Sw.Fail() then Error('boom'); end;
-    var Sw: Codeunit "VTQ Change Switch";
-}
-query 61970 "VTQ Own Trg"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin Sw.Mark(); end;
-    var Sw: Codeunit "VTQ Change Switch";
-}
-query 61971 "VTQ Log Fail"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin AddLog(); Error('boom'); end;
-    local procedure AddLog() var Log: Record "VTQ Change Log"; begin Log.Id := 1; Log.Insert(); end;
-}
-query 61972 "VTQ Log Ok"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin AddLog(); end;
-    local procedure AddLog() var Log: Record "VTQ Change Log"; begin Log.Id := 1; Log.Insert(); end;
-}
-query 61973 "VTQ Trg Top"
-{
-    OrderBy = ascending(Id);
-    elements { dataitem(D; "VTQ Change Row") { column(Id; Id) { } column(Name; Name) { } } }
-    trigger OnBeforeOpen() begin CurrQuery.TopNumberOfRows(1); end;
-    
-}
-query 61974 "VTQ Virt Trg"
-{
-    elements { dataitem(N; Integer) { column(No; Number) { } filter(F; Number) { ColumnFilter = F = const(1); } } }
-    trigger OnBeforeOpen() begin Sw.Mark(); end;
-    var Sw: Codeunit "VTQ Change Switch";
-}
-query 61975 "VTQ Virt"
-{
-    elements { dataitem(N; Integer) { column(No; Number) { } filter(F; Number) { ColumnFilter = F = const(1); } } }
-}
-query 61976 "VTQ Field Plain"
-{
-    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
-}
-query 61977 "VTQ Field Count"
-{
-    elements { dataitem(F; Field) { filter(TableNo; TableNo) { } column(Cnt) { Method = Count; } } }
-}
-query 61978 "VTQ Field Trg Filter"
-{
-    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
-    trigger OnBeforeOpen() begin CurrQuery.SetRange(TableNo, Database::"VTQ Change Row"); end;
-}
-query 61979 "VTQ Field Trg Empty"
-{
-    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
-    trigger OnBeforeOpen() begin end;
-}
-query 61980 "VTQ Field Joined"
-{
-    elements
-    {
-        dataitem(C; "VTQ Change Row")
-        {
-            column(Id; Id) { }
-            dataitem(F; Field)
-            {
-                SqlJoinType = CrossJoin;
-                column(No; "No.") { }
-                filter(TableNo; TableNo) { }
-            }
-        }
-    }
-}
-query 61981 "VTQ Field Top Prop"
-{
-    TopNumberOfRows = 1;
-    elements { dataitem(F; Field) { column(No; "No.") { } filter(TableNo; TableNo) { } } }
-}
-permissionset 61890 "VTQ FULL"
-{
-    Assignable = true;
-    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Change Switch" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, tabledata "VTQ Change Row" = RIMD, query "VTQ Own Trg" = X, query "VTQ Virt Trg" = X, query "VTQ Virt" = X;
-}
-permissionset 61891 "VTQ NOEXEC"
-{
-    Assignable = true;
-    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Change Switch" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, tabledata "VTQ Change Row" = RIMD;
-}
-permissionset 61892 "VTQ NOREAD"
-{
-    Assignable = true;
-    Permissions = table "VTQ Change Row" = X, codeunit "VTQ Change Switch" = X, codeunit "VTQ Change Helper" = X, codeunit "Temp Blob" = X, query "VTQ Own Trg" = X, query "VTQ Virt Trg" = X, query "VTQ Virt" = X;
 }

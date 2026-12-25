@@ -11,7 +11,6 @@ codeunit 61901 "Query Save Trigger Result"
     var
         Assert: Codeunit Assert;
         H: Codeunit "VTQ Change Helper";
-        Sw: Codeunit "VTQ Change Switch";
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;
@@ -26,7 +25,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -45,7 +43,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -64,7 +61,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -83,7 +79,6 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -102,7 +97,6 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -121,7 +115,6 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -140,7 +133,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -159,7 +151,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -178,7 +169,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -197,7 +187,6 @@ codeunit 61901 "Query Save Trigger Result"
         Q: Query "VTQ Trg Top";
     begin
         H.Rows();
-        Sw.Reset();
         
         TempBlob.CreateOutStream(Out);
         ClearLastError();
@@ -213,11 +202,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -235,12 +222,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        Ok := Query.SaveAsCsv(Query::"VTQ Switching", Out); S := Format(Ok);
+        Ok := Query.SaveAsCsv(Query::"VTQ Result Failing", Out); S := Format(Ok);
         Assert.AreEqual('OBS No {Dialog:boom} len=9 content=Id,Name/ END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
@@ -251,11 +236,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -273,12 +256,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        asserterror Query.SaveAsCsv(Query::"VTQ Switching", Out); S := 'asserterror';
+        asserterror Query.SaveAsCsv(Query::"VTQ Result Failing", Out); S := 'asserterror';
         Assert.AreEqual('OBS asserterror {Dialog:boom} len=9 content=Id,Name/ END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
@@ -289,11 +270,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -311,12 +290,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        Ok := Query.SaveAsXml(Query::"VTQ Switching", Out); S := Format(Ok);
+        Ok := Query.SaveAsXml(Query::"VTQ Result Failing", Out); S := Format(Ok);
         Assert.AreEqual('OBS No {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
@@ -327,11 +304,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -349,12 +324,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        asserterror Query.SaveAsXml(Query::"VTQ Switching", Out); S := 'asserterror';
+        asserterror Query.SaveAsXml(Query::"VTQ Result Failing", Out); S := 'asserterror';
         Assert.AreEqual('OBS asserterror {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
@@ -365,11 +338,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -387,12 +358,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        Ok := Query.SaveAsJson(Query::"VTQ Switching", Out); S := Format(Ok);
+        Ok := Query.SaveAsJson(Query::"VTQ Result Failing", Out); S := Format(Ok);
         Assert.AreEqual('OBS No {Dialog:boom} len=1 content=[/ END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
@@ -403,11 +372,9 @@ codeunit 61901 "Query Save Trigger Result"
         Out: OutStream;
         S: Text;
         Ok: Boolean;
-        Q: Query "VTQ Switching";
+        Q: Query "VTQ Result Failing";
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
@@ -425,12 +392,10 @@ codeunit 61901 "Query Save Trigger Result"
         
     begin
         H.Rows();
-        Sw.Reset();
-        Sw.SetFail(true, false);
         TempBlob.CreateOutStream(Out);
         ClearLastError();
         
-        asserterror Query.SaveAsJson(Query::"VTQ Switching", Out); S := 'asserterror';
+        asserterror Query.SaveAsJson(Query::"VTQ Result Failing", Out); S := 'asserterror';
         Assert.AreEqual('OBS asserterror {Dialog:boom} len=1 content=[/ END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 

@@ -12,7 +12,6 @@ codeunit 61896 "Query Change Then Close"
     var
         Assert: Codeunit Assert;
         H: Codeunit "VTQ Change Helper";
-        Sw: Codeunit "VTQ Change Switch";
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;

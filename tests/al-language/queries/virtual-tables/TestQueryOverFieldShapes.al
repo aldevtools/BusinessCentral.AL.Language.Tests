@@ -11,7 +11,6 @@ codeunit 61900 "Query Over Field Shapes"
     var
         Assert: Codeunit Assert;
         H: Codeunit "VTQ Change Helper";
-        Sw: Codeunit "VTQ Change Switch";
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;
@@ -415,7 +414,7 @@ codeunit 61900 "Query Over Field Shapes"
     [TryFunction]
     local procedure TJoinedUsed(var S: Text)
     var
-        Q: Query "VTQ Field Joined";
+        Q: Query "VTQ Field Cross";
         N: Integer;
     begin
         Q.SetRange(TableNo, Database::"VTQ Change Row"); Got := Q.Open();
@@ -441,7 +440,7 @@ codeunit 61900 "Query Over Field Shapes"
     [TryFunction]
     local procedure TJoinedDropped(var S: Text)
     var
-        Q: Query "VTQ Field Joined";
+        Q: Query "VTQ Field Cross";
         N: Integer;
     begin
         Q.SetRange(TableNo, Database::"VTQ Change Row"); Q.Open(); Got := true;
@@ -470,7 +469,7 @@ codeunit 61900 "Query Over Field Shapes"
         TempBlob: Codeunit "Temp Blob";
         Out: OutStream;
         Ok: Boolean;
-        Q: Query "VTQ Field Joined";
+        Q: Query "VTQ Field Cross";
     begin
         H.Rows();
         TempBlob.CreateOutStream(Out);

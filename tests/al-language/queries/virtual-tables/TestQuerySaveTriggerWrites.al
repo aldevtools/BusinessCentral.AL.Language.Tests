@@ -11,7 +11,6 @@ codeunit 61899 "Query Save Trigger Writes"
     var
         Assert: Codeunit Assert;
         H: Codeunit "VTQ Change Helper";
-        Sw: Codeunit "VTQ Change Switch";
         Opened: Boolean;
         Got: Boolean;
         Val: Integer;
