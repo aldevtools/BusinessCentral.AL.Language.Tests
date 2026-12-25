@@ -47,4 +47,16 @@ with tempfile.TemporaryDirectory() as d:
     assert keys == ['tests/app1 codeunit %d' % i for i in (10, 11, 12)], keys
     assert [k for _, k in chk.find_subscribers(root, {'tests/app1 codeunit 10', 'tests/app1 codeunit 11'})] == ['tests/app1 codeunit 12']
     assert chk.find(root, set()) == []
+    # a codeunit that is allowed without triggers: a procedure and OnRun are fine, an install or upgrade trigger is reported, also after a line that starts
+    # like an object, and never for the next object of the file. An install event subscriber of it is reported by find_subscribers.
+    quiet = {'tests/app1 codeunit 5'}
+    code = 'codeunit 5 "F"\n{\n    Subtype = Install;\n\n    trigger OnRun()\n    begin\nPage.Run(1);\n    end;\n%s}\n'
+    last = 'codeunit 6 "G"\n{\n    trigger OnInstallAppPerCompany()\n    begin\n    end;\n}\n'
+    (app / 'f.al').write_text(code % '' + last)
+    assert [k for _, k in chk.find_triggers(root, quiet)] == [], chk.find_triggers(root, quiet)
+    for name in ('OnInstallAppPerCompany', 'OnInstallAppPerDatabase', 'OnUpgradePerCompany', 'oncheckpreconditionsperdatabase', 'OnValidateUpgradePerCompany'):
+        (app / 'f.al').write_text(code % ('\n    trigger %s()\n    begin\n    end;\n' % name) + last)
+        assert [k for _, k in chk.find_triggers(root, quiet)] == ['tests/app1 codeunit 5'], name
+# one key stands in one list only
+assert not chk.ALLOWED_WITHOUT_TRIGGERS & (chk.ALLOWED | chk.ALLOWED_SUBSCRIBERS)
 print('self-test OK')

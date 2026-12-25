@@ -229,10 +229,23 @@ ALLOWED_SUBSCRIBERS = {
 }
 SUBSCRIBER = re.compile(r'\bEventSubscriber\s*\(\s*ObjectType::Codeunit\s*,\s*(?:Codeunit::\s*(?:System\.Environment\.Configuration\.|System\.)?"Extension Triggers"|2000000008)'
                         r'\s*,\s*\'?On(?:Install|Upgrade)', re.I)
+# Install and upgrade codeunits without a trigger: publishing runs none of their code. The check fails when one of them gets a trigger other than OnRun
+# (find_triggers) or subscribes to an install or upgrade event (find_subscribers), so such a change needs its own decision and a line in ALLOWED.
+ALLOWED_WITHOUT_TRIGGERS = {
+    # al-runner issue 11351, asked for in the review of al-runner pull request 11783: ErrorInfo.AddAction on an Install and an Upgrade codeunit that
+    # declare a procedure Run(ErrorInfo). (LTAddActionOwnHandlers.Codeunit.al of corpus pull request 2788)
+    'tests/al-language codeunit 88875',  # "ERR AddAct Own Install"
+    'tests/al-language codeunit 88876',  # "ERR AddAct Own Upgrade"
+}
 PATTERN = re.compile(r'^\s*Subtype\s*=\s*(Install|Upgrade)\s*;', re.M | re.I)
 # The object a Subtype line belongs to is the last object header above it.
 HEADER = re.compile(r'^\s*(codeunit|table|tableextension|page|pageextension|pagecustomization|report|reportextension|query|xmlport|enum|enumextension|'
                     r'interface|permissionset|permissionsetextension|profile|controladdin|entitlement|dotnet)\b(?:\s+(\d+))?', re.M | re.I)
+
+# The start of an object, at the start of a line. A statement such as `Page.Run(..)` is no start, so it cannot cut an object short.
+OBJECT_START = re.compile(r'^(codeunit|table|tableextension|page|pageextension|pagecustomization|report|reportextension|query|xmlport|enum|enumextension|'
+                          r'interface|permissionset|permissionsetextension|profile|controladdin|entitlement|dotnet)\s+(?:(\d+)|["\w])', re.M | re.I)
+TRIGGER = re.compile(r'\btrigger\s+(?!OnRun\b)On\w+', re.I)
 
 
 def app_folder(root: Path, al: Path) -> str:
@@ -255,6 +268,22 @@ def find(root: Path, allowed):
             h = above[-1] if above else None
             key = '%s codeunit %s' % (app_folder(root, al), h.group(2)) if h and h.group(1).lower() == 'codeunit' and h.group(2) else None
             if key not in allowed:
+                bad.append((al.relative_to(root).as_posix(), key))
+    return bad
+
+
+def find_triggers(root: Path, without_triggers):
+    """Every codeunit of without_triggers that has a trigger other than OnRun, as (file, key)."""
+    bad = []
+    for al in sorted(root.rglob('*.al')):
+        if '.git' in al.parts:
+            continue
+        src = al.read_text(encoding='utf-8-sig', errors='replace')
+        starts = list(OBJECT_START.finditer(src))
+        for i, h in enumerate(starts):
+            key = '%s codeunit %s' % (app_folder(root, al), h.group(2))
+            body = src[h.end():starts[i + 1].start() if i + 1 < len(starts) else len(src)]
+            if h.group(1).lower() == 'codeunit' and key in without_triggers and TRIGGER.search(body):
                 bad.append((al.relative_to(root).as_posix(), key))
     return bad
 
@@ -282,7 +311,7 @@ def find_subscribers(root: Path, allowed):
 
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('.')
-    bad = find(root.resolve(), ALLOWED)
+    bad = find(root.resolve(), ALLOWED | ALLOWED_WITHOUT_TRIGGERS)
     for rel, key in bad:
         print('::error file=%s::codeunit with Subtype = Install/Upgrade (%s): it runs at publish and one failure breaks the app on every BC version. See .github/scripts/check-install-triggers.py'
               % (rel, key or 'no codeunit header found above the Subtype line'))
@@ -290,7 +319,14 @@ def main():
     for rel, key in subscribers:
         print('::error file=%s::subscriber of an install or upgrade event (%s): it runs at publish and one failure breaks the app on every BC version. See .github/scripts/check-install-triggers.py'
               % (rel, key or 'no codeunit header found above the subscriber'))
-    if bad or subscribers:
+    triggers = find_triggers(root.resolve(), ALLOWED_WITHOUT_TRIGGERS)
+    for rel, key in triggers:
+        print('::error file=%s::%s is allowed only without a trigger. With a trigger it runs at publish and needs its own decision. See .github/scripts/check-install-triggers.py'
+              % (rel, key))
+    twice = sorted(ALLOWED_WITHOUT_TRIGGERS & (ALLOWED | ALLOWED_SUBSCRIBERS))
+    for key in twice:
+        print('::error::%s is in ALLOWED_WITHOUT_TRIGGERS and in a second list of .github/scripts/check-install-triggers.py; keep one' % key)
+    if bad or subscribers or triggers or twice:
         return 1
     print('OK: no new install or upgrade codeunit or subscriber')
     return 0
