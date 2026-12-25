@@ -4865,11 +4865,22 @@ codeunit 54200 "LT XSM Tests"
     //   part: the seven parts; host: Card, and Document for the parts Plain and Var; the part shows 0 rows, or 2 rows with New() called on the first or on the
     //   last one; typed: the key only, the key and Name, or two new rows after each other (part Var: Name, or Name and Name 2, because its OnInsertRecord sets
     //   the key); opened by the test (OpenEdit) or by Page.RunModal.
+    //   The parts Update and Save have the cells that type Name only: without it they are the part Delayed.
     // Observed: the log lines (l1, l2, ...) with a line #new, #key, #name, #name2, #close after each step, so the step that inserts is visible; the stored
     //   rows (Code|Name|Name 2). PAGE lines: Code|Name|Country/Region Code of Rec and xRec.
-    // Not measured: a part without SubPageLink, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
+    // Not measured: a part without SubPageLink, a link field in the primary key, a part of a list or worksheet host, a temporary part, AutoSplitKey, Rec.Insert(true) called by code of the
     //   part, the chains of Location_Chain_*, Modify, Rename and Delete from a part.
-    // Results: still measuring (every test ends with Observer.Finish until the values of BC are in).
+    // Results (BC 27.5, 28.5 and 29.0 gave the same values):
+    //   - Within one insert every insert trigger of every extension reads the same xRec, in a local procedure (x=) and in a table extension procedure (rp=).
+    //   - The page inserts the row when the row is left (New() on the next row, or Close): xRec is the row the part stood on before New() (XPT1 after First(),
+    //     XPT2 after Last(), the first new row as stored for the second new row). With no row in the part it is EAST, a demo data row outside the link,
+    //     when the host was opened on another country first (OpenEdit, then GoToKey), and a blank record when Page.RunModal opened the host on XPT.
+    //   - CurrPage.Update(true) or CurrPage.SaveRecord() in the OnValidate of a control inserts the row: xRec is the new row as it was before that
+    //     control was typed (part Update and Save: XPT5 without Name; part Var: a blank record).
+    //   - OnInsertRecord (PAGE.IR) reads the same xRec as the triggers of the table. OnNewRecord (PAGE.NR) reads the last row (XPT2), also after First().
+    //   - The link field "Country/Region Code" is not in the primary key and no part sets PopulateAllFields: it is blank on the new row (PAGE.IR), so the
+    //     new row is outside the link of the part. Typing Name after the key in the parts Plain, New and Trig raises for that reason, and in part Var
+    //     Name 2 goes to another row than Name (0 rows: a second new row; 2 rows: XPT2).
 
     local procedure StartXpt(TwoRows: Boolean)
     var
@@ -5316,670 +5327,1335 @@ codeunit 54200 "LT XSM Tests"
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_0Rows_KeyOnly()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyOnly_xRecOutsideRow()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardPlain(Observer, false, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardPlain(Observer, false, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_First_KeyOnly()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_First_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_First_KeyAndName()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_First_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardPlain(Observer, true, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardPlain(Observer, true, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_Last_KeyOnly()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_Last_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_Last_KeyAndName()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_Last_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardPlain(Observer, true, true, true, false);
-        Observer.Finish();
+        asserterror RunXptCardPlain(Observer, true, true, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Plain_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardPlain(Observer, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#key');
+        Observer.Expect('l13', 'B.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l14', 'D.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l15', 'M.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l16', 'B.LO.I r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l17', 'M.LO.I r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l18', 'B.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l19', 'C.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l20', 'M.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('stored', 'XPT5|| XPT6||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_0Rows_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyOnly_xRecOutsideRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName_xRecOutsideRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed: in the insert triggers xRec is a row outside the link (EAST).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', '#name');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_First_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_First_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_First_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_First_KeyAndName_xRecCursorRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', '#name');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_Last_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_Last_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_Last_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_Last_KeyAndName_xRecCursorRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the last of 2 rows, the key and Name typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, true, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', '#name');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Delayed_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardDelayed(Observer, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5||Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', '#new');
+        Observer.Expect('l12', '#key');
+        Observer.Expect('l13', 'B.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l14', 'D.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l15', 'M.LO.BI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l16', 'B.LO.I r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l17', 'M.LO.I r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l18', 'B.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l19', 'C.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l20', 'M.LO.AI r=XPT6||Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l21', '#close');
+        Observer.Expect('stored', 'XPT5|| XPT6||');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_0Rows_KeyOnly()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_0Rows_KeyOnly_xRecOutsideRow()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', '#key');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|DEF|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_0Rows_KeyAndName()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_0Rows_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardNew(Observer, false, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardNew(Observer, false, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_First_KeyOnly()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_First_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', '#key');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|DEF|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_First_KeyAndName()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_First_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardNew(Observer, true, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardNew(Observer, true, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_Last_KeyOnly()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_Last_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', '#key');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|DEF|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_Last_KeyAndName()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_Last_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardNew(Observer, true, true, true, false);
-        Observer.Finish();
+        asserterror RunXptCardNew(Observer, true, true, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_New_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_New_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
+    // CLAIM: Card host, a part whose OnNewRecord sets Name to DEF (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardNew(Observer, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', '#key');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|DEF|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT5|DEF|');
+        Observer.Expect('l13', '#new');
+        Observer.Expect('l14', '#key');
+        Observer.Expect('l15', 'B.LO.BI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l16', 'D.LO.BI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l17', 'M.LO.BI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l18', 'B.LO.I r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l19', 'M.LO.I r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l20', 'B.LO.AI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l21', 'C.LO.AI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l22', 'M.LO.AI r=XPT6|DEF|Yes x=XPT5|DEF|Yes f=No rp=XPT5|DEF|Yes');
+        Observer.Expect('l23', '#close');
+        Observer.Expect('stored', 'XPT5|DEF| XPT6|DEF|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_0Rows_KeyOnly()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_0Rows_KeyOnly_xRecOutsideRow()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, only the key typed: in the insert triggers xRec is a row outside the link (EAST).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|TRIG|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_0Rows_KeyAndName()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_0Rows_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardTrig(Observer, false, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardTrig(Observer, false, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_First_KeyOnly()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_First_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=XPT1|ONE|XPT');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|TRIG|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_First_KeyAndName()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_First_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardTrig(Observer, true, false, true, false);
-        Observer.Finish();
+        asserterror RunXptCardTrig(Observer, true, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_Last_KeyOnly()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_Last_KeyOnly_xRecCursorRow()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, only the key typed: in the insert triggers xRec is the row the part stood on before New() (XPT2).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=XPT2|TWO|XPT');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=XPT2|TWO|Yes f=No rp=XPT2|TWO|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|TRIG|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_Last_KeyAndName()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_Last_KeyAndName_NameRaises()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptCardTrig(Observer, true, true, true, false);
-        Observer.Finish();
+        asserterror RunXptCardTrig(Observer, true, true, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Trig_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Trig_0Rows_TwoNewRows_xRecOutsideRowThenFirstNewRow()
+    // CLAIM: Card host, a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert), no row in the part, the key typed in two new rows after each other: in the insert triggers xRec is a row outside the link (EAST) for the first new row, and the first new row for the second.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardTrig(Observer, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'PAGE.IR r=XPT5|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|TRIG|Yes x=EAST|East Warehouse|Yes f=No rp=EAST|East Warehouse|Yes');
+        Observer.Expect('l12', '#new');
+        Observer.Expect('l13', '#key');
+        Observer.Expect('l14', 'PAGE.IR r=XPT6|| x=XPT5|TRIG|');
+        Observer.Expect('l15', 'B.LO.BI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l16', 'D.LO.BI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l17', 'M.LO.BI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l18', 'B.LO.I r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l19', 'M.LO.I r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l20', 'B.LO.AI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l21', 'C.LO.AI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l22', 'M.LO.AI r=XPT6|TRIG|Yes x=XPT5|TRIG|Yes f=No rp=XPT5|TRIG|Yes');
+        Observer.Expect('l23', '#close');
+        Observer.Expect('stored', 'XPT5|TRIG| XPT6|TRIG|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Update_0Rows_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardUpdate(Observer, false, false, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Update_0Rows_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Update_0Rows_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardUpdate(Observer, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Update_First_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardUpdate(Observer, true, false, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Update_First_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Update_First_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the first of 2 rows, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardUpdate(Observer, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Update_Last_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardUpdate(Observer, true, true, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Update_Last_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Update_Last_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, New() on the last of 2 rows, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardUpdate(Observer, true, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Update_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardUpdate(Observer, false, false, false, true);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Save_0Rows_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardSave(Observer, false, false, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Save_0Rows_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Save_0Rows_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardSave(Observer, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Save_First_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the first of 2 rows, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardSave(Observer, true, false, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Save_First_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Save_First_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the first of 2 rows, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardSave(Observer, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Save_Last_KeyOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the last of 2 rows, only the key typed: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardSave(Observer, true, true, false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Save_Last_KeyAndName()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Save_Last_KeyAndName_xRecNewRowBeforeName()
+    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, New() on the last of 2 rows, the key and Name typed: in the insert triggers xRec is the new row before Name was typed.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardSave(Observer, true, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l4', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l5', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l6', 'B.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l7', 'M.LO.I r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l8', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l9', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l10', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT5||Yes f=No rp=XPT5||Yes');
+        Observer.Expect('l11', '#name');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Save_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate, no row in the part, the key typed in two new rows after each other: the insert triggers log Rec and xRec.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        RunXptCardSave(Observer, false, false, false, true);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure PartInsertXRec_Card_Var_0Rows_NameOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_0Rows_NameOnly_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', 'PAGE.IR r=|| x=||');
+        Observer.Expect('l17', 'B.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l18', 'D.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l19', 'M.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l20', 'B.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l21', 'M.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l22', 'B.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l23', 'C.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l24', 'M.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l25', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l26', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l27', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l28', '#name2');
+        Observer.Expect('l29', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE| XPT2||PAGE2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_First_NameOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_First_NameOnly_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_First_NameAndName2()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_First_NameAndName2_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_Last_NameOnly()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_Last_NameOnly_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_Last_NameAndName2()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_Last_NameAndName2_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, true, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Card_Var_0Rows_TwoNewRows()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed in two new rows after each other: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_0Rows_TwoNewRows_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed in two new rows after each other: in the insert triggers xRec is a blank record for both rows.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptCardVar(Observer, false, false, false, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l17', '#new');
+        Observer.Expect('l18', 'PAGE.IR r=|NEXT| x=||');
+        Observer.Expect('l19', 'B.LO.BI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l20', 'D.LO.BI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l21', 'M.LO.BI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l22', 'B.LO.I r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l23', 'M.LO.I r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l24', 'B.LO.AI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l25', 'C.LO.AI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l26', 'M.LO.AI r=XPT2|NEXT|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l27', 'PAGE.NR r=|| x=XPT2|NEXT|');
+        Observer.Expect('l28', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l29', 'PAGE.NR r=|| x=XPT2|NEXT|');
+        Observer.Expect('l30', '#name');
+        Observer.Expect('l31', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE| XPT2|NEXT|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Plain_0Rows_KeyAndName()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Plain_0Rows_KeyAndName_NameRaises()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptDocumentPlain(Observer, false, false, true, false);
-        Observer.Finish();
+        asserterror RunXptDocumentPlain(Observer, false, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Plain_First_KeyAndName()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Plain_First_KeyAndName_NameRaises()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptDocumentPlain(Observer, true, false, true, false);
-        Observer.Finish();
+        asserterror RunXptDocumentPlain(Observer, true, false, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Plain_Last_KeyAndName()
-    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Plain_Last_KeyAndName_NameRaises()
+    // CLAIM: Document host, a part without triggers (no DelayedInsert), New() on the last of 2 rows, the key and Name typed: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunXptDocumentPlain(Observer, true, true, true, false);
-        Observer.Finish();
+        asserterror RunXptDocumentPlain(Observer, true, true, true, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_0Rows_NameOnly()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_0Rows_NameOnly_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, false, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, false, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=EAST|East Warehouse|GB');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', 'PAGE.IR r=|| x=||');
+        Observer.Expect('l17', 'B.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l18', 'D.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l19', 'M.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l20', 'B.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l21', 'M.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l22', 'B.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l23', 'C.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l24', 'M.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l25', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l26', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l27', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l28', '#name2');
+        Observer.Expect('l29', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE| XPT2||PAGE2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_First_NameOnly()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_First_NameOnly_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, true, false, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_First_NameAndName2()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_First_NameAndName2_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, true, false, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_Last_NameOnly()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_Last_NameOnly_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, true, true, false, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure PartInsertXRec_Document_Var_Last_NameAndName2()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_Last_NameAndName2_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the last of 2 rows, Name and Name 2 typed: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunXptDocumentVar(Observer, true, true, true, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
-    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_RunModal()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_0Rows_KeyAndName_RunModal_NameRaises()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), no row in the part, the key and Name typed, opened by Page.RunModal: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunModalXptCardPlain(Observer, false);
-        Observer.Finish();
+        asserterror RunModalXptCardPlain(Observer, false);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardPlain')]
-    procedure PartInsertXRec_Card_Plain_First_KeyAndName_RunModal()
-    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Plain_First_KeyAndName_RunModal_NameRaises()
+    // CLAIM: Card host, a part without triggers (no DelayedInsert), New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: SetValue of Name raises, because the new row is outside the link of the part.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RunModalXptCardPlain(Observer, true);
-        Observer.Finish();
+        asserterror RunModalXptCardPlain(Observer, true);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'Validation error for Field: ,  Message = ''The view is filtered, and the entry is outside the filter. Some actions may not work.''');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardDelayed')]
-    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName_RunModal()
-    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_0Rows_KeyAndName_RunModal_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true, no row in the part, the key and Name typed, opened by Page.RunModal: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardDelayed(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', '#name');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardDelayed')]
-    procedure PartInsertXRec_Card_Delayed_First_KeyAndName_RunModal()
-    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Delayed_First_KeyAndName_RunModal_xRecCursorRow()
+    // CLAIM: Card host, a part with DelayedInsert = true, New() on the first of 2 rows, the key and Name typed, opened by Page.RunModal: in the insert triggers xRec is the row the part stood on before New() (XPT1).
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardDelayed(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', '#new');
+        Observer.Expect('l2', '#key');
+        Observer.Expect('l3', '#name');
+        Observer.Expect('l4', 'B.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT5|PAGE|Yes x=XPT1|ONE|Yes f=No rp=XPT1|ONE|Yes');
+        Observer.Expect('l12', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO| XPT5|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardVar')]
-    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2_RunModal()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_0Rows_NameAndName2_RunModal_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardVar(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', 'PAGE.IR r=|| x=||');
+        Observer.Expect('l17', 'B.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l18', 'D.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l19', 'M.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l20', 'B.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l21', 'M.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l22', 'B.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l23', 'C.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l24', 'M.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l25', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l26', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l27', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l28', '#name2');
+        Observer.Expect('l29', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE| XPT2||PAGE2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptCardVar')]
-    procedure PartInsertXRec_Card_Var_First_NameAndName2_RunModal()
-    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Card_Var_First_NameAndName2_RunModal_xRecBlank()
+    // CLAIM: Card host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptCardVar(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptDocumentVar')]
-    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2_RunModal()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_0Rows_NameAndName2_RunModal_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), no row in the part, Name and Name 2 typed, opened by Page.RunModal: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptDocumentVar(Observer, false);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l13', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l14', 'PAGE.NR r=|| x=XPT1|PAGE|');
+        Observer.Expect('l15', '#name');
+        Observer.Expect('l16', 'PAGE.IR r=|| x=||');
+        Observer.Expect('l17', 'B.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l18', 'D.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l19', 'M.LO.BI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l20', 'B.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l21', 'M.LO.I r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l22', 'B.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l23', 'C.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l24', 'M.LO.AI r=XPT2||No x=||Yes f=No rp=||Yes');
+        Observer.Expect('l25', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l26', 'PAGE.NR r=|| x=||');
+        Observer.Expect('l27', 'PAGE.NR r=|| x=XPT2||');
+        Observer.Expect('l28', '#name2');
+        Observer.Expect('l29', '#close');
+        Observer.Expect('stored', 'XPT1|PAGE| XPT2||PAGE2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HandleXptDocumentVar')]
-    procedure PartInsertXRec_Document_Var_First_NameAndName2_RunModal()
-    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: the insert triggers log Rec and xRec.
+    procedure PartInsertXRec_Document_Var_First_NameAndName2_RunModal_xRecBlank()
+    // CLAIM: Document host, a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false), New() on the first of 2 rows, Name and Name 2 typed, opened by Page.RunModal: in the insert triggers xRec is a blank record.
     var
         Observer: Codeunit "Probe Observer";
     begin
         RunModalXptDocumentVar(Observer, true);
-        Observer.Finish();
+        Observer.Expect('l1', 'PAGE.NR r=|| x=XPT2|TWO|XPT');
+        Observer.Expect('l2', '#new');
+        Observer.Expect('l3', 'PAGE.IR r=|PAGE| x=||');
+        Observer.Expect('l4', 'B.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'D.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'M.LO.BI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'B.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.I r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l9', 'B.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l10', 'C.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l11', 'M.LO.AI r=XPT3|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l12', '#name');
+        Observer.Expect('l13', '#name2');
+        Observer.Expect('l14', '#close');
+        Observer.Expect('stored', 'XPT1|ONE| XPT2|TWO|PAGE2 XPT3|PAGE|');
+        Observer.Verify();
     end;
 }

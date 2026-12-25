@@ -10,7 +10,7 @@
 // - "LT XPT Lines Trig" (51639): a part whose OnInsertRecord sets Name to TRIG and lets the page insert (no DelayedInsert).
 // - "LT XPT Lines Update" (51640): a part with DelayedInsert = true whose Name control calls CurrPage.Update(true) in OnValidate.
 // - "LT XPT Lines Save" (51641): a part with DelayedInsert = true whose Name control calls CurrPage.SaveRecord() in OnValidate.
-// - "LT XPT Lines Var" (51642): a part with DelayedInsert = true whose controls are page variables, whose OnInsertRecord sets the key and calls CurrPage.Update(false).
+// - "LT XPT Lines Var" (51642): a part with DelayedInsert = true whose controls are page variables and call CurrPage.Update(true) in OnValidate, whose OnInsertRecord sets the key and calls CurrPage.Update(false).
 
 page 51636 "LT XPT Lines Plain"
 {
