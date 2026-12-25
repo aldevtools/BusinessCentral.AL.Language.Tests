@@ -372,6 +372,190 @@ query 98828 "VTQ OnPrem 2000000300"
 }
 #endif
 
+query 98829 "VTQ OnPrem 2000000076"
+{
+    elements
+    {
+        dataitem(D; "Web Service") { column(C; "Object Type") { } }
+    }
+}
+
+query 98830 "VTQ OnPrem 2000000083"
+{
+    elements
+    {
+        dataitem(D; "Tenant Profile Setting") { column(C; "App ID") { } }
+    }
+}
+
+query 98831 "VTQ OnPrem 2000000095"
+{
+    elements
+    {
+        dataitem(D; "API Webhook Subscription") { column(C; "Subscription Id") { } }
+    }
+}
+
+query 98832 "VTQ OnPrem 2000000096"
+{
+    elements
+    {
+        dataitem(D; "API Webhook Notification") { column(C; "ID") { } }
+    }
+}
+
+query 98833 "VTQ OnPrem 2000000098"
+{
+    elements
+    {
+        dataitem(D; "API Webhook Notification Aggr") { column(C; "ID") { } }
+    }
+}
+
+query 98834 "VTQ OnPrem 2000000114"
+{
+    elements
+    {
+        dataitem(D; "Document Service") { column(C; "Service ID") { } }
+    }
+}
+
+query 98835 "VTQ OnPrem 2000000115"
+{
+    elements
+    {
+        dataitem(D; "Document Service Scenario") { column(C; "Service Integration") { } }
+    }
+}
+
+query 98836 "VTQ OnPrem 2000000121"
+{
+    elements
+    {
+        dataitem(D; "User Property") { column(C; "User Security ID") { } }
+    }
+}
+
+query 98837 "VTQ OnPrem 2000000130"
+{
+    elements
+    {
+        dataitem(D; "Device") { column(C; "MAC Address") { } }
+    }
+}
+
+query 98838 "VTQ OnPrem 2000000132"
+{
+    elements
+    {
+        dataitem(D; "Entity Text") { column(C; "Company") { } }
+    }
+}
+
+query 98839 "VTQ OnPrem 2000000144"
+{
+    elements
+    {
+        dataitem(D; "Power BI Blob") { column(C; "Id") { } }
+    }
+}
+
+query 98840 "VTQ OnPrem 2000000145"
+{
+    elements
+    {
+        dataitem(D; "Power BI Default Selection") { column(C; "Id") { } }
+    }
+}
+
+query 98841 "VTQ OnPrem 2000000146"
+{
+    elements
+    {
+        dataitem(D; "Intelligent Cloud") { column(C; "Primary Key") { } }
+    }
+}
+
+query 98842 "VTQ OnPrem 2000000159"
+{
+    elements
+    {
+        dataitem(D; "Data Sensitivity") { column(C; "Company Name") { } }
+    }
+}
+
+query 98843 "VTQ OnPrem 2000000170"
+{
+    elements
+    {
+        dataitem(D; "Configuration Package File") { column(C; "Code") { } }
+    }
+}
+
+query 98844 "VTQ OnPrem 2000000177"
+{
+    elements
+    {
+        dataitem(D; "Tenant Profile") { column(C; "App ID") { } }
+    }
+}
+
+query 98845 "VTQ OnPrem 2000000187"
+{
+    elements
+    {
+        dataitem(D; "Tenant Profile Page Metadata") { column(C; "App ID") { } }
+    }
+}
+
+query 98846 "VTQ OnPrem 2000000194"
+{
+    elements
+    {
+        dataitem(D; "Webhook Notification") { column(C; "ID") { } }
+    }
+}
+
+query 98847 "VTQ OnPrem 2000000199"
+{
+    elements
+    {
+        dataitem(D; "Webhook Subscription") { column(C; "Subscription ID") { } }
+    }
+}
+
+query 98848 "VTQ OnPrem 2000000228"
+{
+    elements
+    {
+        dataitem(D; "Report Settings Override") { column(C; "Object ID") { } }
+    }
+}
+
+query 98849 "VTQ OnPrem 2000000292"
+{
+    elements
+    {
+        dataitem(D; "MCP Configuration") { column(C; "Name") { } }
+    }
+}
+
+query 98850 "VTQ OnPrem 2000000293"
+{
+    elements
+    {
+        dataitem(D; "MCP Configuration Tool") { column(C; "ID") { } }
+    }
+}
+
+query 98851 "VTQ OnPrem 2000000297"
+{
+    elements
+    {
+        dataitem(D; "Agent Creation Control") { column(C; "ID") { } }
+    }
+}
+
 codeunit 98796 "Query Over Virtual Table OnPr"
 {
     Subtype = Test;
@@ -713,4 +897,211 @@ codeunit 98796 "Query Over Virtual Table OnPr"
         Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'the code of the refusal');
     end;
 #endif
+
+    [Test]
+    procedure OpenAllowed_WebService()
+    var
+        Q: Query "VTQ OnPrem 2000000076";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantProfileSetting()
+    var
+        Q: Query "VTQ OnPrem 2000000083";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_APIWebhookSubscription()
+    var
+        Q: Query "VTQ OnPrem 2000000095";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_APIWebhookNotification()
+    var
+        Q: Query "VTQ OnPrem 2000000096";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_APIWebhookNotificationAggr()
+    var
+        Q: Query "VTQ OnPrem 2000000098";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_DocumentService()
+    var
+        Q: Query "VTQ OnPrem 2000000114";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_DocumentServiceScenario()
+    var
+        Q: Query "VTQ OnPrem 2000000115";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_UserProperty()
+    var
+        Q: Query "VTQ OnPrem 2000000121";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_Device()
+    var
+        Q: Query "VTQ OnPrem 2000000130";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_EntityText()
+    var
+        Q: Query "VTQ OnPrem 2000000132";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_PowerBIBlob()
+    var
+        Q: Query "VTQ OnPrem 2000000144";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_PowerBIDefaultSelection()
+    var
+        Q: Query "VTQ OnPrem 2000000145";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_IntelligentCloud()
+    var
+        Q: Query "VTQ OnPrem 2000000146";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_DataSensitivity()
+    var
+        Q: Query "VTQ OnPrem 2000000159";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ConfigurationPackageFile()
+    var
+        Q: Query "VTQ OnPrem 2000000170";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantProfile()
+    var
+        Q: Query "VTQ OnPrem 2000000177";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantProfilePageMetadata()
+    var
+        Q: Query "VTQ OnPrem 2000000187";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_WebhookNotification()
+    var
+        Q: Query "VTQ OnPrem 2000000194";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_WebhookSubscription()
+    var
+        Q: Query "VTQ OnPrem 2000000199";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ReportSettingsOverride()
+    var
+        Q: Query "VTQ OnPrem 2000000228";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_MCPConfiguration()
+    var
+        Q: Query "VTQ OnPrem 2000000292";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_MCPConfigurationTool()
+    var
+        Q: Query "VTQ OnPrem 2000000293";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_AgentCreationControl()
+    var
+        Q: Query "VTQ OnPrem 2000000297";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
 }

@@ -601,6 +601,190 @@ query 61943 "VTQ 2000000299"
 }
 #endif
 
+query 61982 "VTQ 2000000006"
+{
+    elements
+    {
+        dataitem(D; "Company") { column(C; "Name") { } }
+    }
+}
+
+query 61983 "VTQ 2000000053"
+{
+    elements
+    {
+        dataitem(D; "Access Control") { column(C; "User Security ID") { } }
+    }
+}
+
+query 61984 "VTQ 2000000068"
+{
+    elements
+    {
+        dataitem(D; "Record Link") { column(C; "Link ID") { } }
+    }
+}
+
+query 61985 "VTQ 2000000073"
+{
+    elements
+    {
+        dataitem(D; "User Personalization") { column(C; "User SID") { } }
+    }
+}
+
+query 61986 "VTQ 2000000078"
+{
+    elements
+    {
+        dataitem(D; "Chart") { column(C; "ID") { } }
+    }
+}
+
+query 61987 "VTQ 2000000080"
+{
+    elements
+    {
+        dataitem(D; "Page Data Personalization") { column(C; "User SID") { } }
+    }
+}
+
+query 61988 "VTQ 2000000120"
+{
+    elements
+    {
+        dataitem(D; "User") { column(C; "User Security ID") { } }
+    }
+}
+
+query 61989 "VTQ 2000000165"
+{
+    elements
+    {
+        dataitem(D; "Tenant Permission Set") { column(C; "App ID") { } }
+    }
+}
+
+query 61990 "VTQ 2000000166"
+{
+    elements
+    {
+        dataitem(D; "Tenant Permission") { column(C; "App ID") { } }
+    }
+}
+
+query 61991 "VTQ 2000000168"
+{
+    elements
+    {
+        dataitem(D; "Tenant Web Service") { column(C; "Object Type") { } }
+    }
+}
+
+query 61992 "VTQ 2000000175"
+{
+    elements
+    {
+        dataitem(D; "Scheduled Task") { column(C; "ID") { } }
+    }
+}
+
+query 61993 "VTQ 2000000179"
+{
+    elements
+    {
+        dataitem(D; "OData Edm Type") { column(C; "Key") { } }
+    }
+}
+
+query 61994 "VTQ 2000000182"
+{
+    elements
+    {
+        dataitem(D; "Media Resources") { column(C; "Code") { } }
+    }
+}
+
+query 61995 "VTQ 2000000189"
+{
+    elements
+    {
+        dataitem(D; "Tenant License State") { column(C; "Start Date") { } }
+    }
+}
+
+query 61996 "VTQ 2000000196"
+{
+    elements
+    {
+        dataitem(D; "Object Options") { column(C; "Parameter Name") { } }
+    }
+}
+
+query 61997 "VTQ 2000000201"
+{
+    elements
+    {
+        dataitem(D; "NAV App Setting") { column(C; "App ID") { } }
+    }
+}
+
+query 61998 "VTQ 2000000205"
+{
+    elements
+    {
+        dataitem(D; "Object Access Intent Override") { column(C; "Object Type") { } }
+    }
+}
+
+query 61999 "VTQ 2000000232"
+{
+    elements
+    {
+        dataitem(D; "Tenant Report Layout") { column(C; "Report ID") { } }
+    }
+}
+
+query 62000 "VTQ 2000000233"
+{
+    elements
+    {
+        dataitem(D; "Tenant Report Layout Selection") { column(C; "Report ID") { } }
+    }
+}
+
+query 62001 "VTQ 2000000237"
+{
+    elements
+    {
+        dataitem(D; "Privacy Notice") { column(C; "ID") { } }
+    }
+}
+
+query 62002 "VTQ 2000000238"
+{
+    elements
+    {
+        dataitem(D; "Privacy Notice Approval") { column(C; "ID") { } }
+    }
+}
+
+query 62003 "VTQ 2000000253"
+{
+    elements
+    {
+        dataitem(D; "Tenant Permission Set Rel.") { column(C; "App ID") { } }
+    }
+}
+
+query 62004 "VTQ 2000000255"
+{
+    elements
+    {
+        dataitem(D; "Signup Context") { column(C; "KeyName") { } }
+    }
+}
+
 codeunit 61890 "Query Over Virtual Table"
 {
     Subtype = Test;
@@ -1151,4 +1335,211 @@ codeunit 61890 "Query Over Virtual Table"
         Assert.AreEqual('DB:Ok', GetLastErrorCode(), 'the code of the refusal');
     end;
 #endif
+
+    [Test]
+    procedure OpenAllowed_Company()
+    var
+        Q: Query "VTQ 2000000006";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_AccessControl()
+    var
+        Q: Query "VTQ 2000000053";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_RecordLink()
+    var
+        Q: Query "VTQ 2000000068";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_UserPersonalization()
+    var
+        Q: Query "VTQ 2000000073";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_Chart()
+    var
+        Q: Query "VTQ 2000000078";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_PageDataPersonalization()
+    var
+        Q: Query "VTQ 2000000080";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_User()
+    var
+        Q: Query "VTQ 2000000120";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantPermissionSet()
+    var
+        Q: Query "VTQ 2000000165";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantPermission()
+    var
+        Q: Query "VTQ 2000000166";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantWebService()
+    var
+        Q: Query "VTQ 2000000168";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ScheduledTask()
+    var
+        Q: Query "VTQ 2000000175";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ODataEdmType()
+    var
+        Q: Query "VTQ 2000000179";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_MediaResources()
+    var
+        Q: Query "VTQ 2000000182";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantLicenseState()
+    var
+        Q: Query "VTQ 2000000189";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ObjectOptions()
+    var
+        Q: Query "VTQ 2000000196";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_NAVAppSetting()
+    var
+        Q: Query "VTQ 2000000201";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_ObjectAccessIntentOverride()
+    var
+        Q: Query "VTQ 2000000205";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantReportLayout()
+    var
+        Q: Query "VTQ 2000000232";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantReportLayoutSelection()
+    var
+        Q: Query "VTQ 2000000233";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_PrivacyNotice()
+    var
+        Q: Query "VTQ 2000000237";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_PrivacyNoticeApproval()
+    var
+        Q: Query "VTQ 2000000238";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_TenantPermissionSetRel()
+    var
+        Q: Query "VTQ 2000000253";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
+
+    [Test]
+    procedure OpenAllowed_SignupContext()
+    var
+        Q: Query "VTQ 2000000255";
+    begin
+        Assert.IsTrue(Q.Open(), 'Open');
+        Q.Close();
+    end;
 }
