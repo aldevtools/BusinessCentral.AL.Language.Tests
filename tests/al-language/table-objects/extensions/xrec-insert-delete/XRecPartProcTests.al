@@ -15,6 +15,8 @@
 // Observed: the log lines (l1, l2, ...) with a line #new, #line, #comment, #again, #close or #code after a step. IB, I, IA, MB, M, MA are the triggers
 //   OnBeforeInsert, OnInsert, OnAfterInsert, OnBeforeModify, OnModify, OnAfterModify; IR and MR are OnInsertRecord and OnModifyRecord of the page; r= is Rec,
 //   x= is xRec in the trigger, p= is xRec in the called procedure (No.|Line No.|Comment). stored: the rows in the table.
+//   HostMoveXRec_*: the host page opens on its first row, with (Row...) or without (Empty...) part rows there, moves by GoToKey (Key), GoToRecord (Record),
+//   Next, Previous, First or Last to a host row with (...Row) or without (...Empty) part rows; then New() on the part and a saved line.
 //   ModifyXRec_*: the row changed on a Card and on a List page of its own, both call forms.
 //   HostWalkXRec_*: GoToKey and GoToRecord of the host over host rows with (Rows) and without (None) part rows, three part rows (10000, 20000, 25000)
 //   each, from the first, the second or the last host row to a host row without part rows, or with them (ToRows); then New() on the part.

@@ -98,33 +98,81 @@ table 82701 "TBL QXP Line"
 tableextension 82700 "TBL QXP Line Ext" extends "TBL QXP Line"
 {
     trigger OnBeforeInsert()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('IB', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('IB', InTrigger, InProcedure);
     end;
 
     trigger OnInsert()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('I', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('I', InTrigger, InProcedure);
     end;
 
     trigger OnAfterInsert()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('IA', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('IA', InTrigger, InProcedure);
     end;
 
     trigger OnBeforeModify()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('MB', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('MB', InTrigger, InProcedure);
     end;
 
     trigger OnModify()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('M', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('M', InTrigger, InProcedure);
     end;
 
     trigger OnAfterModify()
+    var
+        InTrigger: Text;
+        InProcedure: Text;
     begin
-        QxpAdd('MA', QxpLog.Row(xRec));
+        InTrigger := QxpLog.Row(xRec);
+        if QxpLog.IsQualified() then
+            InProcedure := Rec.QxpXRec()
+        else
+            InProcedure := QxpXRec();
+        QxpAdd('MA', InTrigger, InProcedure);
     end;
 
     var
@@ -136,14 +184,8 @@ tableextension 82700 "TBL QXP Line Ext" extends "TBL QXP Line"
     end;
 
     // x= is xRec read in the trigger, p= is xRec read in the procedure that the trigger calls.
-    local procedure QxpAdd(Tag: Text; InTrigger: Text)
-    var
-        InProcedure: Text;
+    local procedure QxpAdd(Tag: Text; InTrigger: Text; InProcedure: Text)
     begin
-        if QxpLog.IsQualified() then
-            InProcedure := Rec.QxpXRec()
-        else
-            InProcedure := QxpXRec();
         QxpLog.Add(Tag, ' r=' + QxpLog.Row(Rec) + ' x=' + InTrigger + ' p=' + InProcedure);
     end;
 }

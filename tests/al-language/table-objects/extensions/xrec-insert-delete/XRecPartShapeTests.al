@@ -4,7 +4,7 @@
 // Probe (al-runner issue 6924): the xRec that the triggers of a list part row and of an own page read, for further shapes of a new line.
 // Area (one test per cell; a hosted cell runs once with the part in a Card page and once in a Document page):
 //   Split  - a new line on a part with AutoSplitKey, also with another key order, another view and SaveRecord.
-//   Miss   - GoToKey on the part that finds nothing, before and after New().
+//   Miss   - GoToKey of the host page to a row that does not exist, before and after New(); GoToKey on the part itself is not measured.
 //   Try    - writes through the page inside a TryFunction that returns true or fails.
 //   Upd    - CurrPage.Update(false/true) from a field's OnValidate on a row that is not the first, and the row the part stands on afterwards.
 //   Prov   - a new line of a part that gets its link from another part.
@@ -13,7 +13,7 @@
 // Measured on BC 28.5 (local container):
 //   Card and Document hosts log the same in every hosted cell.
 //   In an insert trigger the page, the table and the table extension read the same xRec; the same holds for the modify triggers.
-//   Miss, New() then a GoToKey that finds nothing: the part stands on the existing first line again, not on the blank line.
+//   Miss, New() then a GoToKey that finds nothing: the part stands on the line it stood on before New() (the first one here), not on the blank line.
 //   Miss, GoToKey of a host row that does not exist returns false; a later insert never gets a row of another host row as xRec.
 //   Try: the line is written and kept, also when the TryFunction fails.
 //   Upd: with Update(false) the typed Qty is not stored, with Update(true) it is; the part stays on the edited line.
@@ -2515,6 +2515,7 @@ codeunit 79735 "TBL QXS Tests"
         Head: Record "TBL QXP Head";
         i: Integer;
     begin
+        Clear(Observer);
         QxsLine.DeleteAll(false);
         QxsSub.DeleteAll(false);
         Head.DeleteAll(false);
