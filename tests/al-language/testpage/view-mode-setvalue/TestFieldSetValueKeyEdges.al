@@ -7,9 +7,11 @@
 // Probe: al-runner issue 11491: SetValue on the key of a row stored with a blank key; and on a stored row, what the
 //   ignored key write does to the focus and a waiting header reread, and parts in FactBoxes or with part control properties.
 // Result (27.5, 28.5 and 29.0 alike): a row already stored with a blank key keeps it (OpenNew, and New() on a Card and a
-//   Document); on a List and a Worksheet after New() the row is not stored yet and takes the key. A part in the FactBoxes
-//   shows the typed key and stores nothing; a part control that is not editable or not enabled keeps the key. The ignored
-//   write moves the focus to the key control and runs the header reread a part's DrillDown left.
+//   Document); on a List and a Worksheet after New() the row is not stored yet and takes the key. A list part in the
+//   FactBoxes shows the typed key and stores nothing; a card part there shows the typed key. A part control that is not
+//   editable or not enabled keeps the key. The ignored write moves the focus to the key control and runs the header reread
+//   a part's DrillDown left.
+// A Worksheet cannot be opened with OpenNew (Worksheet_OpenNew, pages/extensions/ImplicitCreation.al).
 
 page 83972 "TVE List"
 {
@@ -181,8 +183,8 @@ codeunit 83980 "TVE Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_List_OpenNew_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, List opened with OpenNew.
+    procedure TestField_SetValue_BlankKey_List_OpenNew_NameFirst_KeepsBlank()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, List opened with OpenNew: the key stays blank and Close stores the blank-key row.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -201,8 +203,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Card_OpenNew_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Card opened with OpenNew.
+    procedure TestField_SetValue_BlankKey_Card_OpenNew_NameFirst_KeepsBlank()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Card opened with OpenNew: the key stays blank and Close stores the blank-key row.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -221,8 +223,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Document_OpenNew_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Document opened with OpenNew.
+    procedure TestField_SetValue_BlankKey_Document_OpenNew_NameFirst_KeepsBlank()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Document opened with OpenNew: the key stays blank and Close stores the blank-key row.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Document";
@@ -241,20 +243,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Worksheet_OpenNew_NameFirst()
-    // CLAIM: A Worksheet cannot be opened with OpenNew, so it has no such blank-key row.
-    var
-        P: TestPage "TVS Worksheet";
-    begin
-        Initialize();
-        asserterror P.OpenNew();
-        if GetLastErrorText() <> 'The view mode ''Create'' is not supported by the page ID ''80734''.' then
-            Error('%1', GetLastErrorText());
-    end;
-
-    [Test]
-    procedure TestField_SetValue_BlankKey_List_NewCall_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, List after New().
+    procedure TestField_SetValue_BlankKey_List_NewCall_NameFirst_TakesKey()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, List after New(): the row is not stored yet and takes the key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -275,8 +265,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Card_NewCall_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Card after New().
+    procedure TestField_SetValue_BlankKey_Card_NewCall_NameFirst_KeepsBlank()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Card after New(): the blank-key row is already stored and keeps its key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -297,8 +287,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Document_NewCall_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Document after New().
+    procedure TestField_SetValue_BlankKey_Document_NewCall_NameFirst_KeepsBlank()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Document after New(): the blank-key row is already stored and keeps its key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Document";
@@ -319,8 +309,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_BlankKey_Worksheet_NewCall_NameFirst()
-    // CLAIM: SetValue on the key after a field outside the key was typed first, Worksheet after New().
+    procedure TestField_SetValue_BlankKey_Worksheet_NewCall_NameFirst_TakesKey()
+    // CLAIM: SetValue on the key after a field outside the key was typed first, Worksheet after New(): the row is not stored yet and takes the key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVS Worksheet";
@@ -341,8 +331,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Focus_List_KeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, List: rows stored after each write.
+    procedure TestField_SetValue_Focus_List_KeyWrite_ThenNew_InsertsAtSecondField()
+    // CLAIM: Where the focus stands after a key write on a stored row, List: the new row is inserted at the second field write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -367,8 +357,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Focus_List_NoKeyWrite_ThenNew()
-    // CLAIM: The control without a key write, List: rows stored after each write.
+    procedure TestField_SetValue_Focus_List_NoKeyWrite_ThenNew_InsertsAtClose()
+    // CLAIM: The control without a key write, List: the new row is inserted at Close.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE List";
@@ -391,8 +381,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Focus_Card_KeyWrite_ThenNew()
-    // CLAIM: Where the focus stands after a key write on a stored row, Card: rows stored after each write.
+    procedure TestField_SetValue_Focus_Card_KeyWrite_ThenNew_InsertsAtFirstField()
+    // CLAIM: Where the focus stands after a key write on a stored row, Card: the blank-key row is stored at the first field write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -417,8 +407,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Focus_Card_NoKeyWrite_ThenNew()
-    // CLAIM: The control without a key write, Card: rows stored after each write.
+    procedure TestField_SetValue_Focus_Card_NoKeyWrite_ThenNew_InsertsAtSecondField()
+    // CLAIM: The control without a key write, Card: the new row is inserted at the second field write.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Card";
@@ -441,8 +431,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Drill_KeyWrite_HeaderRead()
-    // CLAIM: A header read after a part's DrillDown changed the header, with and without a key write.
+    procedure TestField_SetValue_Drill_KeyWrite_HeaderRead_RereadsHeader()
+    // CLAIM: A header read after a part's DrillDown changed the header: a key write before the read makes the header show the value the DrillDown stored.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Drill Host";
@@ -462,8 +452,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_Drill_NoKeyWrite_HeaderRead()
-    // CLAIM: A header read after a part's DrillDown changed the header, with and without a key write.
+    procedure TestField_SetValue_Drill_NoKeyWrite_HeaderRead_KeepsOldHeader()
+    // CLAIM: A header read after a part's DrillDown changed the header: without a key write the header still shows the old value.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Drill Host";
@@ -482,8 +472,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_FactBoxListPart_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row, FactBoxListPart.
+    procedure TestField_SetValue_FactBoxListPart_PartKey_Other_ShowsKeyStoresNothing()
+    // CLAIM: SetValue on the key of a part row, FactBoxListPart: the part shows the typed key and no row is stored.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE FactBox Host";
@@ -503,8 +493,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_FactBoxCardPart_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row, FactBoxCardPart.
+    procedure TestField_SetValue_FactBoxCardPart_PartKey_Other_ShowsKey()
+    // CLAIM: SetValue on the key of a part row, FactBoxCardPart: the part shows the typed key (its temporary row is not read here).
     var
         Row: Record "TVM Row";
         P: TestPage "TVE FactBox Card Host";
@@ -524,8 +514,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_NotEditablePart_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row, NotEditablePart.
+    procedure TestField_SetValue_NotEditablePart_PartKey_Other_KeepsKey()
+    // CLAIM: SetValue on the key of a part row, NotEditablePart: the part keeps its key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Locked Part Host";
@@ -545,8 +535,8 @@ codeunit 83980 "TVE Tests"
     end;
 
     [Test]
-    procedure TestField_SetValue_DisabledPart_PartKey_Other()
-    // CLAIM: SetValue on the key of a part row, DisabledPart.
+    procedure TestField_SetValue_DisabledPart_PartKey_Other_KeepsKey()
+    // CLAIM: SetValue on the key of a part row, DisabledPart: the part keeps its key.
     var
         Row: Record "TVM Row";
         P: TestPage "TVE Disabled Part Host";
