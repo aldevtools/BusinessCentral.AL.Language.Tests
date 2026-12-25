@@ -4,50 +4,6 @@
 // Probe: written against a local BC 28.5 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Claim: objects of the tests in FfdRowGoneTests.al: cards whose row triggers write a log, a list with a part, and the test data.
 
-codeunit 68034 "LT FFD GCard Log"
-{
-    SingleInstance = true;
-    var
-        T: Text;
-
-    procedure Reset()
-    begin
-        T := '';
-    end;
-
-    procedure Add(S: Text)
-    begin
-        T += S + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(T);
-    end;
-}
-
-codeunit 68035 "LT FFD YCard Log"
-{
-    SingleInstance = true;
-    var
-        T: Text;
-
-    procedure Reset()
-    begin
-        T := '';
-    end;
-
-    procedure Add(S: Text)
-    begin
-        T += S + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(T);
-    end;
-}
-
 page 68066 "LT FFD YCard"
 {
     PageType = Card;
@@ -154,5 +110,49 @@ codeunit 68033 "LT FFD Row Gone Data"
                 Row.Rename(NewKey);
         end;
         Commit();
+    end;
+}
+
+codeunit 68034 "LT FFD GCard Log"
+{
+    SingleInstance = true;
+    var
+        T: Text;
+
+    procedure Reset()
+    begin
+        T := '';
+    end;
+
+    procedure Add(S: Text)
+    begin
+        T += S + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(T);
+    end;
+}
+
+codeunit 68035 "LT FFD YCard Log"
+{
+    SingleInstance = true;
+    var
+        T: Text;
+
+    procedure Reset()
+    begin
+        T := '';
+    end;
+
+    procedure Add(S: Text)
+    begin
+        T += S + ';';
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(T);
     end;
 }
