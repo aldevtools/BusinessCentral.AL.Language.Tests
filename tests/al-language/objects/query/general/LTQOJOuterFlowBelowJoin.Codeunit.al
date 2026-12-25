@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324, 65325, table extensions 65323, 65324, queries 75091-75096, 65325-65353, 90830-90835,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, 65316-65318, 65320-65322, 65324-65327, table extensions 65323, 65324, 65328, queries 75091-75096, 65325-65357, 90830-90835,
 //   enum ALT Color (60010), table LT DK Row (82861, localization/app-xliff/TranslatedCaptionsDa.al), test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
@@ -16,13 +16,13 @@
 //   C3 has no line. Header H1 has customer K1 (Alpha), H2 has K2 (Beta), H3 has K9 (no such customer), H4 has no line.
 //   "Customer Name" = lookup(Customer.Name), "Line Count" = count(Line where Header No.), "Has Customer" = exist(Customer).
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
-// Area of the GetFilters_* tests at the end (tables 65316-65318, 65320-65322, 65324 and 65325, table extensions 65323 and 65324, queries 65325-65353, 90830-90835), written against a local
+// Area of the GetFilters_* tests at the end (tables 65316-65318, 65320-65322, 65324-65327, table extensions 65323, 65324 and 65328, queries 65325-65357, 90830-90835), written against a local
 //   BC 28.5.54976.60507 service tier: the name that GetFilters() and ColumnCaption() give a query column or filter() element over a FlowField. Each
 //   cell is observed as "GetFilters / ColumnCaption" with a filter on that column only.
 //   Cells: Count and Exist over tables whose primary key is field 1, another field, several fields, a field with a Caption, or not declared; Count over the
 //   data item's own table and over a table the query joins; Sum, Average, Min and Max of Decimal, Integer and Date fields; Lookup of each field type, of the key field, and of fields with a
 //   Caption, an empty Caption, CaptionML, a Caption that a table extension modifies or a CaptionClass, and of a field that is a FlowField itself;
-//     negated Sum and Exist; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
+//     negated Sum, Exist, Count, Average, Min, Max and Lookup; FlowFields with a Caption, without a condition, with a const or filter condition and with a FlowFilter;
 //   FlowFields and source fields of a table extension; system fields; tables of Base Application and the User table; as column and as filter()
 //     element; in one data item, above a join, one data item below the
 //   top one (no SqlJoinType, inner, left, right and full outer, cross), two below (inner, left, right and full outer) and three below (inner and left
@@ -41,6 +41,19 @@
 //     "System-ID", "Erstellt am", "Erstellt von", "Geändert am", "Geändert von" and "timestamp", as a column over the system field itself does (control).
 //   - An empty Caption gives an empty name. CaptionML follows the language (ENU, DEU). A Caption modified by a table extension gives the new one. All three
 //     as a column over the field itself does (control). A Lookup of a field that is a FlowField itself gives the caption of that field, one step only.
+//   Cells of the last 20 tests, each for the FlowField column and for a column over the field itself (control), per language as "GetFilters of all
+//     columns / ColumnCaption of each": a CaptionClass without a comma, empty, without a Caption, set by the table, by a table extension or by both,
+//     as a text or an expression; CaptionML with ENU, DEU and FRA, ENU only, ENU and DEU, the codes of main languages, codes of single regions, and ENG
+//     and ENA without ENU; a Caption that a table extension changes with CaptionML and the reverse; a da-DK translation file; system fields; filter()
+//     elements over FlowFilter fields; negated formulas.
+//   Facts:
+//   - A FlowFilter field in a filter() element goes by its own caption, or by the Caption of the element. Its CaptionClass is not used either.
+//   - CaptionML: the entry of the language itself (DES under 2055), else the entry of its main language (DEU), else ENU, else the field name.
+//   - A Caption is the ENU entry. What a table extension sets replaces the entries of the same language only.
+//   - The da-DK file counts for a field without a Caption and beside a CaptionClass, but not beside a CaptionML. A Caption that a table extension of the
+//     same app sets has a unit of its own (Table ... - Change ...), which goes before the unit of the field.
+//   - System fields have their captions in the language of the session. Under 1078, 2068, 4103 and 5132 they are the English ones.
+//   Left out: CaptionML under 1028, 1078, 2052 and 3076, and a CaptionML that a table extension puts over a CaptionML.
 //   Left out: a Count over a virtual or a temporary table, because BC refuses such a query (28.5: "Query not supported due to FlowField").
 // BC versions: 27, 28, 29
 
@@ -2284,6 +2297,500 @@ query 90835 "LT QFN Control"
             column(Amount; "A Amount") { Method = Sum; }
             column(AmountCaption; "A Quantity") { Method = Sum; Caption = 'Sum Caption'; }
             column(Number) { Method = Count; Caption = 'Count Caption'; }
+        }
+    }
+}
+
+table 65326 "LT QFN Cap Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "S Key"; Integer) { }
+        field(2; "S Link"; Code[10]) { }
+        field(3; "S Amount"; Decimal) { Caption = 'S Amount Cap'; }
+        field(10; "S No Comma"; Text[30])
+        {
+            Caption = 'S No Comma Cap';
+            CaptionClass = 'NoComma';
+        }
+        field(11; "S Class Empty"; Text[30])
+        {
+            Caption = 'S Class Empty Cap';
+            CaptionClass = '';
+        }
+        field(12; "S Class No Cap"; Text[30])
+        {
+            CaptionClass = 'NoComma';
+        }
+        field(13; "S Class Both"; Text[30])
+        {
+            Caption = 'S Class Both Cap';
+            CaptionClass = '3,Base';
+        }
+        field(14; "S Class Expr Ext"; Text[30])
+        {
+            Caption = 'S Class Expr Ext Cap';
+            CaptionClass = '3,Base';
+        }
+        field(15; "S Class Expr Base"; Text[30])
+        {
+            Caption = 'S Class Expr Base Cap';
+            CaptionClass = ClassFromCode();
+        }
+        field(16; "S Class Ext"; Text[30])
+        {
+            Caption = 'S Class Ext Cap';
+        }
+        field(17; "S Three"; Text[30])
+        {
+            CaptionML = ENU = 'S Three ENU', DEU = 'S Three DEU', FRA = 'S Three FRA';
+        }
+        field(18; "S Eng"; Text[30])
+        {
+            CaptionML = ENU = 'S Eng ENU';
+        }
+        field(19; "S Two"; Text[30])
+        {
+            CaptionML = ENU = 'S Two ENU', DEU = 'S Two DEU';
+        }
+        field(20; "S All"; Text[30])
+        {
+            CaptionML = ENU = 'S All ENU', ENG = 'S All ENG', DEU = 'S All DEU', DAN = 'S All DAN', FRA = 'S All FRA', ESP = 'S All ESP', PTB = 'S All PTB', NOR = 'S All NOR', NLD = 'S All NLD', SVE = 'S All SVE', ITA = 'S All ITA', FIN = 'S All FIN';
+        }
+        field(21; "S Own"; Text[30])
+        {
+            CaptionML = ENU = 'S Own ENU', ENA = 'S Own ENA', DES = 'S Own DES', FRB = 'S Own FRB', ESN = 'S Own ESN', ESM = 'S Own ESM', PTG = 'S Own PTG', NON = 'S Own NON', NLB = 'S Own NLB';
+        }
+        field(22; "S No Eng"; Text[30])
+        {
+            CaptionML = ENG = 'S No Eng ENG', ENA = 'S No Eng ENA';
+        }
+        field(23; "S Capt ML"; Text[30])
+        {
+            Caption = 'S Capt ML Base';
+        }
+        field(24; "S ML Capt"; Text[30])
+        {
+            CaptionML = ENU = 'S ML Capt ENU', DEU = 'S ML Capt DEU', DAN = 'S ML Capt DAN';
+        }
+        field(25; "S Dan Class"; Text[30])
+        {
+            Caption = 'S Dan Class Cap';
+            CaptionClass = '3,Txt';
+        }
+        field(26; "S Dan ML"; Text[30])
+        {
+            CaptionML = ENU = 'S Dan ML ENU', DAN = 'S Dan ML DAN';
+        }
+        field(27; "S Dan Eng"; Text[30])
+        {
+            CaptionML = ENU = 'S Dan Eng ENU';
+        }
+        field(28; "S Dan None"; Text[30]) { }
+        field(29; "S Dan Mod"; Text[30])
+        {
+            Caption = 'S Dan Mod Base';
+        }
+        field(30; "S Dan Mod Base"; Text[30])
+        {
+            Caption = 'S Dan Mod Base Base';
+        }
+        field(31; "S Dan Free"; Text[30])
+        {
+            Caption = 'S Dan Free Cap';
+            CaptionClass = '3,Txt';
+        }
+    }
+    keys
+    {
+        key(PK; "S Key") { Clustered = true; }
+    }
+
+    procedure ClassFromCode(): Text
+    begin
+        exit('3,Code');
+    end;
+}
+
+table 65327 "LT QFN Cap Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; "Src Link"; Code[10]) { }
+        field(10; "L No Comma"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S No Comma" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(11; "L Class Empty"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class Empty" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(12; "L Class No Cap"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class No Cap" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(13; "L Class Both"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class Both" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(14; "L Class Expr Ext"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class Expr Ext" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(15; "L Class Expr Base"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class Expr Base" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(16; "L Class Ext"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Class Ext" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(17; "L Three"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Three" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(18; "L Eng"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Eng" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(19; "L Two"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Two" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(20; "L All"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S All" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(21; "L Own"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Own" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(22; "L No Eng"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S No Eng" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(23; "L Capt ML"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Capt ML" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(24; "L ML Capt"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S ML Capt" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(25; "L Dan Class"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan Class" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(26; "L Dan ML"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan ML" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(27; "L Dan Eng"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan Eng" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(28; "L Dan None"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan None" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(29; "L Dan Mod"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan Mod" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(30; "L Dan Mod Base"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan Mod Base" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(31; "L Dan Free"; Text[30])
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = lookup("LT QFN Cap Src"."S Dan Free" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(32; "Neg Count"; Integer)
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = -count("LT QFN Cap Src" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(33; "Neg Average"; Decimal)
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = -average("LT QFN Cap Src"."S Amount" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(34; "Neg Min"; Decimal)
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = -min("LT QFN Cap Src"."S Amount" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(35; "Neg Max"; Decimal)
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = -max("LT QFN Cap Src"."S Amount" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(36; "Neg Lookup"; Decimal)
+        {
+            FieldClass = FlowField;
+            Caption = 'Own Caption';
+            CalcFormula = -lookup("LT QFN Cap Src"."S Amount" where("S Link" = field("Src Link")));
+            Editable = false;
+        }
+        field(37; "FF Plain"; Code[20])
+        {
+            FieldClass = FlowFilter;
+        }
+        field(38; "FF Caption"; Code[20])
+        {
+            FieldClass = FlowFilter;
+            Caption = 'FF Caption Cap';
+        }
+        field(39; "FF Class"; Code[20])
+        {
+            FieldClass = FlowFilter;
+            Caption = 'FF Class Cap';
+            CaptionClass = '3,Txt';
+        }
+        field(40; "FF No Comma"; Code[20])
+        {
+            FieldClass = FlowFilter;
+            Caption = 'FF No Comma Cap';
+            CaptionClass = 'NoComma';
+        }
+        field(41; "FF ML"; Code[20])
+        {
+            FieldClass = FlowFilter;
+            CaptionML = ENU = 'FF ML ENU', DEU = 'FF ML DEU', FRA = 'FF ML FRA';
+        }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+tableextension 65328 "LT QFN Cap Src Ext" extends "LT QFN Cap Src"
+{
+    fields
+    {
+        modify("S Class Both")
+        {
+            CaptionClass = '3,Ext';
+        }
+        modify("S Class Expr Ext")
+        {
+            CaptionClass = ClassFromExtension();
+        }
+        modify("S Class Expr Base")
+        {
+            CaptionClass = '3,Ext';
+        }
+        modify("S Class Ext")
+        {
+            CaptionClass = 'NoComma';
+        }
+        modify("S Capt ML")
+        {
+            CaptionML = DEU = 'S Capt ML Ext DEU';
+        }
+        modify("S ML Capt")
+        {
+            Caption = 'S ML Capt Ext';
+        }
+        modify("S Dan Mod")
+        {
+            Caption = 'S Dan Mod Ext';
+        }
+        modify("S Dan Mod Base")
+        {
+            Caption = 'S Dan Mod Base Ext';
+        }
+    }
+
+    procedure ClassFromExtension(): Text
+    begin
+        exit('3,Code');
+    end;
+}
+
+query 65354 "LT QFN Cap Flow"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Cap Host")
+        {
+            column(HostNo; "No.") { }
+            column(NoComma; "L No Comma") { }
+            column(ClassEmpty; "L Class Empty") { }
+            column(ClassNoCap; "L Class No Cap") { }
+            column(ClassBoth; "L Class Both") { }
+            column(ClassExprExt; "L Class Expr Ext") { }
+            column(ClassExprBase; "L Class Expr Base") { }
+            column(ClassExt; "L Class Ext") { }
+            column(Three; "L Three") { }
+            column(Eng; "L Eng") { }
+            column(Two; "L Two") { }
+            column(All; "L All") { }
+            column(Own; "L Own") { }
+            column(NoEng; "L No Eng") { }
+            column(CaptML; "L Capt ML") { }
+            column(MLCapt; "L ML Capt") { }
+            column(DanClass; "L Dan Class") { }
+            column(DanML; "L Dan ML") { }
+            column(DanEng; "L Dan Eng") { }
+            column(DanNone; "L Dan None") { }
+            column(DanMod; "L Dan Mod") { }
+            column(DanModBase; "L Dan Mod Base") { }
+            column(DanFree; "L Dan Free") { }
+        }
+    }
+}
+
+query 65355 "LT QFN Cap Normal"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Src; "LT QFN Cap Src")
+        {
+            column(KeyField; "S Key") { }
+            column(NoComma; "S No Comma") { }
+            column(ClassEmpty; "S Class Empty") { }
+            column(ClassNoCap; "S Class No Cap") { }
+            column(ClassBoth; "S Class Both") { }
+            column(ClassExprExt; "S Class Expr Ext") { }
+            column(ClassExprBase; "S Class Expr Base") { }
+            column(ClassExt; "S Class Ext") { }
+            column(Three; "S Three") { }
+            column(Eng; "S Eng") { }
+            column(Two; "S Two") { }
+            column(All; "S All") { }
+            column(Own; "S Own") { }
+            column(NoEng; "S No Eng") { }
+            column(CaptML; "S Capt ML") { }
+            column(MLCapt; "S ML Capt") { }
+            column(DanClass; "S Dan Class") { }
+            column(DanML; "S Dan ML") { }
+            column(DanEng; "S Dan Eng") { }
+            column(DanNone; "S Dan None") { }
+            column(DanMod; "S Dan Mod") { }
+            column(DanModBase; "S Dan Mod Base") { }
+            column(DanFree; "S Dan Free") { }
+        }
+    }
+}
+
+query 65356 "LT QFN Cap Flow Filter"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Cap Host")
+        {
+            column(HostNo; "No.") { }
+            filter(FFPlain; "FF Plain") { }
+            filter(FFCaption; "FF Caption") { }
+            filter(FFClass; "FF Class") { }
+            filter(FFNoComma; "FF No Comma") { }
+            filter(FFML; "FF ML") { }
+            filter(FFWithCaption; "FF Caption") { Caption = 'Element Caption'; }
+        }
+    }
+}
+
+query 65357 "LT QFN Negated"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Host; "LT QFN Cap Host")
+        {
+            column(HostNo; "No.") { }
+            column(NegCount; "Neg Count") { }
+            column(NegAverage; "Neg Average") { }
+            column(NegMin; "Neg Min") { }
+            column(NegMax; "Neg Max") { }
+            column(NegLookup; "Neg Lookup") { }
         }
     }
 }
@@ -6632,6 +7139,608 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
         Observer.Expect('1031 empty caption', ': X / ');
         Observer.Expect('1031 two captions', 'A German Caption: X / A German Caption');
         Observer.Expect('1031 modified caption', 'A After Modify: X / A After Modify');
+        Observer.Verify();
+    end;
+
+    local procedure FlowClassNames(): Text
+    var
+        Q: Query "LT QFN Cap Flow";
+    begin
+        Q.SetFilter(NoComma, 'X');
+        Q.SetFilter(ClassEmpty, 'X');
+        Q.SetFilter(ClassNoCap, 'X');
+        Q.SetFilter(ClassBoth, 'X');
+        Q.SetFilter(ClassExprExt, 'X');
+        Q.SetFilter(ClassExprBase, 'X');
+        Q.SetFilter(ClassExt, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(NoComma) +
+            ' | ' + Q.ColumnCaption(ClassEmpty) +
+            ' | ' + Q.ColumnCaption(ClassNoCap) +
+            ' | ' + Q.ColumnCaption(ClassBoth) +
+            ' | ' + Q.ColumnCaption(ClassExprExt) +
+            ' | ' + Q.ColumnCaption(ClassExprBase) +
+            ' | ' + Q.ColumnCaption(ClassExt));
+    end;
+
+    local procedure NormalClassNames(): Text
+    var
+        Q: Query "LT QFN Cap Normal";
+    begin
+        Q.SetFilter(NoComma, 'X');
+        Q.SetFilter(ClassEmpty, 'X');
+        Q.SetFilter(ClassNoCap, 'X');
+        Q.SetFilter(ClassBoth, 'X');
+        Q.SetFilter(ClassExprExt, 'X');
+        Q.SetFilter(ClassExprBase, 'X');
+        Q.SetFilter(ClassExt, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(NoComma) +
+            ' | ' + Q.ColumnCaption(ClassEmpty) +
+            ' | ' + Q.ColumnCaption(ClassNoCap) +
+            ' | ' + Q.ColumnCaption(ClassBoth) +
+            ' | ' + Q.ColumnCaption(ClassExprExt) +
+            ' | ' + Q.ColumnCaption(ClassExprBase) +
+            ' | ' + Q.ColumnCaption(ClassExt));
+    end;
+
+    local procedure FlowMLNames(): Text
+    var
+        Q: Query "LT QFN Cap Flow";
+    begin
+        Q.SetFilter(Three, 'X');
+        Q.SetFilter(Eng, 'X');
+        Q.SetFilter(Two, 'X');
+        Q.SetFilter(All, 'X');
+        Q.SetFilter(Own, 'X');
+        Q.SetFilter(NoEng, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(Three) +
+            ' | ' + Q.ColumnCaption(Eng) +
+            ' | ' + Q.ColumnCaption(Two) +
+            ' | ' + Q.ColumnCaption(All) +
+            ' | ' + Q.ColumnCaption(Own) +
+            ' | ' + Q.ColumnCaption(NoEng));
+    end;
+
+    local procedure NormalMLNames(): Text
+    var
+        Q: Query "LT QFN Cap Normal";
+    begin
+        Q.SetFilter(Three, 'X');
+        Q.SetFilter(Eng, 'X');
+        Q.SetFilter(Two, 'X');
+        Q.SetFilter(All, 'X');
+        Q.SetFilter(Own, 'X');
+        Q.SetFilter(NoEng, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(Three) +
+            ' | ' + Q.ColumnCaption(Eng) +
+            ' | ' + Q.ColumnCaption(Two) +
+            ' | ' + Q.ColumnCaption(All) +
+            ' | ' + Q.ColumnCaption(Own) +
+            ' | ' + Q.ColumnCaption(NoEng));
+    end;
+
+    local procedure FlowMergedNames(): Text
+    var
+        Q: Query "LT QFN Cap Flow";
+    begin
+        Q.SetFilter(CaptML, 'X');
+        Q.SetFilter(MLCapt, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptML) +
+            ' | ' + Q.ColumnCaption(MLCapt));
+    end;
+
+    local procedure NormalMergedNames(): Text
+    var
+        Q: Query "LT QFN Cap Normal";
+    begin
+        Q.SetFilter(CaptML, 'X');
+        Q.SetFilter(MLCapt, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(CaptML) +
+            ' | ' + Q.ColumnCaption(MLCapt));
+    end;
+
+    local procedure FlowDanishNames(): Text
+    var
+        Q: Query "LT QFN Cap Flow";
+    begin
+        Q.SetFilter(DanClass, 'X');
+        Q.SetFilter(DanML, 'X');
+        Q.SetFilter(DanEng, 'X');
+        Q.SetFilter(DanNone, 'X');
+        Q.SetFilter(DanMod, 'X');
+        Q.SetFilter(DanModBase, 'X');
+        Q.SetFilter(DanFree, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(DanClass) +
+            ' | ' + Q.ColumnCaption(DanML) +
+            ' | ' + Q.ColumnCaption(DanEng) +
+            ' | ' + Q.ColumnCaption(DanNone) +
+            ' | ' + Q.ColumnCaption(DanMod) +
+            ' | ' + Q.ColumnCaption(DanModBase) +
+            ' | ' + Q.ColumnCaption(DanFree));
+    end;
+
+    local procedure NormalDanishNames(): Text
+    var
+        Q: Query "LT QFN Cap Normal";
+    begin
+        Q.SetFilter(DanClass, 'X');
+        Q.SetFilter(DanML, 'X');
+        Q.SetFilter(DanEng, 'X');
+        Q.SetFilter(DanNone, 'X');
+        Q.SetFilter(DanMod, 'X');
+        Q.SetFilter(DanModBase, 'X');
+        Q.SetFilter(DanFree, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(DanClass) +
+            ' | ' + Q.ColumnCaption(DanML) +
+            ' | ' + Q.ColumnCaption(DanEng) +
+            ' | ' + Q.ColumnCaption(DanNone) +
+            ' | ' + Q.ColumnCaption(DanMod) +
+            ' | ' + Q.ColumnCaption(DanModBase) +
+            ' | ' + Q.ColumnCaption(DanFree));
+    end;
+
+    local procedure FlowSystemNames(): Text
+    var
+        Q: Query "LT QFN System Fields";
+    begin
+        Q.SetFilter(SysSystemId, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysCreatedAt, '''''');
+        Q.SetFilter(SysCreatedBy, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysModifiedAt, '''''');
+        Q.SetFilter(SysModifiedBy, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysRowVersion, '5');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(SysSystemId) +
+            ' | ' + Q.ColumnCaption(SysCreatedAt) +
+            ' | ' + Q.ColumnCaption(SysCreatedBy) +
+            ' | ' + Q.ColumnCaption(SysModifiedAt) +
+            ' | ' + Q.ColumnCaption(SysModifiedBy) +
+            ' | ' + Q.ColumnCaption(SysRowVersion));
+    end;
+
+    local procedure NormalSystemNames(): Text
+    var
+        Q: Query "LT QFN Text Control";
+    begin
+        Q.SetFilter(SysId, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysCreatedAt, '''''');
+        Q.SetFilter(SysCreatedBy, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysModifiedAt, '''''');
+        Q.SetFilter(SysModifiedBy, '{00000000-0000-0000-0000-000000000001}');
+        Q.SetFilter(SysRowVersion, '5');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(SysId) +
+            ' | ' + Q.ColumnCaption(SysCreatedAt) +
+            ' | ' + Q.ColumnCaption(SysCreatedBy) +
+            ' | ' + Q.ColumnCaption(SysModifiedAt) +
+            ' | ' + Q.ColumnCaption(SysModifiedBy) +
+            ' | ' + Q.ColumnCaption(SysRowVersion));
+    end;
+
+    local procedure FlowFilterFieldNames(): Text
+    var
+        Q: Query "LT QFN Cap Flow Filter";
+    begin
+        Q.SetFilter(FFPlain, 'X');
+        Q.SetFilter(FFCaption, 'X');
+        Q.SetFilter(FFClass, 'X');
+        Q.SetFilter(FFNoComma, 'X');
+        Q.SetFilter(FFML, 'X');
+        Q.SetFilter(FFWithCaption, 'X');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(FFPlain) +
+            ' | ' + Q.ColumnCaption(FFCaption) +
+            ' | ' + Q.ColumnCaption(FFClass) +
+            ' | ' + Q.ColumnCaption(FFNoComma) +
+            ' | ' + Q.ColumnCaption(FFML) +
+            ' | ' + Q.ColumnCaption(FFWithCaption));
+    end;
+
+    local procedure NegatedNames(): Text
+    var
+        Q: Query "LT QFN Negated";
+    begin
+        Q.SetFilter(NegCount, '1');
+        Q.SetFilter(NegAverage, '1');
+        Q.SetFilter(NegMin, '1');
+        Q.SetFilter(NegMax, '1');
+        Q.SetFilter(NegLookup, '1');
+        exit(Q.GetFilters() + ' / ' + Q.ColumnCaption(NegCount) +
+            ' | ' + Q.ColumnCaption(NegAverage) +
+            ' | ' + Q.ColumnCaption(NegMin) +
+            ' | ' + Q.ColumnCaption(NegMax) +
+            ' | ' + Q.ColumnCaption(NegLookup));
+    end;
+
+    // The names the cells of `Shape` get in each of `Languages`; the session language is back before each observation.
+    local procedure ObserveLanguages(var Observer: Codeunit "Probe Observer"; Shape: Text; Languages: Text)
+    var
+        Language: Text;
+        LanguageId: Integer;
+        SessionLanguage: Integer;
+        Names: Text;
+    begin
+        SessionLanguage := GlobalLanguage();
+        foreach Language in Languages.Split(',') do begin
+            Evaluate(LanguageId, Language);
+            GlobalLanguage(LanguageId);
+            case Shape of
+                'FlowClass':
+                    Names := FlowClassNames();
+                'NormalClass':
+                    Names := NormalClassNames();
+                'FlowML':
+                    Names := FlowMLNames();
+                'NormalML':
+                    Names := NormalMLNames();
+                'FlowMerged':
+                    Names := FlowMergedNames();
+                'NormalMerged':
+                    Names := NormalMergedNames();
+                'FlowDanish':
+                    Names := FlowDanishNames();
+                'NormalDanish':
+                    Names := NormalDanishNames();
+                'FlowSystem':
+                    Names := FlowSystemNames();
+                'NormalSystem':
+                    Names := NormalSystemNames();
+                'FlowFilterField':
+                    Names := FlowFilterFieldNames();
+                'Negated':
+                    Names := NegatedNames();
+            end;
+            GlobalLanguage(SessionLanguage);
+            Observer.Observe(Language, Names);
+        end;
+    end;
+
+    [Test]
+    procedure GetFilters_FlowFilterField_FilterElements_CaptionsByLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowFilterField', '1033,1031,1036');
+        Observer.Expect('1033', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML ENU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML ENU | Element Caption');
+        Observer.Expect('1031', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML DEU: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML DEU | Element Caption');
+        Observer.Expect('1036', 'FF Plain: X, FF Caption Cap: X, FF Class Cap: X, FF No Comma Cap: X, FF ML FRA: X, Element Caption: X / FF Plain | FF Caption Cap | FF Class Cap | FF No Comma Cap | FF ML FRA | Element Caption');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_NegatedFormulas()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'Negated', '1033,1031');
+        Observer.Expect('1033', 'S Key: 1, S Amount Cap: 1, S Amount Cap: 1, S Amount Cap: 1, S Amount Cap: 1 / S Key | S Amount Cap | S Amount Cap | S Amount Cap | S Amount Cap');
+        Observer.Expect('1031', 'S Key: 1, S Amount Cap: 1, S Amount Cap: 1, S Amount Cap: 1, S Amount Cap: 1 / S Key | S Amount Cap | S Amount Cap | S Amount Cap | S Amount Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionClassFormsAndExtension()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowClass', '1033,1031');
+        Observer.Expect('1033', 'S No Comma Cap: X, S Class Empty Cap: X, S Class No Cap: X, S Class Both Cap: X, S Class Expr Ext Cap: X, S Class Expr Base Cap: X, S Class Ext Cap: X / S No Comma Cap | S Class Empty Cap | S Class No Cap | S Class Both Cap | S Class Expr Ext Cap | S Class Expr Base Cap | S Class Ext Cap');
+        Observer.Expect('1031', 'S No Comma Cap: X, S Class Empty Cap: X, S Class No Cap: X, S Class Both Cap: X, S Class Expr Ext Cap: X, S Class Expr Base Cap: X, S Class Ext Cap: X / S No Comma Cap | S Class Empty Cap | S Class No Cap | S Class Both Cap | S Class Expr Ext Cap | S Class Expr Base Cap | S Class Ext Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionClassFormsAndExtension_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalClass', '1033,1031');
+        Observer.Expect('1033', 'S No Comma Cap: X, S Class Empty Cap: X, S Class No Cap: X, S Class Both Cap: X, S Class Expr Ext Cap: X, S Class Expr Base Cap: X, S Class Ext Cap: X / S No Comma Cap | S Class Empty Cap | S Class No Cap | S Class Both Cap | S Class Expr Ext Cap | S Class Expr Base Cap | S Class Ext Cap');
+        Observer.Expect('1031', 'S No Comma Cap: X, S Class Empty Cap: X, S Class No Cap: X, S Class Both Cap: X, S Class Expr Ext Cap: X, S Class Expr Base Cap: X, S Class Ext Cap: X / S No Comma Cap | S Class Empty Cap | S Class No Cap | S Class Both Cap | S Class Expr Ext Cap | S Class Expr Base Cap | S Class Ext Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionML_EnglishAndGerman()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowML', '1033,2057,3081,4105,1031,2055,3079,4103');
+        Observer.Expect('1033', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('2057', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENG: X, S Own ENU: X, S No Eng ENG: X / S Three ENU | S Eng ENU | S Two ENU | S All ENG | S Own ENU | S No Eng ENG');
+        Observer.Expect('3081', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENA: X, S No Eng ENA: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENA | S No Eng ENA');
+        Observer.Expect('4105', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1031', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Expect('2055', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own DES: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own DES | S No Eng');
+        Observer.Expect('3079', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Expect('4103', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionML_FrenchDanishSpanishFinnishItalian()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowML', '1036,2060,3084,5132,1030,1034,3082,2058,1035,1040,2064');
+        Observer.Expect('1036', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('2060', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own FRB: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own FRB | S No Eng');
+        Observer.Expect('3084', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('5132', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('1030', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All DAN: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All DAN | S Own ENU | S No Eng');
+        Observer.Expect('1034', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ENU | S No Eng');
+        Observer.Expect('3082', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ESN: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ESN | S No Eng');
+        Observer.Expect('2058', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ESM: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ESM | S No Eng');
+        Observer.Expect('1035', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All FIN: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All FIN | S Own ENU | S No Eng');
+        Observer.Expect('1040', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ITA: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ITA | S Own ENU | S No Eng');
+        Observer.Expect('2064', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ITA: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ITA | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionML_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowML', '1043,2067,1044,2068,1053,1046,2070,1045,1049,1050,9242');
+        Observer.Expect('1043', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NLD: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NLD | S Own ENU | S No Eng');
+        Observer.Expect('2067', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NLD: X, S Own NLB: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NLD | S Own NLB | S No Eng');
+        Observer.Expect('1044', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NOR: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NOR | S Own ENU | S No Eng');
+        Observer.Expect('2068', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NOR: X, S Own NON: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NOR | S Own NON | S No Eng');
+        Observer.Expect('1053', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All SVE: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All SVE | S Own ENU | S No Eng');
+        Observer.Expect('1046', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All PTB: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All PTB | S Own ENU | S No Eng');
+        Observer.Expect('2070', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All PTB: X, S Own PTG: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All PTB | S Own PTG | S No Eng');
+        Observer.Expect('1045', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1049', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1050', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('9242', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_CaptionChangedByExtension_ByLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowMerged', '1033,1031,1036,1030,2057');
+        Observer.Expect('1033', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Expect('1031', 'S Capt ML Ext DEU: X, S ML Capt DEU: X / S Capt ML Ext DEU | S ML Capt DEU');
+        Observer.Expect('1036', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Expect('1030', 'S Capt ML Base: X, S ML Capt DAN: X / S Capt ML Base | S ML Capt DAN');
+        Observer.Expect('2057', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_TranslationFile_DanishLanguage()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowDanish', '1033,1030');
+        Observer.Expect('1033', 'S Dan Class Cap: X, S Dan ML ENU: X, S Dan Eng ENU: X, S Dan None: X, S Dan Mod Ext: X, S Dan Mod Base Ext: X, S Dan Free Cap: X / S Dan Class Cap | S Dan ML ENU | S Dan Eng ENU | S Dan None | S Dan Mod Ext | S Dan Mod Base Ext | S Dan Free Cap');
+        Observer.Expect('1030', 'S Dansk Klasse: X, S Dan ML DAN: X, S Dan Eng ENU: X, S Dansk Uden: X, S Dansk Udvidelse: X, S Dansk Kun Basis: X, S Dan Free Cap: X / S Dansk Klasse | S Dan ML DAN | S Dan Eng ENU | S Dansk Uden | S Dansk Udvidelse | S Dansk Kun Basis | S Dan Free Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SystemFieldCaptions_EnglishAndGerman()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowSystem', '1033,2057,3081,4105,1078,2068,4103,5132,1031,2055,3079');
+        Observer.Expect('1033', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('2057', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('3081', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('4105', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('1078', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('2068', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('4103', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('5132', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('1031', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Expect('2055', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Expect('3079', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SystemFieldCaptions_WesternEurope()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowSystem', '1036,2060,3084,1030,1034,3082,2058,1035,1040,2064,1043,2067,1044,1053');
+        Observer.Expect('1036', 'ID système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('2060', 'ID système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('3084', 'Code système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Code système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('1030', 'System-id: {00000000-0000-0000-0000-000000000001}, Oprettet kl.: ''''..'''', Oprettet af: {00000000-0000-0000-0000-000000000001}, Redigeret kl.: ''''..'''', Redigeret af: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-id | Oprettet kl. | Oprettet af | Redigeret kl. | Redigeret af | timestamp');
+        Observer.Expect('1034', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('3082', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('2058', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('1035', 'Järjestelmän tunnus: {00000000-0000-0000-0000-000000000001}, Luotu: ''''..'''', Luonut: {00000000-0000-0000-0000-000000000001}, Muokattu: ''''..'''', Muokannut: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Järjestelmän tunnus | Luotu | Luonut | Muokattu | Muokannut | timestamp');
+        Observer.Expect('1040', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Ora creazione: ''''..'''', Autore creazione: {00000000-0000-0000-0000-000000000001}, Ora modifica: ''''..'''', Autore modifica: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Ora creazione | Autore creazione | Ora modifica | Autore modifica | timestamp');
+        Observer.Expect('2064', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Ora creazione: ''''..'''', Autore creazione: {00000000-0000-0000-0000-000000000001}, Ora modifica: ''''..'''', Autore modifica: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Ora creazione | Autore creazione | Ora modifica | Autore modifica | timestamp');
+        Observer.Expect('1043', 'Systeem-id: {00000000-0000-0000-0000-000000000001}, Gemaakt om: ''''..'''', Gemaakt door: {00000000-0000-0000-0000-000000000001}, Gewijzigd op: ''''..'''', Gewijzigd door: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Systeem-id | Gemaakt om | Gemaakt door | Gewijzigd op | Gewijzigd door | timestamp');
+        Observer.Expect('2067', 'Systeem-id: {00000000-0000-0000-0000-000000000001}, Gemaakt om: ''''..'''', Gemaakt door: {00000000-0000-0000-0000-000000000001}, Gewijzigd op: ''''..'''', Gewijzigd door: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Systeem-id | Gemaakt om | Gemaakt door | Gewijzigd op | Gewijzigd door | timestamp');
+        Observer.Expect('1044', 'System-ID: {00000000-0000-0000-0000-000000000001}, Opprettet: ''''..'''', Opprettet av: {00000000-0000-0000-0000-000000000001}, Endret: ''''..'''', Endret av: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Opprettet | Opprettet av | Endret | Endret av | timestamp');
+        Observer.Expect('1053', 'System-ID: {00000000-0000-0000-0000-000000000001}, Skapades vid: ''''..'''', Skapades av: {00000000-0000-0000-0000-000000000001}, Ändrades vid: ''''..'''', Ändrades av: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Skapades vid | Skapades av | Ändrades vid | Ändrades av | timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_FlowField_SystemFieldCaptions_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'FlowSystem', '1046,2070,1045,1041,1049,1050,9242,2052,1028,3076');
+        Observer.Expect('1046', 'ID do Sistema: {00000000-0000-0000-0000-000000000001}, Criação em: ''''..'''', Criação de: {00000000-0000-0000-0000-000000000001}, Modificação em: ''''..'''', Modificação de: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID do Sistema | Criação em | Criação de | Modificação em | Modificação de | timestamp');
+        Observer.Expect('2070', 'ID do Sistema: {00000000-0000-0000-0000-000000000001}, Criado Em: ''''..'''', Criado Por: {00000000-0000-0000-0000-000000000001}, Modificado Em: ''''..'''', Modificado Por: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID do Sistema | Criado Em | Criado Por | Modificado Em | Modificado Por | timestamp');
+        Observer.Expect('1045', 'Identyfikator systemu: {00000000-0000-0000-0000-000000000001}, Utworzono o: ''''..'''', Utworzone przez: {00000000-0000-0000-0000-000000000001}, Zmodyfikowano o: ''''..'''', Zmodyfikowane przez: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Identyfikator systemu | Utworzono o | Utworzone przez | Zmodyfikowano o | Zmodyfikowane przez | timestamp');
+        Observer.Expect('1041', 'システム ID: {00000000-0000-0000-0000-000000000001}, 作成日時: ''''..'''', 作成者: {00000000-0000-0000-0000-000000000001}, 変更日時: ''''..'''', 更新者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / システム ID | 作成日時 | 作成者 | 変更日時 | 更新者 | timestamp');
+        Observer.Expect('1049', 'ИД системы: {00000000-0000-0000-0000-000000000001}, Когда создано: ''''..'''', Кем создано: {00000000-0000-0000-0000-000000000001}, Когда изменено: ''''..'''', Кем изменено: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ИД системы | Когда создано | Кем создано | Когда изменено | Кем изменено | timestamp');
+        Observer.Expect('1050', 'ID sustava: {00000000-0000-0000-0000-000000000001}, Izrađeno u: ''''..'''', Autor izrade: {00000000-0000-0000-0000-000000000001}, Izmijenjeno na: ''''..'''', Autor izmjene: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sustava | Izrađeno u | Autor izrade | Izmijenjeno na | Autor izmjene | timestamp');
+        Observer.Expect('9242', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Vreme kreiranja: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Vreme izmene: ''''..'''', Autor izmene: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Vreme kreiranja | Autor | Vreme izmene | Autor izmene | timestamp');
+        Observer.Expect('2052', '系统 ID: {00000000-0000-0000-0000-000000000001}, 创建时间: ''''..'''', 创建者: {00000000-0000-0000-0000-000000000001}, 修改时间: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系统 ID | 创建时间 | 创建者 | 修改时间 | 修改者 | timestamp');
+        Observer.Expect('1028', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
+        Observer.Expect('3076', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionML_EnglishAndGerman_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalML', '1033,2057,3081,4105,1031,2055,3079,4103');
+        Observer.Expect('1033', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('2057', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENG: X, S Own ENU: X, S No Eng ENG: X / S Three ENU | S Eng ENU | S Two ENU | S All ENG | S Own ENU | S No Eng ENG');
+        Observer.Expect('3081', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENA: X, S No Eng ENA: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENA | S No Eng ENA');
+        Observer.Expect('4105', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1031', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Expect('2055', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own DES: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own DES | S No Eng');
+        Observer.Expect('3079', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Expect('4103', 'S Three DEU: X, S Eng ENU: X, S Two DEU: X, S All DEU: X, S Own ENU: X, S No Eng: X / S Three DEU | S Eng ENU | S Two DEU | S All DEU | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionML_FrenchDanishSpanishFinnishItalian_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalML', '1036,2060,3084,5132,1030,1034,3082,2058,1035,1040,2064');
+        Observer.Expect('1036', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('2060', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own FRB: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own FRB | S No Eng');
+        Observer.Expect('3084', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('5132', 'S Three FRA: X, S Eng ENU: X, S Two ENU: X, S All FRA: X, S Own ENU: X, S No Eng: X / S Three FRA | S Eng ENU | S Two ENU | S All FRA | S Own ENU | S No Eng');
+        Observer.Expect('1030', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All DAN: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All DAN | S Own ENU | S No Eng');
+        Observer.Expect('1034', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ENU | S No Eng');
+        Observer.Expect('3082', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ESN: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ESN | S No Eng');
+        Observer.Expect('2058', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ESP: X, S Own ESM: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ESP | S Own ESM | S No Eng');
+        Observer.Expect('1035', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All FIN: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All FIN | S Own ENU | S No Eng');
+        Observer.Expect('1040', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ITA: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ITA | S Own ENU | S No Eng');
+        Observer.Expect('2064', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ITA: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ITA | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionML_OtherLanguages_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalML', '1043,2067,1044,2068,1053,1046,2070,1045,1049,1050,9242');
+        Observer.Expect('1043', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NLD: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NLD | S Own ENU | S No Eng');
+        Observer.Expect('2067', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NLD: X, S Own NLB: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NLD | S Own NLB | S No Eng');
+        Observer.Expect('1044', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NOR: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NOR | S Own ENU | S No Eng');
+        Observer.Expect('2068', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All NOR: X, S Own NON: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All NOR | S Own NON | S No Eng');
+        Observer.Expect('1053', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All SVE: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All SVE | S Own ENU | S No Eng');
+        Observer.Expect('1046', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All PTB: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All PTB | S Own ENU | S No Eng');
+        Observer.Expect('2070', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All PTB: X, S Own PTG: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All PTB | S Own PTG | S No Eng');
+        Observer.Expect('1045', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1049', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('1050', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Expect('9242', 'S Three ENU: X, S Eng ENU: X, S Two ENU: X, S All ENU: X, S Own ENU: X, S No Eng: X / S Three ENU | S Eng ENU | S Two ENU | S All ENU | S Own ENU | S No Eng');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_CaptionChangedByExtension_ByLanguage_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalMerged', '1033,1031,1036,1030,2057');
+        Observer.Expect('1033', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Expect('1031', 'S Capt ML Ext DEU: X, S ML Capt DEU: X / S Capt ML Ext DEU | S ML Capt DEU');
+        Observer.Expect('1036', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Expect('1030', 'S Capt ML Base: X, S ML Capt DAN: X / S Capt ML Base | S ML Capt DAN');
+        Observer.Expect('2057', 'S Capt ML Base: X, S ML Capt Ext: X / S Capt ML Base | S ML Capt Ext');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_TranslationFile_DanishLanguage_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalDanish', '1033,1030');
+        Observer.Expect('1033', 'S Dan Class Cap: X, S Dan ML ENU: X, S Dan Eng ENU: X, S Dan None: X, S Dan Mod Ext: X, S Dan Mod Base Ext: X, S Dan Free Cap: X / S Dan Class Cap | S Dan ML ENU | S Dan Eng ENU | S Dan None | S Dan Mod Ext | S Dan Mod Base Ext | S Dan Free Cap');
+        Observer.Expect('1030', 'S Dansk Klasse: X, S Dan ML DAN: X, S Dan Eng ENU: X, S Dansk Uden: X, S Dansk Udvidelse: X, S Dansk Kun Basis: X, S Dan Free Cap: X / S Dansk Klasse | S Dan ML DAN | S Dan Eng ENU | S Dansk Uden | S Dansk Udvidelse | S Dansk Kun Basis | S Dan Free Cap');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_SystemFieldCaptions_EnglishAndGerman_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalSystem', '1033,2057,3081,4105,1078,2068,4103,5132,1031,2055,3079');
+        Observer.Expect('1033', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('2057', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('3081', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('4105', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('1078', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('2068', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('4103', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('5132', 'System ID: {00000000-0000-0000-0000-000000000001}, Created At: ''''..'''', Created By: {00000000-0000-0000-0000-000000000001}, Modified At: ''''..'''', Modified By: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System ID | Created At | Created By | Modified At | Modified By | timestamp');
+        Observer.Expect('1031', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Expect('2055', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Expect('3079', 'System-ID: {00000000-0000-0000-0000-000000000001}, Erstellt am: ''''..'''', Erstellt von: {00000000-0000-0000-0000-000000000001}, Geändert am: ''''..'''', Geändert von: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Erstellt am | Erstellt von | Geändert am | Geändert von | timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_SystemFieldCaptions_WesternEurope_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalSystem', '1036,2060,3084,1030,1034,3082,2058,1035,1040,2064,1043,2067,1044,1053');
+        Observer.Expect('1036', 'ID système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('2060', 'ID système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('3084', 'Code système: {00000000-0000-0000-0000-000000000001}, Créé à: ''''..'''', Créé par: {00000000-0000-0000-0000-000000000001}, Modifié à: ''''..'''', Modifié par: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Code système | Créé à | Créé par | Modifié à | Modifié par | timestamp');
+        Observer.Expect('1030', 'System-id: {00000000-0000-0000-0000-000000000001}, Oprettet kl.: ''''..'''', Oprettet af: {00000000-0000-0000-0000-000000000001}, Redigeret kl.: ''''..'''', Redigeret af: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-id | Oprettet kl. | Oprettet af | Redigeret kl. | Redigeret af | timestamp');
+        Observer.Expect('1034', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('3082', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('2058', 'Id. de sistema: {00000000-0000-0000-0000-000000000001}, Hora de creación: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Hora de modificación: ''''..'''', Autor de la modificación: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Id. de sistema | Hora de creación | Autor | Hora de modificación | Autor de la modificación | timestamp');
+        Observer.Expect('1035', 'Järjestelmän tunnus: {00000000-0000-0000-0000-000000000001}, Luotu: ''''..'''', Luonut: {00000000-0000-0000-0000-000000000001}, Muokattu: ''''..'''', Muokannut: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Järjestelmän tunnus | Luotu | Luonut | Muokattu | Muokannut | timestamp');
+        Observer.Expect('1040', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Ora creazione: ''''..'''', Autore creazione: {00000000-0000-0000-0000-000000000001}, Ora modifica: ''''..'''', Autore modifica: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Ora creazione | Autore creazione | Ora modifica | Autore modifica | timestamp');
+        Observer.Expect('2064', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Ora creazione: ''''..'''', Autore creazione: {00000000-0000-0000-0000-000000000001}, Ora modifica: ''''..'''', Autore modifica: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Ora creazione | Autore creazione | Ora modifica | Autore modifica | timestamp');
+        Observer.Expect('1043', 'Systeem-id: {00000000-0000-0000-0000-000000000001}, Gemaakt om: ''''..'''', Gemaakt door: {00000000-0000-0000-0000-000000000001}, Gewijzigd op: ''''..'''', Gewijzigd door: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Systeem-id | Gemaakt om | Gemaakt door | Gewijzigd op | Gewijzigd door | timestamp');
+        Observer.Expect('2067', 'Systeem-id: {00000000-0000-0000-0000-000000000001}, Gemaakt om: ''''..'''', Gemaakt door: {00000000-0000-0000-0000-000000000001}, Gewijzigd op: ''''..'''', Gewijzigd door: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Systeem-id | Gemaakt om | Gemaakt door | Gewijzigd op | Gewijzigd door | timestamp');
+        Observer.Expect('1044', 'System-ID: {00000000-0000-0000-0000-000000000001}, Opprettet: ''''..'''', Opprettet av: {00000000-0000-0000-0000-000000000001}, Endret: ''''..'''', Endret av: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Opprettet | Opprettet av | Endret | Endret av | timestamp');
+        Observer.Expect('1053', 'System-ID: {00000000-0000-0000-0000-000000000001}, Skapades vid: ''''..'''', Skapades av: {00000000-0000-0000-0000-000000000001}, Ändrades vid: ''''..'''', Ändrades av: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / System-ID | Skapades vid | Skapades av | Ändrades vid | Ändrades av | timestamp');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetFilters_NormalField_SystemFieldCaptions_OtherLanguages_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveLanguages(Observer, 'NormalSystem', '1046,2070,1045,1041,1049,1050,9242,2052,1028,3076');
+        Observer.Expect('1046', 'ID do Sistema: {00000000-0000-0000-0000-000000000001}, Criação em: ''''..'''', Criação de: {00000000-0000-0000-0000-000000000001}, Modificação em: ''''..'''', Modificação de: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID do Sistema | Criação em | Criação de | Modificação em | Modificação de | timestamp');
+        Observer.Expect('2070', 'ID do Sistema: {00000000-0000-0000-0000-000000000001}, Criado Em: ''''..'''', Criado Por: {00000000-0000-0000-0000-000000000001}, Modificado Em: ''''..'''', Modificado Por: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID do Sistema | Criado Em | Criado Por | Modificado Em | Modificado Por | timestamp');
+        Observer.Expect('1045', 'Identyfikator systemu: {00000000-0000-0000-0000-000000000001}, Utworzono o: ''''..'''', Utworzone przez: {00000000-0000-0000-0000-000000000001}, Zmodyfikowano o: ''''..'''', Zmodyfikowane przez: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / Identyfikator systemu | Utworzono o | Utworzone przez | Zmodyfikowano o | Zmodyfikowane przez | timestamp');
+        Observer.Expect('1041', 'システム ID: {00000000-0000-0000-0000-000000000001}, 作成日時: ''''..'''', 作成者: {00000000-0000-0000-0000-000000000001}, 変更日時: ''''..'''', 更新者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / システム ID | 作成日時 | 作成者 | 変更日時 | 更新者 | timestamp');
+        Observer.Expect('1049', 'ИД системы: {00000000-0000-0000-0000-000000000001}, Когда создано: ''''..'''', Кем создано: {00000000-0000-0000-0000-000000000001}, Когда изменено: ''''..'''', Кем изменено: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ИД системы | Когда создано | Кем создано | Когда изменено | Кем изменено | timestamp');
+        Observer.Expect('1050', 'ID sustava: {00000000-0000-0000-0000-000000000001}, Izrađeno u: ''''..'''', Autor izrade: {00000000-0000-0000-0000-000000000001}, Izmijenjeno na: ''''..'''', Autor izmjene: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sustava | Izrađeno u | Autor izrade | Izmijenjeno na | Autor izmjene | timestamp');
+        Observer.Expect('9242', 'ID sistema: {00000000-0000-0000-0000-000000000001}, Vreme kreiranja: ''''..'''', Autor: {00000000-0000-0000-0000-000000000001}, Vreme izmene: ''''..'''', Autor izmene: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / ID sistema | Vreme kreiranja | Autor | Vreme izmene | Autor izmene | timestamp');
+        Observer.Expect('2052', '系统 ID: {00000000-0000-0000-0000-000000000001}, 创建时间: ''''..'''', 创建者: {00000000-0000-0000-0000-000000000001}, 修改时间: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系统 ID | 创建时间 | 创建者 | 修改时间 | 修改者 | timestamp');
+        Observer.Expect('1028', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
+        Observer.Expect('3076', '系統識別碼: {00000000-0000-0000-0000-000000000001}, 建立時間: ''''..'''', 建立者: {00000000-0000-0000-0000-000000000001}, 修改時間: ''''..'''', 修改者: {00000000-0000-0000-0000-000000000001}, timestamp: 5 / 系統識別碼 | 建立時間 | 建立者 | 修改時間 | 修改者 | timestamp');
         Observer.Verify();
     end;
 }

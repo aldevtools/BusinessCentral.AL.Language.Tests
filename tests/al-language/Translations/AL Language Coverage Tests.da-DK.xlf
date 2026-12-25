@@ -255,6 +255,48 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LOC LabelGen Report Ext - NamedType ReportExtLbl</note>
         </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 2947254842 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Class Cap</source>
+          <target>S Dansk Klasse</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Class - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 2475562851 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan ML ENU</source>
+          <target>S Dansk Fil ML</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan ML - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 1957599200 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Eng ENU</source>
+          <target>S Dansk Fil Eng</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Eng - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 3202269742 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan None</source>
+          <target>S Dansk Uden</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 1636254418 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Base</source>
+          <target>S Dansk Basis</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Mod - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Change 1636254418 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Ext</source>
+          <target>S Dansk Udvidelse</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Change S Dan Mod - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1658184563 - Field 3157532557 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>S Dan Mod Base Base</source>
+          <target>S Dansk Kun Basis</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT QFN Cap Src - Field S Dan Mod Base - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
