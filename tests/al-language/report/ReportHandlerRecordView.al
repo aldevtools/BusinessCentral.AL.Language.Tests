@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-reporthandler-attribute
 // Scope: in-scope
 // local object: which part of a record argument reaches a report that a [ReportHandler] takes over is what is under test
-// Fixtures used: shared Assert (60021); tables 95290 and 95291 of ReportHandlerTakesRun.al; own reports 95006 to 95015 and
+// Fixtures used: shared Assert (60021); tables 95290 and 95291 of ReportHandlerTakesRun.al; own reports 95006 to 95018 and
 //   codeunits 95284 and 95286; layouts ReportHandlerRun* in _fixtures/layouts
 // Probe (al-runner issues 6924 and 8084), the second part of ReportHandlerTakesRun.al:
 //   - The view of a record argument (direction, key, filter group 2) does not reach the report, for a Record, a Variant
@@ -15,6 +15,15 @@
 //   - A handler that runs its dataset report again is called a second time, and that run ends there.
 //   - Report.RunRequestPage and RunRequestPage of a variable call the handler once and return an empty text.
 //   - A report with a layout of Type Custom is handed over like the other layouts.
+//   - Order_*: a MarkedOnly record, then the handler runs a sequence of SaveAs (S), Clear (C) and SetTableView (V) that
+//     ends in a SaveAs: every sequence of up to three steps before it, with and without the request page. It shows which
+//     SaveAs still reads the MarkedOnly view, which one refuses because the report has run, and when the request page's
+//     OnInit runs. The sequences CS (with and without the page) and SS (without it) are the MarkedOnly_*_ClearSave and
+//     SaveTwice tests above them.
+//   - Nested_*: the handler runs the report again from inside itself, one or two deep, with the request page of the
+//     inner run switched off, switched on or left as it was, under an outer run with and without the page. It shows that
+//     the handler is called for every inner run.
+//   - Batch*: a processing-only report that declares a layout property is handed over like any processing-only report.
 // Every log is what BC 28.5 wrote.
 // BC versions: 27, 28, 29
 
@@ -52,6 +61,7 @@ codeunit 95286 "RHV Report Handler View Tests"
     var
         Assert: Codeunit Assert;
         Log: Codeunit "RHV Log";
+        Plan: Text;
 
     // Rows 1, 2, 3 with Qty 30, 10, 20; Other holds one row.
     local procedure Start(var Row: Record "RHR Rec Row")
@@ -2163,6 +2173,912 @@ codeunit 95286 "RHV Report Handler View Tests"
         Rep.SaveAs('', ReportFormat::Xml, OutStr);
         Log.Add('saved');
     end;
+
+    [Test]
+    [HandlerFunctions('InnerOffOnce')]
+    procedure Nested_Window_Off_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOffTwice')]
+    procedure Nested_Window_Off_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOnOnce')]
+    procedure Nested_Window_On_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOnTwice')]
+    procedure Nested_Window_On_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerLeftOnce')]
+    procedure Nested_Window_Left_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerLeftTwice')]
+    procedure Nested_Window_Left_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", true, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOffOnce')]
+    procedure Nested_NoWindow_Off_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOffTwice')]
+    procedure Nested_NoWindow_Off_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOnOnce')]
+    procedure Nested_NoWindow_On_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerOnTwice')]
+    procedure Nested_NoWindow_On_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerLeftOnce')]
+    procedure Nested_NoWindow_Left_Once()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('InnerLeftTwice')]
+    procedure Nested_NoWindow_Left_Twice()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.RunModal(Report::"RHV Page", false, false);
+        Assert.AreEqual('init;rp.init;H1;H2;H3;ran2;ran1;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_S()
+    begin
+        RunSteps('S', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SS()
+    begin
+        RunSteps('SS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VS()
+    begin
+        RunSteps('VS', true, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SSS()
+    begin
+        RunSteps('SSS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SCS()
+    begin
+        RunSteps('SCS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SVS()
+    begin
+        RunSteps('SVS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CSS()
+    begin
+        RunSteps('CSS', true, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CCS()
+    begin
+        RunSteps('CCS', true, 'init;rp.init;H;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CVS()
+    begin
+        RunSteps('CVS', true, 'init;rp.init;H;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VSS()
+    begin
+        RunSteps('VSS', true, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VCS()
+    begin
+        RunSteps('VCS', true, 'init;rp.init;H;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VVS()
+    begin
+        RunSteps('VVS', true, 'init;rp.init;H;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SSSS()
+    begin
+        RunSteps('SSSS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SSCS()
+    begin
+        RunSteps('SSCS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SSVS()
+    begin
+        RunSteps('SSVS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SCSS()
+    begin
+        RunSteps('SCSS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SCCS()
+    begin
+        RunSteps('SCCS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SCVS()
+    begin
+        RunSteps('SCVS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SVSS()
+    begin
+        RunSteps('SVSS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SVCS()
+    begin
+        RunSteps('SVCS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_SVVS()
+    begin
+        RunSteps('SVVS', true, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CSSS()
+    begin
+        RunSteps('CSSS', true, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CSCS()
+    begin
+        RunSteps('CSCS', true, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CSVS()
+    begin
+        RunSteps('CSVS', true, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CCSS()
+    begin
+        RunSteps('CCSS', true, 'init;rp.init;H;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CCCS()
+    begin
+        RunSteps('CCCS', true, 'init;rp.init;H;clear;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CCVS()
+    begin
+        RunSteps('CCVS', true, 'init;rp.init;H;clear;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CVSS()
+    begin
+        RunSteps('CVSS', true, 'init;rp.init;H;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CVCS()
+    begin
+        RunSteps('CVCS', true, 'init;rp.init;H;clear;init;rp.init;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_CVVS()
+    begin
+        RunSteps('CVVS', true, 'init;rp.init;H;clear;init;rp.init;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VSSS()
+    begin
+        RunSteps('VSSS', true, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VSCS()
+    begin
+        RunSteps('VSCS', true, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VSVS()
+    begin
+        RunSteps('VSVS', true, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VCSS()
+    begin
+        RunSteps('VCSS', true, 'init;rp.init;H;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VCCS()
+    begin
+        RunSteps('VCCS', true, 'init;rp.init;H;view;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VCVS()
+    begin
+        RunSteps('VCVS', true, 'init;rp.init;H;view;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VVSS()
+    begin
+        RunSteps('VVSS', true, 'init;rp.init;H;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VVCS()
+    begin
+        RunSteps('VVCS', true, 'init;rp.init;H;view;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_Window_VVVS()
+    begin
+        RunSteps('VVVS', true, 'init;rp.init;H;view;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_S()
+    begin
+        RunSteps('S', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VS()
+    begin
+        RunSteps('VS', false, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SSS()
+    begin
+        RunSteps('SSS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SCS()
+    begin
+        RunSteps('SCS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SVS()
+    begin
+        RunSteps('SVS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CSS()
+    begin
+        RunSteps('CSS', false, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CCS()
+    begin
+        RunSteps('CCS', false, 'init;rp.init;H;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CVS()
+    begin
+        RunSteps('CVS', false, 'init;rp.init;H;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VSS()
+    begin
+        RunSteps('VSS', false, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VCS()
+    begin
+        RunSteps('VCS', false, 'init;rp.init;H;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VVS()
+    begin
+        RunSteps('VVS', false, 'init;rp.init;H;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SSSS()
+    begin
+        RunSteps('SSSS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SSCS()
+    begin
+        RunSteps('SSCS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SSVS()
+    begin
+        RunSteps('SSVS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SCSS()
+    begin
+        RunSteps('SCSS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SCCS()
+    begin
+        RunSteps('SCCS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SCVS()
+    begin
+        RunSteps('SCVS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SVSS()
+    begin
+        RunSteps('SVSS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SVCS()
+    begin
+        RunSteps('SVCS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_SVVS()
+    begin
+        RunSteps('SVVS', false, 'init;rp.init;H;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CSSS()
+    begin
+        RunSteps('CSSS', false, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CSCS()
+    begin
+        RunSteps('CSCS', false, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CSVS()
+    begin
+        RunSteps('CSVS', false, 'init;rp.init;H;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CCSS()
+    begin
+        RunSteps('CCSS', false, 'init;rp.init;H;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CCCS()
+    begin
+        RunSteps('CCCS', false, 'init;rp.init;H;clear;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CCVS()
+    begin
+        RunSteps('CCVS', false, 'init;rp.init;H;clear;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CVSS()
+    begin
+        RunSteps('CVSS', false, 'init;rp.init;H;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CVCS()
+    begin
+        RunSteps('CVCS', false, 'init;rp.init;H;clear;init;rp.init;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_CVVS()
+    begin
+        RunSteps('CVVS', false, 'init;rp.init;H;clear;init;rp.init;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VSSS()
+    begin
+        RunSteps('VSSS', false, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VSCS()
+    begin
+        RunSteps('VSCS', false, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VSVS()
+    begin
+        RunSteps('VSVS', false, 'init;rp.init;H;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;view;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VCSS()
+    begin
+        RunSteps('VCSS', false, 'init;rp.init;H;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VCCS()
+    begin
+        RunSteps('VCCS', false, 'init;rp.init;H;view;clear;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VCVS()
+    begin
+        RunSteps('VCVS', false, 'init;rp.init;H;view;clear;init;rp.init;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VVSS()
+    begin
+        RunSteps('VVSS', false, 'init;rp.init;H;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;The object has been run. Use the function CLEAR(Report).;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VVCS()
+    begin
+        RunSteps('VVCS', false, 'init;rp.init;H;view;view;clear;init;rp.init;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('StepsHandler')]
+    procedure Order_NoWindow_VVVS()
+    begin
+        RunSteps('VVVS', false, 'init;rp.init;H;view;view;view;pre [Marked: Yes];predata Row [Marked: Yes] Id true 2;row 2;row 3;post;saved;');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPreviewHandler')]
+    procedure BatchPreview_Static()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.Run(Report::"RHV BatchPreview");
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPreviewHandler')]
+    procedure BatchPreview_Variable()
+    var
+        Row: Record "RHR Rec Row";
+        Rep: Report "RHV BatchPreview";
+    begin
+        Start(Row);
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchLinksHandler')]
+    procedure BatchLinks_Static()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.Run(Report::"RHV BatchLinks");
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchLinksHandler')]
+    procedure BatchLinks_Variable()
+    var
+        Row: Record "RHR Rec Row";
+        Rep: Report "RHV BatchLinks";
+    begin
+        Start(Row);
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchLayoutHandler')]
+    procedure BatchLayout_Static()
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Report.Run(Report::"RHV BatchLayout");
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchLayoutHandler')]
+    procedure BatchLayout_Variable()
+    var
+        Row: Record "RHR Rec Row";
+        Rep: Report "RHV BatchLayout";
+    begin
+        Start(Row);
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran');
+        Assert.AreEqual('init;rp.init;H;ran;', Log.Take(), 'what ran');
+    end;
+
+    local procedure RunSteps(Steps: Text; ReqWindow: Boolean; Expected: Text)
+    var
+        Row: Record "RHR Rec Row";
+    begin
+        Start(Row);
+        Plan := Steps;
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(3);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Report.Run(Report::"RHV Page", ReqWindow, false, Row);
+        Assert.AreEqual(Expected, Log.Take(), 'what ran');
+    end;
+
+    [ReportHandler]
+    procedure InnerOffOnce(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 1 then
+            exit;
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure InnerOffTwice(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 2 then
+            exit;
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure InnerOnOnce(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 1 then
+            exit;
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure InnerOnTwice(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 2 then
+            exit;
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure InnerLeftOnce(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 1 then
+            exit;
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure InnerLeftTwice(var Rep: Report "RHV Page")
+    var
+        N: Integer;
+    begin
+        N := Log.NextCall();
+        Log.Add('H' + Format(N));
+        if N > 2 then
+            exit;
+        Rep.RunModal();
+        Log.Add('ran' + Format(N));
+    end;
+
+    [ReportHandler]
+    procedure BatchPreviewHandler(var Rep: Report "RHV BatchPreview")
+    begin
+        Log.Add('H');
+    end;
+
+    [ReportHandler]
+    procedure BatchLinksHandler(var Rep: Report "RHV BatchLinks")
+    begin
+        Log.Add('H');
+    end;
+
+    [ReportHandler]
+    procedure BatchLayoutHandler(var Rep: Report "RHV BatchLayout")
+    begin
+        Log.Add('H');
+    end;
+
+    // Runs the steps of Plan in order: S = SaveAs, C = Clear, V = SetTableView with a filter on row 1.
+    [ReportHandler]
+    procedure StepsHandler(var Rep: Report "RHV Page")
+    var
+        Row: Record "RHR Rec Row";
+        Target: Record "RHR Rec Other" temporary;
+        OutStr: OutStream;
+        I: Integer;
+        Saved: Boolean;
+    begin
+        Log.Add('H');
+        Row.SetRange(Id, 1);
+        Target.Data.CreateOutStream(OutStr);
+        for I := 1 to StrLen(Plan) do
+            case Plan[I] of
+                'S':
+                    begin
+                        if Saved then begin
+                            if Rep.SaveAs('', ReportFormat::Xml, OutStr) then
+                                Log.Add('again')
+                            else
+                                Log.Add(GetLastErrorText());
+                        end else begin
+                            Rep.SaveAs('', ReportFormat::Xml, OutStr);
+                            Log.Add('saved');
+                        end;
+                        Saved := true;
+                    end;
+                'C':
+                    begin
+                        Clear(Rep);
+                        Log.Add('clear');
+                        Saved := false;
+                    end;
+                'V':
+                    begin
+                        Rep.SetTableView(Row);
+                        Log.Add('view');
+                    end;
+            end;
+    end;
 }
 
 report 95006 "RHV Page"
@@ -2747,6 +3663,90 @@ report 95015 "RHV DataTwo"
     trigger OnPostReport()
     begin
         Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "RHV Log";
+}
+
+report 95016 "RHV BatchPreview"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    PreviewMode = PrintLayout;
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp.init');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    var
+        Log: Codeunit "RHV Log";
+}
+
+report 95017 "RHV BatchLinks"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    EnableHyperlinks = true;
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp.init');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    var
+        Log: Codeunit "RHV Log";
+}
+
+report 95018 "RHV BatchLayout"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    DefaultLayout = RDLC;
+
+    requestpage
+    {
+        trigger OnInit()
+        begin
+            Log.Add('rp.init');
+        end;
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
     end;
 
     var
