@@ -3,7 +3,8 @@
 // Fixtures used: none
 // Probe (al-runner PR 11666): the login half of HeldStateTests.al in tests/al-language-held-state. The subscriber changes, in every Web
 //   session: the encryption key (creates one when there is none), the language (1031), the application area (#Basic,#Suite), the Random
-//   seed (42, one draw), a filter in filter group 1 on "HLS Row", table connections, and it leaves a caught error behind.
+//   seed (42, one draw), a filter in filter group 1 on "HLS Row", table connections, the WorkDate (2030-03-15), and it leaves a
+//   caught error behind.
 // An app of its own: a login that sets the language changes every test that runs after it.
 // Object ids 87240-87243.
 // BC versions: 27.5, 28.5, 29.0
@@ -88,6 +89,9 @@ codeunit 87243 "HLS Login Subs"
         Note('AREA BEFORE', ApplicationArea());
         ApplicationArea('#Basic,#Suite');
         Note('AREA', ApplicationArea());
+
+        // Read by HeldStateMoreTests.al.
+        WorkDate(DMY2Date(15, 3, 2030));
 
         Randomize(42);
         Draw := Random(1000000);
