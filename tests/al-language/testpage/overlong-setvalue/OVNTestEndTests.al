@@ -25,7 +25,6 @@ codeunit 91106 "LT OVN Test End Tests"
             H.Insert();
         end;
         Commit();
-        Log := '';
     end;
 
     [Test]
