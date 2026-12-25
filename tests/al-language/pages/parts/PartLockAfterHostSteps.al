@@ -1818,6 +1818,12 @@ codeunit 68040 "LT PLS Tests"
         Mode.Put(' ' + Mode.YN(Host.EdRec.Quantity.Editable()) + Mode.YN(Host.EdRec.Quantity.Enabled()) + Mode.YN(Host.EdRec.Free.Editable()));
     end;
 
+    local procedure ReadFirstDocument(var Host: TestPage "LT PLS Document")
+    begin
+        Mode.Put(' ' + Mode.YN(Host.EdStatus.Quantity.Editable()) + Mode.YN(Host.EdStatus.Quantity.Enabled()) + Mode.YN(Host.EdStatus.Free.Editable()));
+        Mode.Put(' ' + Mode.YN(Host.EdShown.Quantity.Editable()) + Mode.YN(Host.EdShown.Quantity.Enabled()) + Mode.YN(Host.EdShown.Free.Editable()));
+    end;
+
     [Test]
     procedure PartStep_Document_Read_Off()
     var
@@ -2907,7 +2913,7 @@ codeunit 68040 "LT PLS Tests"
     begin
         Initialize(false, false, 1);
         Host.OpenEdit();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Observer.Observe('reads', Mode.Take());
         Observer.Expect('reads', ' NYN NYN');
         Observer.Verify();
@@ -2921,7 +2927,7 @@ codeunit 68040 "LT PLS Tests"
         Initialize(false, false, 1);
         Host.OpenEdit();
         Host.Reopen.Invoke();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Observer.Observe('reads', Mode.Take());
         Observer.Expect('reads', ' YYY YYY');
         Observer.Verify();
@@ -2934,9 +2940,9 @@ codeunit 68040 "LT PLS Tests"
     begin
         Initialize(false, false, 1);
         Host.OpenEdit();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Host.Reopen.Invoke();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Observer.Observe('reads', Mode.Take());
         Observer.Expect('reads', ' NYN NYN YYY YYY');
         Observer.Verify();
@@ -2950,9 +2956,9 @@ codeunit 68040 "LT PLS Tests"
         Initialize(false, false, 1);
         SetStatusOpen();
         Host.OpenEdit();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Host.Reopen.Invoke();
-        ReadFirst(Host);
+        ReadFirstDocument(Host);
         Observer.Observe('reads', Mode.Take());
         Observer.Expect('reads', ' NYN NYN NYN NYN');
         Observer.Verify();
