@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-getrangemin-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 70701
+// Fixtures used: Probe Observer (codeunit 69160), ALT Universal; table 70701
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: GetRangeMin / GetRangeMax with no filter and with filters that are not a single range
 // BC versions: 29 (27 and 28 by CI)
@@ -284,6 +284,1175 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('blank-filter-max', 'error:Specify a filter for the Int field in the LT P68 Flt table.|DB:NoFilter');
         Observer.Expect('cleared-min', 'error:Specify a filter for the Int field in the LT P68 Flt table.|DB:NoFilter');
         Observer.Expect('cleared-max', 'error:Specify a filter for the Int field in the LT P68 Flt table.|DB:NoFilter');
+        Observer.Verify();
+    end;
+
+    // The tests from here on were observed on BC 28.5 (W1, Docker on Linux); 27.5 and 29.0 are checked by the corpus CI matrix.
+    // They read a list (`|`) of values, ranges and comparisons: BC sorts and joins the parts first, and one range left gives its bounds. More than one
+    // raises the error with the joined list. The rule is the one of `upperlimit()`, described in "REC UpperLimit List Tests".
+    // ALT Universal has a field of every type. 'more than one range: <list>' stands for the whole error text, checked in ListFailure, with its code.
+    [TryFunction]
+    local procedure TryListBound(var Universal: Record "ALT Universal"; FieldNumber: Integer; Upper: Boolean; var Res: Text)
+    begin
+        case FieldNumber of
+            Universal.FieldNo("Integer Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Integer Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Integer Field"), 0, 9);
+            Universal.FieldNo("BigInteger Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("BigInteger Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("BigInteger Field"), 0, 9);
+            Universal.FieldNo("Decimal Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Decimal Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Decimal Field"), 0, 9);
+            Universal.FieldNo("Duration Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Duration Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Duration Field"), 0, 9);
+            Universal.FieldNo("Date Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Date Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Date Field"), 0, 9);
+            Universal.FieldNo("Time Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Time Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Time Field"), 0, 9);
+            Universal.FieldNo("DateTime Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("DateTime Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("DateTime Field"), 0, 9);
+            Universal.FieldNo("Code Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Code Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Code Field"), 0, 9);
+            Universal.FieldNo("Text Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Text Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Text Field"), 0, 9);
+            Universal.FieldNo("Option Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Option Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Option Field"), 0, 9);
+            Universal.FieldNo("Status Field"):
+                if Upper then
+                    Res := Format(Universal.GetRangeMax("Status Field"), 0, 9)
+                else
+                    Res := Format(Universal.GetRangeMin("Status Field"), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListBoundOfFieldRef(var Universal: Record "ALT Universal"; FieldNumber: Integer; Upper: Boolean; var Res: Text)
+    var
+        UniversalRef: RecordRef;
+        Field: FieldRef;
+        Bound: Variant;
+    begin
+        UniversalRef.GetTable(Universal);
+        Field := UniversalRef.Field(FieldNumber);
+        if Upper then
+            Bound := Field.GetRangeMax()
+        else
+            Bound := Field.GetRangeMin();
+        Res := Format(Bound, 0, 9);
+    end;
+
+    local procedure ListFailure(var Universal: Record "ALT Universal"; FieldNumber: Integer): Text
+    var
+        UniversalRef: RecordRef;
+        ErrorText: Text;
+        Beginning: Text;
+        Ending: Text;
+    begin
+        ErrorText := GetLastErrorText();
+        UniversalRef.GetTable(Universal);
+        Beginning := 'The filter expression "';
+        Ending := StrSubstNo('" applied to the field %1 in the ALT Universal table results in more than one range.', UniversalRef.Field(FieldNumber).Name());
+        if (GetLastErrorCode() = 'DB:NotIntervalFilter') and ErrorText.StartsWith(Beginning) and ErrorText.EndsWith(Ending) then
+            exit('more than one range: ' + CopyStr(ErrorText, StrLen(Beginning) + 1, StrLen(ErrorText) - StrLen(Beginning) - StrLen(Ending)));
+        exit('error:' + ErrorText + '|' + GetLastErrorCode());
+    end;
+
+    local procedure ListBounds(var Universal: Record "ALT Universal"; FieldNumber: Integer): Text
+    var
+        Low: Text;
+        High: Text;
+    begin
+        ClearLastError();
+        if not TryListBound(Universal, FieldNumber, false, Low) then
+            Low := ListFailure(Universal, FieldNumber);
+        ClearLastError();
+        if not TryListBound(Universal, FieldNumber, true, High) then
+            High := ListFailure(Universal, FieldNumber);
+        if Low = High then
+            exit('both ' + Low);
+        exit(Low + ' / ' + High);
+    end;
+
+    local procedure ListBoundsOfFieldRef(var Universal: Record "ALT Universal"; FieldNumber: Integer): Text
+    var
+        Low: Text;
+        High: Text;
+    begin
+        ClearLastError();
+        if not TryListBoundOfFieldRef(Universal, FieldNumber, false, Low) then
+            Low := ListFailure(Universal, FieldNumber);
+        ClearLastError();
+        if not TryListBoundOfFieldRef(Universal, FieldNumber, true, High) then
+            High := ListFailure(Universal, FieldNumber);
+        if Low = High then
+            exit('both ' + Low);
+        exit(Low + ' / ' + High);
+    end;
+
+    local procedure IntegerList(FilterText: Text): Text
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.SetFilter("Integer Field", FilterText);
+        exit(ListBounds(Universal, Universal.FieldNo("Integer Field")));
+    end;
+
+    local procedure IntegerListOfFieldRef(FilterText: Text): Text
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.SetFilter("Integer Field", FilterText);
+        exit(ListBoundsOfFieldRef(Universal, Universal.FieldNo("Integer Field")));
+    end;
+
+    local procedure DecimalList(FilterText: Text): Text
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.SetFilter("Decimal Field", FilterText);
+        exit(ListBounds(Universal, Universal.FieldNo("Decimal Field")));
+    end;
+
+    local procedure TextList(FilterText: Text): Text
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.SetFilter("Text Field", FilterText);
+        exit(ListBounds(Universal, Universal.FieldNo("Text Field")));
+    end;
+
+    local procedure CodeList(FilterText: Text): Text
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.SetFilter("Code Field", FilterText);
+        exit(ListBounds(Universal, Universal.FieldNo("Code Field")));
+    end;
+
+    local procedure Initialize()
+    var
+        Universal: Record "ALT Universal";
+    begin
+        Universal.DeleteAll();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerValues_SortedAndNeighborsJoined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('2|3', IntegerList('2|3'));
+        Observer.Observe('3|2', IntegerList('3|2'));
+        Observer.Observe('2|4', IntegerList('2|4'));
+        Observer.Observe('4|2', IntegerList('4|2'));
+        Observer.Observe('3|3', IntegerList('3|3'));
+        Observer.Observe('2|3|4', IntegerList('2|3|4'));
+        Observer.Observe('4|2|3', IntegerList('4|2|3'));
+        Observer.Observe('3|4|3', IntegerList('3|4|3'));
+        Observer.Observe('2|4|6', IntegerList('2|4|6'));
+        Observer.Observe('6|4|2', IntegerList('6|4|2'));
+        Observer.Observe('6|2|4|3', IntegerList('6|2|4|3'));
+        Observer.Observe('-1|0', IntegerList('-1|0'));
+        Observer.Observe('0|-1|1', IntegerList('0|-1|1'));
+        Observer.Observe('10|2', IntegerList('10|2'));
+        Observer.Observe('03|3', IntegerList('03|3'));
+        Observer.Observe('=3|4', IntegerList('=3|4'));
+        Observer.Observe('(3|4)', IntegerList('(3|4)'));
+        Observer.Expect('2|3', '2 / 3');
+        Observer.Expect('3|2', '2 / 3');
+        Observer.Expect('2|4', 'both more than one range: 2|4');
+        Observer.Expect('4|2', 'both more than one range: 2|4');
+        Observer.Expect('3|3', 'both 3');
+        Observer.Expect('2|3|4', '2 / 4');
+        Observer.Expect('4|2|3', '2 / 4');
+        Observer.Expect('3|4|3', '3 / 4');
+        Observer.Expect('2|4|6', 'both more than one range: 2|4|6');
+        Observer.Expect('6|4|2', 'both more than one range: 2|4|6');
+        Observer.Expect('6|2|4|3', 'both more than one range: 2..4|6');
+        Observer.Expect('-1|0', '-1 / 0');
+        Observer.Expect('0|-1|1', '-1 / 1');
+        Observer.Expect('10|2', 'both more than one range: 2|10');
+        Observer.Expect('03|3', 'both 3');
+        Observer.Expect('=3|4', '3 / 4');
+        Observer.Expect('(3|4)', '3 / 4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerRanges_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('2..4|3', IntegerList('2..4|3'));
+        Observer.Observe('3|2..4', IntegerList('3|2..4'));
+        Observer.Observe('2..3|4', IntegerList('2..3|4'));
+        Observer.Observe('2..3|5', IntegerList('2..3|5'));
+        Observer.Observe('2..4|3..5', IntegerList('2..4|3..5'));
+        Observer.Observe('3..5|2..4', IntegerList('3..5|2..4'));
+        Observer.Observe('2..3|3..4', IntegerList('2..3|3..4'));
+        Observer.Observe('2..3|4..5', IntegerList('2..3|4..5'));
+        Observer.Observe('4..5|2', IntegerList('4..5|2'));
+        Observer.Observe('2|4..5', IntegerList('2|4..5'));
+        Observer.Observe('1..2|4..5|3', IntegerList('1..2|4..5|3'));
+        Observer.Observe('6|2..3|4', IntegerList('6|2..3|4'));
+        Observer.Observe('1..5|2|3', IntegerList('1..5|2|3'));
+        Observer.Observe('3..3', IntegerList('3..3'));
+        Observer.Observe('3..3|4', IntegerList('3..3|4'));
+        Observer.Observe('3..3|5', IntegerList('3..3|5'));
+        Observer.Observe('3|3..3', IntegerList('3|3..3'));
+        Observer.Expect('2..4|3', '2 / 4');
+        Observer.Expect('3|2..4', '2 / 4');
+        Observer.Expect('2..3|4', '2 / 4');
+        Observer.Expect('2..3|5', 'both more than one range: 2..3|5');
+        Observer.Expect('2..4|3..5', '2 / 5');
+        Observer.Expect('3..5|2..4', '2 / 5');
+        Observer.Expect('2..3|3..4', '2 / 4');
+        Observer.Expect('2..3|4..5', '2 / 5');
+        Observer.Expect('4..5|2', 'both more than one range: 2|4..5');
+        Observer.Expect('2|4..5', 'both more than one range: 2|4..5');
+        Observer.Expect('1..2|4..5|3', '1 / 5');
+        Observer.Expect('6|2..3|4', 'both more than one range: 2..4|6');
+        Observer.Expect('1..5|2|3', '1 / 5');
+        Observer.Expect('3..3', 'both 3');
+        Observer.Expect('3..3|4', '3 / 4');
+        Observer.Expect('3..3|5', 'both more than one range: 3|5');
+        Observer.Expect('3|3..3', 'both 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerOpenEnds_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('..3|4', IntegerList('..3|4'));
+        Observer.Observe('..4|3', IntegerList('..4|3'));
+        Observer.Observe('4|..3', IntegerList('4|..3'));
+        Observer.Observe('..2|..3', IntegerList('..2|..3'));
+        Observer.Observe('..3|5', IntegerList('..3|5'));
+        Observer.Observe('3..|2', IntegerList('3..|2'));
+        Observer.Observe('3|4..', IntegerList('3|4..'));
+        Observer.Observe('2|4..', IntegerList('2|4..'));
+        Observer.Observe('3..|5..', IntegerList('3..|5..'));
+        Observer.Expect('..3|4', 'error:The filter "<=4" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('..4|3', 'error:The filter "<=4" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('4|..3', 'error:The filter "<=4" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('..2|..3', 'error:The filter "<=3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('..3|5', 'both more than one range: <=3|5');
+        Observer.Expect('3..|2', '2 / error:The filter ">=2" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('3|4..', '3 / error:The filter ">=3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('2|4..', 'both more than one range: 2|>=4');
+        Observer.Expect('3..|5..', '3 / error:The filter ">=3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerWholeAxis_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('..3|3..', IntegerList('..3|3..'));
+        Observer.Observe('..3|4..', IntegerList('..3|4..'));
+        Observer.Observe('..2|4..', IntegerList('..2|4..'));
+        Observer.Observe('<3|>=3', IntegerList('<3|>=3'));
+        Observer.Observe('<=3|>3', IntegerList('<=3|>3'));
+        Observer.Observe('<>3|3', IntegerList('<>3|3'));
+        Observer.Observe('<>3|..3', IntegerList('<>3|..3'));
+        Observer.Expect('..3|3..', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('..3|4..', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('..2|4..', 'both more than one range: <=2|>=4');
+        Observer.Expect('<3|>=3', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<=3|>3', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>3|3', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>3|..3', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerComparisons_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<3|3', IntegerList('<3|3'));
+        Observer.Observe('<3|2', IntegerList('<3|2'));
+        Observer.Observe('<3|4', IntegerList('<3|4'));
+        Observer.Observe('<=3|4', IntegerList('<=3|4'));
+        Observer.Observe('<=3|5', IntegerList('<=3|5'));
+        Observer.Observe('>3|3', IntegerList('>3|3'));
+        Observer.Observe('>=3|2', IntegerList('>=3|2'));
+        Observer.Observe('>3|2', IntegerList('>3|2'));
+        Observer.Observe('>3|5', IntegerList('>3|5'));
+        Observer.Observe('<3|>3', IntegerList('<3|>3'));
+        Observer.Observe('<3|>4', IntegerList('<3|>4'));
+        Observer.Expect('<3|3', 'error:The filter "<=3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|2', 'error:The filter "<3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|4', 'both more than one range: <3|4');
+        Observer.Expect('<=3|4', 'error:The filter "<=4" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('<=3|5', 'both more than one range: <=3|5');
+        Observer.Expect('>3|3', '3 / error:The filter ">=3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('>=3|2', '2 / error:The filter ">=2" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('>3|2', 'both more than one range: 2|>3');
+        Observer.Expect('>3|5', '3 / error:The filter ">3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<3|>3', 'both more than one range: <>3');
+        Observer.Expect('<3|>4', 'both more than one range: <3|>4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerNotEqual_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('<4|>3', IntegerList('<4|>3'));
+        Observer.Observe('<>3|2', IntegerList('<>3|2'));
+        Observer.Observe('<>3|<3', IntegerList('<>3|<3'));
+        Observer.Observe('<>3|<>3', IntegerList('<>3|<>3'));
+        Observer.Observe('<>3|<>4', IntegerList('<>3|<>4'));
+        Observer.Observe('<>3|<>5', IntegerList('<>3|<>5'));
+        Observer.Observe('<>3|4..5', IntegerList('<>3|4..5'));
+        Observer.Expect('<4|>3', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|2', 'both more than one range: <>3');
+        Observer.Expect('<>3|<3', 'both more than one range: <>3');
+        Observer.Expect('<>3|<>3', 'both more than one range: <>3');
+        Observer.Expect('<>3|<>4', 'both more than one range: <4|>3');
+        Observer.Expect('<>3|<>5', 'error:The filter "==" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>3|4..5', 'both more than one range: <>3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerReversedRange_KeptOrJoined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('4..2', IntegerList('4..2'));
+        Observer.Observe('4..2|4', IntegerList('4..2|4'));
+        Observer.Observe('4|4..2', IntegerList('4|4..2'));
+        Observer.Observe('4..2|3', IntegerList('4..2|3'));
+        Observer.Observe('4..2|2', IntegerList('4..2|2'));
+        Observer.Observe('2|4..2', IntegerList('2|4..2'));
+        Observer.Observe('5..2|1', IntegerList('5..2|1'));
+        Observer.Observe('5..2|6', IntegerList('5..2|6'));
+        Observer.Observe('4..2|2..4', IntegerList('4..2|2..4'));
+        Observer.Observe('4..2|5..6', IntegerList('4..2|5..6'));
+        Observer.Observe('5..2|5..2', IntegerList('5..2|5..2'));
+        Observer.Observe('4..3|4', IntegerList('4..3|4'));
+        Observer.Observe('4..3|5', IntegerList('4..3|5'));
+        Observer.Expect('4..2', '4 / 2');
+        Observer.Expect('4..2|4', 'both more than one range: 4..2|4');
+        Observer.Expect('4|4..2', 'both 4');
+        Observer.Expect('4..2|3', 'both 3');
+        Observer.Expect('4..2|2', 'both 2');
+        Observer.Expect('2|4..2', 'both 2');
+        Observer.Expect('5..2|1', 'both more than one range: 1|5..2');
+        Observer.Expect('5..2|6', 'both more than one range: 5..2|6');
+        Observer.Expect('4..2|2..4', '2 / 4');
+        Observer.Expect('4..2|5..6', 'both more than one range: 4..2|5..6');
+        Observer.Expect('5..2|5..2', '5 / 2');
+        Observer.Expect('4..3|4', 'both 4');
+        Observer.Expect('4..3|5', 'both more than one range: 4..3|5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_IntegerReversedRangeAndOpenEnd_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('4..2|..3', IntegerList('4..2|..3'));
+        Observer.Observe('4..2|3..', IntegerList('4..2|3..'));
+        Observer.Observe('4..2|<3', IntegerList('4..2|<3'));
+        Observer.Expect('4..2|..3', 'error:The filter "<=3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('4..2|3..', '3 / error:The filter ">=3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('4..2|<3', 'error:The filter "<3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_ManyRanges_ErrorTextHasBrackets()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('1|2|3', DecimalList('1|2|3'));
+        Observer.Observe('1|2|3|4', DecimalList('1|2|3|4'));
+        Observer.Observe('4|3|2|1', DecimalList('4|3|2|1'));
+        Observer.Observe('1|2|3|4|5', DecimalList('1|2|3|4|5'));
+        Observer.Observe('1|2|3|4|5|6', DecimalList('1|2|3|4|5|6'));
+        Observer.Observe('1|2|3|4|5|6|7', DecimalList('1|2|3|4|5|6|7'));
+        Observer.Observe('1|2|3|4|5|6|7|8', DecimalList('1|2|3|4|5|6|7|8'));
+        Observer.Observe('1|2|3|4|5|6|7|8|9', DecimalList('1|2|3|4|5|6|7|8|9'));
+        Observer.Observe('1|3|5|7', IntegerList('1|3|5|7'));
+        Observer.Observe('..1|3|5..6|8..', IntegerList('..1|3|5..6|8..'));
+        Observer.Expect('1|2|3', 'both more than one range: 1|2|3');
+        Observer.Expect('1|2|3|4', 'both more than one range: 1|2|(3|4)');
+        Observer.Expect('4|3|2|1', 'both more than one range: 1|2|(3|4)');
+        Observer.Expect('1|2|3|4|5', 'both more than one range: 1|2|(3|4)|5');
+        Observer.Expect('1|2|3|4|5|6', 'both more than one range: 1|2|(3|4)|(5|6)');
+        Observer.Expect('1|2|3|4|5|6|7', 'both more than one range: 1|2|(3|4)|(5|6|7)');
+        Observer.Expect('1|2|3|4|5|6|7|8', 'both more than one range: 1|2|(3|4)|(5|6|(7|8))');
+        Observer.Expect('1|2|3|4|5|6|7|8|9', 'both more than one range: 1|2|(3|4)|(5|6|(7|8))|9');
+        Observer.Expect('1|3|5|7', 'both more than one range: 1|3|(5|7)');
+        Observer.Expect('..1|3|5..6|8..', 'both more than one range: <=1|3|(5..6|>=8)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DecimalLists_NeighborsStaySeparate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('3|4', DecimalList('3|4'));
+        Observer.Observe('4|3', DecimalList('4|3'));
+        Observer.Observe('3|3', DecimalList('3|3'));
+        Observer.Observe('3|3.00001', DecimalList('3|3.00001'));
+        Observer.Observe('2.50|2.5', DecimalList('2.50|2.5'));
+        Observer.Observe('2..4|3', DecimalList('2..4|3'));
+        Observer.Observe('2..3|4', DecimalList('2..3|4'));
+        Observer.Observe('2..3|3..4', DecimalList('2..3|3..4'));
+        Observer.Observe('..3|4', DecimalList('..3|4'));
+        Observer.Observe('..3|2', DecimalList('..3|2'));
+        Observer.Observe('3..|2', DecimalList('3..|2'));
+        Observer.Observe('3..|3', DecimalList('3..|3'));
+        Observer.Observe('<3|3', DecimalList('<3|3'));
+        Observer.Observe('<3|2', DecimalList('<3|2'));
+        Observer.Observe('>3|3', DecimalList('>3|3'));
+        Observer.Observe('<4|>3', DecimalList('<4|>3'));
+        Observer.Observe('<>3|3', DecimalList('<>3|3'));
+        Observer.Expect('3|4', 'both more than one range: 3|4');
+        Observer.Expect('4|3', 'both more than one range: 3|4');
+        Observer.Expect('3|3', 'both 3');
+        Observer.Expect('3|3.00001', 'both more than one range: 3|3.00001');
+        Observer.Expect('2.50|2.5', 'both 2.5');
+        Observer.Expect('2..4|3', '2 / 4');
+        Observer.Expect('2..3|4', 'both more than one range: 2..3|4');
+        Observer.Expect('2..3|3..4', '2 / 4');
+        Observer.Expect('..3|4', 'both more than one range: <=3|4');
+        Observer.Expect('..3|2', 'error:The filter "<=3" on the Decimal Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('3..|2', 'both more than one range: 2|>=3');
+        Observer.Expect('3..|3', '3 / error:The filter ">=3" on the Decimal Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<3|3', 'error:The filter "<=3" on the Decimal Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|2', 'error:The filter "<3" on the Decimal Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('>3|3', '3 / error:The filter ">=3" on the Decimal Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<4|>3', 'error:The filter "==" on the Decimal Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Decimal Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>3|3', 'error:The filter "==" on the Decimal Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "==" on the Decimal Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_BigIntegerLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("BigInteger Field", '%1|%2', 2, 3);
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1|%2', 3, 2);
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1|%2', 4, 2);
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1|%2', 3, 3);
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1|%2|%3', 4, 2, 3);
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3', 2, 4, 3);
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3', 2, 3, 4);
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Observer.Expect('2|3', '2 / 3');
+        Observer.Expect('3|2', '2 / 3');
+        Observer.Expect('4|2', 'both more than one range: 2|4');
+        Observer.Expect('3|3', 'both 3');
+        Observer.Expect('4|2|3', '2 / 4');
+        Observer.Expect('2..4|3', '2 / 4');
+        Observer.Expect('2..3|4', '2 / 4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_BigIntegerRangeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3..%4', 2, 4, 3, 5);
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3', 2, 3, 6);
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '..%1|%2', 3, 4);
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '<%1|%2', 3, 3);
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '<%1|>%1', 3);
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3', 4, 2, 3);
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Universal.SetFilter("BigInteger Field", '%1..%2|%3', 4, 2, 5);
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("BigInteger Field")));
+        Observer.Expect('2..4|3..5', '2 / 5');
+        Observer.Expect('2..3|6', 'both more than one range: 2..3|6');
+        Observer.Expect('..3|4', 'error:The filter "<=4" on the BigInteger Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('<3|3', 'error:The filter "<=3" on the BigInteger Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|>3', 'both more than one range: <>3');
+        Observer.Expect('4..2|3', 'both 3');
+        Observer.Expect('4..2|5', 'both more than one range: 4..2|5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DurationLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Duration Field", '%1|%2', 2, 3);
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1|%2', 3, 2);
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1|%2', 4, 2);
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1|%2', 3, 3);
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1|%2|%3', 4, 2, 3);
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1..%2|%3', 2, 4, 3);
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1..%2|%3', 2, 3, 4);
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Observer.Expect('2|3', 'P0DT0H0M0.002S / P0DT0H0M0.003S');
+        Observer.Expect('3|2', 'P0DT0H0M0.002S / P0DT0H0M0.003S');
+        Observer.Expect('4|2', 'both more than one range: 2 milliseconds|4 milliseconds');
+        Observer.Expect('3|3', 'both P0DT0H0M0.003S');
+        Observer.Expect('4|2|3', 'P0DT0H0M0.002S / P0DT0H0M0.004S');
+        Observer.Expect('2..4|3', 'P0DT0H0M0.002S / P0DT0H0M0.004S');
+        Observer.Expect('2..3|4', 'P0DT0H0M0.002S / P0DT0H0M0.004S');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DurationRangeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Duration Field", '%1..%2|%3..%4', 2, 4, 3, 5);
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1..%2|%3', 2, 3, 6);
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '..%1|%2', 3, 4);
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '<%1|%2', 3, 3);
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '<%1|>%1', 3);
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1..%2|%3', 4, 2, 3);
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Universal.SetFilter("Duration Field", '%1..%2|%3', 4, 2, 5);
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Duration Field")));
+        Observer.Expect('2..4|3..5', 'P0DT0H0M0.002S / P0DT0H0M0.005S');
+        Observer.Expect('2..3|6', 'both more than one range: 2 milliseconds..3 milliseconds|6 milliseconds');
+        Observer.Expect('..3|4', 'error:The filter "<=4 milliseconds" on the Duration Field field in the ALT Universal table has no lower bound.|DB:Ok / P0DT0H0M0.004S');
+        Observer.Expect('<3|3', 'error:The filter "<=3 milliseconds" on the Duration Field field in the ALT Universal table has no lower bound.|DB:Ok / P0DT0H0M0.003S');
+        Observer.Expect('<3|>3', 'both more than one range: <>3 milliseconds');
+        Observer.Expect('4..2|3', 'both P0DT0H0M0.003S');
+        Observer.Expect('4..2|5', 'both more than one range: 4 milliseconds..2 milliseconds|5 milliseconds');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DateLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Date Field", '%1|%2', DMY2Date(12, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1|%2', DMY2Date(13, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1|%2', DMY2Date(14, 1, 2026), DMY2Date(12, 1, 2026));
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1|%2', DMY2Date(13, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1|%2|%3', DMY2Date(14, 1, 2026), DMY2Date(12, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1..%2|%3', DMY2Date(12, 1, 2026), DMY2Date(14, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1..%2|%3', DMY2Date(12, 1, 2026), DMY2Date(13, 1, 2026), DMY2Date(14, 1, 2026));
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Observer.Expect('2|3', 'both more than one range: 01/12/26|01/13/26');
+        Observer.Expect('3|2', 'both more than one range: 01/12/26|01/13/26');
+        Observer.Expect('4|2', 'both more than one range: 01/12/26|01/14/26');
+        Observer.Expect('3|3', 'both 2026-01-13');
+        Observer.Expect('4|2|3', 'both more than one range: 01/12/26|01/13/26|01/14/26');
+        Observer.Expect('2..4|3', '2026-01-12 / 2026-01-14');
+        Observer.Expect('2..3|4', 'both more than one range: 01/12/26..01/13/26|01/14/26');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DateRangeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Date Field", '%1..%2|%3..%4', DMY2Date(12, 1, 2026), DMY2Date(14, 1, 2026), DMY2Date(13, 1, 2026), DMY2Date(15, 1, 2026));
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1..%2|%3', DMY2Date(12, 1, 2026), DMY2Date(13, 1, 2026), DMY2Date(16, 1, 2026));
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '..%1|%2', DMY2Date(13, 1, 2026), DMY2Date(14, 1, 2026));
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '<%1|%2', DMY2Date(13, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '<%1|>%1', DMY2Date(13, 1, 2026));
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1..%2|%3', DMY2Date(14, 1, 2026), DMY2Date(12, 1, 2026), DMY2Date(13, 1, 2026));
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Universal.SetFilter("Date Field", '%1..%2|%3', DMY2Date(14, 1, 2026), DMY2Date(12, 1, 2026), DMY2Date(15, 1, 2026));
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Date Field")));
+        Observer.Expect('2..4|3..5', '2026-01-12 / 2026-01-15');
+        Observer.Expect('2..3|6', 'both more than one range: 01/12/26..01/13/26|01/16/26');
+        Observer.Expect('..3|4', 'both more than one range: <=01/13/26|01/14/26');
+        Observer.Expect('<3|3', 'error:The filter "<=01/13/26" on the Date Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-13');
+        Observer.Expect('<3|>3', 'both more than one range: <>01/13/26');
+        Observer.Expect('4..2|3', 'both 2026-01-13');
+        Observer.Expect('4..2|5', 'both more than one range: 01/14/26..01/12/26|01/15/26');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TimeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Time Field", '%1|%2', 080000T + 2000, 080000T + 3000);
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1|%2', 080000T + 3000, 080000T + 2000);
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1|%2', 080000T + 4000, 080000T + 2000);
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1|%2', 080000T + 3000, 080000T + 3000);
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1|%2|%3', 080000T + 4000, 080000T + 2000, 080000T + 3000);
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1..%2|%3', 080000T + 2000, 080000T + 4000, 080000T + 3000);
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1..%2|%3', 080000T + 2000, 080000T + 3000, 080000T + 4000);
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Observer.Expect('2|3', 'both more than one range:  8:00:02 AM| 8:00:03 AM');
+        Observer.Expect('3|2', 'both more than one range:  8:00:02 AM| 8:00:03 AM');
+        Observer.Expect('4|2', 'both more than one range:  8:00:02 AM| 8:00:04 AM');
+        Observer.Expect('3|3', 'both 08:00:03');
+        Observer.Expect('4|2|3', 'both more than one range:  8:00:02 AM| 8:00:03 AM| 8:00:04 AM');
+        Observer.Expect('2..4|3', '08:00:02 / 08:00:04');
+        Observer.Expect('2..3|4', 'both more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:04 AM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TimeRangeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Time Field", '%1..%2|%3..%4', 080000T + 2000, 080000T + 4000, 080000T + 3000, 080000T + 5000);
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1..%2|%3', 080000T + 2000, 080000T + 3000, 080000T + 6000);
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '..%1|%2', 080000T + 3000, 080000T + 4000);
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '<%1|%2', 080000T + 3000, 080000T + 3000);
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '<%1|>%1', 080000T + 3000);
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1..%2|%3', 080000T + 4000, 080000T + 2000, 080000T + 3000);
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Universal.SetFilter("Time Field", '%1..%2|%3', 080000T + 4000, 080000T + 2000, 080000T + 5000);
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Time Field")));
+        Observer.Expect('2..4|3..5', '08:00:02 / 08:00:05');
+        Observer.Expect('2..3|6', 'both more than one range:  8:00:02 AM.. 8:00:03 AM| 8:00:06 AM');
+        Observer.Expect('..3|4', 'both more than one range: <= 8:00:03 AM| 8:00:04 AM');
+        Observer.Expect('<3|3', 'error:The filter "<= 8:00:03 AM" on the Time Field field in the ALT Universal table has no lower bound.|DB:Ok / 08:00:03');
+        Observer.Expect('<3|>3', 'both more than one range: <> 8:00:03 AM');
+        Observer.Expect('4..2|3', 'both 08:00:03');
+        Observer.Expect('4..2|5', 'both more than one range:  8:00:04 AM.. 8:00:02 AM| 8:00:05 AM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DateTimeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("DateTime Field", '%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000));
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1|%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000));
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Observer.Expect('2|3', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
+        Observer.Expect('3|2', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM');
+        Observer.Expect('4|2', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:04 AM');
+        Observer.Expect('3|3', 'both 2026-01-10T08:00:03Z');
+        Observer.Expect('4|2|3', 'both more than one range: 01/10/26 08:00:02 AM|01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
+        Observer.Expect('2..4|3', '2026-01-10T08:00:02Z / 2026-01-10T08:00:04Z');
+        Observer.Expect('2..3|4', 'both more than one range: 01/10/26 08:00:02 AM..01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DateTimeRangeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("DateTime Field", '%1..%2|%3..%4', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 5000));
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 6000));
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '..%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000));
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '<%1|%2', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '<%1|>%1', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 3000));
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Universal.SetFilter("DateTime Field", '%1..%2|%3', CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 4000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 2000), CreateDateTime(DMY2Date(10, 1, 2026), 080000T + 5000));
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("DateTime Field")));
+        Observer.Expect('2..4|3..5', '2026-01-10T08:00:02Z / 2026-01-10T08:00:05Z');
+        Observer.Expect('2..3|6', 'both more than one range: 01/10/26 08:00:02 AM..01/10/26 08:00:03 AM|01/10/26 08:00:06 AM');
+        Observer.Expect('..3|4', 'both more than one range: <=01/10/26 08:00:03 AM|01/10/26 08:00:04 AM');
+        Observer.Expect('<3|3', 'error:The filter "<=01/10/26 08:00:03 AM" on the DateTime Field field in the ALT Universal table has no lower bound.|DB:Ok / 2026-01-10T08:00:03Z');
+        Observer.Expect('<3|>3', 'both more than one range: <>01/10/26 08:00:03 AM');
+        Observer.Expect('4..2|3', 'both 2026-01-10T08:00:03Z');
+        Observer.Expect('4..2|5', 'both more than one range: 01/10/26 08:00:04 AM..01/10/26 08:00:02 AM|01/10/26 08:00:05 AM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodeLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Code Field", '%1|%2', 'A2', 'A3');
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1|%2', 'A3', 'A2');
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1|%2', 'A4', 'A2');
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1|%2', 'A3', 'A3');
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1|%2|%3', 'A4', 'A2', 'A3');
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3', 'A2', 'A4', 'A3');
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3', 'A2', 'A3', 'A4');
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3..%4', 'A2', 'A4', 'A3', 'A5');
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3', 'A2', 'A3', 'A6');
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '..%1|%2', 'A3', 'A4');
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '<%1|%2', 'A3', 'A3');
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '<%1|>%1', 'A3');
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3', 'A4', 'A2', 'A3');
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Universal.SetFilter("Code Field", '%1..%2|%3', 'A4', 'A2', 'A5');
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Code Field")));
+        Observer.Expect('2|3', 'both more than one range: A2|A3');
+        Observer.Expect('3|2', 'both more than one range: A2|A3');
+        Observer.Expect('4|2', 'both more than one range: A2|A4');
+        Observer.Expect('3|3', 'both A3');
+        Observer.Expect('4|2|3', 'both more than one range: A2|A3|A4');
+        Observer.Expect('2..4|3', 'A2 / A4');
+        Observer.Expect('2..3|4', 'both more than one range: A2..A3|A4');
+        Observer.Expect('2..4|3..5', 'A2 / A5');
+        Observer.Expect('2..3|6', 'both more than one range: A2..A3|A6');
+        Observer.Expect('..3|4', 'both more than one range: <=A3|A4');
+        Observer.Expect('<3|3', 'error:The filter "<=A3" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / A3');
+        Observer.Expect('<3|>3', 'both more than one range: <>A3');
+        Observer.Expect('4..2|3', 'both A3');
+        Observer.Expect('4..2|5', 'both more than one range: A4..A2|A5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Text Field", '%1|%2', 'bx', 'cx');
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1|%2', 'cx', 'bx');
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1|%2', 'dx', 'bx');
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1|%2', 'cx', 'cx');
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1|%2|%3', 'dx', 'bx', 'cx');
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3', 'bx', 'dx', 'cx');
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3', 'bx', 'cx', 'dx');
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3..%4', 'bx', 'dx', 'cx', 'ex');
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3', 'bx', 'cx', 'fx');
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '..%1|%2', 'cx', 'dx');
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '<%1|%2', 'cx', 'cx');
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '<%1|>%1', 'cx');
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3', 'dx', 'bx', 'cx');
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Universal.SetFilter("Text Field", '%1..%2|%3', 'dx', 'bx', 'ex');
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Text Field")));
+        Observer.Expect('2|3', 'both more than one range: bx|cx');
+        Observer.Expect('3|2', 'both more than one range: bx|cx');
+        Observer.Expect('4|2', 'both more than one range: bx|dx');
+        Observer.Expect('3|3', 'both cx');
+        Observer.Expect('4|2|3', 'both more than one range: bx|cx|dx');
+        Observer.Expect('2..4|3', 'bx / dx');
+        Observer.Expect('2..3|4', 'both more than one range: bx..cx|dx');
+        Observer.Expect('2..4|3..5', 'bx / ex');
+        Observer.Expect('2..3|6', 'both more than one range: bx..cx|fx');
+        Observer.Expect('..3|4', 'both more than one range: <=cx|dx');
+        Observer.Expect('<3|3', 'error:The filter "<=cx" on the Text Field field in the ALT Universal table has no lower bound.|DB:Ok / cx');
+        Observer.Expect('<3|>3', 'both more than one range: <>cx');
+        Observer.Expect('4..2|3', 'both cx');
+        Observer.Expect('4..2|5', 'both more than one range: dx..bx|ex');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_OptionLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Option Field", '%1|%2', 2, 3);
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1|%2', 3, 2);
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1|%2', 4, 2);
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1|%2', 3, 3);
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1|%2|%3', 4, 2, 3);
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3', 2, 4, 3);
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3', 2, 3, 4);
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3..%4', 2, 4, 3, 5);
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3', 2, 3, 6);
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '..%1|%2', 3, 4);
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '<%1|%2', 3, 3);
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '<%1|>%1', 3);
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3', 4, 2, 3);
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Universal.SetFilter("Option Field", '%1..%2|%3', 4, 2, 5);
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Option Field")));
+        Observer.Expect('2|3', '2 / 3');
+        Observer.Expect('3|2', '2 / 3');
+        Observer.Expect('4|2', 'both more than one range: Active|4');
+        Observer.Expect('3|3', 'both 3');
+        Observer.Expect('4|2|3', '2 / 4');
+        Observer.Expect('2..4|3', '2 / 4');
+        Observer.Expect('2..3|4', '2 / 4');
+        Observer.Expect('2..4|3..5', '2 / 5');
+        Observer.Expect('2..3|6', 'both more than one range: Active..Closed|6');
+        Observer.Expect('..3|4', 'error:The filter "<=4" on the Option Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('<3|3', 'error:The filter "<=Closed" on the Option Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|>3', 'both more than one range: <>Closed');
+        Observer.Expect('4..2|3', 'both 3');
+        Observer.Expect('4..2|5', 'both more than one range: 4..Active|5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_StatusLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Status Field", '%1|%2', 2, 3);
+        Observer.Observe('2|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1|%2', 3, 2);
+        Observer.Observe('3|2', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1|%2', 4, 2);
+        Observer.Observe('4|2', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1|%2', 3, 3);
+        Observer.Observe('3|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1|%2|%3', 4, 2, 3);
+        Observer.Observe('4|2|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3', 2, 4, 3);
+        Observer.Observe('2..4|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3', 2, 3, 4);
+        Observer.Observe('2..3|4', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3..%4', 2, 4, 3, 5);
+        Observer.Observe('2..4|3..5', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3', 2, 3, 6);
+        Observer.Observe('2..3|6', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '..%1|%2', 3, 4);
+        Observer.Observe('..3|4', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '<%1|%2', 3, 3);
+        Observer.Observe('<3|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '<%1|>%1', 3);
+        Observer.Observe('<3|>3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3', 4, 2, 3);
+        Observer.Observe('4..2|3', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Universal.SetFilter("Status Field", '%1..%2|%3', 4, 2, 5);
+        Observer.Observe('4..2|5', ListBounds(Universal, Universal.FieldNo("Status Field")));
+        Observer.Expect('2|3', '2 / 3');
+        Observer.Expect('3|2', '2 / 3');
+        Observer.Expect('4|2', 'both more than one range: Active|Archived');
+        Observer.Expect('3|3', 'both 3');
+        Observer.Expect('4|2|3', '2 / 4');
+        Observer.Expect('2..4|3', '2 / 4');
+        Observer.Expect('2..3|4', '2 / 4');
+        Observer.Expect('2..4|3..5', '2 / 5');
+        Observer.Expect('2..3|6', 'both more than one range: Active..Closed|6');
+        Observer.Expect('..3|4', 'error:The filter "<=Archived" on the Status Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('<3|3', 'error:The filter "<=Closed" on the Status Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('<3|>3', 'both more than one range: <>Closed');
+        Observer.Expect('4..2|3', 'both 3');
+        Observer.Expect('4..2|5', 'both more than one range: Archived..Active|5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextLists_CaseAndOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('ax|AX', TextList('ax|AX'));
+        Observer.Observe('AX|ax', TextList('AX|ax'));
+        Observer.Observe('cx|cx', TextList('cx|cx'));
+        Observer.Observe('bx|AX', TextList('bx|AX'));
+        Observer.Observe('ax..cx|BX', TextList('ax..cx|BX'));
+        Observer.Observe('ax..cx|CX', TextList('ax..cx|CX'));
+        Observer.Observe('cx|ax..CX', TextList('cx|ax..CX'));
+        Observer.Observe('10|9', TextList('10|9'));
+        Observer.Observe('''''|cx', TextList('''''|cx'));
+        Observer.Observe('cx|''''', TextList('cx|'''''));
+        Observer.Observe('a-x|ax', TextList('a-x|ax'));
+        Observer.Observe('ax|a-x', TextList('ax|a-x'));
+        Observer.Observe('ä|b', TextList('ä|b'));
+        Observer.Expect('ax|AX', 'both more than one range: ax|AX');
+        Observer.Expect('AX|ax', 'both more than one range: ax|AX');
+        Observer.Expect('cx|cx', 'both cx');
+        Observer.Expect('bx|AX', 'both more than one range: AX|bx');
+        Observer.Expect('ax..cx|BX', 'ax / cx');
+        Observer.Expect('ax..cx|CX', 'both more than one range: ax..cx|CX');
+        Observer.Expect('cx|ax..CX', 'ax / CX');
+        Observer.Expect('10|9', 'both more than one range: 10|9');
+        Observer.Expect('''''|cx', 'both more than one range: ''''|cx');
+        Observer.Expect('cx|''''', 'both more than one range: ''''|cx');
+        Observer.Expect('a-x|ax', 'both more than one range: ax|a-x');
+        Observer.Expect('ax|a-x', 'both more than one range: ax|a-x');
+        Observer.Expect('ä|b', 'both more than one range: ä|b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodeLists_CaseAndOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('a3|A3', CodeList('a3|A3'));
+        Observer.Observe('A4|a2', CodeList('A4|a2'));
+        Observer.Observe('10|9', CodeList('10|9'));
+        Observer.Observe('9|10', CodeList('9|10'));
+        Observer.Observe('1..9|10', CodeList('1..9|10'));
+        Observer.Observe('1..10|9', CodeList('1..10|9'));
+        Observer.Observe('''''|A3', CodeList('''''|A3'));
+        Observer.Observe('A3|''''', CodeList('A3|'''''));
+        Observer.Observe('A-1|A1', CodeList('A-1|A1'));
+        Observer.Observe('AA|A', CodeList('AA|A'));
+        Observer.Observe('A B|AB', CodeList('A B|AB'));
+        Observer.Observe('Ä|B', CodeList('Ä|B'));
+        Observer.Expect('a3|A3', 'both A3');
+        Observer.Expect('A4|a2', 'both more than one range: A2|A4');
+        Observer.Expect('10|9', 'both more than one range: 10|9');
+        Observer.Expect('9|10', 'both more than one range: 10|9');
+        Observer.Expect('1..9|10', '1 / 9');
+        Observer.Expect('1..10|9', 'both more than one range: 1..10|9');
+        Observer.Expect('''''|A3', 'both more than one range: ''''|A3');
+        Observer.Expect('A3|''''', 'both more than one range: ''''|A3');
+        Observer.Expect('A-1|A1', 'both more than one range: A1|A-1');
+        Observer.Expect('AA|A', 'both more than one range: A|AA');
+        Observer.Expect('A B|AB', 'both more than one range: A B|AB');
+        Observer.Expect('Ä|B', 'both more than one range: Ä|B');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_WildcardInAList_NoBound()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('A*|A3', CodeList('A*|A3'));
+        Observer.Observe('A3|A?', CodeList('A3|A?'));
+        Observer.Observe('<>A*|A3', CodeList('<>A*|A3'));
+        Observer.Observe('@a3|A3', CodeList('@a3|A3'));
+        Observer.Observe('*|A3', CodeList('*|A3'));
+        Observer.Expect('A*|A3', 'error:The filter "A*|A3" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "A*|A3" on the Code Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('A3|A?', 'error:The filter "A3|A?" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "A3|A?" on the Code Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>A*|A3', 'error:The filter "<>A*|A3" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "<>A*|A3" on the Code Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('@a3|A3', 'error:The filter "@A3|A3" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "@A3|A3" on the Code Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('*|A3', 'error:The filter "*|A3" on the Code Field field in the ALT Universal table has no lower bound.|DB:Ok / error:The filter "*|A3" on the Code Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_FiltersJoinedByAnd_OneRangeOrError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('2&2', IntegerList('2&2'));
+        Observer.Observe('1..5&3..7', IntegerList('1..5&3..7'));
+        Observer.Observe('>=2&<=4', IntegerList('>=2&<=4'));
+        Observer.Observe('<=4&>=2', IntegerList('<=4&>=2'));
+        Observer.Observe('>2&<=4', IntegerList('>2&<=4'));
+        Observer.Observe('>=2&<4', IntegerList('>=2&<4'));
+        Observer.Observe('<>3&1..5', IntegerList('<>3&1..5'));
+        Observer.Observe('<>5&1..5', IntegerList('<>5&1..5'));
+        Observer.Observe('<>1&1..5', IntegerList('<>1&1..5'));
+        Observer.Observe('(2|3)&(3|4)', IntegerList('(2|3)&(3|4)'));
+        Observer.Observe('(>=2&<=4)|5', IntegerList('(>=2&<=4)|5'));
+        Observer.Observe('6|(>=2&<=4)', IntegerList('6|(>=2&<=4)'));
+        Observer.Expect('2&2', 'both 2');
+        Observer.Expect('1..5&3..7', '3 / 5');
+        Observer.Expect('>=2&<=4', '2 / 4');
+        Observer.Expect('<=4&>=2', '2 / 4');
+        Observer.Expect('>2&<=4', '2 / 4');
+        Observer.Expect('>=2&<4', '2 / 4');
+        Observer.Expect('<>3&1..5', 'both more than one range: 1..5&<>3');
+        Observer.Expect('<>5&1..5', '1 / 5');
+        Observer.Expect('<>1&1..5', '1 / 5');
+        Observer.Expect('(2|3)&(3|4)', 'both 3');
+        Observer.Expect('(>=2&<=4)|5', '2 / 5');
+        Observer.Expect('6|(>=2&<=4)', 'both more than one range: 2..4|6');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_EmptyIntersection_Error()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('2&4', IntegerList('2&4'));
+        Observer.Observe('1..3&5..6', IntegerList('1..3&5..6'));
+        Observer.Observe('>=4&<=2', IntegerList('>=4&<=2'));
+        Observer.Expect('2&4', 'both error:The filter expression "<><>" applied to the field Integer Field in the ALT Universal table results in empty set.|DB:NotIntervalFilter');
+        Observer.Expect('1..3&5..6', 'both error:The filter expression "<><>" applied to the field Integer Field in the ALT Universal table results in empty set.|DB:NotIntervalFilter');
+        Observer.Expect('>=4&<=2', 'both error:The filter expression "<><>" applied to the field Integer Field in the ALT Universal table results in empty set.|DB:NotIntervalFilter');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_FieldRef_IntegerLists_Joined()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('2|3', IntegerListOfFieldRef('2|3'));
+        Observer.Observe('4|2', IntegerListOfFieldRef('4|2'));
+        Observer.Observe('2..3|4', IntegerListOfFieldRef('2..3|4'));
+        Observer.Observe('4..5|2', IntegerListOfFieldRef('4..5|2'));
+        Observer.Observe('<3|3', IntegerListOfFieldRef('<3|3'));
+        Observer.Observe('..3|4', IntegerListOfFieldRef('..3|4'));
+        Observer.Observe('3|4..', IntegerListOfFieldRef('3|4..'));
+        Observer.Observe('<>3|2', IntegerListOfFieldRef('<>3|2'));
+        Observer.Observe('4..2|3', IntegerListOfFieldRef('4..2|3'));
+        Observer.Expect('2|3', '2 / 3');
+        Observer.Expect('4|2', 'both more than one range: 2|4');
+        Observer.Expect('2..3|4', '2 / 4');
+        Observer.Expect('4..5|2', 'both more than one range: 2|4..5');
+        Observer.Expect('<3|3', 'error:The filter "<=3" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 3');
+        Observer.Expect('..3|4', 'error:The filter "<=4" on the Integer Field field in the ALT Universal table has no lower bound.|DB:Ok / 4');
+        Observer.Expect('3|4..', '3 / error:The filter ">=3" on the Integer Field field in the ALT Universal table has no upper bound.|DB:Ok');
+        Observer.Expect('<>3|2', 'both more than one range: <>3');
+        Observer.Expect('4..2|3', 'both 3');
         Observer.Verify();
     end;
 }
