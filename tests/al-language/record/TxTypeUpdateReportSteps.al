@@ -3,7 +3,7 @@
 // Scope: in-scope
 // local object: a TransactionType = Update report run without its request page after one more step between the start of
 //   the test and the run, and the session's transaction type at the run, are what is under test
-// Fixtures used: shared Assert (60021); own table 95001, report 95000, codeunits 95247 to 95279, 95282 and 95283
+// Fixtures used: shared Assert (60021); own table 95001, report 95000, codeunits 95247 to 95279, 95282, 95283 and 95285 (TxV Runs)
 // Probe (al-runner issues 6924 and 8976): the sibling of "TxU Update Report Tests". Each test codeunit holds one step
 //   shape, after an empty first test so that the shape does not start in the test runner's transaction. A run in the
 //   session's Update type passes; a run at another type with a pending write stops the transaction.
@@ -973,12 +973,15 @@ codeunit 95282 "TxV 39 SetReportAtTestStart"
     procedure SetReportAtTestStart()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Report);
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
 
@@ -995,11 +998,14 @@ codeunit 95283 "TxV 40 SetBrowseAtTestStart"
     procedure SetBrowseAtTestStart()
     var
         TxVReport: Report "TxV Update Report";
+        TxVRuns: Codeunit "TxV Runs";
     begin
+        TxVRuns.Reset();
         CurrentTransactionType(TransactionType::Browse);
         TxVReport.UseRequestPage(false);
         TxVReport.Run();
         Commit();
         CurrentTransactionType(TransactionType::UpdateNoLocks);
+        TxVRuns.Expect(1);
     end;
 }
