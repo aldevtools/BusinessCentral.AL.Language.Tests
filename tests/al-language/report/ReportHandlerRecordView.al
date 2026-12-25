@@ -23,7 +23,8 @@
 //   - Nested_*: the handler runs the report again from inside itself, one or two deep, with the request page of the
 //     inner run switched off, switched on or left as it was, under an outer run with and without the page. It shows that
 //     the handler is called for every inner run.
-//   - Batch*: a processing-only report that declares a layout property is handed over like any processing-only report.
+//   - Batch*: a processing-only report that declares a layout property, run with its request page on, is handed over like
+//     any processing-only report.
 // Every log is what BC 28.5 wrote.
 // BC versions: 27, 28, 29
 
@@ -598,6 +599,7 @@ codeunit 95286 "RHV Report Handler View Tests"
         Row.SetRange(Id, 2);
         asserterror Report.RunModal(Report::"RHV ProcPage", true, false, Row);
         Assert.AreEqual('The object has been run. Use the function CLEAR(Report).', GetLastErrorText(), 'error');
+        Assert.AreEqual('init;rp.init;H;pre [];predata Row [] Id true 3;row 1;row 2;row 3;post;ran;', Log.Take(), 'what ran');
     end;
 
     [Test]

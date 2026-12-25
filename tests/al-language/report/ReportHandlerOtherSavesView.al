@@ -9,7 +9,8 @@
 //   - Database writes in a [ReportHandler], by the way the report was run (Write_).
 // These are a selection of the measured cells: every distinct answer of BC, every pair of report statement and place of the
 // statement, and every run that ends in an error of BC.
-// Every log is what BC 28.5 wrote. The last entry of a log is the error that ended the run ("end" = none).
+// Every log is what BC 28.5 wrote. The last entry of a log is the error that ended the run ("end" = none); in the Write_
+// logs that entry is the error text and then its error code, for example "DB:BWTMissing".
 // BC versions: 27, 28, 29
 
 codeunit 95287 "RHX Log"
@@ -2918,22 +2919,22 @@ codeunit 95291 "RHX Handler Step Tests"
 
     local procedure Steps()
     var
-        Trig: Record "RHX Item";
+        Item: Record "RHX Item";
         Pub: Codeunit "RHX Write Pub";
     begin
-        Trig.Id := 50;
+        Item.Id := 50;
         case Log.GetPlan() of
             'T':
-                Trig.Insert();
+                Item.Insert();
             'D':
                 begin
-                    Trig.Get(11);
-                    Trig.Modify();
+                    Item.Get(11);
+                    Item.Modify();
                 end;
             'L':
                 begin
-                    Trig.LockTable();
-                    Log.Add('found ' + Format(Trig.FindFirst()));
+                    Item.LockTable();
+                    Log.Add('found ' + Format(Item.FindFirst()));
                 end;
             'c':
                 Log.Add('run ' + Format(Codeunit.Run(Codeunit::"RHX Writer")));
@@ -2942,7 +2943,7 @@ codeunit 95291 "RHX Handler Step Tests"
             'K':
                 begin
                     Commit();
-                    Trig.Insert();
+                    Item.Insert();
                 end;
             'e':
                 Pub.OnWrite();

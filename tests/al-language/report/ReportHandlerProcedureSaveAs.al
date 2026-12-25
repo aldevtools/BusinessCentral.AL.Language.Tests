@@ -2,16 +2,17 @@
 // Scope: in-scope
 // local object: which use of a report runs what in and around a [ReportHandler] is what is under test
 // Fixtures used: shared Assert (60021); own tables, reports and codeunits "RHF ..."
-// Probe (al-runner issues 6924 and 8084): the static run got a MarkedOnly record and a [ReportHandler] takes it over.
-//   - First and direct use (FirstUse_, Direct_): which use of a report variable runs OnInitReport and the OnInit of the
-//     request page, in a procedure the handler calls.
-//   - Early read (EarlyRead_): a SaveAs in a procedure the handler calls, over reports whose OnInitReport or OnInit reads
-//     the data item.
+// Probe (al-runner issues 6924 and 8084): the static run got a MarkedOnly record and a [ReportHandler] takes it over (all
+//   tests but Direct_).
+//   - First and direct use: which use of a report variable runs OnInitReport and the OnInit of the request page, in a
+//     procedure the handler calls (FirstUse_), and in a procedure the test calls with no handler (Direct_).
+//   - Early read (EarlyRead_): a SaveAs in the handler itself (_Here_) or in a procedure it calls (_Helper_), over reports
+//     whose OnInitReport or OnInit reads the data item, and over one where neither does (None).
 //   - Own statement (Own_): a SaveAs statement of the handler itself (capital letter) reads the MarkedOnly record, one in a
 //     procedure it calls (small letter) does not.
 // These are a selection of the measured cells: every distinct answer of BC, every pair of report statement and place of the
 // statement, and every run that ends in an error of BC.
-// Every log is what BC 28.5 wrote. The last entry of a log is the error that ended the run ("end" = none).
+// Every log is what BC 28.5 wrote. An error a test expects stands inside its log ("bad ...").
 // BC versions: 27, 28, 29
 
 codeunit 95341 "RHF Log"
