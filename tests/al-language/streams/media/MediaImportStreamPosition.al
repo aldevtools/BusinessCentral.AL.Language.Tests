@@ -4,6 +4,7 @@
 //        resources session/res/msp/
 // Probe: aldevtools/BusinessCentral.AL.Runner#10777. Continues MediaImportMimeSignatures.al: where the InStream stands after
 //        Media.ImportStream and MediaSet.ImportStream.
+// The 4-argument form: tests/al-language-onprem, MediaImportStreamPositionFour.al.
 // Facts (BC 27.5, 28.5): the import never moves the InStream. Position and EOS are the same after it, for an import that succeeds
 //        (used result and statement form) and for one that fails (used result and asserterror), for Media and MediaSet, with 2 and 3
 //        arguments, for image/png and text/plain, for a Temp Blob, a Blob field and an HttpContent, unread and partly read. The next
@@ -277,46 +278,6 @@ codeunit 77655 "LT MSP Position"
         AssertNotMoved(InS, 4, 104, 'word');
     end;
 
-    // Expect: the 4-argument form imports a picture and leaves the position where it was, for any file name.
-    [Test]
-    procedure ImportStream_FourArguments_Success_KeepsPosition()
-    var
-        Row: Record "LT MSP Row";
-    begin
-        NewRow(Row);
-        FourArgumentsImports(Png, 137, 'image/png', 'a.png');
-        FourArgumentsImports(Png, 137, 'image/png', 'a.txt');
-        FourArgumentsImports(Png, 137, 'image/png', '');
-        FourArgumentsImports(Png, 137, 'image/png', 'a');
-        FourArgumentsImports(Png, 137, 'image/png', 'a.jpg');
-        FourArgumentsImports(Png, 137, 'image/png', 'C:\dir\a.png');
-        FourArgumentsImports(NoPicture, 104, 'application/octet-stream', 'a.png');
-        FourArgumentsImports(NoPicture, 104, 'text/plain', 'a.png');
-    end;
-
-    // Expect: without a MIME type, bytes that are no picture import under a name that is no picture name.
-    [Test]
-    procedure ImportStream_NoMimeType_NoPictureName_Imports()
-    var
-        Row: Record "LT MSP Row";
-        TempBlob: Codeunit "Temp Blob";
-        InS: InStream;
-        Id: Guid;
-    begin
-        NewRow(Row);
-        FourArgumentsImports(NoPicture, 104, '', 'a.txt');
-        FourArgumentsImports(NoPicture, 104, '', '');
-        FourArgumentsImports(NoPicture, 104, '', 'a.svg');
-        FourArgumentsImports(NoPicture, 104, '', 'a.pdf');
-        FourArgumentsImports(NoPicture, 104, '', 'png');
-        FourArgumentsImports(NoPicture, 104, '', 'a.png.txt');
-        FourArgumentsImports(NoPicture, 104, '', 'a.png ');
-        StreamOf(TempBlob, InS, NoPicture, true);
-        Id := Row.Pic.ImportStream(InS, 'd', '');
-        Assert.IsFalse(IsNullGuid(Id), '3 arguments, empty MIME type: imported');
-        AssertNotMoved(InS, 4, 104, '3 arguments, empty MIME type');
-    end;
-
     // Expect: an InStream of a resource keeps the position.
     [Test]
     procedure ImportStream_Success_ResourceSource_KeepsPosition()
@@ -409,20 +370,6 @@ codeunit 77655 "LT MSP Position"
         Assert.AreEqual(Length - Skip, Target.Src.Length, 'bytes copied');
     end;
 
-    local procedure FourArgumentsImports(Payload: Text; FirstByte: Integer; Mime: Text; FileName: Text)
-    var
-        Row: Record "LT MSP Row";
-        TempBlob: Codeunit "Temp Blob";
-        InS: InStream;
-        Id: Guid;
-    begin
-        NewRow(Row);
-        StreamOf(TempBlob, InS, Payload, true);
-        Id := Row.Pic.ImportStream(InS, 'd', Mime, FileName);
-        Assert.IsFalse(IsNullGuid(Id), StrSubstNo('%1 %2: imported', Mime, FileName));
-        AssertNotMoved(InS, 4, FirstByte, StrSubstNo('%1 %2', Mime, FileName));
-    end;
-
 #if not BC29PLUS
     // Expect: a failed import with a used result gives the null id and leaves the position where it was.
     [Test]
@@ -467,62 +414,6 @@ codeunit 77655 "LT MSP Position"
         AssertNotMoved(InS, 4, 104, 'after both imports');
     end;
 
-    // Expect: the 4-argument form checks the bytes under a picture MIME type, whatever the file name.
-    [Test]
-    procedure ImportStream_FourArguments_Failed_KeepsPosition()
-    begin
-        FourArgumentsFails('image/png', 'a.png');
-        FourArgumentsFails('image/png', 'a.txt');
-        FourArgumentsFails('image/png', '');
-        FourArgumentsFails('image/png', 'a');
-        FourArgumentsFails('image/png', 'a.jpg');
-        FourArgumentsFails('image/png', 'C:\dir\a.png');
-        FourArgumentsFails('image/jpeg', 'a.png');
-        FourArgumentsFails('IMAGE/PNG', 'a.png');
-    end;
-
-    // Expect: without a MIME type a picture file name alone makes the bytes be checked.
-    [Test]
-    procedure ImportStream_NoMimeType_PictureName_Fails()
-    begin
-        FourArgumentsFails('', 'a.png');
-        FourArgumentsFails('', 'b.png');
-        FourArgumentsFails('', 'x.PNG');
-        FourArgumentsFails('', 'a.jpg');
-        FourArgumentsFails('', 'a.JPG');
-        FourArgumentsFails('', 'a.jpeg');
-        FourArgumentsFails('', 'a.jpe');
-        FourArgumentsFails('', 'a.jfif');
-        FourArgumentsFails('', 'a.gif');
-        FourArgumentsFails('', 'a.bmp');
-        FourArgumentsFails('', 'a.dib');
-        FourArgumentsFails('', 'a.tif');
-        FourArgumentsFails('', 'a.tiff');
-        FourArgumentsFails('', 'a.webp');
-        FourArgumentsFails('', 'a.ico');
-        FourArgumentsFails('', 'a.emf');
-        FourArgumentsFails('', 'a.wmf');
-        FourArgumentsFails('', '.png');
-        FourArgumentsFails('', 'a.txt.png');
-        FourArgumentsFails('', 'C:\dir\a.png');
-        FourArgumentsFails('', 'C:/dir/a.png');
-    end;
-
-    // Expect: the statement form of the 4-argument import raises and leaves the position where it was.
-    [Test]
-    procedure ImportStream_FourArguments_Failed_Statement_Raises()
-    var
-        Row: Record "LT MSP Row";
-        TempBlob: Codeunit "Temp Blob";
-        InS: InStream;
-    begin
-        NewRow(Row);
-        StreamOf(TempBlob, InS, NoPicture, false);
-        asserterror Row.Pic.ImportStream(InS, 'd', 'image/png', 'a.png');
-        Assert.AreEqual('ImageLoadError:Argument', GetLastErrorCode(), 'error code');
-        AssertNotMoved(InS, 1, 104, 'statement');
-    end;
-
     // Expect: a failed import of a resource leaves the position where it was.
     [Test]
     procedure ImportStream_Failed_ResourceSource_KeepsPosition()
@@ -536,20 +427,6 @@ codeunit 77655 "LT MSP Position"
         Id := Row.Pic.ImportStream(InS, 'd', 'image/png');
         Assert.IsTrue(IsNullGuid(Id), 'resource: failed');
         AssertNotMoved(InS, 1, 104, 'resource');
-    end;
-
-    local procedure FourArgumentsFails(Mime: Text; FileName: Text)
-    var
-        Row: Record "LT MSP Row";
-        TempBlob: Codeunit "Temp Blob";
-        InS: InStream;
-        Id: Guid;
-    begin
-        NewRow(Row);
-        StreamOf(TempBlob, InS, NoPicture, true);
-        Id := Row.Pic.ImportStream(InS, 'd', Mime, FileName);
-        Assert.IsTrue(IsNullGuid(Id), StrSubstNo('%1 %2: failed', Mime, FileName));
-        AssertNotMoved(InS, 4, 104, StrSubstNo('%1 %2', Mime, FileName));
     end;
 #endif
 }
