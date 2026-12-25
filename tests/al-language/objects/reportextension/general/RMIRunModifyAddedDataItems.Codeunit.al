@@ -95,6 +95,36 @@ codeunit 68756 "RMI Run Added DataItems"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('OkDemandRequestPage')]
+    procedure Run_Ok_ThenRunModalWithoutSetParameters()
+    // CLAIM: after Run() with demand type Assembly Components, RunModal() on the same report variable with no second SetParameters call still runs with that demand type.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunTwice(Observer, false);
+        Observer.Expect('log', 'lo.sol.BeforePre|hi.sol.BeforePre|lo.sol.AfterPre|hi.sol.AfterPre|lo.sol.BeforePost|hi.sol.BeforePost|lo.sol.AfterPost|hi.sol.AfterPost|lo.sv.BeforePre|lo.sv.AfterPre|lo.sv.BeforePost|lo.sv.AfterPost|lo.asm.BeforePre|hi.asm.BeforePre|lo.asm.AfterPre|hi.asm.AfterPre|lo.asm.BeforeAGR|hi.asm.BeforeAGR|lo.asm.AfterAGR|hi.asm.AfterAGR|lo.asm.BeforePost|hi.asm.BeforePost|lo.asm.AfterPost|hi.asm.AfterPost');
+        Observer.Expect('assembly lines from the variable', '1');
+        Observer.Expect('sales lines from the variable', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('OkDemandRequestPage')]
+    procedure RunModal_Ok_ThenRunModalWithoutSetParameters()
+    // CLAIM: a second RunModal() on the same report variable after a first RunModal() raises an error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunTwice(Observer, true);
+        Observer.Expect('second RunModal|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('second RunModal|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Expect('log', '');
+        Observer.Expect('assembly lines from the variable', '0');
+        Observer.Expect('sales lines from the variable', '0');
+        Observer.Verify();
+    end;
+
     local procedure RunDemand(var Observer: Codeunit "Probe Observer"; Modal: Boolean; DemandType: Enum "Reservation Demand Type")
     var
         Log: Codeunit "SH Trace 2";
@@ -111,6 +141,38 @@ codeunit 68756 "RMI Run Added DataItems"
             GetDemandToReserve.RunModal()
         else
             GetDemandToReserve.Run();
+
+        Observer.Observe('log', Log.Joined());
+        GetDemandToReserve.GetAssemblyLines(TempAssemblyLine);
+        GetDemandToReserve.GetSalesOrderLines(TempSalesLine);
+        TempAssemblyLine.SetRange("Document No.", 'RMIASM');
+        Observer.Observe('assembly lines from the variable', Format(TempAssemblyLine.Count(), 0, 9));
+        TempSalesLine.SetRange("Document No.", 'RMISO');
+        Observer.Observe('sales lines from the variable', Format(TempSalesLine.Count(), 0, 9));
+    end;
+
+    local procedure RunTwice(var Observer: Codeunit "Probe Observer"; FirstModal: Boolean)
+    var
+        Log: Codeunit "SH Trace 2";
+        GetDemandToReserve: Report "Get Demand To Reserve";
+        TempAssemblyLine: Record "Assembly Line" temporary;
+        TempSalesLine: Record "Sales Line" temporary;
+    begin
+        InsertDemand();
+        Log.Reset(0);
+        GetDemandToReserve.SetParameters(false, "Reservation Demand Type"::"Assembly Components", "Reservation From Stock"::" ", false);
+        if FirstModal then
+            GetDemandToReserve.RunModal()
+        else
+            GetDemandToReserve.Run();
+
+        Log.Reset(0);
+        Log.SetSeparator('|', true);
+        if FirstModal then begin
+            asserterror GetDemandToReserve.RunModal();
+            Observer.ObserveError('second RunModal');
+        end else
+            GetDemandToReserve.RunModal();
 
         Observer.Observe('log', Log.Joined());
         GetDemandToReserve.GetAssemblyLines(TempAssemblyLine);
