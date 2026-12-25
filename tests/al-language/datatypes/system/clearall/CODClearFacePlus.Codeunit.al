@@ -13,6 +13,7 @@
 //   only; Rows: calls that wrote rows and scalars) x 10 holders. Each is the only holder besides the owner: an interface
 //   as local of the caller, by-value parameter, var parameter, global of another codeunit, element of a List and of a
 //   Dictionary of [Integer, Interface] (each a local and a global); a codeunit global; and no other holder at all.
+//   One more test per owner: a codeunit variable holds the store inside the wrapper.
 // Not here: a report as owner (it cannot implement the owner interface), a bound store, and a ClearAll that runs while a
 //   routine of the store runs.
 // BC versions: 27.5+
@@ -92,6 +93,11 @@ codeunit 64286 "COD ClearFace Wrap" implements "COD ClearFace Store"
     procedure State(): Text
     begin
         exit(X.State() + ' n=' + Format(N));
+    end;
+
+    procedure Inner(var Y: Codeunit "CLB Store")
+    begin
+        Y := X;
     end;
 }
 
@@ -1723,6 +1729,35 @@ codeunit 64295 "COD ClearFace Tests"
     end;
 
     [Test]
+    procedure ClearAll_PlainOwner_WrapStore_InnerStoreHeldToo_SeesReset()
+    // CLAIM: with the store inside the wrapper held by another codeunit variable, ClearAll in the owner resets that inner instance in place too: the variable reads the reset store with its rows, and writes through it reach the owner.
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "COD ClearFace Plain Owner";
+        Plus: Codeunit "COD ClearFace Plus";
+        Wrap: Codeunit "COD ClearFace Wrap";
+        TwoDim: Codeunit "COD ClearFace TwoDim";
+        Reg: Codeunit "COD ClearFace Reg";
+        Price: Codeunit "COD ClearFace Price";
+        InnerStore: Codeunit "CLB Store";
+    begin
+        Initialize();
+
+        Owner.FreshCodeunit(2, Plus, Wrap, TwoDim, Reg, Price);
+        Wrap.Write(3);
+        Wrap.Inner(InnerStore);
+        Owner.ClearAllGlobals();
+        Observer.Observe('owner', Owner.StateX(2));
+        Observer.Observe('inner', InnerStore.State());
+        InnerStore.Write(5);
+        Observer.Observe('owner after inner write', Owner.StateX(2));
+        Observer.Expect('owner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('inner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0');
+        Observer.Expect('owner after inner write', 'rows=2 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=0');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ClearAll_SIOwner_PlusStore_Uncalled_EveryHolderSeesReset()
     // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
     var
@@ -2739,6 +2774,35 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearAll_SIOwner_WrapStore_InnerStoreHeldToo_SeesReset()
+    // CLAIM: with the store inside the wrapper held by another codeunit variable, ClearAll in the owner resets that inner instance in place too: the variable reads the reset store with its rows, and writes through it reach the owner.
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "COD ClearFace SI Owner";
+        Plus: Codeunit "COD ClearFace Plus";
+        Wrap: Codeunit "COD ClearFace Wrap";
+        TwoDim: Codeunit "COD ClearFace TwoDim";
+        Reg: Codeunit "COD ClearFace Reg";
+        Price: Codeunit "COD ClearFace Price";
+        InnerStore: Codeunit "CLB Store";
+    begin
+        Initialize();
+
+        Owner.FreshCodeunit(2, Plus, Wrap, TwoDim, Reg, Price);
+        Wrap.Write(3);
+        Wrap.Inner(InnerStore);
+        Owner.ClearAllGlobals();
+        Observer.Observe('owner', Owner.StateX(2));
+        Observer.Observe('inner', InnerStore.State());
+        InnerStore.Write(5);
+        Observer.Observe('owner after inner write', Owner.StateX(2));
+        Observer.Expect('owner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('inner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0');
+        Observer.Expect('owner after inner write', 'rows=2 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=0');
         Observer.Verify();
     end;
 
@@ -3763,6 +3827,35 @@ codeunit 64295 "COD ClearFace Tests"
     end;
 
     [Test]
+    procedure ClearAll_NormalOwner_WrapStore_InnerStoreHeldToo_SeesReset()
+    // CLAIM: with the store inside the wrapper held by another codeunit variable, ClearAll in the owner resets that inner instance in place too: the variable reads the reset store with its rows, and writes through it reach the owner.
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "COD ClearFace Normal Owner";
+        Plus: Codeunit "COD ClearFace Plus";
+        Wrap: Codeunit "COD ClearFace Wrap";
+        TwoDim: Codeunit "COD ClearFace TwoDim";
+        Reg: Codeunit "COD ClearFace Reg";
+        Price: Codeunit "COD ClearFace Price";
+        InnerStore: Codeunit "CLB Store";
+    begin
+        Initialize();
+
+        Owner.FreshCodeunit(2, Plus, Wrap, TwoDim, Reg, Price);
+        Wrap.Write(3);
+        Wrap.Inner(InnerStore);
+        Owner.ClearAllGlobals();
+        Observer.Observe('owner', Owner.StateX(2));
+        Observer.Observe('inner', InnerStore.State());
+        InnerStore.Write(5);
+        Observer.Observe('owner after inner write', Owner.StateX(2));
+        Observer.Expect('owner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('inner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0');
+        Observer.Expect('owner after inner write', 'rows=2 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=0');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ClearAll_TableNoOwner_PlusStore_Uncalled_EveryHolderSeesReset()
     // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
     var
@@ -4779,6 +4872,35 @@ codeunit 64295 "COD ClearFace Tests"
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearAll_TableNoOwner_WrapStore_InnerStoreHeldToo_SeesReset()
+    // CLAIM: with the store inside the wrapper held by another codeunit variable, ClearAll in the owner resets that inner instance in place too: the variable reads the reset store with its rows, and writes through it reach the owner.
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "COD ClearFace TableNo Owner";
+        Plus: Codeunit "COD ClearFace Plus";
+        Wrap: Codeunit "COD ClearFace Wrap";
+        TwoDim: Codeunit "COD ClearFace TwoDim";
+        Reg: Codeunit "COD ClearFace Reg";
+        Price: Codeunit "COD ClearFace Price";
+        InnerStore: Codeunit "CLB Store";
+    begin
+        Initialize();
+
+        Owner.FreshCodeunit(2, Plus, Wrap, TwoDim, Reg, Price);
+        Wrap.Write(3);
+        Wrap.Inner(InnerStore);
+        Owner.ClearAllGlobals();
+        Observer.Observe('owner', Owner.StateX(2));
+        Observer.Observe('inner', InnerStore.State());
+        InnerStore.Write(5);
+        Observer.Observe('owner after inner write', Owner.StateX(2));
+        Observer.Expect('owner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('inner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0');
+        Observer.Expect('owner after inner write', 'rows=2 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=0');
         Observer.Verify();
     end;
 
@@ -5799,6 +5921,34 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
         Observer.Expect('codeunit owner after holder write', 'rows=3 kind=2 int=5 label=store label');
         Observer.Expect('codeunit holder after owner write', 'rows=4 kind=2 int=7 label=store label');
         Observer.Expect('owner only', 'rows=2 kind=0 int=0 label=store label');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ClearAll_TestOwner_WrapStore_InnerStoreHeldToo_SeesReset()
+    // CLAIM: with the store inside the wrapper held by another codeunit variable, ClearAll in the owner resets that inner instance in place too: the variable reads the reset store with its rows, and writes through it reach the owner.
+    var
+        Observer: Codeunit "Probe Observer";
+        Plus: Codeunit "COD ClearFace Plus";
+        Wrap: Codeunit "COD ClearFace Wrap";
+        TwoDim: Codeunit "COD ClearFace TwoDim";
+        Reg: Codeunit "COD ClearFace Reg";
+        Price: Codeunit "COD ClearFace Price";
+        InnerStore: Codeunit "CLB Store";
+    begin
+        Initialize();
+
+        this.FreshCodeunit(2, Plus, Wrap, TwoDim, Reg, Price);
+        Wrap.Write(3);
+        Wrap.Inner(InnerStore);
+        this.ClearAllGlobals();
+        Observer.Observe('owner', this.StateX(2));
+        Observer.Observe('inner', InnerStore.State());
+        InnerStore.Write(5);
+        Observer.Observe('owner after inner write', this.StateX(2));
+        Observer.Expect('owner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0 n=0');
+        Observer.Expect('inner', 'rows=1 ref11=0 refrows=- ref23=0 int1=0 int3=0');
+        Observer.Expect('owner after inner write', 'rows=2 ref11=75586 refrows=1 ref23=0 int1=5 int3=0 n=0');
         Observer.Verify();
     end;
 
