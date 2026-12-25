@@ -7,6 +7,7 @@ Install and upgrade codeunits, upgrade tags, DataTransfer.
 - (area folder itself): 28 AL files that are about the area as a whole or were not given a topic yet.
 - `install-order/`: the order install and upgrade code runs in (7 AL files).
 - `install-triggers/`: install and upgrade triggers (8 AL files).
+- `testrunner-install/`: install code that runs a test runner codeunit or a test codeunit (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

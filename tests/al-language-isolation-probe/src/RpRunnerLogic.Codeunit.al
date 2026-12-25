@@ -64,6 +64,9 @@ codeunit 61333 "LT RP Runner Logic"
         Log.Add(CodeunitId, FunctionName, 'B', Format(FunctionTestPermissions));
         if (CodeunitId = Codeunit::"LT RP P1 Skip") and (UpperCase(FunctionName) = 'P1_SKIPPED') then
             exit(false);
+        // P9L (79760..79779): the E_Skip cells answer false, the other cells true.
+        if IsP9LCodeunit(CodeunitId) and (UpperCase(FunctionName).StartsWith('E_SKIP')) then
+            exit(false);
         exit(true);
     end;
 
@@ -71,6 +74,17 @@ codeunit 61333 "LT RP Runner Logic"
     procedure AfterTestRun(CodeunitId: Integer; FunctionName: Text; IsSuccess: Boolean)
     begin
         Log.Add(CodeunitId, FunctionName, 'A ' + Format(IsSuccess), GetLastErrorText());
+        // P9L (79760..79779): the code and the call stack of the same last error, as facts only (the frames are the runner's).
+        if IsP9LCodeunit(CodeunitId) then begin
+            Log.Add(CodeunitId, FunctionName, 'A code', GetLastErrorCode());
+            Log.Add(CodeunitId, FunctionName, 'A stack',
+              'empty=' + Format(GetLastErrorCallStack() = '') + ' hasTest=' + Format(StrPos(UpperCase(GetLastErrorCallStack()), UpperCase(FunctionName)) > 0));
+        end;
+    end;
+
+    local procedure IsP9LCodeunit(CodeunitId: Integer): Boolean
+    begin
+        exit((CodeunitId >= 79760) and (CodeunitId <= 79779));
     end;
 
     // P4, last thing in both triggers, after Microsoft's bookkeeping (whose OnAfterTestRun

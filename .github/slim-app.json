@@ -6,6 +6,17 @@
   "always_prefixes": {
     "tests/al-language/_fixtures/": "shared fixtures: nearly every folder uses them, and CONTRIBUTING.md standing rule 3 treats a change to one as a full run"
   },
+  "reviewed_reads": {
+    "tests/al-language-onprem-dotnet/dotnet/graph-mock/Y93GraphNoDirectory.al": {
+      "sha256": "67aa4907db028b8b968ec1e659ebd51f37db0e01e59a0ab0f8d6bf317ca9b59e",
+      "why": "All Profile is only the var of GetCurrentProfileNoError, which returns Business Manager of the Base Application; every profile of al-language is always kept."
+    },
+    "tests/al-language-testlibraries/testing/test-runner/general/LTBITPEnv.Codeunit.al": {
+      "sha256": "dd75e3278da0491a480496c09e199bc885f2e69a5366e887178992701d9868f6",
+      "why": "AllObj is read with Get for Microsoft codeunit ids (130440 to 132553) only; none is an object of al-language."
+    }
+  },
+  "_reviewed_reads_comment": "Files that read a listing of the whole app and get the same rows from a slim app, checked by a person. sha256 is the hash of the file text: an edit ends the exception (the leg takes the full app, and test-slim-app.py fails until the file is checked again).",
   "full_tokens": [
     "allobj",
     "allobjwithcaption",

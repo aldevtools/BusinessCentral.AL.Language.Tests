@@ -51,6 +51,8 @@
 //     38 2000000280 XmlPort Metadata
 //     39 2000000288 Code Coverage Test Lookup
 //     40 2000000289 Code Coverage Tests Run
+// Record Link: BC checks its read only when the table holds a row (SystemTableReadsNarrowSet.al), so t068 compares the two sets on
+//   an emptied table.
 // Facts (BC 29.0.54011.57673, BC on Linux):
 //   - (a) The control: the read of User, a table that denies under the narrow set, is denied (DB:ClientReadDenied), so the narrow set is in force. Every table of this file reads the same under the narrow set and under the
 //     granting set: the same IsEmpty, the same FindFirst result and the same RecordId found ('same').
@@ -153,6 +155,7 @@ codeunit 75494 "MD SysTblVal Tests"
         Observer: Codeunit "Probe Observer";
         WasStarted: Boolean;
     begin
+        ClearRecordLinks();
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
@@ -322,6 +325,16 @@ codeunit 75494 "MD SysTblVal Tests"
     end;
 
     // The control: under the narrow set, a read of User, a table that denies under it, so the narrow set is shown in force.
+    // Deletes every Record Link row and commits, so the delete survives the rollback of asserterror: BC checks the read of
+    // Record Link only when the table holds a row, and other tests can leave one behind.
+    local procedure ClearRecordLinks()
+    var
+        RecordLink: Record "Record Link";
+    begin
+        RecordLink.DeleteAll();
+        Commit();
+    end;
+
     local procedure ControlCase(var Observer: Codeunit "Probe Observer")
     begin
         Mock.ClearAssignments();
