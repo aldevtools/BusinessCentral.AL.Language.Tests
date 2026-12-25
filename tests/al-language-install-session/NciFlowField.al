@@ -37,6 +37,62 @@ table 79285 "LT NCF Global Line"
     keys { key(PK; K, No) { Clustered = true; } }
 }
 
+table 79275 "LT NCF Shared"
+{
+    DataClassification = SystemMetadata;
+    DataPerCompany = false;
+
+    fields
+    {
+        field(1; K; Code[10]) { }
+        field(2; No; Integer) { }
+        field(3; "Has Line"; Boolean) { FieldClass = FlowField; CalcFormula = exist("LT NCF Line" where(K = field(K))); }
+    }
+
+    keys { key(PK; K) { Clustered = true; } }
+}
+
+table 79276 "LT NCF Shared Empty"
+{
+    DataClassification = SystemMetadata;
+    DataPerCompany = false;
+
+    fields
+    {
+        field(1; K; Code[10]) { }
+        field(2; No; Integer) { }
+    }
+
+    keys { key(PK; K) { Clustered = true; } }
+}
+
+table 79277 "LT NCF Leaf"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K; Code[10]) { }
+        field(2; No; Integer) { }
+    }
+
+    keys { key(PK; K, No) { Clustered = true; } }
+}
+
+table 79278 "LT NCF Mid"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K; Code[10]) { }
+        field(2; No; Integer) { }
+        field(3; "Has Leaf"; Boolean) { FieldClass = FlowField; CalcFormula = exist("LT NCF Leaf" where(K = field(K))); }
+    }
+
+    keys { key(PK; K, No) { Clustered = true; } }
+}
+
 table 79286 "LT NCF Head"
 {
     DataClassification = SystemMetadata;
@@ -46,13 +102,22 @@ table 79286 "LT NCF Head"
         field(1; K; Code[10]) { }
         field(2; Amount; Integer) { }
         field(3; Picture; Blob) { }
+        field(4; "To Date"; Date) { }
         field(10; "Line Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Line" where(K = field(K))); }
         field(11; "Has Line"; Boolean) { FieldClass = FlowField; CalcFormula = exist("LT NCF Line" where(K = field(K))); }
         field(12; "Line Sum"; Integer) { FieldClass = FlowField; CalcFormula = sum("LT NCF Line".Amount where(K = field(K))); }
         field(13; "Line Words"; Text[30]) { FieldClass = FlowField; CalcFormula = lookup("LT NCF Line".Words where(K = field(K))); }
         field(14; "Line Max"; Integer) { FieldClass = FlowField; CalcFormula = max("LT NCF Line".Amount where(K = field(K))); }
+        field(15; "Leaf Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Leaf" where(K = field(K))); }
+        field(16; "Mid Plain"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Mid"); }
+        field(17; "Mid With Leaf"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Mid" where("Has Leaf" = const(true))); }
+        field(18; "Mid By Leaf Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Mid" where(No = field("Leaf Count"))); }
         field(20; "Global Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Global Line" where(K = field(K))); }
         field(21; "Has Global"; Boolean) { FieldClass = FlowField; CalcFormula = exist("LT NCF Global Line" where(K = field(K))); }
+        field(22; "Shared Plain"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Shared"); }
+        field(23; "Shared By Line Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Shared" where(No = field("Line Count"))); }
+        field(24; "Empty By Line Count"; Integer) { FieldClass = FlowField; CalcFormula = count("LT NCF Shared Empty" where(No = field("Line Count"))); }
+        field(32; "Period At"; Integer) { FieldClass = FlowField; CalcFormula = count("Accounting Period" where("Starting Date" = field("To Date"))); }
         field(30; "Period Count"; Integer) { FieldClass = FlowField; CalcFormula = count("Accounting Period"); }
         field(31; "Has Period"; Boolean) { FieldClass = FlowField; CalcFormula = exist("Accounting Period"); }
         field(40; "Series Count"; Integer) { FieldClass = FlowField; CalcFormula = count("No. Series"); }
@@ -103,6 +168,8 @@ codeunit 79282 "LT NCF Subs"
         Line(Company.Name, 'C', 3, 7);
         GlobalRows('A', 1);
         GlobalRows('C', 4);
+        SharedRow('A');
+        SharedRow('B');
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Extension Triggers", 'OnInstallAppPerDatabase', '', false, false)]
@@ -131,6 +198,10 @@ codeunit 79282 "LT NCF Subs"
         MsTables('3901', 3901, First, Last);
         MsTables('8888', 8888, First, Last);
         MsTables('50', 50, First, Last);
+        NoCompanySources();
+        Sorted('sort line', First, 'line');
+        Sorted('sort global', First, 'global');
+        Sorted('sort 50', First, '50');
     end;
 
     local procedure Head(Other: Text[30]; Name: Code[10]; Number: Integer)
@@ -142,8 +213,27 @@ codeunit 79282 "LT NCF Subs"
             R.ChangeCompany(Other);
         R.K := Name;
         R.Amount := Number;
+        R."To Date" := ToDate(Name);
         R.Picture.CreateOutStream(S);
         S.WriteText('picture ' + Name);
+        if R.Insert() then;
+    end;
+
+    // A carries the start of an accounting period, the other rows a date that starts none.
+    local procedure ToDate(Name: Code[10]): Date
+    var
+        Period: Record "Accounting Period";
+    begin
+        if (Name = 'A') and Period.FindFirst() then
+            exit(Period."Starting Date");
+        exit(19000101D);
+    end;
+
+    local procedure SharedRow(Name: Code[10])
+    var
+        R: Record "LT NCF Shared";
+    begin
+        R.K := Name;
         if R.Insert() then;
     end;
 
@@ -485,6 +575,141 @@ codeunit 79282 "LT NCF Subs"
             'CountApprox':
                 Facts := Format(R.CountApprox());
         end;
+    end;
+
+    // A record that names no company: FlowFields over one more per-company table, over a shared table and compared with a
+    // FlowField of the record. A condition on a FlowField of a shared source table is not here: it fails the install.
+    local procedure NoCompanySources()
+    var
+        Numbers: List of [Integer];
+        Number: Integer;
+        Facts: Text;
+    begin
+        Numbers.AddRange(10, 15, 16, 17, 18, 22, 23, 24);
+        foreach Number in Numbers do begin
+            Facts := '';
+            Put('none ff', 'CalcFields ' + Format(Number), TryCalc(Number, false, Facts), Facts);
+            Facts := '';
+            Put('none ff', 'FieldRef ' + Format(Number), TryCalc(Number, true, Facts), Facts);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCalc(Number: Integer; ByRef: Boolean; var Facts: Text)
+    var
+        R: Record "LT NCF Head";
+        RecRef: RecordRef;
+        F: FieldRef;
+    begin
+        R.K := 'A';
+        if ByRef then begin
+            RecRef.GetTable(R);
+            F := RecRef.Field(Number);
+            F.CalcField();
+            Facts := Format(F.Value());
+            exit;
+        end;
+        case Number of
+            10:
+                begin
+                    R.CalcFields("Line Count");
+                    Facts := Format(R."Line Count");
+                end;
+            15:
+                begin
+                    R.CalcFields("Leaf Count");
+                    Facts := Format(R."Leaf Count");
+                end;
+            16:
+                begin
+                    R.CalcFields("Mid Plain");
+                    Facts := Format(R."Mid Plain");
+                end;
+            17:
+                begin
+                    R.CalcFields("Mid With Leaf");
+                    Facts := Format(R."Mid With Leaf");
+                end;
+            18:
+                begin
+                    R.CalcFields("Mid By Leaf Count");
+                    Facts := Format(R."Mid By Leaf Count");
+                end;
+            22:
+                begin
+                    R.CalcFields("Shared Plain");
+                    Facts := Format(R."Shared Plain");
+                end;
+            23:
+                begin
+                    R.CalcFields("Shared By Line Count");
+                    Facts := Format(R."Shared By Line Count");
+                end;
+            24:
+                begin
+                    R.CalcFields("Empty By Line Count");
+                    Facts := Format(R."Empty By Line Count");
+                end;
+        end;
+    end;
+
+    // Reads of a named company in the order of a FlowField.
+    local procedure Sorted(Grp: Text; Company: Text[30]; KeyName: Text)
+    var
+        Ops: List of [Text];
+        Op: Text;
+        Facts: Text;
+    begin
+        Ops.AddRange('FindSet', 'FindSet desc', 'FindFirst', 'FindLast', 'Find -', 'Find +');
+        foreach Op in Ops do begin
+            Facts := '';
+            Put(Grp, Op, TrySorted(Op, Company, KeyName, Facts), Facts);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySorted(Op: Text; Company: Text[30]; KeyName: Text; var Facts: Text)
+    var
+        R: Record "LT NCF Head";
+    begin
+        R.ChangeCompany(Company);
+        case KeyName of
+            'line':
+                R.SetCurrentKey("Line Count");
+            'global':
+                R.SetCurrentKey("Global Count");
+            '50':
+                R.SetCurrentKey("Period At");
+        end;
+        case Op of
+            'FindSet', 'FindSet desc':
+                begin
+                    if Op = 'FindSet desc' then
+                        R.Ascending(false);
+                    if R.FindSet() then
+                        repeat
+                            Facts += R.K + ' ';
+                        until R.Next() = 0;
+                end;
+            'FindFirst':
+                if R.FindFirst() then
+                    Facts := Filled(R);
+            'FindLast':
+                if R.FindLast() then
+                    Facts := Filled(R);
+            'Find -':
+                if R.Find('-') then
+                    Facts := Filled(R);
+            'Find +':
+                if R.Find('+') then
+                    Facts := Filled(R);
+        end;
+    end;
+
+    // The row and the three FlowFields a sort can fill.
+    local procedure Filled(var R: Record "LT NCF Head"): Text
+    begin
+        exit(StrSubstNo('%1 %2/%3/%4', R.K, R."Line Count", R."Global Count", R."Period At" > 0));
     end;
 
     local procedure Put(Grp: Text; Cell: Text; Ok: Boolean; Facts: Text)

@@ -10,6 +10,10 @@
 //   DataPerCompany = false table. A Microsoft table without a Caption names itself in the text.
 // Not asserted: numbers of rows of Microsoft tables (only "0 or not"), 'No. Series' rows of the last company, the error
 //   code (DB:Ok was measured).
+// Also measured on BC 28.5: a sort by a FlowField orders by the named company's values, and a sorted read returns the row
+//   with the sort FlowField filled and the others 0. With no company, a compared FlowField of the record is calculated first.
+//   A FlowField whose condition is on a FlowField of a DataPerCompany = false source table fails the install there (no AL
+//   code catches it), so no test here can hold it.
 // Not measured: CalcFields of a Blob with no company (it stops the install), DataPerCompany = false and temporary head
 //   records, CalcSums, GetBySystemId, upgrade code.
 // BC versions: 27 - 29
@@ -365,6 +369,106 @@ codeunit 79283 "LT NCF FlowField Tests"
         Observer.Expect('open last CountApprox is 0', 'Yes');
         Observer.Expect('change first CountApprox is 0', 'No');
         Observer.Expect('none CountApprox', 'error: You must choose a company before you can access the "Accounting Period" table.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PerDatabase_NoCompanyRecordCalculatesFlowFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'none ff', 'CalcFields 10');
+        ObserveCell(Observer, 'none ff', 'FieldRef 10');
+        ObserveCell(Observer, 'none ff', 'CalcFields 15');
+        ObserveCell(Observer, 'none ff', 'FieldRef 15');
+        ObserveCell(Observer, 'none ff', 'CalcFields 16');
+        ObserveCell(Observer, 'none ff', 'FieldRef 16');
+        ObserveCell(Observer, 'none ff', 'CalcFields 17');
+        ObserveCell(Observer, 'none ff', 'FieldRef 17');
+        ObserveCell(Observer, 'none ff', 'CalcFields 18');
+        ObserveCell(Observer, 'none ff', 'FieldRef 18');
+        ObserveCell(Observer, 'none ff', 'CalcFields 22');
+        ObserveCell(Observer, 'none ff', 'FieldRef 22');
+        ObserveCell(Observer, 'none ff', 'CalcFields 23');
+        ObserveCell(Observer, 'none ff', 'FieldRef 23');
+        ObserveCell(Observer, 'none ff', 'CalcFields 24');
+        ObserveCell(Observer, 'none ff', 'FieldRef 24');
+        Observer.Expect('CalcFields 10', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Expect('FieldRef 10', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Expect('CalcFields 15', 'error: You must choose a company before you can access the "LT NCF Leaf" table.');
+        Observer.Expect('FieldRef 15', 'error: You must choose a company before you can access the "LT NCF Leaf" table.');
+        Observer.Expect('CalcFields 16', 'error: You must choose a company before you can access the "LT NCF Mid" table.');
+        Observer.Expect('FieldRef 16', 'error: You must choose a company before you can access the "LT NCF Mid" table.');
+        Observer.Expect('CalcFields 17', 'error: You must choose a company before you can access the "LT NCF Mid" table.');
+        Observer.Expect('FieldRef 17', 'error: You must choose a company before you can access the "LT NCF Mid" table.');
+        Observer.Expect('CalcFields 18', 'error: You must choose a company before you can access the "LT NCF Leaf" table.');
+        Observer.Expect('FieldRef 18', 'error: You must choose a company before you can access the "LT NCF Leaf" table.');
+        Observer.Expect('CalcFields 22', '2');
+        Observer.Expect('FieldRef 22', '2');
+        Observer.Expect('CalcFields 23', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Expect('FieldRef 23', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Expect('CalcFields 24', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Expect('FieldRef 24', 'error: You must choose a company before you can access the "LT NCF Line" table.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PerDatabase_NamedCompanySortedByFlowFieldOverOwnTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'sort line', 'FindSet');
+        ObserveCell(Observer, 'sort line', 'FindSet desc');
+        ObserveCell(Observer, 'sort line', 'FindFirst');
+        ObserveCell(Observer, 'sort line', 'FindLast');
+        ObserveCell(Observer, 'sort line', 'Find -');
+        ObserveCell(Observer, 'sort line', 'Find +');
+        Observer.Expect('FindSet', 'B A ');
+        Observer.Expect('FindSet desc', 'A B ');
+        Observer.Expect('FindFirst', 'B 0/0/No');
+        Observer.Expect('FindLast', 'A 2/0/No');
+        Observer.Expect('Find -', 'B 0/0/No');
+        Observer.Expect('Find +', 'A 2/0/No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PerDatabase_NamedCompanySortedByFlowFieldOverSharedTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'sort global', 'FindSet');
+        ObserveCell(Observer, 'sort global', 'FindSet desc');
+        ObserveCell(Observer, 'sort global', 'FindFirst');
+        ObserveCell(Observer, 'sort global', 'FindLast');
+        ObserveCell(Observer, 'sort global', 'Find -');
+        ObserveCell(Observer, 'sort global', 'Find +');
+        Observer.Expect('FindSet', 'B A ');
+        Observer.Expect('FindSet desc', 'A B ');
+        Observer.Expect('FindFirst', 'B 0/0/No');
+        Observer.Expect('FindLast', 'A 0/1/No');
+        Observer.Expect('Find -', 'B 0/0/No');
+        Observer.Expect('Find +', 'A 0/1/No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PerDatabase_NamedCompanySortedByFlowFieldOverAccountingPeriod()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'sort 50', 'FindSet');
+        ObserveCell(Observer, 'sort 50', 'FindSet desc');
+        ObserveCell(Observer, 'sort 50', 'FindFirst');
+        ObserveCell(Observer, 'sort 50', 'FindLast');
+        ObserveCell(Observer, 'sort 50', 'Find -');
+        ObserveCell(Observer, 'sort 50', 'Find +');
+        Observer.Expect('FindSet', 'B A ');
+        Observer.Expect('FindSet desc', 'A B ');
+        Observer.Expect('FindFirst', 'B 0/0/No');
+        Observer.Expect('FindLast', 'A 0/0/Yes');
+        Observer.Expect('Find -', 'B 0/0/No');
+        Observer.Expect('Find +', 'A 0/0/Yes');
         Observer.Verify();
     end;
 }
