@@ -10,7 +10,7 @@
 //     follows from products of 18 digits, not of 18 decimals (codeunit 75016, Small_1 and Small_2);
 //   - a product is first a .NET Decimal (28 decimals at most, rounded) and only then kept to 18 digits: 1.00000047437854083^2 is
 //     1.0000009487573067, the exact square 1.0000009487573066949999999991889 rounded once would end in 669 (TwoRoundings). So
-//     0.5^101 and -0.5^101 are 0 (NegativeUnderflow);
+//     0.5^101 and -0.5^101 are 0 (NegativeUnderflow), and below 1 the cut at 28 decimals decides the last digits (ProductsPast28Decimals);
 //   - there is no limit at 10000: 1.0001^10001 and 1.0000000001^2147483646 are 18-digit products too;
 //   - from 2147483647 on, and for every negative or fractional exponent, BC answers a double of 15 significant digits
 //     (1.0000000001^2147483647 is 1.23954996520806, 6^-2 is 0.0277777777777778);
@@ -21,9 +21,9 @@
 //   - the reporter's chain (codeunit 75019): Power(10, Power(Power(6, d), -0.5)) with d = -2 gives 10^6, because Evaluate('-0,5') is -5
 //     in an en-US session, not -0.5, so the formula of the report does not overflow in Power.
 //   - Integer, BigInteger and Byte arguments, literals and variables give the values of Decimal variables; a base or an exponent of
-//     more than 18 digits is kept to 18 first, so 100.00000000000000000001 is a whole exponent (codeunit 75019).
+//     more than 18 digits is kept to 18 first, so 100.00000000000000000001 is a whole exponent, and 2147483646.9999999999 is 2147483647 (codeunit 75019).
 //   Measured on a local BC 27.5, 28.5 and 29.0 (Linux, W1, en-US session): the first 34 probe tests gave the same readings on the
-//   three versions, so they hold on every version with no version guard; the 15 tests of AL Runner issue 11615 on a local BC 28.5.
+//   three versions, so they hold on every version with no version guard; the 17 tests of AL Runner issue 11615 on a local BC 28.5.
 // BC versions: 27, 28, 29
 codeunit 75014 "LT PW Helper"
 {
@@ -1438,6 +1438,81 @@ codeunit 75019 "LT PW Chain"
         Observer.Expect('-0.0001^8', '0');
         Observer.Expect('0.0001^7 = 0', 'false');
         Observer.Expect('0.0001^8 = 0', 'true');
+        Observer.Verify();
+    end;
+
+    // Factors below 1 with fewer than 18 digits, cut at 28 decimals: the last digits tell the order and the rounding of the products.
+    [Test]
+    procedure ProductsPast28Decimals()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Decimal;
+    begin
+        D := 0.0504;
+        Observer.Observe('0.0504^10 times 1E10', Shown(Power(D, 10) * 10000000000.0));
+        D := 0.02065;
+        Observer.Observe('0.02065^10 times 1E20', Shown(Power(D, 10) * 10000000000.0 * 10000000000.0));
+        D := 0.0325;
+        Observer.Observe('0.0325^13 times 1E20', Shown(Power(D, 13) * 10000000000.0 * 10000000000.0));
+        D := 0.062;
+        Observer.Observe('0.062^15 times 1E20', Shown(Power(D, 15) * 10000000000.0 * 10000000000.0));
+        D := 0.107;
+        Observer.Observe('0.107^11 times 1E10', Shown(Power(D, 11) * 10000000000.0));
+        D := 0.125;
+        Observer.Observe('0.125^11 times 1E10', Shown(Power(D, 11) * 10000000000.0));
+        D := 0.128;
+        Observer.Observe('0.128^13 times 1E10', Shown(Power(D, 13) * 10000000000.0));
+        D := -0.125;
+        Observer.Observe('-0.125^11 times 1E10', Shown(Power(D, 11) * 10000000000.0));
+        D := -0.0504;
+        Observer.Observe('-0.0504^10 times 1E10', Shown(Power(D, 10) * 10000000000.0));
+        D := -0.0325;
+        Observer.Observe('-0.0325^13 times 1E20', Shown(Power(D, 13) * 10000000000.0 * 10000000000.0));
+        Observer.Expect('0.0504^10 times 1E10', '0.001057560848118006');
+        Observer.Expect('0.02065^10 times 1E20', '1409.93976715');
+        Observer.Expect('0.0325^13 times 1E20', '4.51319078');
+        Observer.Expect('0.062^15 times 1E20', '76.89097049');
+        Observer.Expect('0.107^11 times 1E10', '0.21048519522998349');
+        Observer.Expect('0.125^11 times 1E10', '1.16415321826934815');
+        Observer.Expect('0.128^13 times 1E10', '0.024758800785707605');
+        Observer.Expect('-0.125^11 times 1E10', '-1.16415321826934815');
+        Observer.Expect('-0.0504^10 times 1E10', '0.001057560848118006');
+        Observer.Expect('-0.0325^13 times 1E20', '-4.51319078');
+        Observer.Verify();
+    end;
+
+    // The first and the last exponents of the rule, for a base whose square passes the Decimal range, and a Variant.
+    [Test]
+    procedure ExponentEdges()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Decimal;
+        E: Decimal;
+        V: Variant;
+    begin
+        D := 281474976710656.0;
+        Observer.Observe('281474976710656^1', Shown(Power(D, 1)));
+        Observer.Observe('281474976710656^0', Shown(Power(D, 0)));
+        D := 1.0000000001;
+        E := 2147483646;
+        Observer.Observe('1.0000000001^2147483646', Shown(Power(D, E)));
+        E := 2147483646.9999999999;
+        Observer.Observe('1.0000000001^2147483646.9999999999', Shown(Power(D, E)));
+        Observer.Observe('literal exponent 2147483646.9999999999', Shown(Power(D, 2147483646.9999999999)));
+        Observer.Observe('literal exponent 2147483646.0000000001', Shown(Power(D, 2147483646.0000000001)));
+        D := 1.0001;
+        V := D;
+        Observer.Observe('Variant 1.0001^100', Shown(Power(V, 100)));
+        V := 100;
+        Observer.Observe('1.0001^Variant 100', Shown(Power(D, V)));
+        Observer.Expect('281474976710656^1', '281474976710656');
+        Observer.Expect('281474976710656^0', '1');
+        Observer.Expect('1.0000000001^2147483646', '1.2395499426000118');
+        Observer.Expect('1.0000000001^2147483646.9999999999', '1.23954996520806');
+        Observer.Expect('literal exponent 2147483646.9999999999', '1.23954996520806');
+        Observer.Expect('literal exponent 2147483646.0000000001', '1.2395499426000118');
+        Observer.Expect('Variant 1.0001^100', '1.01004966209287656');
+        Observer.Expect('1.0001^Variant 100', '1.01004966209287656');
         Observer.Verify();
     end;
 
