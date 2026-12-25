@@ -163,7 +163,7 @@ page 69153 "LT NR List"
     end;
 }
 
-codeunit 69150 "LT NR Tests"
+codeunit 69150 "LT NR Lookup Tests"
 {
     Subtype = Test;
 
