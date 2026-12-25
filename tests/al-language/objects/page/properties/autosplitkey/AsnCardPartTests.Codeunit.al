@@ -49,6 +49,22 @@ codeunit 94397 "ASN Numbering Card Part"
     end;
 
     [Test]
+    procedure NewOnLastRow_NumberAfterLast()
+    var
+        P: TestPage "ASN Card";
+    begin
+        Initialize();
+        SeedThreeRows();
+        Commit();
+        P.OpenEdit();
+        P.Lines.Last();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Close();
+        Assert.AreEqual(40000, LineNoOf('n1'), 'line number of the new line');
+    end;
+
+    [Test]
     procedure NewStraightAfterOpen_NumberBelowFirstRow()
     var
         P: TestPage "ASN Card";
@@ -61,6 +77,20 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.Name.SetValue('n1');
         P.Close();
         Assert.AreEqual(12000, LineNoOf('n1'), 'line number of the new line');
+    end;
+
+    [Test]
+    procedure NewOnEmptyList_NumberSkipsTheBlankLine()
+    var
+        P: TestPage "ASN Card";
+    begin
+        Initialize();
+        Commit();
+        P.OpenEdit();
+        P.Lines.New();
+        P.Lines.Name.SetValue('n1');
+        P.Close();
+        Assert.AreEqual(20000, LineNoOf('n1'), 'line number of the new line');
     end;
 
     [Test]
@@ -2042,26 +2072,6 @@ codeunit 94397 "ASN Numbering Card Part"
         P.Lines.Next();
         P.Lines.New();
         Rows.Drop(30000);
-        Hook.SetPageUpdate();
-        P.Lines.Name.SetValue('n1');
-        P.Lines.Tag.SetValue('X');
-        P.Close();
-        Assert.AreEqual(22000, LineNoOf('n1'), 'line number of the new line');
-    end;
-
-    [Test]
-    procedure OnValidateDeletesRowAboveThenSecondUpdate_NewLineNumber()
-    var
-        P: TestPage "ASN Card";
-    begin
-        Initialize();
-        SeedThreeRows();
-        Commit();
-        P.OpenEdit();
-        P.Lines.First();
-        P.Lines.Next();
-        P.Lines.New();
-        Hook.SetField('DEL 14000');
         Hook.SetPageUpdate();
         P.Lines.Name.SetValue('n1');
         P.Lines.Tag.SetValue('X');

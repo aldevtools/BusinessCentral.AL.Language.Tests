@@ -42,10 +42,16 @@ page 94395 "ASN List"
                     Command: Text;
                 begin
                     foreach Command in Hook.ActionCommands() do
-                        if Command = 'UPD' then
-                            CurrPage.Update(false)
-                        else
-                            Rec.Apply(Rec, Command);
+                        case Command of
+                            'UPD':
+                                CurrPage.Update(false);
+                            'UPDT':
+                                CurrPage.Update(true);
+                            'NOP':
+                                ;
+                            else
+                                Rec.Apply(Rec, Command);
+                        end;
                 end;
             }
         }

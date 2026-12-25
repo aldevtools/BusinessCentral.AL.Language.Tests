@@ -4,7 +4,7 @@
 // local object: the pages set AutoSplitKey, the tables run a hook from OnValidate, and the tests commit.
 // BC versions: 27.5+
 // Probe: written against BC 28.5 (a top-level List page over a two-field primary key).
-// Each test drives the page, closes it, and asserts the line number BC stored for the new line.
+// Each test drives the page, closes it, and asserts the line number BC stored for the new line, or the error that `New()` raises.
 
 codeunit 94398 "ASN Numbering Two Key List"
 {

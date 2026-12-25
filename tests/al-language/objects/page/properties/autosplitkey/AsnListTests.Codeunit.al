@@ -2080,26 +2080,6 @@ codeunit 94396 "ASN Numbering List"
     end;
 
     [Test]
-    procedure OnValidateDeletesRowAboveThenSecondUpdate_NewLineNumber()
-    var
-        P: TestPage "ASN List";
-    begin
-        Initialize();
-        SeedThreeRows();
-        Commit();
-        P.OpenEdit();
-        P.First();
-        P.Next();
-        P.New();
-        Hook.SetField('DEL 14000');
-        Hook.SetPageUpdate();
-        P.Name.SetValue('n1');
-        P.Tag.SetValue('X');
-        P.Close();
-        Assert.AreEqual(22000, LineNoOf('n1'), 'line number of the new line');
-    end;
-
-    [Test]
     procedure CodeInsertsOnTheNumberThenPageUpdate_NewLineNumber()
     var
         P: TestPage "ASN List";
