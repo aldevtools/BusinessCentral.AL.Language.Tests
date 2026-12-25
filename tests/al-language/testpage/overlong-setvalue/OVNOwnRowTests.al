@@ -1020,7 +1020,7 @@ codeunit 90931 "LT OVO Trigger Log"
 
 table 90928 "LT OVO Head"
 {
-    fields { field(1; "No."; Code[10]) { } field(2; Note; Text[10]) { } }
+    fields { field(1; "No."; Code[10]) { } field(2; Note; Text[10]) { } field(3; Lns; Integer) { FieldClass = FlowField; CalcFormula = count("LT OVM Line" where(Doc = field("No."))); Editable = false; } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
