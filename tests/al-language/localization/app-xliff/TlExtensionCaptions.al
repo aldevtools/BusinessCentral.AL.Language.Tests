@@ -1,8 +1,9 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); the TLEC objects of AL Language XApp A, XApp B and XApp C.
 // Probe: which caption a page shows when several extensions set a Caption, with and without translation units, under
-//   1033 and 1031; the table caption of an extended table of an app without a translation file; a translation file that
-//   holds one unit id twice; the error of a failing OnNextRecord on a card with an extension caption.
+//   1033 and 1031; the table caption of an extended table of an app without an en-US or de-DE file; a translation file
+//   that holds one unit id twice; the error of a failing OnNextRecord on a card with an extension caption.
+// local object: the extensions, their captions and their translation units are what is under test.
 // Values: measured on a local BC 28 series, minor 5, with standalone apps of the same shapes; not pinned by a CI run
 //   before this pull request's own run.
 

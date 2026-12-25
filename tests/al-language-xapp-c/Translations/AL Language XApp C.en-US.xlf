@@ -28,6 +28,16 @@
           <target>TLCF xc base US</target>
           <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF XC Choice - EnumValue Ma - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2425329346 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ExE</source>
+          <target>TLCF ev ExE US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev ExE - EnumValue Ma - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3063025963 - EnumValue 381557584 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TLCF ev ExB</source>
+          <target>TLCF ev ExB US</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum TLCF Ev ExB - EnumValue Ma - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

@@ -5,6 +5,7 @@
 //   extension adds (in the enum's own app, and to an enum of AL Language XApp C).
 // Uses the en-US only fixtures "TLNU Enu Choice" and "TLNU Enu Card" of TlCaptionWithoutUnit.al, and enum 54140 of
 //   AL Language XApp C.
+// local object: the units each translation file holds or lacks for these objects are what is under test.
 // Values: measured on a local BC 28 series, minor 5; not pinned by a CI run on this pull request.
 
 enum 60251 "TLCF B Choice"
@@ -237,8 +238,10 @@ codeunit 60362 "TlCaption In Force"
         GlobalLanguage(1031);
         Row."No." := 1;
         Observer.Observe('record_id', Format(Row.RecordId(), 0, 1));
+        Observer.Observe('table_caption', Row.TableCaption());
         GlobalLanguage(Saved);
         Observer.Expect('record_id', 'TLCF dede table: 1');
+        Observer.Expect('table_caption', 'TLCF dede table DE');
         Observer.Verify();
     end;
 

@@ -1,6 +1,8 @@
 // Scope: in-scope
 // Base table and page of the captions-without-a-unit probe (codeunit 60360 "TlCaption Without Unit" in tests/al-language).
-// These objects have no translation unit: the only file of this app, it-IT, holds texts of TlirXaObjects.al alone.
+// These objects have no translation unit: this app ships no en-US or de-DE file, and its other translation files hold
+// no unit for them.
+// local object: a table and a page of an app without an en-US or de-DE file are what another app extends here.
 // tests/al-language extends both objects.
 
 table 79976 "TLNU XA Base Row"
