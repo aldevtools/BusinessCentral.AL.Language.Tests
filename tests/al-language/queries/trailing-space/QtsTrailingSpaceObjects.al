@@ -1,4 +1,5 @@
-// Fixtures for QtsTrailingSpace.Codeunit.al: how a query groups and sorts text with trailing spaces.
+// Fixtures for QtsTrailingSpace.Codeunit.al and QtsTrailingSpaceFilter.Codeunit.al: how a query groups, sorts and
+// filters text with trailing spaces.
 // local object: the tables' Text and Code fields and the queries' grouping, totals and OrderBy are the shape under test.
 
 table 88650 "QTS Row"
@@ -11,6 +12,7 @@ table 88650 "QTS Row"
         field(4; G2; Text[20]) { }
         field(5; Amt; Integer) { }
         field(6; HdrNo; Integer) { }
+        field(7; D; Date) { }
     }
     keys { key(PK; No) { Clustered = true; } }
 }
@@ -100,6 +102,213 @@ query 88656 "QTS Sort Text Amt"
             column(G; G) { }
             column(No; No) { }
             column(Amt; Amt) { }
+        }
+    }
+}
+
+query 88658 "QTS Group Num Text"
+{
+    OrderBy = ascending(HdrNo), ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(HdrNo; HdrNo) { }
+            column(G; G) { }
+            column(Cnt) { Method = Count; }
+            column(SumAmt; Amt) { Method = Sum; }
+        }
+    }
+}
+
+query 88659 "QTS Group Date Text"
+{
+    OrderBy = ascending(D), ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(D; D) { }
+            column(G; G) { }
+            column(Cnt) { Method = Count; }
+            column(SumAmt; Amt) { Method = Sum; }
+        }
+    }
+}
+
+query 88660 "QTS Num Text"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(No; No) { }
+            column(HdrNo; HdrNo) { }
+            column(G; G) { }
+        }
+    }
+}
+
+query 88663 "QTS Join Inner"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(L; "QTS Row")
+        {
+            column(No; No) { }
+            column(G; G) { }
+            dataitem(H; "QTS Header")
+            {
+                DataItemLink = No = L.HdrNo;
+                SqlJoinType = InnerJoin;
+                column(Descr; Descr) { }
+            }
+        }
+    }
+}
+
+query 88664 "QTS Join Left"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(L; "QTS Row")
+        {
+            column(No; No) { }
+            column(G; G) { }
+            dataitem(H; "QTS Header")
+            {
+                DataItemLink = No = L.HdrNo;
+                SqlJoinType = LeftOuterJoin;
+                column(Descr; Descr) { }
+            }
+        }
+    }
+}
+
+query 88665 "QTS Col Filter Wild"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(No; No) { }
+            column(G; G) { ColumnFilter = G = filter('*A'); }
+        }
+    }
+}
+
+query 88666 "QTS Col Filter Plain"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(No; No) { }
+            column(G; G) { ColumnFilter = G = filter('A'); }
+        }
+    }
+}
+
+query 88667 "QTS Item Filter Wild"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            DataItemTableFilter = G = filter('*A');
+            column(No; No) { }
+            column(G; G) { }
+        }
+    }
+}
+
+query 88668 "QTS Item Filter Plain"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            DataItemTableFilter = G = filter('A');
+            column(No; No) { }
+            column(G; G) { }
+        }
+    }
+}
+
+query 88669 "QTS Filter Element"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(No; No) { }
+            filter(GF; G) { }
+        }
+    }
+}
+
+query 88670 "QTS Col Filter Grouped"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(G; G) { ColumnFilter = G = filter('*A'); }
+            column(Cnt) { Method = Count; }
+            column(SumAmt; Amt) { Method = Sum; }
+        }
+    }
+}
+
+query 88671 "QTS Item Filter Grouped"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            DataItemTableFilter = G = filter('*A');
+            column(G; G) { }
+            column(Cnt) { Method = Count; }
+            column(SumAmt; Amt) { Method = Sum; }
+        }
+    }
+}
+
+query 88672 "QTS Code Text"
+{
+    OrderBy = ascending(No);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(No; No) { }
+            column(C; C) { }
+            column(G; G) { }
+        }
+    }
+}
+
+query 88673 "QTS Elem Grouped"
+{
+    OrderBy = ascending(G);
+    elements
+    {
+        dataitem(S; "QTS Row")
+        {
+            column(G; G) { }
+            filter(GF; G) { }
+            column(Cnt) { Method = Count; }
+            column(SumAmt; Amt) { Method = Sum; }
         }
     }
 }

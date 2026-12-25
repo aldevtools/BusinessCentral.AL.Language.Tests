@@ -347,7 +347,7 @@ codeunit 88657 "QTS Query Trailing Space"
         Assert.AreEqual('1,2,3,', Matching('A'), 'plain value');
     end;
 
-    // Every row of a group holds the same value here: a filter on a group of different stored values is not asserted.
+    // Every row of a group holds the same value here. QtsTrailingSpaceFilter.Codeunit.al measures groups of different values.
     local procedure UniformData()
     begin
         Initialize();
