@@ -6,7 +6,8 @@
 // Decimal filter texts that are neither a number nor letters only, Time filter texts in other forms, the GetFilter text of a Time with milliseconds and
 // Integer filter texts with blank space inside. As in PtObserve.al each text is set with the log mode 0 (subscribers silent), 1 (log), 2 (log and change the
 // text to W:...) and 3 (the subscriber repairs the text). The work date is set to 2022-06-15 (the second MakeDateTimeFilter call of mode 2 is made from it).
-// A range without a value on either side ('..', '..|2', '..&B', ' .. '; the dots_* cases) raises its error without any of these events, in every mode.
+// A range without a value on either side ('..', '..|2', '..&B', ' .. '; the dots_* cases) raises its error without any of these events, in every mode:
+// observed on a local BC 28.5 on Linux; the corpus CI measures it on 27.5, 28.5 and 29.0.
 // BC versions: 27-29
 
 codeunit 81078 "BD Filter Runner"

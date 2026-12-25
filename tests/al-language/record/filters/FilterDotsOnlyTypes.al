@@ -2,12 +2,13 @@
 // Scope: in-scope. SetFilter and FieldRef.SetFilter with a lone '..' (and '..|x', ' .. ') on Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid fields (the Text field is pinned in record/crud/RcAFilters.al).
 // Fixtures used: Probe Observer (codeunit 69160), ALT Status (enum 60009); own objects 77811-77813 (FC Dots Row, Filter Dots Only Types, FC Dots Named Row and its
 //   table extension)
-// Probe: from al-runner issue 8213, part 1 (SetFilter '..'). Observed on
-//   Windows BC containers 27.5, 28.5 and 29.0; every literal asserted below is what BC produced. The corpus CI matrix checks it on BC on Linux.
+// Probe: from al-runner issue 8213, part 1 (SetFilter '..'). The first three tests (SetFilter_DotsOnly_PerType, SetFilter_DotsOnly_Variants and
+//   FieldRefSetFilter_DotsOnly) were observed on Windows BC containers 27.5, 28.5 and 29.0; every literal they assert is what BC produced.
+//   The tests from SetFilter_DotsOnly_FieldKinds on were observed on a local BC 28.5 on Linux. The corpus CI measures all of them on 27.5, 28.5 and 29.0.
 // Facts: SetFilter with '..' alone (and in or / and combinations, with spaces) on a Code, Integer, BigInteger, Decimal, Date, Time, DateTime, Option, Boolean and Guid field raises the error 'Both sides of the range cannot be empty' with the code Filter:CSide; 'A..' and '..A' on a Code field are accepted.
 //   LoneRangeTexts: 28 texts whose first term is '..' without a value on either side raise that error, with the text as written, on every field type of the two
-//   tables (also Enum, Duration, DateFormula and Text fields, FlowFields and FlowFilters), through Record.SetFilter and FieldRef.SetFilter: what follows is not read.
-//   The error names the field and the table by their captions (also from CaptionML, CaptionClass, a table extension's modify and the system fields; SystemRowVersion is 'timestamp'). It is the same on a temporary record, in the filter groups -1 to 12 without 6, on a virtual table and
+//   tables except the Blob field (also Enum, Duration, DateFormula and Text fields, FlowFields and FlowFilters), through Record.SetFilter and FieldRef.SetFilter: what follows is not read.
+//   The error names the field and the table by their captions (also from CaptionML, CaptionClass, a table extension's modify and the system fields; SystemRowVersion is 'timestamp'). It is the same on a temporary record, in each of the filter groups -1 to 12 except 6, on a virtual table and
 //   on a field of a table extension; the filters and the row the record had stay. In filter group 6 SetFilter raises no error and sets no filter, for '..' and for 'B'. That no MakeXxxFilter event is raised is in events/table-events/BdFilterEvents.al (BdFilter_Dots*).
 // BC versions: 27, 28, 29
 
@@ -264,6 +265,7 @@ codeunit 77812 "Filter Dots Only Types"
         RecRef: RecordRef;
         Group: Integer;
         Rejected: Text;
+        DotsOnCodeErr: Label 'The filter ".." is not valid for the Code field on the FC Dots Row table. Both sides of the range (''..'') cannot be empty.', Locked = true;
         Observer: Codeunit "Probe Observer";
     begin
         Seed();
@@ -279,7 +281,10 @@ codeunit 77812 "Filter Dots Only Types"
             Row.FilterGroup(Group);
             if Group <> 6 then
                 if not TryRecordSetFilter(Row, 1, '..') then
-                    Rejected += Format(Group) + ' ';
+                    if (GetLastErrorText() = DotsOnCodeErr) and (GetLastErrorCode() = 'Filter:CSide') then
+                        Rejected += Format(Group) + ' '
+                    else
+                        Rejected += Format(Group) + ': ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' ';
         end;
         Observer.Observe('rejectedInGroups', Rejected);
         Row.FilterGroup(0);
